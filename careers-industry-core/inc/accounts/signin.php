@@ -91,7 +91,7 @@ add_action(
 	3
 );
 
-/** Don't email the Administrator a WordPress "new user" notice for every NetID; the review queue covers it. */
+/** Don't email the Administrator a WordPress "new user" notice for every NetID; Accounts › Needs review covers it. */
 function cic_is_netid_signup( $user ) {
 	// The Shibboleth plugin sends the notice before it sets the role, so also match the NetID username (netid@illinois.edu).
 	return in_array( 'ci_pending', (array) $user->roles, true ) || ( ! in_array( 'administrator', (array) $user->roles, true ) && preg_match( '/@illinois\.edu$/i', (string) $user->user_login ) );
@@ -224,6 +224,7 @@ function cic_acct_front() {
 		'account'  => cic_account_url(),
 		'signin'   => cic_signin_url(),
 		'admin'    => admin_url( 'admin.php?page=cic-accounts' ),
+		'review'   => admin_url( 'admin.php?page=cic-accounts&tab=pending' ), // Accounts › Needs review
 		'privacy'  => cic_policy_url( 'privacy' ),
 		'terms'    => cic_policy_url( 'terms' ),
 		'shib'     => cic_shib_active(),

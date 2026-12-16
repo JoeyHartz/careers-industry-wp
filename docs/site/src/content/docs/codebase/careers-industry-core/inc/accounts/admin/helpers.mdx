@@ -21,11 +21,11 @@ This is the first part of [`admin.php`](/codebase/careers-industry-core/inc/acco
 - **Counts per [Organization](/domain-words/#organization)**, for the Organizations list and the Reports screen, each read with one <Term k="query">query</Term>.
 - **Which <Term k="role">roles</Term> an account may be given**, the address of the Accounts screen, and two ways of printing a date.
 
-Between the counts and the roles, the file also tells <Term k="wordpress">WordPress</Term> about the Settings › Accounts and sign-in <Term k="option">option</Term>. [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads) explains that code.
+Between the counts and the roles, the file also tells <Term k="wordpress">WordPress</Term> about the Settings › Accounts <Term k="option">option</Term>. [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads) explains that code.
 
 ## Where it fits
 
-- The [Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/) shows what the first three functions find, and the Careers & Industry <Term k="dashboard">dashboard</Term>, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), builds its own queue from them.
+- The [Needs review](/codebase/careers-industry-core/inc/accounts/admin/review-queue/) shows what the first three functions find, and the Careers & Industry <Term k="dashboard">dashboard</Term>, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), builds its own queue from them.
 - [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) shows [`cic_pending_count`](#fn-cic_pending_count) beside Accounts in the menu.
 - [`cic_acct_url`](#fn-cic_acct_url), [`cic_fmt_time`](#fn-cic_fmt_time) and [`cic_fmt_mysql`](#fn-cic_fmt_mysql) are used all over the staff screens, in this file and in others in `careers-industry-core/inc/accounts/`.
 
@@ -38,7 +38,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_users" hash="fcfae09e51">
 <Summary>Finds the accounts waiting for a first decision: the oldest 500 that are Pending and not declined, suspended or removed.</Summary>
 
-**When it runs.** Whenever the Review queue is drawn ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), whenever the waiting things are counted ([`cic_pending_count`](#fn-cic_pending_count)), and when Home builds its queue with `cic_dash_queue`, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
+**When it runs.** Whenever Needs review is drawn ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), whenever the waiting things are counted ([`cic_pending_count`](#fn-cic_pending_count)), and when Home builds its queue with `cic_dash_queue`, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of WordPress user <Term k="object">objects</Term>, oldest sign-up first.
 
@@ -49,7 +49,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="19-21">The ends of the array and the call.</Step>
 </Walkthrough>
 
-**If you changed this.** The Review queue, the count beside Accounts in the menu and the dashboard's queue would all change together. The count in the menu is kept for a minute as the <Term k="transient">transient</Term> `cic_menu_counts`, so it catches up a little later. A queue of more than 500 people would show only the oldest 500, and say nothing about the rest.
+**If you changed this.** The Needs review, the count beside Accounts in the menu and the dashboard's queue would all change together. The count in the menu is kept for a minute as the <Term k="transient">transient</Term> `cic_menu_counts`, so it catches up a little later. A queue of more than 500 people would show only the oldest 500, and say nothing about the rest.
 
 **Related.** Called by [`cic_pending_count`](#fn-cic_pending_count), [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue) and `cic_dash_queue` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
 </Function>
@@ -57,7 +57,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_emp_requests" hash="ec8046b594">
 <Summary>Finds the Alumni accounts asking to become Employer Partners whose request is still waiting.</Summary>
 
-**When it runs.** With [`cic_pending_users`](#fn-cic_pending_users): from the Review queue, from [`cic_pending_count`](#fn-cic_pending_count), and from the dashboard's `cic_dash_queue`.
+**When it runs.** With [`cic_pending_users`](#fn-cic_pending_users): from Needs review, from [`cic_pending_count`](#fn-cic_pending_count), and from the dashboard's `cic_dash_queue`.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of user objects, numbered from 0.
 
@@ -67,7 +67,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="12-15">The filter keeps an account only when its request's `status` is `pending`. `cic_emp_req`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), reads the request as an array, and `?? ''` gives an empty status when there is none.</Step>
 </Walkthrough>
 
-**If you changed this.** The Review queue's "Alumni asking to be Employer Partners" section, the menu's count and the dashboard's queue would change together. An alum whose request was approved or declined keeps `cic_emp_req`, with a new status, so the filter is what takes them off the list.
+**If you changed this.** The Needs review's "Alumni asking to be Employer Partners" section, the menu's count and the dashboard's queue would change together. An alum whose request was approved or declined keeps `cic_emp_req`, with a new status, so the filter is what takes them off the list.
 
 **Related.** Calls [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req). Called by [`cic_pending_count`](#fn-cic_pending_count), [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue) and `cic_dash_queue`.
 </Function>
@@ -86,7 +86,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="10-14">The oldest first.</Step>
 </Walkthrough>
 
-**If you changed this.** The Jobs and the Events and proposals sections of the Review queue, the menu's count and the dashboard's queue would change together.
+**If you changed this.** The Jobs and the Events and proposals sections of Needs review, the menu's count and the dashboard's queue would change together.
 
 **Related.** Called by [`cic_pending_count`](#fn-cic_pending_count), [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue) and `cic_dash_queue`. A job's status is set by `cic_sub_decide`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide).
 </Function>
@@ -94,7 +94,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_count" hash="551637c1a3">
 <Summary>Counts everything waiting for a decision: accounts, Employer Partner requests, jobs, proposals and requests to be Listed.</Summary>
 
-**When it runs.** Each time People is drawn, by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), for the "Review queue (n)" tab. [`cic_menu_counts`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_counts) in `admin-menu.php` also counts it for the badges beside People and Review queue in the menu, and keeps that number for a minute.
+**When it runs.** Each time People is drawn, by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), for the "Needs review (n)" tab. [`cic_menu_counts`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_counts) in `admin-menu.php` also counts it for the badges beside Accounts and Needs review in the menu, and keeps that number for a minute.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a whole number.
 
@@ -103,7 +103,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="2-3">`count` counts each list and `+` adds them: waiting accounts, Employer Partner requests, jobs, proposals, and the requests to be [Listed](/domain-words/#listed) from `cic_org_list_requests`, in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests).</Step>
 </Walkthrough>
 
-**If you changed this.** The number on the Review queue tab and beside Accounts in the menu would change. The dashboard counts its queue its own way: [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `dashboard.php` no longer calls `cic_pending_count`, so the queue is built once there. Each list is read in full only to be counted, so the count costs as much as the queue.
+**If you changed this.** The number on Needs review tab and beside Accounts in the menu would change. The dashboard counts its queue its own way: [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `dashboard.php` no longer calls `cic_pending_count`, so the queue is built once there. Each list is read in full only to be counted, so the count costs as much as the queue.
 
 **Related.** Calls [`cic_pending_users`](#fn-cic_pending_users), [`cic_emp_requests`](#fn-cic_emp_requests), [`cic_pending_subs`](#fn-cic_pending_subs) and [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) and the menu code in `admin-menu.php`.
 </Function>
@@ -141,7 +141,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="8-9">It hands back the counts.</Step>
 </Walkthrough>
 
-**If you changed this.** The Jobs and Proposals columns on the Organizations list would change. Jobs and proposals of every status are counted: waiting, live, closed and declined alike.
+**If you changed this.** The Jobs and Proposals columns on the Organizations list would change. Proposals of every status are counted: waiting, live, closed and declined alike.
 
 **Related.** Called by [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) and [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel).
 </Function>
@@ -185,7 +185,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_fmt_time" hash="70348bfdaf">
 <Summary>Prints a moment kept as a <Term k="timestamp">timestamp</Term> the way the staff screens show dates, like "Mar 4, 2027 2:30 pm", in the site's <Term k="time-zone">time zone</Term>.</Summary>
 
-**When it runs.** Wherever a staff screen shows when something happened that was saved as a timestamp: in this file's screens, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and on the Settings › Email list in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
+**When it runs.** Wherever a staff screen shows when something happened that was saved as a timestamp: in this file's screens, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and on the Settings › Emails list in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
 
 **What goes in / what comes out.** `$ts` is a timestamp, the number of seconds since 1 January 1970. It hands back the date and time as text, or `''` when `$ts` is empty or 0.
 

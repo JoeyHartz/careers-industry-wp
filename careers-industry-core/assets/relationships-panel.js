@@ -221,8 +221,8 @@ function relFormValues(form) {
   var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'subs', 'events', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
   // an Organization's page for an Administrator without Manage relationships (its panel's full is false)
   var PLAIN = ['members', 'subs', 'events', 'details'];
-  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', subs: 'Jobs and proposals', events: 'Events', details: 'Details' };
-  var KP = 'admin.php?page=cic-orgs&tab=knowledge'; // the Knowledge tab's address, from this page's own
+  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', subs: 'Proposals', events: 'Events', details: 'Details' };
+  var KP = 'admin.php?page=cic-knowledge'; // the Knowledge menu's address, from this page's own
   var KPK = (R.kp && R.kp.kinds) || {};
   var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
@@ -257,7 +257,7 @@ function relFormValues(form) {
   }
   /**
    * Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes, Knowledge pages
-   * and Contacts open when they have any; Saved jobs closed. On the plain panel, Members, Jobs and proposals and Events
+   * and Contacts open when they have any; Saved jobs closed. On the plain panel, Members, Proposals and Events
    * open when they have any; on the whole one they start closed.
    */
   function dflt(fold, d) {
@@ -459,8 +459,8 @@ function relFormValues(form) {
     },
     subs: function (d) {
       var s = d.subs || {}, line = relFoldSummary('subs', d);
-      return '<p>' + relEsc(line === 'None yet' ? 'Nothing submitted for the job board or as a proposal yet.' : line + ', in Jobs and proposals.') + '</p>' +
-        (s.url ? '<p><a class="button"' + attr('href', s.url) + '>See them in Jobs and proposals</a></p>' : '');
+      return '<p>' + relEsc(line === 'None yet' ? 'Nothing submitted for the job board or as a proposal yet.' : line + ', in Proposals.') + '</p>' +
+        (s.url ? '<p><a class="button"' + attr('href', s.url) + '>See them in Proposals</a></p>' : '');
     },
     events: function (d) {
       if (!(d.events || []).length) return '<p class="cic-rel-p__empty">No Table Registrations at the Illinois Design Expo yet.</p>';

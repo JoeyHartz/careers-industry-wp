@@ -1,0 +1,91 @@
+{
+ "key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ],
+  "assumes": [
+   "Joins link, title, company and location with `|`, as `cic_sj_key` does for string fields."
+  ]
+ },
+ "entry": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ],
+  "calls": [
+   "key"
+  ]
+ },
+ "typed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ]
+ },
+ "rows": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-track-table tbody tr"
+   }
+  ]
+ },
+ "row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ],
+  "calls": [
+   "rows"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "td:first-child"
+   }
+  ]
+ },
+ "sum": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-track-sum li"
+   }
+  ]
+ },
+ "go": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".nav-tab-active"
+   }
+  ]
+ }
+}

@@ -31,6 +31,7 @@ Reads an address on another site, with safe settings: it refuses local addresses
 
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_fetch`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 - Sends:
   - http `GET $url`: with `wp_safe_remote_get`: no local or private addresses, at most 5 redirects, 8 MB at most, a CareersIndustry user agent and the given Accept header
@@ -126,6 +127,7 @@ Writes a short status line for a staff screen: a tick and the text in green, or 
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Sends:
   - output `<span class="cic-is-ok"> or <span class="cic-is-bad">`: returned, not printed; colored by `admin-ui.css`
@@ -518,6 +520,8 @@ Reads a staff list's page number and search words from the address.
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/helpers.php#cic_list_pager`
   - `careers-industry-core/inc/helpers.php#cic_list_search`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - request `$_GET[paged]`: at least 1
   - request `$_GET[s]`: cleaned and trimmed
@@ -533,6 +537,8 @@ Writes a search box for a staff list, which keeps the screen's other settings (i
   - `careers-industry-core/inc/helpers.php#cic_list_q`
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - request `$_GET`: every string value but s, paged and msg, carried as hidden fields
 - Assumes:
@@ -552,6 +558,8 @@ Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff li
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - request `$_GET[paged]`: through `cic_list_q`
 - Assumes:

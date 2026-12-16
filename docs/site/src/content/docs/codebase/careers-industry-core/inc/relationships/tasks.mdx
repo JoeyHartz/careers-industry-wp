@@ -16,7 +16,7 @@ A [Staff task](/domain-words/#staff-task) is a to-do one staff member gives anot
 
 This <Term k="file">file</Term> sets up the record and its rules. Each task is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_task`. The file holds the rules that clean a task's fields, the rule for a repeat's next due date, the words a due date and a repeat are shown in, who counts as staff, the functions that add, change, finish, list, count and delete tasks, the Erasure that deletes a Contact's tasks when the person asks, and the clean-up when staff delete a Contact for good.
 
-It has no screens or <Term k="route">routes</Term> of its own yet: later parts of this phase build the staff routes, the panels and the My tasks screen on these functions.
+It has no screens or <Term k="route">routes</Term> of its own yet: later parts of this phase build the staff routes, the panels and the Tasks screen on these functions.
 
 ## Where it fits
 
@@ -238,7 +238,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_due_line" hash="5aabf3cd41">
 <Summary>Says when a task is due, or when it was done: "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date" or "Done Dec. 5".</Summary>
 
-**When it runs.** When the Monday email lists a task ([`cic_task_mail_list`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_mail_list)) and when the Event edit screen's Plan box or an Expo's Plan section lists one ([`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines)). The My tasks tab and the panels write the same line in JavaScript. The staff tasks checks in `dev/checks.php` run it.
+**When it runs.** When the Monday email lists a task ([`cic_task_mail_list`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_mail_list)) and when the Event edit screen's Plan box or an Expo's Plan section lists one ([`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines)). The Tasks tab and the panels write the same line in JavaScript. The staff tasks checks in `dev/checks.php` run it.
 
 **What goes in / what comes out.** `$due`, `$status` (`open` or `done`), `$done_on` and `$today`. It hands back the line. It is a pure function.
 
@@ -397,7 +397,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
   <Step lines="1-4">The name. Anything that isn't a `ci_task` answers 404.</Step>
   <Step lines="5-16">Reads the task's due date and repeat. When the repeat was sent, or the due date was sent and the task repeats, it fills in what wasn't sent from the task: the due date, the unit, `every` and `from`. So a repeat is always checked against the due date the task will have, and a due date that changes keeps the task's repeat.</Step>
   <Step lines="17-22">Reads the records sent (0 for none): the Event, Organization, Contact and Expo.</Step>
-  <Step lines="23-34">A plan step (a task with `cic_task_tpl`) stays with its Event or Expo: an `event` or `expo` that differs from the one stored is refused under that field, "This step belongs to a plan, so it stays with its Event or Expo.", before anything is saved. Moving one would give the other Event a plan of one step. The same value sent back, as My tasks and a tasks file do, passes.</Step>
+  <Step lines="23-34">A plan step (a task with `cic_task_tpl`) stays with its Event or Expo: an `event` or `expo` that differs from the one stored is refused under that field, "This step belongs to a plan, so it stays with its Event or Expo.", before anything is saved. Moving one would give the other Event a plan of one step. The same value sent back, as Tasks and a tasks file do, passes.</Step>
   <Step lines="35-43">Checks with [`cic_task_about_ok`](#fn-cic_task_about_ok) only those that differ from what the task already holds, so a task about an Event that has since been trashed or deleted, or an Expo since deleted, can still be edited (its link is left as it is); a link to a different record must be live.</Step>
   <Step lines="44-51">Cleans what was sent with [`cic_task_clean`](#fn-cic_task_clean). An owner is checked only when it changes: an owner who stopped being staff keeps the task, and saving it with the same owner isn't refused. Any refusal stops it before anything is saved, so a bad link leaves the checklist sent with it unsaved too.</Step>
   <Step lines="52-64">Saves a new title or notes through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert).</Step>
@@ -473,7 +473,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_list" hash="29c261a297">
 <Summary>Lists tasks as rows, open ones by due date and those done in the last 30 days, filtered by owner, Event, Expo, Organization or Contact.</Summary>
 
-**When it runs.** On `GET /rel/tasks` (My tasks), in the Organization's and Contact's panels, in the Event edit screen's Plan box and an Expo's Plan section, and in the Monday email and the calendar link.
+**When it runs.** On `GET /rel/tasks` (Tasks), in the Organization's and Contact's panels, in the Event edit screen's Plan box and an Expo's Plan section, and in the Monday email and the calendar link.
 
 **What goes in / what comes out.** `$q`: `owner` (an account ID, 0 for any), `none` (true for only open tasks whose owner isn't staff any more), and `event`, `expo`, `org` and `contact` (IDs, 0 for any). It hands back `[ 'open' => rows, 'done' => rows ]`: open ones by due date (no due date last), then ID; done ones done in the last 30 days, newest first, at most 50.
 
@@ -487,7 +487,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
   <Step lines="50-54">Hands back both, the done ones cut to 50.</Step>
 </Walkthrough>
 
-**If you changed this.** My tasks and the panels would list tasks in another order, or lose "Needs a new owner". Spec `46-event-plans` lists the tasks about one Expo and checks another Expo's list leaves them out.
+**If you changed this.** Tasks and the panels would list tasks in another order, or lose "Needs a new owner". Spec `46-event-plans` lists the tasks about one Expo and checks another Expo's list leaves them out.
 
 **Related.** Calls [`cic_task_row`](#fn-cic_task_row).
 </Function>

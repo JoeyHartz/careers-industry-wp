@@ -40,7 +40,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/assets/relationships-knowledge.js
 
-- `drawList`, **question, open** (`knowledge-search-lost-on-reload`, found relationships phase 10, Task 4): The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.
+- `drawList`, **question, open** (`knowledge-search-lost-on-reload`, found relationships phase 10, Task 4): The Knowledge screen keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.
 
   The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.
 
@@ -329,9 +329,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_policy_pages_install`, **question, open** (`policy-pages-flag-set-on-failure`, found batch 3 (Accounts)): The `init` closure sets `cic_policy_pages_v` to `1` whether or not `cic_policy_pages_install` made both pages. If `wp_insert_post` fails, that page isn't tried again until someone reactivates the plugin, and `cic_policy_url` points at an address with no page.
 
   Evidence: careers-industry-core/inc/accounts/policies.php:61-63 (a failed insert is skipped silently) and 74-82 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.
-- `cic_policy_version`, **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts and sign-in, and people are asked to agree on their next visit to the account page.
+- `cic_policy_version`, **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts, and people are asked to agree on their next visit to the account page.
 
-  Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts and sign-in tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
+  Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
 - `cic_user_needs_agreement`, **question, open** (`agreement-checked-only-by-account-page`, found batch 3 (Accounts)): Only the account page's script asks people to agree to a new privacy notice or terms version. No server route checks `cic_user_needs_agreement`, so someone who hasn't agreed again can keep using every other route (saving jobs, Event sign-ups, submissions, the directory).
 
   The notice's own wording says people will be told "when you next sign in" and asked to agree again. Is anything on the server meant to wait until they do?
@@ -342,7 +342,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `cic_admins_actions`, **question, open** (`admin-promotion-overwrites-prev-role`, found batch 3 (Accounts)): Making a suspended account an Administrator overwrites the role suspension saved in cic_prev_role, and removing them later gives back the Pending role with status approved, which reads as Pending.
 
-  An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in the review queue rather than in its old group. The two features share one meta key without knowing about each other.
+  An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in Needs review rather than in its old group. The two features share one meta key without knowing about each other.
 
   Evidence: careers-industry-core/inc/accounts/reports.php:47-52 saves `reset( $u->roles )` (here `ci_pending`) to `cic_prev_role` and sets `cic_status` to `approved`; core.php:753-758 suspension keeps the real role in the same `cic_prev_role` key; reports.php:103-106 restores `ci_pending` because it is a real role; core.php:281-287 `cic_user_status` gives `pending` for the Pending role with status `approved`.
 - `cic_report`, **question, open** (`approval-time-negative-waits`, found batch 3 (Accounts)): The two approval-time figures differ: `accounts` floors each wait at 0 days, `measures` does not, so the measure can average in negative waits.
@@ -415,7 +415,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/inc/accounts/signups.php:413 (cic_signup_cancel_locked passes $mails), 430 (cic_signup_promote_now passes $mails), 468-472 (the unused branch); grep for cic_signup_promote( finds no other caller in careers-industry-core, careers-industry, dev or tests.
 - `cic_signup_promote`, **text-mismatch, open** (`signup-promoted-email-says-someone-cancelled`, found batch 3 (Accounts)): The "Off the waitlist" email (event_promoted) says "someone cancelled, so you’ve moved off the waitlist", but people also move up when staff raise the limit, when an account is deleted, and when a person's data is erased.
 
-  Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.
+  Staff can reword it under Settings › Emails, but the default wording is wrong when a place opens because the limit was raised.
 
   Evidence: careers-industry-core/inc/accounts/signups.php:539 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:585-591; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 ("raising the limit moves the next person off the waitlist and sends them the usual email").
 - `cic_signup_queue_reminders`, **question, open** (`signup-reminder-marked-when-not-queued`, found batch 3 (Accounts)): Each row that is not skipped is marked `reminded = 1` even when no reminder was queued (no account, an invalid address, or `cic_email_queue` returning false), so a reminder that failed to queue is never tried again.
@@ -423,11 +423,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   For a deleted account this is harmless. For a queue insert that failed, the person silently gets no reminder. Question for the owner: mark only when queued?
 
   Evidence: careers-industry-core/inc/accounts/signups.php:707-711 (the update runs outside the `if ( $m && is_email( $m[1] ) )` and ignores cic_email_queue's result); careers-industry-core/inc/emails.php:161-167 (cic_email_queue can return false).
-- `cic_signup_when`, **text-mismatch, open** (`signup-email-samples-short-dates`, found batch 3 (Accounts)): The sample values of the six sign-up emails (seen by staff in Settings › Email) write the time as "Thu, Dec 3 · 6–8 pm", but the real `event_when` from cic_signup_when is "Thursday, December 3 · 6–8 pm"; and event_reminder's `to` points at "Settings › Accounts › Reminders", while the setting is "Event reminders" on Settings › Accounts and sign-in.
+- `cic_signup_when`, **text-mismatch, open** (`signup-email-samples-short-dates`, found batch 3 (Accounts)): The sample values of the six sign-up emails (seen by staff in Settings › Emails) write the time as "Thu, Dec 3 · 6–8 pm", but the real `event_when` from cic_signup_when is "Thursday, December 3 · 6–8 pm"; and event_reminder's `to` points at "Settings › Accounts › Reminders", while the setting is "Event reminders" on Settings › Accounts.
 
   Only the preview is affected; real emails use the stored copy.
 
-  Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts and sign-in"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
+  Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
 
 ### careers-industry-core/inc/accounts/submissions.php
 
@@ -439,11 +439,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-menu.php
 
-- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.
+- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on outside requests, one after another, each with a 12-second timeout: the advising calendar and GitHub's releases, and the job feed only on a site that has never imported it.
 
-  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.
+  Each is cached. Since IA phase 4 (2026-12-15) the job feed row reads the stored jobs (cic_jobs_active, cic_jobs_state), which fetch the feed only for the first import, on a site that has none yet. The calendar reads synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise it serves the copy and refreshes in the background. GitHub is asked when its saved release has run out. So an Administrator's Home normally waits on two outside requests at most, and on a site that has never imported the feed, three, which can take over 30 seconds while slow feeds time out.
 
-  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-6) calls cic_jobs_state(), cic_jobs_active() (whose cic_jobs_first_import() calls cic_jobs_fetch() only while the option cic_jobs_import is unset, jobs-store.php) and cic_adv_fetch(), which reads its feed with cic_http_get( …, 12 ) (advising.php); its line 18 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
 - `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
   On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
@@ -460,9 +460,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/advising.php
 
-- `cic_adv_admin_page`, **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
+- `cic_adv_admin_page`, **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Settings says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Emails (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
 
-  When Advising › Hours and booking › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
+  When Advising › Settings › Invites come from differs from Settings › Emails › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Emails is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
 
   Evidence: advising.php:1693 ("Emails and invites come from <b>name <email></b>"), :1892 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
 - `cic_adv_create_locked`, **dead-code, open** (`adv-create-locked-unused-opts`, found batch 4 (rest of the plugin)): cic_adv_create_locked reads the settings into $o with cic_adv_opts() and never uses them.
@@ -514,9 +514,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/inc/collections.php:149, 211-218; tests/e2e/specs/37-pathways.spec.js:159
 - `cic_render_field`, **dead-code, open** (`collections-checks-type-and-default-unused`, found batch 4 (rest of the plugin)): The `checks` field type and the `default` key are handled but never used: no field in `cic_fields` has type `checks` or a `default`, and the type list in `cic_fields`'s docblock leaves out `note`, which is used.
 
-  `cic_render_field` has a `default` branch for new entries (lines 277-279) and a `checks` case (294-301); `cic_clean_field` (367) and `cic_register_collections` (204) handle `checks` too. `cic_fields` (16-138) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`.
+  `cic_render_field` has a `default` branch for new entries (lines 278-280) and a `checks` case (299-306); `cic_clean_field` (371) and `cic_register_collections` (205) handle `checks` too. `cic_fields` (16-139) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`. (The starting value from the address that IA phase 3 added beside the `default` branch, lines 281-284, is for `pick` fields and is used.)
 
-  Evidence: careers-industry-core/inc/collections.php:15, 16-138, 204, 277-279, 294-301, 367
+  Evidence: careers-industry-core/inc/collections.php:15, 16-139, 205, 278-284, 299-306, 371
 - `cic_role_sync_majors`, **question, open** (`role-major-box-editable`, found batch 4 (rest of the plugin)): A Role Title's Major box is still shown and can be ticked, though its major is meant to follow its Pathways: on the edit screen the ticks are silently replaced on Update, and from Quick Edit (or Bulk Edit) they stick, so the major can disagree with the Pathway fields until the next full save.
 
   `ci_major` is registered with `show_ui` and `hierarchical` on `ci_role` (collections.php:181-197), so the Major box and Quick Edit's Majors list appear; nothing removes them for Role Titles. The `save_post` code calls `cic_role_sync_majors` only when the Details box's nonce `cic_fields_nonce` is present (lines 384, 401-403), which Quick Edit and Bulk Edit don't send. The Role Title screen's help says "Major is set automatically from the two Pathway fields" (line 109). Should the Major box be hidden for Role Titles, or the sync run on every Role Title save?
@@ -540,11 +540,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The transient is set for a whole day even when a run found exactly 200, so the next 200 wait a day. Is the cap meant? If personal data must be gone by the stated time, the run could go again while it keeps finding 200. The note sits on the settings screen, whose help text makes the promise, because the clean-up is an anonymous function.
 
   Evidence: careers-industry-core/inc/contact.php:309-334 (`numberposts` 200, guarded by the one-day transient `cic_inq_purged`, set before the query); contact.php:290 (the help text). The hook `cic_cron_advising` runs every 5 minutes (careers-industry-core/careers-industry-core.php:100); the transient makes the clean-up daily.
-- `cic_inquiry_settings_form`, **comment-mismatch, open** (`inquiry-route-comment-old-sender-label`, found batch 4 (rest of the plugin)): A comment in the inquiry route says the confirmation comes from the "Personal emails come from" address. No setting has that name: the setting is "Emails come from" in Settings › Email, which is what this screen's own help text says.
+- `cic_inquiry_settings_form`, **comment-mismatch, open** (`inquiry-route-comment-old-sender-label`, found batch 4 (rest of the plugin)): A comment in the inquiry route says the confirmation comes from the "Personal emails come from" address. No setting has that name: the setting is "Emails come from" in Settings › Emails, which is what this screen's own help text says.
 
   The code is right: cic_mail uses the option `cic_mail_from`. Only the comment uses an old label (the same old label is in comments in accounts/core.php and accounts/external.php). The route is an anonymous function, so this note sits on the settings screen, whose text names the real label.
 
-  Evidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 ("Sent from Settings › Email › Emails come from.") and careers-industry-core/inc/emails.php:316 (the label "Emails come from").
+  Evidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 ("Sent from Settings › Emails › Emails come from.") and careers-industry-core/inc/emails.php:316 (the label "Emails come from").
 - `cic_site_opts`, **question, open** (`site-opts-bust-before-save`, found batch 4 (rest of the plugin)): The cic_site cleaning callback clears the theme's 12-hour site data copy before WordPress saves the new settings. A page built by another request between the two can store the old topics, hints, follow-up time and public email for up to 12 hours.
 
   The window is very short, so this is unlikely on a quiet site. Clearing the copy on `update_option_cic_site` (after the save) instead of in the sanitize callback would close it.
@@ -567,7 +567,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_email_note`, **comment-mismatch, open** (`email-note-comment-names-reviewer-message`, found batch 4 (rest of the plugin)): The comment gives 'a reviewer's message' as an example, but no caller passes a Reviewer's message. In the review emails the note is the student's booking note, the fixed CIC_REV_HIDDEN_TOLD text, or a description of what changed.
 
   Evidence: careers-industry-core/inc/emails.php:65 vs the callers: reviews/notify.php:648 (`CIC_REV_HIDDEN_TOLD`) and :659 (`$c['s']['note']`, the student's note from reviews/sessions.php:132), and reviews/change.php:804 (`$m['changed']`).
-- `cic_notify_to`, **comment-mismatch, open** (`notify-to-docblock-omits-expo`, found batch 2 (Expo)): `cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Email has an Illinois Design Expo field for it.
+- `cic_notify_to`, **comment-mismatch, open** (`notify-to-docblock-omits-expo`, found batch 2 (Expo)): `cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Emails has an Illinois Design Expo field for it.
 
   Found while checking review.php and notify.php. The code works, and only the comment is out of date.
 
@@ -640,7 +640,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `cic_expo_day_before_for`, **text-mismatch, open** (`expo-day-before-recipients-promise-more`, found batch 2 (Expo)): The `expo_day_before` definition tells staff each presenter and accepted Panelist gets the email at 9:00. Presenters and Panelists with no account who aren't Representatives get nothing, and the email goes at the first hourly run after 9:00.
 
-  The Settings › Email recipients line staff read promises more than the code sends. A presenter row with no `user_id` is never matched to an account by its address in `cic_expo_people`, so even someone whose account uses that address gets nothing unless they are also an Expo Attendee or a Representative.
+  The Settings › Emails recipients line staff read promises more than the code sends. A presenter row with no `user_id` is never matched to an account by its address in `cic_expo_people`, so even someone whose account uses that address gets nothing unless they are also an Expo Attendee or a Representative.
 
   Evidence: careers-industry-core/inc/expo/notify.php:914 (the definition's `to`) against careers-industry-core/inc/expo/day.php:485-490 (null for anyone who is neither an account attending or presenting nor a Representative with a link). cic_expo_day_before_send runs only from cic_expo_hourly_tick (survey.php:970), a WordPress 'hourly' cron event (survey.php:992).
 
@@ -820,17 +820,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/jobs.php
 
-- `cic_jobs_fetch`, **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
-
-  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
-
-  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
 - `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
-- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.
-
-  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).
 
 ### careers-industry-core/inc/pathways.php
 
@@ -868,7 +860,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `cic_plan_lines`, **bug, open** (`plan-box-esc-html-entity-in-title`, found relationships phase 10, Task 2 review): The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as "Book A & B", not as typed.
 
-  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).
+  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. Tasks (Partners › Tasks) draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).
 
   Evidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`), and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).
 
@@ -1078,9 +1070,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Only matters for a site where staff made a same-titled post before the part ran. Majors passed in are merged, not overwritten (:65-67).
 
   Evidence: careers-industry-core/inc/seed.php:3 ("Each part runs once and never overwrites edits"), :42-51 (finds an existing post by title), :62-64 (`update_post_meta( $id, 'ci_' . $k, $v )` regardless), :111 (Role Titles seeded with Pathway meta, then `cic_role_sync_majors` replaces their majors).
-- `cic_seed_samples`, **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Student Portfolios" (one), and careers-industry/README.md says activation adds "a sample Student Portfolios draft", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
+- `cic_seed_samples`, **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Featured portfolios" (one), and careers-industry/README.md says activation adds "a sample Featured portfolios draft", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
 
-  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Student Portfolios. … replace its details"; careers-industry/README.md:14 ("plus a sample Student Portfolios draft"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).
+  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Featured portfolios. … replace its details"; careers-industry/README.md:14 ("plus a sample Featured portfolios draft"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).
 
 ### careers-industry-core/inc/uninstall-wipe.php
 
@@ -2188,6 +2180,17 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ## Fixed
 
+### careers-industry-core/assets/relationships-saved.js
+
+- `frame`, **dead-code, fixed** (`saved-jobs-csv-hidden-rule-unused`, found IA phase 2 docs (2026-12-15)): `relationships.css` kept `.cic-rel .cic-rel-sj__csv[hidden] { display: none; }` after 15 December 2026, though nothing hides Export CSV any more: `frame` leaves the button out on New prospects instead. The selector is gone.
+
+  The rule made `hidden` win over WordPress's `.button` display while Export CSV was hidden on the old Not yet Organizations segment. The phone rule `.cic-rel-sj__csv { margin-top: 8px; }` is still used: it spaces Export CSV on Saved, where the bar stacks below 782 px.
+
+  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel-sj__feed[hidden] { display: none; }`) and careers-industry-core/assets/relationships-saved.js#frame (Export CSV drawn only when `S.seg === 'report'`).
+- `noneRow`, **question, fixed** (`saved-jobs-prospects-link-no-size-rule`, found IA phase 2 docs (2026-12-15)): The last row's "New prospects" link had no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px. It now has the class `cic-rel__link`, which the 24 px rule covers, as the button it replaced did.
+
+  Evidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a class="cic-rel__link" href="' + relEsc(PROSPECTS) + '">New prospects</a>`) and careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__link` in the `min-height: 24px; min-width: 24px` rule).
+
 ### careers-industry-core/inc/accounts/admin.php
 
 - `cic_accounts_actions`, **bug, fixed** (`accounts-refusals-shown-as-success`, found batch 3 (Accounts)): Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.
@@ -2350,10 +2353,10 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `cic_sub_decide`, **bug, fixed** (`job-decline-ignores-status`, found batch 3 (Accounts)): Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed "We weren't able to post" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.
 
-  The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. The review queue lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows "Done. The person who submitted it has been emailed." whenever this returns `true`.
+  The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. Needs review lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows "Done. The person who submitted it has been emailed." whenever this returns `true`.
 
   Evidence: careers-industry-core/inc/accounts/submissions.php:612, 630, 639-641, 652; careers-industry-core/inc/accounts/admin.php:294, 401, 956.
-- `cic_sub_decide`, **bug, fixed** (`job-note-loses-line-breaks-on-decision`, found batch 3 (Accounts)): A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.
+- `cic_sub_decide`, **bug, fixed** (`job-note-loses-line-breaks-on-decision`, found batch 3 (Accounts)): A job's note loses its line breaks when staff decide it from Needs review. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.
 
   `cic_job_fields` cleans the submitter's note with `sanitize_textarea_field` (keeps line breaks), and `cic_accounts_actions` cleans the `e_note` edit with `sanitize_textarea_field` too, but `cic_sub_decide` runs every edited field, the note included, through `sanitize_text_field` before saving. It happens on approve and decline alike, even when staff didn't touch the note, because the field is always in the form.
 
@@ -2378,13 +2381,15 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.
 
   Evidence: careers-industry-core/inc/admin-help.php:19 ("Open someone from <b>All accounts</b>") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).
+
+  Fixed: on 15 December 2026 the tab was named All accounts again (the menu became Accounts, with All accounts as its first item), so the help's words match the screen.
 - `cic_help_tabs`, **text-mismatch, fixed** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.
 
   The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.
 
   Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Team and access for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.
+  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:48) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists "the job feed" among Settings' tabs, and names Jobs › Settings among the features' own settings.
 
 ### careers-industry-core/inc/admin-menu.php
 
@@ -2397,9 +2402,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
 
-  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts and sign-in, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.
+  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.
 - `cic_home_attention`, **text-mismatch, fixed** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
 
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
@@ -2413,7 +2418,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.
+  Fixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts, Administration, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too. On 15 December 2026 (IA phase 2) the job board feed left Settings for Jobs › Settings, and the header's Settings line dropped it: it names Accounts, Administration, Emails, Analytics, Personal data and Guides, as `cic_settings_tabs` has them.
 
 ### careers-industry-core/inc/advising.php
 
@@ -2459,7 +2464,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The preview and the test use the same cleaned text, so staff see the broken link only if they look closely. Both cleaners also strip anything that looks like a tag, which is intended.
 
   Evidence: careers-industry-core/inc/emails.php:246-247 (the admin_init handler) and :194-195 (`cic_email_save`). WordPress's `_sanitize_text_fields` strips `/%[a-f0-9]{2}/i` in a loop.
-- `cic_email_settings_page`, **dead-code, fixed** (`site-settings-page-never-called`, found batch 4 (rest of the plugin)): `cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.
+- `cic_email_settings_page`, **dead-code, fixed** (`site-settings-page-never-called`, found batch 4 (rest of the plugin)): `cic_site_settings_page` is never called: the Settings › Emails tab calls `cic_email_settings_page` directly.
 
   The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.
 
@@ -2613,6 +2618,21 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/ics.php:293 and :296 compare `(string) (int) $r['BYMONTH']` and `(string) (int) $r['BYMONTHDAY']` with the start's month and day; `(int) '11,12'` is 11. Reproduced with DTSTART 20261103T100000: `FREQ=YEARLY;BYMONTH=11,12` gives cic_ics_unsupported [] and cic_ics_rrule_starts only 11-03 each year.
 
+### careers-industry-core/inc/jobs.php
+
+- `cic_jobs_fetch`, **question, fixed** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
+
+  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
+
+  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
+
+  Fixed for the board in IA phase 4 (2026-12-15): the board reads the stored jobs, and cic_jobs_import does nothing with an empty list, so an empty feed closes no job and the board keeps showing the jobs it had. The empty list still replaces the cached copy and the last good copy (cic_jobs_stale), which only Jobs › Settings' count reads now.
+
+  Evidence: careers-industry-core/inc/jobs-store.php#cic_jobs_import (lines 2-5: an empty keyed feed returns null); careers-industry-core/inc/jobs.php#cic_jobs_fetch (line 65).
+- `cic_jobs_settings_page`, **comment-mismatch, fixed** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.
+
+  Evidence: careers-industry-core/inc/jobs.php:5 ('Its settings are Jobs › Settings (cic_jobs_settings_page())'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`).
+
 ### careers-industry-core/inc/pathway-pages.php
 
 - `cic_pp_slug`, **bug, fixed** (`pp-slug-can-end-in-hyphen`, found batch 4 (rest of the plugin)): The address is cut to 80 characters after its hyphens are trimmed, so a long name cut right after a hyphen gives a slug ending in `-` (and `--2` when it is taken).
@@ -2645,6 +2665,8 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).
 
   Fixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.
+
+  Since IA phase 4 (2026-12-15) the report reads the stored jobs: `cic_sj_postings` asks `cic_jobs_state`, which is `stale` while `cic_jobs_last_error` is set after an import, as of that import's time (the option `cic_jobs_import`).
 - `cic_sj_students`, **bug, fixed** (`saved-jobs-student-name-entities`, found relationships phase 9, task 3): A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as "Tom & Jerry" shows as "Tom &amp; Jerry" in the Saved jobs tab, the panel's fold and the CSV export.
 
   WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: "Tom & Jerry <b>x</b>" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.

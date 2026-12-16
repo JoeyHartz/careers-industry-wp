@@ -10,6 +10,7 @@ test.describe.configure({ mode: 'serial' });
 const R = '/wp-json/ci-e2e/v1/';
 const REL = '/wp-json/ci/v1/rel/';
 const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
+const JOBS = '/wp-admin/admin.php?page=cic-jobs';
 
 const KESTREL = 'E2E SJ Kestrel';
 const BIRCH = 'E2E SJ Birch';
@@ -45,7 +46,7 @@ const STUDENTS = [
 let seed;
 let base; // the report before the seed: other specs' students may have saved jobs too
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 45 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 45 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -137,6 +138,17 @@ test('the saved jobs routes are for staff with Manage relationships only, and a 
     const out = await rel(page, method, path, data);
     expect(out.status(), method + ' ' + path + ' without the permission').toBe(403);
     expect((await out.json()).code).toBe('cic_rel_forbidden');
+  }
+  // without the permission the Jobs menu is Active, Closed, Application tracking, Trends and Settings: no Saved or New prospects (their addresses open
+  // Active), and the app doesn't load there
+  await page.goto(JOBS);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Application tracking', 'Trends', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Active', 'Closed', 'Application tracking', 'Trends', 'Settings']);
+  await expect(page.locator('#cic-rel')).toHaveCount(0);
+  for (const tab of ['saved', 'prospects']) {
+    await page.goto(JOBS + '&tab=' + tab);
+    await expect(page.locator('#cic-rel')).toHaveCount(0);
+    await expect(page.locator('.nav-tab-active')).toHaveText('Active');
   }
 });
 
@@ -330,7 +342,7 @@ test('POST rel/saved/prospect finds an employer whose name has < or a %xx sequen
   const body = await report(page);
   expect(body.employers.map((e) => e.name)).not.toContain(WREN);
   expect(body.orgs.find((o) => o.id === added.id)).toMatchObject({ name: 'E2E SJ Wren Co', students: 1 });
-  await openSaved(page, '&seg=employers');
+  await openJobs(page, 'prospects');
   await expect(page.locator('#cic-rel-sj-list').getByText(WREN)).toHaveCount(0);
   const again = await rel(page, 'POST', 'saved/prospect', { name: WREN });
   expect(again.status()).toBe(400);
@@ -380,16 +392,16 @@ async function seedScreen(request) {
   return r.json();
 }
 
-/** Opens Organizations › Saved jobs (and a segment) and waits for the report. */
-async function openSaved(page, query = '') {
-  await page.goto(PAGE + '&tab=saved' + query);
+/** Opens Jobs › Saved or Jobs › New prospects (tab saved or prospects) and waits for the report. */
+async function openJobs(page, tab) {
+  await page.goto(JOBS + '&tab=' + tab);
   await expect(page.locator('#cic-rel-sj-count')).not.toHaveText('');
 }
 
 /** A Report row, by the Organization's name (or "Not an Organization yet"). */
 const sjRow = (page, name) => page.locator('#cic-rel-sj-list .cic-rel-sj__row').filter({ has: page.locator('.cic-rel__line', { hasText: name }) });
 
-test('the Saved jobs tab follows Plan templates, opens from the address, and its Report lists each Organization by students, opening to postings and students', async ({ page, request }) => {
+test('the Jobs menu is Active, Closed, Saved, New prospects, Application tracking, Trends and Settings, opens on Active, and Saved lists each Organization by students, opening to postings and students', async ({ page, request }) => {
   seed = await seedScreen(request);
   await login(page, 'admin');
   await givePermission(page);
@@ -398,19 +410,31 @@ test('the Saved jobs tab follows Plan templates, opens from the address, and its
   const [a] = seed.students;
 
   await page.goto(PAGE);
-  await expect(page.locator('.nav-tab-wrapper .nav-tab').nth(5)).toHaveText('Saved jobs');
-  await openTab(page, 'Saved jobs');
-  await expect(page).toHaveURL(/page=cic-orgs&tab=saved$/);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).not.toContainText(['Saved jobs']); // Partners no longer has it
+  await page.goto(JOBS);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Saved', 'New prospects', 'Application tracking', 'Trends', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Active', 'Closed', 'Saved', 'New prospects', 'Application tracking', 'Trends', 'Settings']);
+  await expect(page.locator('.nav-tab-active')).toHaveText('Active'); // the page opens on Active, which the app doesn't draw
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu li.current a')).toHaveText('Active');
+  await expect(page.locator('#cic-rel')).toHaveCount(0);
+  await openTab(page, 'Saved');
+  await expect(page).toHaveURL(/page=cic-jobs&tab=saved$/);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu li.current a')).toHaveText('Saved');
   await expect(page.locator('#cic-rel-saved')).toBeVisible();
   await expect(page.locator('#cic-rel-body')).toBeHidden();
+  await openTab(page, 'New prospects');
+  await expect(page).toHaveURL(/page=cic-jobs&tab=prospects$/);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu li.current a')).toHaveText('New prospects');
+  await openTab(page, 'Saved');
+  await expect(page).toHaveURL(/page=cic-jobs&tab=saved$/);
 
-  await openSaved(page);
-  await expect(page.locator('.nav-tab-active')).toHaveText('Saved jobs');
+  await openJobs(page, 'saved');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Saved');
   const n = body.total.students, m = body.total.postings;
   await expect(page.locator('#cic-rel-sj-count')).toHaveText(`${n} ${n === 1 ? 'student' : 'students'} saved ${m} ${m === 1 ? 'posting' : 'postings'}.`);
   await expect(page.locator('#cic-rel-sj-count')).toHaveAttribute('role', 'status');
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="report"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]')).toHaveText(`Not yet Organizations ${body.employers.length}`);
+  await expect(page.locator('[data-sj-seg]')).toHaveCount(0); // each part is a page of its own: no segment buttons
+  await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
 
   // the first row is the Organization with most students: Kestrel's 3 before Birch's 2
   const rows = page.locator('#cic-rel-sj-list .cic-rel-sj__row');
@@ -448,21 +472,35 @@ test('the Saved jobs tab follows Plan templates, opens from the address, and its
   await expect(page.locator('#cic-rel-panel')).toBeHidden();
   await expect(sjRow(page, BIRCH).locator('.cic-rel__name')).toBeFocused();
 
-  // the last row: the postings that match no Organization, pointing to Not yet Organizations
+  // the last row: the postings that match no Organization, a link to New prospects
   const none = rows.last();
   await expect(none.locator('.cic-rel__line')).toHaveText('Not an Organization yet');
   await expect(none.locator('.cic-rel__sub')).toContainText(CORVID);
-  await expect(none.locator('.cic-rel-sj__to')).toHaveText('Add them from Not yet Organizations.');
-  await none.getByRole('button', { name: 'Not yet Organizations' }).click();
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]')).toBeFocused();
-  await expect(page).toHaveURL(/tab=saved&seg=employers/);
+  await expect(none.locator('.cic-rel-sj__to')).toHaveText('Add them from New prospects.');
+  await none.getByRole('link', { name: 'New prospects' }).click();
+  await expect(page).toHaveURL(/page=cic-jobs&tab=prospects$/);
+  await expect(page.locator('.nav-tab-active')).toHaveText('New prospects');
+  await expect(page.locator('#cic-rel-sj-count')).toHaveText('2 employers in the job feed aren’t Organizations yet.');
+});
+
+test('the old Saved jobs addresses open Jobs › Saved, and its Not yet Organizations address opens New prospects', async ({ page }) => {
+  await login(page, 'admin');
+  for (const [from, to] of [
+    ['admin.php?page=cic-orgs&tab=saved', /page=cic-jobs&tab=saved$/],
+    ['admin.php?page=cic-relationships&tab=saved', /page=cic-jobs&tab=saved$/],
+    ['admin.php?page=cic-orgs&tab=saved&seg=employers', /page=cic-jobs&tab=prospects$/],
+    ['admin.php?page=cic-relationships&tab=saved&seg=employers', /page=cic-jobs&tab=prospects$/],
+  ]) {
+    await page.goto('/wp-admin/' + from);
+    await expect(page, from).toHaveURL(to);
+    await expect(page.locator('#cic-rel-sj-count')).not.toHaveText('');
+  }
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('2 employers in the job feed aren’t Organizations yet.');
 });
 
 test('Export CSV downloads the report as saved-jobs-{today}.csv', async ({ page }) => {
   await login(page, 'admin');
-  await openSaved(page);
+  await openJobs(page, 'saved');
   const count = await page.locator('#cic-rel-sj-count').textContent();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
   expect(file.suggestedFilename()).toBe('saved-jobs-' + today() + '.csv');
@@ -482,11 +520,10 @@ test('Export CSV downloads the report as saved-jobs-{today}.csv', async ({ page 
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('Couldn’t export. Try again.');
 });
 
-test('Not yet Organizations: Add as prospect once, the status line takes the focus, Open opens the new Prospect, and a reload drops the row', async ({ page, request }) => {
+test('New prospects: Add as prospect once, the status line takes the focus, Open opens the new Prospect, and a reload drops the row', async ({ page, request }) => {
   await login(page, 'admin');
-  await openSaved(page, '&seg=employers');
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"] .cic-rel__n')).toHaveText('2');
+  await openJobs(page, 'prospects');
+  await expect(page.locator('.nav-tab-active')).toHaveText('New prospects');
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('2 employers in the job feed aren’t Organizations yet.');
   await expect(page.locator('.cic-rel-sj__feed')).toBeHidden(); // the feed is ok
   await expect(page.getByRole('button', { name: 'Export CSV' })).toBeHidden();
@@ -505,7 +542,8 @@ test('Not yet Organizations: Add as prospect once, the status line takes the foc
   await expect(said).toContainText(`Added ${CORVID} as a Prospect.`);
   await expect(said).toBeFocused();
   await expect(row.getByRole('button', { name: /^Add as prospect/ })).toHaveCount(0);
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"] .cic-rel__n')).toHaveText('1');
+  await expect(page.locator('#cic-rel-sj-count')).toHaveText('1 employer in the job feed isn’t an Organization yet.'); // counted again, the row kept
+  await expect(said).toBeFocused();
   expect(posts).toBe(1);
   expect((await report(page)).orgs.filter((o) => o.name === CORVID).length).toBe(1);
 
@@ -530,61 +568,54 @@ test('Not yet Organizations: Add as prospect once, the status line takes the foc
   await expect(blue.getByRole('button', { name: 'Add as prospect ' + BLUEBIRD })).toBeEnabled();
 });
 
-test('an Add whose answer comes after staff switched segments keeps its result in the row, and blocks only its own row', async ({ page, request }) => {
+test('an Add whose answer comes after another row\'s Add keeps its result in its row, and blocks only its own row', async ({ page, request }) => {
   seed = await seedScreen(request); // Corvid and Bluebird are employers again
   await login(page, 'admin');
   let release;
   const held = new Promise((r) => { release = r; });
   await page.route('**/ci/v1/rel/saved/prospect*', async (route) => {
-    await held; // the answer waits until staff have switched segments twice
+    if ((route.request().postData() || '').includes(CORVID)) await held; // Corvid's answer waits until Bluebird's is in
     await route.continue();
   });
-  await openSaved(page, '&seg=employers');
+  await openJobs(page, 'prospects');
   const rowOf = (name) => page.locator('#cic-rel-sj-list .cic-rel-sj__row').filter({ hasText: name });
   await rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID }).click();
   await expect(rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID })).toBeDisabled();
-  // switching segments draws the rows again: Corvid's stays off while its request is out, Bluebird's stays on
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="report"]').click();
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]').click();
-  await expect(rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID })).toBeDisabled();
   await expect(rowOf(CORVID)).toHaveAttribute('aria-busy', 'true');
+  // Bluebird's row stays on while Corvid's request is out, and its Add works
   await expect(rowOf(BLUEBIRD).getByRole('button', { name: 'Add as prospect ' + BLUEBIRD })).toBeEnabled();
+  await rowOf(BLUEBIRD).getByRole('button', { name: 'Add as prospect ' + BLUEBIRD }).click();
+  await expect(rowOf(BLUEBIRD).locator('.cic-rel-sj__said')).toContainText(`Added ${BLUEBIRD} as a Prospect.`);
+  await expect(rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID })).toBeDisabled(); // still out
   release();
-  // the answer lands in the row on screen, which takes the focus
+  // the late answer lands in its own row, which takes the focus; Bluebird's result stays
   const said = rowOf(CORVID).locator('.cic-rel-sj__said');
   await expect(said).toContainText(`Added ${CORVID} as a Prospect.`);
   await expect(said).toBeFocused();
   await expect(rowOf(CORVID).getByRole('button', { name: /^Add as prospect/ })).toHaveCount(0);
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"] .cic-rel__n')).toHaveText('1');
-  // another redraw still shows the result and Open, from the tab's state, and Bluebird's Add still works
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="report"]').click();
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]').click();
-  await expect(rowOf(CORVID).locator('.cic-rel-sj__said')).toContainText(`Added ${CORVID} as a Prospect.`);
   await expect(rowOf(CORVID).getByRole('button', { name: 'Open ' + CORVID })).toBeVisible();
-  await expect(rowOf(CORVID).getByRole('button', { name: /^Add as prospect/ })).toHaveCount(0);
-  await page.unroute('**/ci/v1/rel/saved/prospect*');
-  await rowOf(BLUEBIRD).getByRole('button', { name: 'Add as prospect ' + BLUEBIRD }).click();
   await expect(rowOf(BLUEBIRD).locator('.cic-rel-sj__said')).toContainText(`Added ${BLUEBIRD} as a Prospect.`);
+  await expect(page.locator('#cic-rel-sj-count')).toHaveText('Every employer in the job feed is an Organization.');
+  await page.unroute('**/ci/v1/rel/saved/prospect*');
   expect((await report(page)).orgs.filter((o) => o.name === CORVID).length).toBe(1);
   seed = await seedScreen(request); // the next tests start from the seed
 });
 
-test('the feed line: stale says when the list is from, failed says it is empty and the Report still counts partner jobs', async ({ page, request }) => {
+test('the feed line: stale says when the list is from, failed says it is empty and Saved still counts partner jobs', async ({ page, request }) => {
   await login(page, 'admin');
   const asOf = Math.floor(Date.now() / 1000) - 2 * 3600;
   expect((await request.post(R + 'sj-feed', { data: { postings: FEED, state: 'stale', time: asOf } })).ok()).toBeTruthy();
   const stale = await report(page);
-  await openSaved(page, '&seg=employers');
+  await openJobs(page, 'prospects');
   await expect(page.locator('.cic-rel-sj__feed')).toHaveText('From the job feed as of ' + stale.feed.asOf + '.');
 
   expect((await request.post(R + 'sj-feed', { data: { postings: [], state: 'failed' } })).ok()).toBeTruthy();
-  await page.goto(PAGE + '&tab=saved&seg=employers'); // the count line stays empty here, so wait for the feed line
+  await page.goto(JOBS + '&tab=prospects'); // the count line stays empty here, so wait for the feed line
   await expect(page.locator('.cic-rel-sj__feed')).toHaveText('The job feed couldn’t be read, so this list is empty for now. The report still counts saved jobs.');
-  // the failed line says it all: the count line is empty (never "Every employer … is an Organization.") and the segment shows no count
+  // the failed line says it all: the count line is empty (never "Every employer … is an Organization.")
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('');
   await expect(page.getByText('Every employer in the job feed is an Organization.')).toHaveCount(0);
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"] .cic-rel__n')).toHaveText('');
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="report"]').click();
+  await openJobs(page, 'saved');
   await expect(page.locator('.cic-rel-sj__feed')).toBeHidden();
   await sjRow(page, BIRCH).getByRole('button', { name: 'Postings and students' }).click();
   await expect(sjRow(page, BIRCH).locator('.cic-rel-sj__postings > li > button')).toContainText([`${PARTNER.title} · 1 student`]);
@@ -631,7 +662,7 @@ test('markup in a title or a name shows as text in the tab and in the fold', asy
     if (body.saved) swap(body.saved.postings);
     await route.fulfill({ json: body });
   });
-  await openSaved(page);
+  await openJobs(page, 'saved');
   await sjRow(page, BIRCH).getByRole('button', { name: 'Postings and students' }).click();
   const first = sjRow(page, BIRCH).locator('.cic-rel-sj__postings > li > button').first();
   await expect(first).toHaveText(`${MARKUP} (no longer in the job feed) · 1 student`);
@@ -650,12 +681,12 @@ test('markup in a title or a name shows as text in the tab and in the fold', asy
   expect(alerted).toBe(false);
 });
 
-test('on a phone the tab fits 320 px on both segments and every button in it is at least 24 by 24 px', async ({ page }) => {
+test('on a phone Saved and New prospects fit 320 px and every button in them is at least 24 by 24 px', async ({ page }) => {
   await login(page, 'admin');
   await page.setViewportSize({ width: 320, height: 800 });
   /** Every visible button in the tab smaller than 24 by 24 px, as its text and size. */
   const small = () => page.locator('#cic-rel-saved button').evaluateAll((bs) => bs.filter((b) => b.offsetParent !== null).map((b) => [b.textContent.trim(), b.getBoundingClientRect()]).filter(([, r]) => r.width < 24 || r.height < 24).map(([t, r]) => t + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)));
-  await openSaved(page);
+  await openJobs(page, 'saved');
   for (const row of await page.locator('#cic-rel-sj-list .cic-rel-sj__toggle').all()) {
     if (await row.isVisible()) await row.click();
   }
@@ -664,7 +695,7 @@ test('on a phone the tab fits 320 px on both segments and every button in it is 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(await small()).toEqual([]);
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]').click();
+  await openJobs(page, 'prospects');
   await expect(page.locator('#cic-rel-sj-count')).toContainText('job feed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(await small()).toEqual([]);
@@ -679,11 +710,10 @@ test('an empty site: no saved jobs, every employer an Organization, and the fold
   await login(page, 'admin');
   const body = await report(page);
   expect(body.total, 'no student on this site has saved a job').toEqual({ students: 0, postings: 0 });
-  await openSaved(page);
+  await openJobs(page, 'saved');
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('No saved jobs yet.');
   await expect(page.locator('#cic-rel-sj-list .cic-rel-sj__row')).toHaveCount(0);
-  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]')).toHaveText('Not yet Organizations');
-  await page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]').click();
+  await openJobs(page, 'prospects');
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('Every employer in the job feed is an Organization.');
 
   await page.goto(PAGE + '#org-' + kestrel);
@@ -705,7 +735,7 @@ test('a student name with & shows as written in the tab and the export, not as &
   const names = body.orgs.find((o) => o.id === seed.orgs[0]).postings[0].students.map((s) => s.name);
   expect(names).toContain('E2E SJ Tom & Jerry');
   expect(JSON.stringify(body)).not.toContain('&amp;');
-  await openSaved(page);
+  await openJobs(page, 'saved');
   await sjRow(page, KESTREL).getByRole('button', { name: 'Postings and students' }).click();
   await sjRow(page, KESTREL).locator('.cic-rel-sj__postings > li > button').first().click();
   await expect(sjRow(page, KESTREL).getByRole('link', { name: 'E2E SJ Tom & Jerry', exact: true })).toBeVisible();

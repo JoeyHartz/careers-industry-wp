@@ -1,0 +1,715 @@
+---
+title: jobs-trends.php
+description: Jobs › Trends, the job board feed's Skills, Timing and Pay figures, read from the feed repository's report files and counted the way the feed's own Trends pages count them.
+source: careers-industry-core/inc/jobs-trends.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The job board feed is a separate <Term k="repository">repository</Term> on GitHub. Besides the postings, it publishes three report <Term k="file">files</Term> with each build: `reports/skills-dashboard.json`, `reports/timing.json` and `reports/pay.json`. Each holds one anonymous row of numbers per posting it counted, with the lists of names those numbers point to. The feed's public Trends pages are drawn from them.
+
+This file draws **Jobs › Trends** in wp-admin, for every Administrator, with the same figures:
+
+- **Skills**: what employers ask for, the kinds of skill, month by month, every number in one table, and skills proposed for the list;
+- **Timing**: when each hiring cycle's jobs are posted, how long jobs stay up, what is open now, and which employers post most;
+- **Pay**: what internships, co-ops and entry-level jobs pay, per hour and per year, and how often they say.
+
+A Program choice and an Industry choice (and, on Skills, a Kind of skill) narrow every figure, and carry across the three views. The site reads the report files at most once an hour after a job import, in the background, and at once when staff press **Refresh feed now**. It keeps the last good copy of each file, so a failed read leaves the screen as it was.
+
+## Where it fits
+
+- [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) in `jobs.php` calls [`cic_trends_due`](#fn-cic_trends_due) after each successful job import. That schedules the <Term k="cron">cron</Term> event `cic_trends_read`, whose <Term k="hook">hook</Term>, added in this file, runs [`cic_trends_read`](#fn-cic_trends_read).
+- **Refresh feed now**, handled in `jobs.php`, calls `cic_trends_read( true )` first, then fetches the feed. Jobs › Settings ([`cic_jobs_settings_page`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page)) shows how the last read went in its Trends row, from [`cic_trends_line`](#fn-cic_trends_line).
+- [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs) in `admin-menu.php` lists the Trends tab after Application tracking and before Settings, and [`cic_jobs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub) draws it with [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+- The look of bars, tiles and tables is in [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), under "Jobs › Trends", light and dark. Nothing is loaded from outside the site.
+- The plugin's deactivation and [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) clear the `cic_trends_read` event.
+
+The job records the site stores (Active and Closed, in [`jobs-store.php`](/codebase/careers-industry-core/inc/jobs-store/)) are not what Trends counts: the report files go further back and carry skills, industry and pay details the site doesn't import.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Most functions here are <Term k="pure-function">pure functions</Term>: they work only on what they are given, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can run them without WordPress. Its `trends` checks run them on the feed's own files of 15 December 2026 (kept in `tests/e2e/fixtures/trends/`) and compare the results with the figures the feed's public pages showed that day.
+
+## Functions
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_views" hash="c74af6e335">
+<Summary>Lists the three views, each key with the name staff see: Skills, Timing and Pay.</Summary>
+
+**When it runs.** Whenever another function here needs the views: [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term>: `skills` Skills, `timing` Timing, `pay` Pay. The keys are also the kinds of report file in `CIC_TRENDS_FILES`, a <Term k="constant">constant</Term> at the top of the file.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_views">
+  <Step lines="1">The function's name, and `: array`, which says it hands back an array.</Step>
+  <Step lines="2-6">The three views, key and name, in the order the screen shows them.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The links at the top of Jobs › Trends and the names in the Settings line would change. A key with no file in `CIC_TRENDS_FILES` would never have figures.
+
+**Related.** Used by [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_base" hash="ddc9563c30">
+<Summary>Works out the web address the report files sit under, from the feed setting in Jobs › Settings, or gives an empty text when that setting names no GitHub repository.</Summary>
+
+**When it runs.** Each time the site needs to know where the files are, or whether a kept copy still belongs to the feed: [`cic_trends_read`](#fn-cic_trends_read), [`cic_trends_due`](#fn-cic_trends_due), [`cic_trends_copy`](#fn-cic_trends_copy), [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page). `dev/checks.php` runs it too.
+
+**What goes in / what comes out.** `$o`, the job board settings from [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts): its `repo` (the feed's address) and `branch`. It hands back an address ending in `/`, such as `https://raw.githubusercontent.com/o/r/dev/`, that a file's path is added to. From the checks: `https://github.com/o/r.git` with the branch `dev` gives `https://raw.githubusercontent.com/o/r/dev/`; with no branch it uses `main`. A link to a file on GitHub (`…/blob/b2/data/postings.json`) or its raw address names its own <Term k="branch">branch</Term>, whatever the Branch setting says. A direct link to some other <Term k="json">JSON</Term> file, an empty setting, or any other address gives `''`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_base">
+  <Step lines="1">The function's name, its argument, and `: string`.</Step>
+  <Step lines="2">The `repo` setting as text, with spaces trimmed from both ends.</Step>
+  <Step lines="3-6">Two <Term k="regular-expression">regular expressions</Term>. A raw GitHub address, or a `github.com/…/blob/…` file link, has its owner, repository and branch picked out (`$m[1]` to `$m[3]`), and the address is the raw one for that branch.</Step>
+  <Step lines="7-9">Any other address ending in `.json` (with or without a `?` part) is a direct link to a file: no repository, so `''`.</Step>
+  <Step lines="10-13">A `github.com/owner/repo` link: the repository's name without a trailing `.git`, and the Branch setting, or `main` when it is empty. `rawurlencode` makes the branch safe to put in an address.</Step>
+  <Step lines="14-15">Anything else: `''`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every read would go to the new address. Because [`cic_trends_copy`](#fn-cic_trends_copy) only hands out a copy read from the current address, a change here also hides every kept copy until the next read. `dev/checks.php` checks the three kinds of address.
+
+**Related.** Uses the settings from [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts); it reads them as [`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url) does, but stops at the branch. Called by [`cic_trends_read`](#fn-cic_trends_read), [`cic_trends_due`](#fn-cic_trends_due), [`cic_trends_copy`](#fn-cic_trends_copy), [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_valid" hash="1d5e91450c">
+<Summary>Says whether some data is a report file of a given kind that the screen can draw, down to the names it prints.</Summary>
+
+**When it runs.** Before a file read from GitHub is kept, in [`cic_trends_read`](#fn-cic_trends_read), and each time a kept copy is handed out, in [`cic_trends_copy`](#fn-cic_trends_copy). `dev/checks.php` runs it on the feed's three files.
+
+**What goes in / what comes out.** `$kind`, `skills`, `timing` or `pay`, and `$d`, the decoded file. It hands back `true` when `$d` is an array with a `date` that is a <Term k="string">string</Term>, when each list that kind needs is there and is a plain list (numbered 0, 1, 2…), when each program has an `id` and a `label`, each industry an `id` and a `name`, and each skill a `name` and a `category`, all strings, and when every row has at least as many numbers as that kind's rows carry: 5 for Skills, 9 for Timing, 7 for Pay. Otherwise `false`, and an unknown kind is always `false`. The checks confirm each file reads as its own kind and not as the others, that a three-number row is refused, and that a skill, program or industry missing a name is refused. Other items, like months, types and employers, are not looked inside.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_valid">
+  <Step lines="1">The function's name, its two arguments, and `: bool`, which says it hands back true or false.</Step>
+  <Step lines="2-4">Not an array, or no `date` string: `false`. `?? null` reads a missing key as `null`.</Step>
+  <Step lines="5-9">The lists each kind needs. Skills: rows, programs, industries, months, skills, categories and proposed skills. Timing: rows, programs, industries, types, cycles, months and employers. Pay: rows, programs, industries, types and the hourly types.</Step>
+  <Step lines="10-12">An unknown kind: `false`.</Step>
+  <Step lines="13-17">Each list must be an array whose values, renumbered with `array_values`, are the same array: that is, a plain list and not an object with names.</Step>
+  <Step lines="18-23">The lists whose items the screen prints names from, and the names each item needs: programs `id` and `label`, industries `id` and `name`, skills `name` and `category`.</Step>
+  <Step lines="24-32">Each item of those lists must be an array whose names are strings; one that isn't: `false`. Timing and Pay files have no `skills` list, and `?? []` passes over it.</Step>
+  <Step lines="33-41">Each row must be an array with at least 5, 9 or 7 values, by kind.</Step>
+  <Step lines="42-43">All passed: `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** A looser test could keep a file that makes the counting functions fail when the screen opens; a stricter one could refuse a good file, which then shows as "The file isn’t a Trends report this site can read." in Jobs › Settings and keeps the old copy.
+
+**Related.** Called by [`cic_trends_read`](#fn-cic_trends_read) and [`cic_trends_copy`](#fn-cic_trends_copy).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_read" hash="9409b2f4ac">
+<Summary>Reads the three report files from GitHub, keeps each good one, and records how the read went.</Summary>
+
+**When it runs.** From the cron event `cic_trends_read`: this file adds an <Term k="anonymous-function">anonymous function</Term> to that hook, which calls it without `$force`. [`cic_trends_due`](#fn-cic_trends_due) schedules the event after a job import. **Refresh feed now** on Jobs › Settings calls it with `$force` set, before it fetches the feed. The end-to-end test plugin's `POST /ci-e2e/v1/trends-read` route calls it too.
+
+**What goes in / what comes out.** `$force`: `true` reads now; `false` (the default) reads only when the last read is an hour old (`CIC_TRENDS_EVERY`) or was from another address. It hands back the record of the read, which it also saves as the <Term k="option">option</Term> `cic_trends_read`: `time`, `base` (the address from [`cic_trends_base`](#fn-cic_trends_base)), `ok` (the kinds read and kept), `missing` (the kinds GitHub answered 404 for: the feed doesn't publish them yet) and `failed` (each other kind with its message). Each good file is saved as the option `cic_trends_skills`, `cic_trends_timing` or `cic_trends_pay`, as `time`, `base` and `data`. A missing or failed file leaves its kept copy as it was.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_read">
+  <Step lines="1">The function's name, its argument (`false` unless given), and `: array`.</Step>
+  <Step lines="2-3">The address the files sit under, and the record of the last read.</Step>
+  <Step lines="4-6">Not forced, and the last read was from this address less than an hour ago (`time()` is the current <Term k="timestamp">timestamp</Term>, in seconds): the last record goes back and nothing is read.</Step>
+  <Step lines="7-13">The new record: now, the address, and empty lists of what was read, missing and failed.</Step>
+  <Step lines="14-15">Only when there is an address: for each kind and its path in `CIC_TRENDS_FILES`.</Step>
+  <Step lines="16">[`cic_http_get`](/codebase/careers-industry-core/inc/helpers/#fn-cic_http_get) asks GitHub for the file, asking for JSON, and waits at most 12 seconds.</Step>
+  <Step lines="17-20">No answer at all (a WordPress error): the kind fails with the error's message, and the loop moves on.</Step>
+  <Step lines="21-25">The answer's <Term k="status-code">status code</Term>. 404, "not found": the kind is missing.</Step>
+  <Step lines="26">A 200 answer's body, decoded from JSON into arrays; anything else, `null`.</Step>
+  <Step lines="27-28">Another code: the kind fails with "GitHub answered HTTP" and the code.</Step>
+  <Step lines="29-30">A file [`cic_trends_valid`](#fn-cic_trends_valid) refuses: "The file isn’t a Trends report this site can read."</Step>
+  <Step lines="31-42">A good file: saved as `cic_trends_` and its kind, with the time, the address and the data, and the kind joins `ok`. The last `false` tells WordPress not to load the option on every page (it isn't autoloaded).</Step>
+  <Step lines="43-44">The end of the loop and of the address test.</Step>
+  <Step lines="45-47">The record saved as `cic_trends_read`, also not autoloaded, and handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** What Jobs › Trends shows, and the Trends row in Jobs › Settings, both come from what this keeps. Because the last record and copies are stored, a change to how files are read shows only after the next read; Refresh feed now forces one. `dev/checks.php` checks that the hourly test comes before the request and that a file is kept only after it passes `cic_trends_valid`; the [`55-trends.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/) end-to-end spec reads good, failing and missing files through a stand-in for GitHub.
+
+**Related.** Uses [`cic_trends_base`](#fn-cic_trends_base), [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts), [`cic_http_get`](/codebase/careers-industry-core/inc/helpers/#fn-cic_http_get) and [`cic_trends_valid`](#fn-cic_trends_valid). Scheduled by [`cic_trends_due`](#fn-cic_trends_due); called by Refresh feed now in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_due" hash="49b2031217">
+<Summary>After a job import, asks WordPress to read the report files in the background, when a read is due.</Summary>
+
+**When it runs.** From [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), each time it fetches the feed and imports the jobs.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. When the last read is less than an hour old and from the current address, it does nothing. Otherwise it schedules a single `cic_trends_read` cron event for now, unless one is already waiting. The import itself never waits for GitHub: WordPress runs the event on a later page load.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_due">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">The last read's record. From this address and less than an hour old: `return` ends the function.</Step>
+  <Step lines="6-8">`wp_next_scheduled` says whether a `cic_trends_read` event is already waiting; if not, `wp_schedule_single_event` adds one for now.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reads would come more or less often. [`cic_trends_read`](#fn-cic_trends_read) makes the same hourly test when the event runs, so changing only this one wouldn't read more often. `dev/checks.php` checks that the job import calls it and that it schedules the event.
+
+**Related.** Uses [`cic_trends_base`](#fn-cic_trends_base) and [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts). Called by [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch). The event runs [`cic_trends_read`](#fn-cic_trends_read).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_copy" hash="a08c38f8be">
+<Summary>Hands out the kept copy of one report file, or nothing when there is none or it came from a repository no longer set.</Summary>
+
+**When it runs.** From [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for each view.
+
+**What goes in / what comes out.** `$kind`: `skills`, `timing` or `pay`. It hands back the option `cic_trends_` and the kind, as `time`, `base` and `data`, when it is an array, was read from the address [`cic_trends_base`](#fn-cic_trends_base) gives now, and its data passes [`cic_trends_valid`](#fn-cic_trends_valid). Otherwise `null`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_copy">
+  <Step lines="1">The function's name, its argument, and `: ?array`: an array or `null`.</Step>
+  <Step lines="2">The kept copy, from the option.</Step>
+  <Step lines="3-5">Not an array, from another address, or not a good file: `null`.</Step>
+  <Step lines="6-7">The copy goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** When the feed setting in Jobs › Settings changes to another repository or branch, this is what stops the old figures showing.
+
+**Related.** Uses [`cic_trends_base`](#fn-cic_trends_base), [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts) and [`cic_trends_valid`](#fn-cic_trends_valid). Called by [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_median" hash="573fd36f81">
+<Summary>Finds the median of a list of numbers: the middle one once they are sorted, or halfway between the two middle ones.</Summary>
+
+**When it runs.** From [`cic_trends_typical`](#fn-cic_trends_typical) and [`cic_trends_pay`](#fn-cic_trends_pay), and from [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page) for the Timing view's "Typical time up". `dev/checks.php` runs it too.
+
+**What goes in / what comes out.** `$v`, a list of numbers. It hands back the median, or `null` for an empty list. From the checks: `[]` gives `null`, `[4]` gives 4, `[1, 2]` gives 1.5, `[3, 1, 2]` gives 2, and `[1, 2, 4, 9]` gives 3. It works the median out as the feed site's own `median()` does.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_median">
+  <Step lines="1">The function's name and its argument.</Step>
+  <Step lines="2-3">The numbers sorted, smallest first, and how many there are.</Step>
+  <Step lines="4-6">None: `null`.</Step>
+  <Step lines="7">An odd count (`$n % 2` is 1): the middle number. An even count: the two middle numbers added and halved.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every typical figure on Timing and Pay would change.
+
+**Related.** Called by [`cic_trends_typical`](#fn-cic_trends_typical), [`cic_trends_pay`](#fn-cic_trends_pay) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_rows" hash="a214ef418d">
+<Summary>Keeps the rows that match the Program and Industry choice.</Summary>
+
+**When it runs.** From [`cic_trends_skills`](#fn-cic_trends_skills), [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay), before anything is counted.
+
+**What goes in / what comes out.** `$rows`, a file's rows. `$bit`, the chosen program's place in the file's programs list, or -1 for all. `$ind`, the chosen industry's place in its industries list, or -1 for all. `$icol`, which column of a row holds the industry (2 for Skills, 1 for Timing and Pay). Each row's first number holds its programs as <Term k="bit">bits</Term>: bit 0 for the first program, bit 1 for the second, and so on, so a posting open to two programs has two bits set. It hands back the rows that match, numbered from 0.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_rows">
+  <Step lines="1">The function's name, its four arguments, and `: array`.</Step>
+  <Step lines="2-4">`array_filter` keeps the rows the <Term k="arrow-function">arrow function</Term> below says yes to, and `array_values` numbers them from 0.</Step>
+  <Step lines="5">A row passes when no program is chosen, or the program's bit is set (`>>` moves the bits right by `$bit` places and `& 1` keeps the last one), and when no industry is chosen or the row's industry is that one.</Step>
+  <Step lines="6-8">The end of the calls and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every figure for a chosen program or industry would change. `dev/checks.php` checks that a program and an industry narrow the counts to the rows with that bit and that industry.
+
+**Related.** Called by [`cic_trends_skills`](#fn-cic_trends_skills), [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_choice" hash="46773db3d1">
+<Summary>Turns a program id and an industry id into their places in a report file's lists.</Summary>
+
+**When it runs.** At the start of [`cic_trends_skills`](#fn-cic_trends_skills), [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay).
+
+**What goes in / what comes out.** `$R`, a report file. `$program`, a program's `id` (such as `GD`), and `$industry`, an industry's `id` (such as `transportation`), either one `''` for all. It hands back two numbers: the program's place in `programs` and the industry's place in `industries`, each -1 for all or for an id the file doesn't have. The checks confirm that an unknown program and industry count as all.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_choice">
+  <Step lines="1">The function's name, its three arguments, and `: array`.</Step>
+  <Step lines="2">`array_column` makes a list of the programs' ids, and `array_search` finds the chosen one's place in it, or `false`.</Step>
+  <Step lines="3">The same for the industry.</Step>
+  <Step lines="4">Each place as a number, or -1 when it wasn't found.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The choice on the screen would pick out other rows, or none.
+
+**Related.** Called by [`cic_trends_skills`](#fn-cic_trends_skills), [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_stat" hash="e682963940">
+<Summary>Puts a count together with what it is out of, and a whole percent unless the group is too small.</Summary>
+
+**When it runs.** From [`cic_trends_skills`](#fn-cic_trends_skills), for every count it hands back.
+
+**What goes in / what comes out.** `$count`, `$of` (the size of the group), and `$small`, the smallest group that gets a percent (the file's `smallSampleBelow`, 20 in the feed's files). It hands back `count`, `of` and `pct`: the count as a whole percent of the group, or `null` when the group is empty or smaller than `$small`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_stat">
+  <Step lines="1">The function's name, its three arguments, and `: array`.</Step>
+  <Step lines="2-4">The count and the group's size.</Step>
+  <Step lines="5">The percent, rounded to a whole number, or `null` for an empty or small group.</Step>
+  <Step lines="6-7">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every percent on the Skills view, and where "small sample" shows instead, would change. The checks confirm that a choice under 20 postings has counts but no percents.
+
+**Related.** Called by [`cic_trends_skills`](#fn-cic_trends_skills).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_skills" hash="4d4700de25">
+<Summary>Counts the Skills view's figures for a choice: how many postings, which skills they ask for, which kinds of skill, and month by month.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for the Skills view. `dev/checks.php` runs it on the feed's skills file.
+
+**What goes in / what comes out.** `$R`, the skills file; `$program` and `$industry`, the choice; `$kind`, a kind of skill, or `''` for all. Each row is a posting: its program bits, its month's place in `months`, its industry's place, a flags number (1 added when it has written-up requirements, 2 when it has skill tags), and the list of its skills' places in `skills`. It hands back:
+
+- `n`, the postings that match, and `req`, `tagged` and `any` (with at least one skill), each counted by [`cic_trends_stat`](#fn-cic_trends_stat);
+- `top`, the 15 skills asked for most, each with its name, kind and stat;
+- `kinds`, each kind of skill with how many skills it has and the postings that ask for at least one of them (the Kind of skill choice doesn't narrow this);
+- `months`, the months with at least `smallSampleBelow` postings and their counts, and `skipped`, how many months were left out;
+- `trend`, the top 5 skills' stats in each of those months;
+- `allMonths` and `table`, every skill shown with its stat in every month of the file;
+- `proposed`, the file's proposed skills.
+
+A skill is shown when it is of the chosen kind and at least one matching posting asks for it, most asked-for first. For all programs and industries, the checks get 579 postings, 62%, 57% and 74%, Photoshop first with 146 (25%), Software as the first kind with 309 (53%), and the months October to December 2026.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_skills">
+  <Step lines="1">The function's name, its four arguments, and `: array`.</Step>
+  <Step lines="2">The smallest group with a percent: the file's `smallSampleBelow`, or 20.</Step>
+  <Step lines="3-4">The choice's places from [`cic_trends_choice`](#fn-cic_trends_choice) (the `[ $bit, $ind ]` on the left takes the two numbers apart), and the matching rows from [`cic_trends_rows`](#fn-cic_trends_rows), with the industry in column 2.</Step>
+  <Step lines="5-7">The file's months and skills, and how many postings match.</Step>
+  <Step lines="8-10">Three counters at 0: with requirements, with tags, with any skill.</Step>
+  <Step lines="11-14">Empty tallies: postings per month, postings per skill, each skill per month, and postings per kind of skill (each kind from `categories`, at 0).</Step>
+  <Step lines="15">For each matching posting.</Step>
+  <Step lines="16-19">Its month's place, and that month's tally goes up when the month is in the file.</Step>
+  <Step lines="20-21">The flags number: `& 1` picks out the 1, which counts it as written up, and `& 2` the 2, which counts it as tagged.</Step>
+  <Step lines="22-23">Its skills, keeping only places the skills list has, and it counts as having any skill when one is left.</Step>
+  <Step lines="24">An empty set of the kinds this posting asks for.</Step>
+  <Step lines="25-31">For each of its skills: the skill's tally, the skill's tally for this month, and the skill's kind added to the set.</Step>
+  <Step lines="32-36">Each kind in the set adds one to that kind's tally, so a posting counts once per kind however many skills of that kind it asks for.</Step>
+  <Step lines="37">The end of the loop over postings.</Step>
+  <Step lines="38-44">The skills to show: of the chosen kind (or any kind), asked for at least once.</Step>
+  <Step lines="45">Sorted: the most asked-for first; among equals, by name, in natural order and any letter case.</Step>
+  <Step lines="46">The months that are real months (`YYYY-MM`).</Step>
+  <Step lines="47">Of those, the months with enough postings.</Step>
+  <Step lines="48">`$row` makes one skill's line: its name, its kind, and its stat out of every matching posting.</Step>
+  <Step lines="49-53">The result starts: the count and the three stats.</Step>
+  <Step lines="54">The top 15.</Step>
+  <Step lines="55-58">Each kind: its name, how many skills in the file have it, and its stat.</Step>
+  <Step lines="59-60">The months with enough postings, each with its count, and how many real months were left out.</Step>
+  <Step lines="61-64">The top 5 skills, each with its stat for each month with enough postings, out of that month's postings.</Step>
+  <Step lines="65">Every real month's name, for the table.</Step>
+  <Step lines="66-69">The table: every skill shown, with its stat in every real month.</Step>
+  <Step lines="70">The proposed skills that are arrays.</Step>
+  <Step lines="71-72">The end of the result and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Skills view's tiles, bars, month table and number table would change. `dev/checks.php` compares this function's results with the feed page's figures, and the end-to-end spec checks them on the screen; both would fail if the counting drifted from the feed's.
+
+**Related.** Uses [`cic_trends_choice`](#fn-cic_trends_choice), [`cic_trends_rows`](#fn-cic_trends_rows) and [`cic_trends_stat`](#fn-cic_trends_stat). Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_typical" hash="6075fd71bd">
+<Summary>For each group of numbers, gives its name, its size and its median, or no median when the group is too small.</Summary>
+
+**When it runs.** From [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay), for each "by type", "by program" and "by industry" list.
+
+**What goes in / what comes out.** `$groups`, each a name and a list of numbers (days up, or pay), and `$min`, the smallest group with a median (the file's `minForMedian`, 5 in the feed's files). It hands back, for each group with at least one number, its name, its count and its median from [`cic_trends_median`](#fn-cic_trends_median), or `null` under `$min`. Groups with no numbers are left out. From the checks, Timing by type gives Internship 51 jobs with 17 days, Co-op 4 with `null`, Entry-level 38 with 16.5.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_typical">
+  <Step lines="1">The function's name, its two arguments, and `: array`.</Step>
+  <Step lines="2">An empty list to fill.</Step>
+  <Step lines="3-7">For each group (`[ $name, $values ]` takes its two parts apart), when it has numbers: its name, its size, and its median or `null`.</Step>
+  <Step lines="8-9">The list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The typical-figure bars on Timing and Pay, and which say "too few to say", would change.
+
+**Related.** Uses [`cic_trends_median`](#fn-cic_trends_median). Called by [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_timing" hash="d1a6a1370d">
+<Summary>Counts the Timing view's figures for a choice: when jobs are posted for each hiring cycle, how long they stay up, what is open now, and which employers post most.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for the Timing view. `dev/checks.php` runs it on the feed's timing file.
+
+**What goes in / what comes out.** `$R`, the timing file, and `$program` and `$industry`, the choice. Each row is a job: its program bits, its industry, its type, its hiring cycle, its month (-1 when it is left out of timing), whether the employer dated it, whether it is open now, its days up (-1 when not measured), and its employer. It hands back:
+
+- `n`, the matching jobs; `timed`, those with a usable month; `byEmployer`, how many of those the employer dated; `upDays`, every measured number of days up; `open`, how many are open now;
+- `cycles`, each hiring cycle with jobs (and "Not stated" for none), with its count per month;
+- `hist`, the measured jobs in five spans: up to a week, 8 to 14 days, 15 to 21, 22 to 28, more than 4 weeks;
+- `byType`, `byProgram` and `byIndustry`, typical days up from [`cic_trends_typical`](#fn-cic_trends_typical), industries with the most measured jobs first;
+- `openBy`, each industry with open jobs, its count and its count per type, the biggest first;
+- `employers`, each employer with at least `minForEmployerRow` (3) dated jobs and its count per month, most first.
+
+For all programs and industries, the checks get 355 dated jobs (96 by the employer), 18 days from 93 measured, 295 open of 579, and 31 employers with SharkNinja first.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_timing">
+  <Step lines="1">The function's name, its three arguments, and `: array`.</Step>
+  <Step lines="2-3">The choice's places, and the matching rows, with the industry in column 1.</Step>
+  <Step lines="4-5">The smallest group with a median (`minForMedian`, or 5), and the file's months.</Step>
+  <Step lines="6-9">The jobs with a month, the jobs with days up measured, the open jobs, and the measured days.</Step>
+  <Step lines="10">A row of zeros, one per month.</Step>
+  <Step lines="11-13">The file's cycles with "Not stated" added at the end, and a grid of zeros, one row per cycle.</Step>
+  <Step lines="14-20">For each job with a month: its cycle's row ("Not stated" when the cycle is -1 or not in the list), and that cycle's count for its month goes up.</Step>
+  <Step lines="21-26">The cycles that have any jobs, each with its counts.</Step>
+  <Step lines="27-31">The five spans of days up, each with how many measured jobs fall in it.</Step>
+  <Step lines="32">`$of` takes a list of rows and a test, and hands back the days up of the rows that pass.</Step>
+  <Step lines="33-37">Each industry's name with its jobs' days up.</Step>
+  <Step lines="38-40">The industries' order: the most measured first; ties keep the file's order, as the feed's sort does.</Step>
+  <Step lines="41-49">The types' names. For each industry with open jobs: its name, how many, and how many of each type.</Step>
+  <Step lines="50">Sorted: the most open first, then by name.</Step>
+  <Step lines="51-61">For each job with a month whose employer is in the file's list: that employer's count for the month goes up, starting from the row of zeros.</Step>
+  <Step lines="62-67">The employers with enough dated jobs (`minForEmployerRow`, or 3), each with its counts.</Step>
+  <Step lines="68">Sorted: the most jobs first, then by name.</Step>
+  <Step lines="69-75">The result starts: the counts, how many the employer dated, the measured days, and the open count.</Step>
+  <Step lines="76-77">The cycles grid and the spans.</Step>
+  <Step lines="78-80">Typical days up by type, by program (a job counts for each program bit it has, named by the program's `label`), and by industry in the order worked out above.</Step>
+  <Step lines="81-82">Open by industry, and the employers.</Step>
+  <Step lines="83-84">The end of the result and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Timing view's tiles, grids and bars would change. `dev/checks.php` compares the results with the feed page's figures.
+
+**Related.** Uses [`cic_trends_choice`](#fn-cic_trends_choice), [`cic_trends_rows`](#fn-cic_trends_rows) and [`cic_trends_typical`](#fn-cic_trends_typical). Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_pay" hash="140b6af2a3">
+<Summary>Counts the Pay view's figures for a choice: typical pay per hour and per year, how pay is spread, and how often jobs say what they pay.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for the Pay view. `dev/checks.php` runs it on the feed's pay file.
+
+**What goes in / what comes out.** `$R`, the pay file, and `$program` and `$industry`, the choice. Each row is a job: its program bits, its industry, its type, its basis (0 per hour, 1 per year, -1 when the pay can't be compared), the low and high ends of its pay, and whether it says anything about pay. A job counts at the middle of its range. It hands back `n` (the matching jobs), `says` (those that say something about pay), `hourly` and `yearly`, and `stated` (each type with jobs: how many say, out of how many). `hourly` and `yearly` each have `n`, `typical` (the median, or `null` under `minForMedian`), `hist` (spans of pay, each its low end, high end and count), `byType`, `byProgram` and `byIndustry`. Hourly spans start at $0, $18, $22, $26, $30 and $40; yearly ones at $0, $50,000, $60,000, $70,000, $85,000 and $100,000; the last runs on without end. Only the file's `hourlyTypes` (internships and co-ops) get a by-type list, and yearly gets none. For all programs and industries, the checks get $25.13 an hour from 168 jobs, $70,000 a year from 78, and 337 of 579 jobs that say.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_pay">
+  <Step lines="1">The function's name, its three arguments, and `: array`.</Step>
+  <Step lines="2-3">The choice's places, and the matching rows, with the industry in column 1.</Step>
+  <Step lines="4-6">The smallest group with a median, the types' names, and `$mid`, which gives a row's midpoint: its low and high ends added and halved.</Step>
+  <Step lines="7">`$side` works out one side, hourly or yearly: its basis, the low ends of its spans, and the types that get a by-type list. `use` lets it see the rows and the rest from outside.</Step>
+  <Step lines="8-9">The jobs on this basis, and their midpoints.</Step>
+  <Step lines="10-14">Each span runs from its low end up to the next one's (`INF`, no end, for the last), with how many midpoints fall in it.</Step>
+  <Step lines="15">`$group` gives the midpoints of the jobs that pass a test.</Step>
+  <Step lines="16-19">Each industry's name with its jobs' midpoints.</Step>
+  <Step lines="20-21">The industries' order: the most jobs first; ties keep the file's order.</Step>
+  <Step lines="22-25">The side's result starts: how many jobs, the median when there are enough, and the spans (none when there are no jobs).</Step>
+  <Step lines="26-29">Typical pay by type, only for the types named in `$type_names`.</Step>
+  <Step lines="30-31">By program and by industry.</Step>
+  <Step lines="32-33">The end of the side's result and of `$side`.</Step>
+  <Step lines="34-40">For each type with matching jobs: its name, how many say something about pay, and how many there are.</Step>
+  <Step lines="41-44">The result starts: how many jobs, how many say, and the hourly side, with the file's hourly types.</Step>
+  <Step lines="45">The yearly side, with no by-type list.</Step>
+  <Step lines="46-48">The types, and the end of the result and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Pay view's tiles, spans and bars would change. `dev/checks.php` compares the results with the feed page's figures, including the hourly spans (4, 20, 68, 10, 53 and 13 jobs).
+
+**Related.** Uses [`cic_trends_choice`](#fn-cic_trends_choice), [`cic_trends_rows`](#fn-cic_trends_rows), [`cic_trends_median`](#fn-cic_trends_median) and [`cic_trends_typical`](#fn-cic_trends_typical). Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_money" hash="dbad234b1d">
+<Summary>Writes an amount of pay the feed's way: per hour to the cent, per year to the hundred.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for every pay figure on the Pay view.
+
+**What goes in / what comes out.** `$v`, the amount, and `$basis`: 0 per hour, anything else per year. From the checks: 25.125 per hour is "$25.13/hr", 25 is "$25/hr", 35.5 is "$35.50/hr"; 70,049 per year is "$70,000" and 120,250 is "$120,300".
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_money">
+  <Step lines="1">The function's name, its two arguments, and `: string`.</Step>
+  <Step lines="2-4">Per hour: rounded to the cent, written with two decimals, and ".00" dropped, then "/hr".</Step>
+  <Step lines="5">Per year: rounded to the nearest hundred and written with commas.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every amount on the Pay view would change, including the span names ("Under $18").
+
+**Related.** Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_days" hash="9b06dc1e24">
+<Summary>Writes a number of days the feed's way: "18 days", "16.5 days", "1 day".</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for the Timing view's typical days up.
+
+**What goes in / what comes out.** `$v`, a number of days. It hands back the number rounded to a tenth, without a trailing ".0", then " day" for exactly 1 or " days" otherwise.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_days">
+  <Step lines="1">The function's name, its argument, and `: string`.</Step>
+  <Step lines="2">The number rounded to one decimal.</Step>
+  <Step lines="3">Written with one decimal, then a trailing "0" and "." taken off: 18.0 becomes "18".</Step>
+  <Step lines="4">"day" for 1, "days" for anything else.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Timing view's "Typical time up" tile and its by-type, by-program and by-industry bars would change.
+
+**Related.** Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_month" hash="bc01ba705f">
+<Summary>Writes a month like "2026-11" as "Nov 2026".</Summary>
+
+**When it runs.** From [`cic_trends_grid`](#fn-cic_trends_grid) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for month headings and the Skills view's "since" line.
+
+**What goes in / what comes out.** `$m`, a month as `YYYY-MM`. It hands back the month's short name and the year, or `$m` as it was when it isn't a month.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_month">
+  <Step lines="1">The function's name, its argument, and `: string`.</Step>
+  <Step lines="2-4">Not four digits, a dash and two digits, or a month number outside 1 to 12: the text goes back as it was.</Step>
+  <Step lines="5">The month's short name, picked from the list by its number less one, and the year.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every month heading on Skills and Timing would change.
+
+**Related.** Called by [`cic_trends_grid`](#fn-cic_trends_grid) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_bars" hash="335aa82ea9">
+<Summary>Builds a list of labeled bars, each with its figure written out, so the list reads the same without the bars.</Summary>
+
+**When it runs.** From [`cic_trends_typical_bars`](#fn-cic_trends_typical_bars) and from [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page) for most bar lists on the three views.
+
+**What goes in / what comes out.** `$items`, each a label, a value (`null` for no bar), the figure to show, and the rest of the line; and `$empty`, the line to show when there are no items. It hands back <Term k="html">HTML</Term>: a `dl` list with a `dt` label and a `dd` for each item, or a "none" paragraph. Bars are scaled so the largest value fills 60% of the line, and any value above 0 gets at least 1%; a value of 0 gets no width, so it shows no bar. A figure without a bar is in italics.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_bars">
+  <Step lines="1">The function's name, its two arguments, and `: string`.</Step>
+  <Step lines="2-4">No items: the empty line, <Term k="escape">escaped</Term> with `esc_html`.</Step>
+  <Step lines="5">The largest value (a `null` one counts as 0), or 1 when they are all 0, so nothing is divided by zero.</Step>
+  <Step lines="6">The list starts.</Step>
+  <Step lines="7">For each item, its four parts.</Step>
+  <Step lines="8">The label.</Step>
+  <Step lines="9">The bar, unless the value is `null`: an `i` element whose width is the value's share of the largest, times 60, in percent, at least 1, or 0 for a value of 0. `aria-hidden` keeps <Term k="screen-reader">screen readers</Term> from announcing it.</Step>
+  <Step lines="10">The figure, in bold, or in italics when there is no bar, then the rest of the line when there is any.</Step>
+  <Step lines="11">The end of the loop.</Step>
+  <Step lines="12-13">The list closes and goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every bar list on Jobs › Trends would change. The end-to-end spec reads the figures in the `dd` elements, and checks the screen against WCAG 2 AA in light and dark mode.
+
+**Related.** Called by [`cic_trends_typical_bars`](#fn-cic_trends_typical_bars) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_typical_bars" hash="87520de7cd">
+<Summary>Builds the bars for a list of typical figures, saying "too few to say" for a group too small for one.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for the by-type, by-program and by-industry lists on Timing and Pay.
+
+**What goes in / what comes out.** `$groups` from [`cic_trends_typical`](#fn-cic_trends_typical); `$fmt`, a function that writes a figure (such as [`cic_trends_days`](#fn-cic_trends_days)); `$noun`, what the group counts ("closed job", "job"); and `$empty`, the line for no groups. It hands back the bars from [`cic_trends_bars`](#fn-cic_trends_bars): each group's name, a bar for its typical figure, the figure (or "too few to say") and its count, like "38 closed jobs".
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_typical_bars">
+  <Step lines="1">The function's name, its four arguments, and `: string`.</Step>
+  <Step lines="2-5">Each group becomes an item: the name, the typical figure as the bar's value, the figure written by `$fmt` or "too few to say", and the count with the noun, plural unless it is 1.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The typical-figure lists on Timing and Pay would change. The end-to-end spec checks "too few to say 4 closed jobs" for Co-op.
+
+**Related.** Uses [`cic_trends_bars`](#fn-cic_trends_bars). Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_grid" hash="f10fb8d088">
+<Summary>Builds a table of counts by month, each cell shaded by its size, with a Total column.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for the Timing view's hiring cycles and employers.
+
+**What goes in / what comes out.** `$corner`, the first column's heading; `$months`, the file's months; `$rows`, each a name and its count per month; and `$caption`, the table's name for screen readers. It hands back the table's HTML, in a box that scrolls sideways when it is too wide. A cell is shaded `h1`, `h2` or `h3` by how close it is to the largest count, and an empty cell is blank.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_grid">
+  <Step lines="1">The function's name, its four arguments, and `: string`.</Step>
+  <Step lines="2-5">The largest count in any row, at least 1. `...$counts` passes a row's counts to `max` one by one.</Step>
+  <Step lines="6">The scrolling box, the table, its caption (shown only to screen readers), and the corner heading.</Step>
+  <Step lines="7-9">A heading per month, from [`cic_trends_month`](#fn-cic_trends_month).</Step>
+  <Step lines="10">The Total heading, and the body starts.</Step>
+  <Step lines="11-12">For each row, its name as the row's heading.</Step>
+  <Step lines="13-16">Each count: blank when 0; `h3` from two-thirds of the largest, `h2` from a third, `h1` below that.</Step>
+  <Step lines="17">The row's total, in bold.</Step>
+  <Step lines="18">The end of the loop.</Step>
+  <Step lines="19-20">The table closes and goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The two grids on Timing would change. The end-to-end spec checks their row names and a total.
+
+**Related.** Uses [`cic_trends_month`](#fn-cic_trends_month). Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_tiles" hash="1b2a615783">
+<Summary>Builds the row of tiles at the top of each view: a label, a big figure, a line under it, and sometimes a meter.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), once per view.
+
+**What goes in / what comes out.** `$tiles`, each a label, a figure, a line, and a share from 0 to 100 for a meter (or `null` for none). It hands back a `ul` list of tiles.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_tiles">
+  <Step lines="1">The function's name, its argument, and `: string`.</Step>
+  <Step lines="2">The list starts.</Step>
+  <Step lines="3-4">For each tile: its label, its figure in bold, and its line in small print, each escaped.</Step>
+  <Step lines="5-7">With a share: a meter whose filled part is that share's width, hidden from screen readers.</Step>
+  <Step lines="8-9">The tile ends; the end of the loop.</Step>
+  <Step lines="10-11">The list closes and goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The tiles on all three views would change. The end-to-end spec reads their figures.
+
+**Related.** Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_panel" hash="881e192293">
+<Summary>Wraps a part of the screen in a section with a heading and a line under it.</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), for each panel on the three views.
+
+**What goes in / what comes out.** `$title`, the heading; `$note`, the line under it (none when empty); and `$body`, HTML already built and escaped. It hands back a `section` with an `h2`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_panel">
+  <Step lines="1">The function's name, its three arguments, and `: string`.</Step>
+  <Step lines="2">The section: the heading and the note, escaped, then the body as it is.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every panel's heading would change. The end-to-end spec checks each view's `h2` headings in order. Since the body goes in as it is, a caller that passed text it hadn't escaped would put it on the page as HTML.
+
+**Related.** Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_n" hash="af0f5afd9b">
+<Summary>Writes a count with its noun: "1 job", "3 jobs".</Summary>
+
+**When it runs.** From [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page), in tile lines and notes.
+
+**What goes in / what comes out.** `$n`, a whole number, and `$noun`. It hands back the number, a space and the noun, with an "s" unless the number is 1.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_n">
+  <Step lines="1">The function's name, its two arguments, and `: string`.</Step>
+  <Step lines="2">The number and the noun, plural unless it is 1.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Lines like "93 closed jobs measured" and "1 month with fewer than 20 postings left out" would change.
+
+**Related.** Called by [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_last" hash="ad3cfa29a2">
+<Summary>Hands back how the last read went, but only when it was of the repository and branch set now.</Summary>
+
+**When it runs.** From [`cic_trends_line`](#fn-cic_trends_line) on Jobs › Settings and from [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the option `cic_trends_read`, `{ time, base, ok, missing, failed }`, when its `base` is the address [`cic_trends_base`](#fn-cic_trends_base) makes from the settings now; otherwise `null`. So after staff change the repository or branch, the old read's failures and missing files no longer show, just as [`cic_trends_copy`](#fn-cic_trends_copy) stops handing out the old copies, until the next job import reads the new repository.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_last">
+  <Step lines="1">The function's name, and `: ?array`: an array or `null`.</Step>
+  <Step lines="2">The last read's record.</Step>
+  <Step lines="3">An array whose `base` matches the current settings goes back; anything else is `null`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `base` test, Jobs › Trends showed the old repository's "couldn't be read" or "isn't available yet" note, or nothing at all, after the settings changed, and Settings showed the old read's time. A check in `dev/checks.php` and the spec's branch test cover it.
+
+**Related.** Uses [`cic_trends_base`](#fn-cic_trends_base) and [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts). Called by [`cic_trends_line`](#fn-cic_trends_line) and [`cic_jobs_trends_page`](#fn-cic_jobs_trends_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_line" hash="efb44e5ccf">
+<Summary>Writes the Trends row of Jobs › Settings: when the files were last read, whether that went well, which views have figures, and which files the feed doesn't publish yet.</Summary>
+
+**When it runs.** From [`cic_jobs_settings_page`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page), in the row with the id `cic-jobs-trends`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML:
+
+- with no repository set: "✕ Trends needs a GitHub repository: set one above.";
+- before any read, or when the last read was of a repository or branch no longer set: "Not read yet. Trends is read after the next job import.";
+- after a read with a failure: "✕ Couldn’t read" and the failed views, the time, and the first failure's message; otherwise "✓ Read" and the time. Status lines come from [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line);
+- then the views that have a kept copy, with the skills file's date ("Skills, Timing, Pay, figures as of Dec 15, 2026");
+- and on a line below, the files the last read found missing ("Timing and Pay aren’t published by the feed yet.").
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_trends_line">
+  <Step lines="1">The function's name and `: string`.</Step>
+  <Step lines="2">The last read's record, from [`cic_trends_last`](#fn-cic_trends_last): none when it was of another repository or branch.</Step>
+  <Step lines="3-5">No GitHub repository in the settings ([`cic_trends_base`](#fn-cic_trends_base) gives `''`): the red line.</Step>
+  <Step lines="6-8">No record: "Not read yet".</Step>
+  <Step lines="9-10">When the last read was, through WordPress's `wp_date` in the site's <Term k="time-zone">time zone</Term>, and the views' names.</Step>
+  <Step lines="11-17">The views that have a kept copy, from [`cic_trends_copy`](#fn-cic_trends_copy).</Step>
+  <Step lines="18-19">The skills copy's date, read at noon so the time zone can't move it to the day before, for "figures as of".</Step>
+  <Step lines="20-22">Any failure: the red line with the failed views, the time and the first message (`reset` gives the first value). Otherwise the green "Read" line.</Step>
+  <Step lines="23-25">The views with figures, after a dot.</Step>
+  <Step lines="26-28">The missing files, joined with "and", with "isn’t" or "aren’t".</Step>
+  <Step lines="29-30">The line goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Jobs › Settings' Trends row would change. The end-to-end spec checks it before a read, after a good, a failed and a partly missing read, with a direct JSON link as the feed, and after the branch changes.
+
+**Related.** Uses [`cic_trends_last`](#fn-cic_trends_last), [`cic_trends_base`](#fn-cic_trends_base), [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts), [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), [`cic_trends_views`](#fn-cic_trends_views) and [`cic_trends_copy`](#fn-cic_trends_copy). Called by [`cic_jobs_settings_page`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-trends.php" name="cic_jobs_trends_page" hash="a9a9ff339c">
+<Summary>Draws Jobs › Trends: the view links, where the figures come from, any problem with the last read, the Program, Industry and Kind of skill choice, and the chosen view.</Summary>
+
+**When it runs.** When staff open the Trends tab of the Jobs menu (`admin.php?page=cic-jobs&tab=trends`), through [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs) and [`cic_jobs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It prints the screen's HTML, after the tab's intro line. The address may carry `view` (`skills`, the default, `timing` or `pay`), `program` (a program's id), `industry` (an industry's id) and `kind` (a kind of skill). A value the file doesn't have is ignored. It counts nothing ahead of time: each time the screen opens, it counts the kept copy for the choice.
+
+<Walkthrough file="careers-industry-core/inc/jobs-trends.php" name="cic_jobs_trends_page">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">Only someone with the <Term k="capability">capability</Term> `manage_options`, an Administrator, sees anything.</Step>
+  <Step lines="5">The views' names, from [`cic_trends_views`](#fn-cic_trends_views).</Step>
+  <Step lines="6-12">The view, program, industry and kind from the address, each cleaned (`sanitize_key` keeps lowercase letters, digits, dashes and underscores; `sanitize_text_field` strips tags and line breaks). An unknown view is Skills. The two comment lines tell the coding-standards check that reading these without a <Term k="nonce">nonce</Term> is meant: they only choose what to show.</Step>
+  <Step lines="13-14">Each view's kept copy, from [`cic_trends_copy`](#fn-cic_trends_copy), and the ones that exist.</Step>
+  <Step lines="15-16">`$R`, this view's file. The program and industry lists come from it, or from any other view's file when it has none.</Step>
+  <Step lines="17-18">The programs and industries, or none.</Step>
+  <Step lines="19-20">A program or industry the file doesn't list counts as all.</Step>
+  <Step lines="21-22">On Skills, the kinds of skill from `categories`; a kind the file doesn't list counts as all.</Step>
+  <Step lines="23-29">`$keep`: the program and industry that are set (`array_filter` with `strlen` drops the empty ones), for the view links.</Step>
+  <Step lines="30-31">The screen's own address, from [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url), and the last read's record from [`cic_trends_last`](#fn-cic_trends_last), none when it was of a repository or branch no longer set.</Step>
+  <Step lines="32-38">The three views as links that keep the choice. The open one has `aria-current="page"`, which screen readers announce.</Step>
+  <Step lines="39-41">A link to Jobs › Settings, for the source line and notes.</Step>
+  <Step lines="42-46">With a file: "Figures as of" its date, "from the" board's name (the skills file's `boardName`, or "job board") and "’s daily report", then "Read from GitHub" and when, then the Settings link.</Step>
+  <Step lines="47-49">`$note` prints a WordPress notice: its kind (`warning` or `info`), a bold opening, the rest, and the Settings link when asked.</Step>
+  <Step lines="50-53">No GitHub repository: a warning that Jobs › Settings points at a direct link to a file, not a GitHub repository, and nothing more.</Step>
+  <Step lines="54-61">The last read failed for this view: a warning that Trends couldn’t be read, and when. With a kept file, "These are the figures read" and its time; without one, the failure's message.</Step>
+  <Step lines="62-63">No file for this view: the views the last read found missing that have no copy.</Step>
+  <Step lines="64-67">This view is one of them: "Timing and Pay aren’t available yet. The job board’s feed doesn’t publish them.", and which views are up to date.</Step>
+  <Step lines="68-70">Otherwise, unless the last read failed for this view (the warning above says so): "No figures yet. Trends is read after the next job import." That covers no read yet, and a read of a repository or branch no longer set.</Step>
+  <Step lines="71-72">Either way, without a file the screen ends here.</Step>
+  <Step lines="73-76">The choice starts: the Program label and a group of links.</Step>
+  <Step lines="77-84">`$args`: the view, industry and kind that are set, kept by each Program link.</Step>
+  <Step lines="85-95">"All" and each program, as links that set the program and keep the rest. The chosen one has `aria-current="true"`.</Step>
+  <Step lines="96">The end of the group.</Step>
+  <Step lines="97">A <Term k="form">form</Term> with `method="get"`, so its choices go in the address, with hidden fields for the page, the tab and the view.</Step>
+  <Step lines="98-100">The program, when one is chosen, as a hidden field too.</Step>
+  <Step lines="101-105">Industry: All industries, and each industry, the chosen one selected.</Step>
+  <Step lines="106-112">On Skills, Kind of skill: All kinds, and each kind.</Step>
+  <Step lines="113">The Show button, and the end of the choice.</Step>
+  <Step lines="114-117">The choice in words, like "all programs" or "Graphic Design, Transportation", for the panels' lines; and `$pct`, which writes a stat's percent or "small sample".</Step>
+  <Step lines="118-119">The view's container.</Step>
+  <Step lines="120-122">Skills: the figures from [`cic_trends_skills`](#fn-cic_trends_skills), and the small-sample size.</Step>
+  <Step lines="123-124">The opening line, and the caveat: the counts come from what was written up or tagged, a posting open to more than one program counts toward each, and a small group shows no percents.</Step>
+  <Step lines="125">The first real month in the file, or, when there is none, the month of the file's date.</Step>
+  <Step lines="126">`$tile` makes a stat's tile: its percent (or its count for a small group), "N of M" and the rest of the line, and a meter for the share.</Step>
+  <Step lines="127-134">Four tiles from [`cic_trends_tiles`](#fn-cic_trends_tiles): postings counted since the first month, with written-up requirements, with skill tags, with at least one skill.</Step>
+  <Step lines="135">`$skill_bars` makes bars from skills or kinds: the count as bar and figure, the percent after it.</Step>
+  <Step lines="136-139">Two panels side by side: Most asked-for skills (with a small-sample line when under the limit), and Kinds of skill.</Step>
+  <Step lines="140-141">Month by month's line: what it shows, how many months were left out, and that requirements were first written up in November 2026, so earlier months undercount.</Step>
+  <Step lines="142-143">No months with enough postings, or no skills: a line saying which.</Step>
+  <Step lines="144-149">Otherwise a table: a column per month, with its number of postings in brackets.</Step>
+  <Step lines="150-157">A row per top skill, each cell its share of that month's postings, with a small bar 1.2 pixels wide per percent.</Step>
+  <Step lines="158-159">The end of the table, and a line saying every skill is in All the numbers.</Step>
+  <Step lines="160">The Month by month panel, from [`cic_trends_panel`](#fn-cic_trends_panel).</Step>
+  <Step lines="161-174">All the numbers: a table of every skill shown, with its kind, "N of M", its percent, and "N of M" in every month.</Step>
+  <Step lines="175">The table inside a `details` element, closed until staff open it, its summary naming the choice.</Step>
+  <Step lines="176-177">Proposed skills: each name with its number of postings, or "None right now.", and a line on where they are reviewed.</Step>
+  <Step lines="178-181">Timing: the figures from [`cic_trends_timing`](#fn-cic_trends_timing), and the median and small-sample sizes.</Step>
+  <Step lines="182-183">The opening line, and the file's own `caveat`.</Step>
+  <Step lines="184-190">Three tiles: jobs with a usable date (how many dated by the employer, how many by the day the board found them); typical time up, the median by [`cic_trends_days`](#fn-cic_trends_days) or "Too few"; and open now.</Step>
+  <Step lines="191-195">When each hiring cycle's jobs appear: the cycles grid from [`cic_trends_grid`](#fn-cic_trends_grid), or a line saying there are no dated jobs.</Step>
+  <Step lines="196-198">The empty line, how many jobs were measured, and the spans' bars, each with its percent when there are enough.</Step>
+  <Step lines="199-203">How long jobs stay up: the spans, then typical days by program, by type and by industry from [`cic_trends_typical_bars`](#fn-cic_trends_typical_bars), in two columns, with the file's `upCaveat`.</Step>
+  <Step lines="204-211">What's open now starts: the types, the largest industry count, and a key of the types' colors, hidden from screen readers.</Step>
+  <Step lines="212-224">No open jobs: a line. Otherwise a bar per industry, split by type into colored parts, then its count and each type's count written out.</Step>
+  <Step lines="225">The What's open now panel.</Step>
+  <Step lines="226-231">Employers by month: the employers grid, or a line saying no employer has enough dated jobs.</Step>
+  <Step lines="232-235">Otherwise, Pay: the figures from [`cic_trends_pay`](#fn-cic_trends_pay), and the median and small-sample sizes.</Step>
+  <Step lines="236-237">The opening line, and the file's `caveat`.</Step>
+  <Step lines="238">`$typ` writes a side's typical pay with [`cic_trends_money`](#fn-cic_trends_money), or "Too few".</Step>
+  <Step lines="239-245">Three tiles: typical internship or co-op pay, typical entry-level pay, and the share of jobs that say what they pay (the count for a small group, or for none).</Step>
+  <Step lines="246-257">The empty line, and `$hist`, which names each span ("Under $18", "$18 to $22", "$40 or more") without "/hr" and gives its count and percent.</Step>
+  <Step lines="258-260">Two short ways to write hourly and yearly pay, and the hourly side.</Step>
+  <Step lines="261-266">Internships and co-ops: pay per hour, with the spans and typical pay by program, by type and by industry, and the file's `hourCaveat`.</Step>
+  <Step lines="267-273">Entry-level jobs: pay per year, with the spans and typical pay by industry and by program, and the file's `yearCaveat`.</Step>
+  <Step lines="274-278">How often pay is stated: a bar per type, "N of M" and its percent, or "small sample".</Step>
+  <Step lines="279">The end of the three views.</Step>
+  <Step lines="280-281">The container closes; the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The [`55-trends.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/) end-to-end spec checks the menu, each view's figures against the feed's pages, the choice carrying across views, a failed and a partly missing read, a direct JSON link as the feed, a branch changed after a failed read, Administrators only, and WCAG 2 AA in light and dark mode; [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks the tab with the other Careers & Industry screens. Because the screen counts the kept copies each time it opens, a change to the counting shows at once; a change to what is read shows after the next read.
+
+**Related.** Uses [`cic_trends_views`](#fn-cic_trends_views), [`cic_trends_copy`](#fn-cic_trends_copy), [`cic_trends_base`](#fn-cic_trends_base), the three counting functions [`cic_trends_skills`](#fn-cic_trends_skills), [`cic_trends_timing`](#fn-cic_trends_timing) and [`cic_trends_pay`](#fn-cic_trends_pay), [`cic_trends_median`](#fn-cic_trends_median), the drawing functions [`cic_trends_tiles`](#fn-cic_trends_tiles), [`cic_trends_bars`](#fn-cic_trends_bars), [`cic_trends_typical_bars`](#fn-cic_trends_typical_bars), [`cic_trends_grid`](#fn-cic_trends_grid) and [`cic_trends_panel`](#fn-cic_trends_panel), and the writers [`cic_trends_n`](#fn-cic_trends_n), [`cic_trends_month`](#fn-cic_trends_month), [`cic_trends_days`](#fn-cic_trends_days) and [`cic_trends_money`](#fn-cic_trends_money), with [`cic_jobs_opts`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_opts) and [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url). Named in [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs).
+</Function>

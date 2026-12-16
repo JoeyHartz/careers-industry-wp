@@ -11,8 +11,8 @@ This page covers what every change needs: the layout, the design system, persona
 | [portfolio-reviews.md](developing/portfolio-reviews.md) | Portfolio reviews |
 | [expo.md](developing/expo.md) | The Illinois Design Expo |
 | [relationships/](developing/relationships/) | Partner Organizations and the Relationships module: [organizations on public pages](developing/relationships/organizations-on-public-pages.md), [the module](developing/relationships/module.md), [Contacts](developing/relationships/contacts.md), [touchpoints](developing/relationships/touchpoints.md), [import and export](developing/relationships/import-export.md), [staff tasks](developing/relationships/staff-tasks.md), [Event plans](developing/relationships/event-plans.md), [people the site knows](developing/relationships/people-known.md), [saved jobs](developing/relationships/saved-jobs.md), [knowledge pages](developing/relationships/knowledge-pages.md) |
-| [pathways.md](developing/pathways.md) | Pathways, Pathway and Industry pages, Career Interests |
-| [jobs.md](developing/jobs.md) | Pay on submitted jobs |
+| [pathways.md](developing/pathways.md) | Pathways, the Site Content › Pathways screen, Pathway and Industry pages, Career Interests |
+| [jobs.md](developing/jobs.md) | Jobs stored from the feed (Jobs › Active and Closed); Jobs › Application tracking; Jobs › Trends; pay on submitted jobs |
 | [analytics.md](developing/analytics.md) | PostHog analytics |
 | [admin-look.md](developing/admin-look.md) | The look of the staff screens: the admin design system, light and dark mode, the admin color scheme |
 | [copy-migration.md](developing/copy-migration.md) | The copy migration |

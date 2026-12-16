@@ -38,7 +38,7 @@ Gives the test Event's start time, and moves it to three days from now, at 4 pm,
 
 - Runs when:
   - filter `cic_events_for_site`: through a closure in this file, when the test Event is added to the list
-  - admin `Settings › Accounts and sign-in`: the `cic_acct` setting's sanitize callback in admin.php calls it with `$renew` true when the test Event is on
+  - admin `Settings › Accounts`: the `cic_acct` setting's sanitize callback in admin.php calls it with `$renew` true when the test Event is on
 - Calls:
   - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
@@ -295,11 +295,11 @@ Writes when an Event is, as people read it in their account and emails: "Tuesday
 
 Known quirks:
 
-- **text-mismatch, open** (`signup-email-samples-short-dates`, found batch 3 (Accounts)): The sample values of the six sign-up emails (seen by staff in Settings › Email) write the time as "Thu, Dec 3 · 6–8 pm", but the real `event_when` from cic_signup_when is "Thursday, December 3 · 6–8 pm"; and event_reminder's `to` points at "Settings › Accounts › Reminders", while the setting is "Event reminders" on Settings › Accounts and sign-in.
+- **text-mismatch, open** (`signup-email-samples-short-dates`, found batch 3 (Accounts)): The sample values of the six sign-up emails (seen by staff in Settings › Emails) write the time as "Thu, Dec 3 · 6–8 pm", but the real `event_when` from cic_signup_when is "Thursday, December 3 · 6–8 pm"; and event_reminder's `to` points at "Settings › Accounts › Reminders", while the setting is "Event reminders" on Settings › Accounts.
 
   Only the preview is affected; real emails use the stored copy.
 
-  Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts and sign-in"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
+  Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
 
 ## `cic_signup_add`
 
@@ -504,7 +504,7 @@ Known quirks:
 
 - **text-mismatch, open** (`signup-promoted-email-says-someone-cancelled`, found batch 3 (Accounts)): The "Off the waitlist" email (event_promoted) says "someone cancelled, so you’ve moved off the waitlist", but people also move up when staff raise the limit, when an account is deleted, and when a person's data is erased.
 
-  Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.
+  Staff can reword it under Settings › Emails, but the default wording is wrong when a place opens because the limit was raised.
 
   Evidence: careers-industry-core/inc/accounts/signups.php:539 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:585-591; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 ("raising the limit moves the next person off the waitlist and sends them the usual email").
 - **dead-code, open** (`signup-promote-send-now-path-unused`, found batch 3 (Accounts)): The send-at-once path (no `$mails` list) is never used: both callers pass `$mails`, so promotion emails always go after the lock.

@@ -4,7 +4,7 @@ The first part of ci-e2e.php. The checks that keep the file shut on any site but
 
 Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches.mdx`)
 
-Documented: 8. With facts: 8.
+Documented: 9. With facts: 9.
 
 ## `ci_e2e_ics_time`
 
@@ -84,6 +84,22 @@ Makes the adviser's pretend Outlook calendar: busy tomorrow from 9 to 11 in the 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - One busy event (UID `busy1@e2e`) tomorrow from 9:00 to 11:00 Chicago, marked `X-MICROSOFT-CDO-BUSYSTATUS:BUSY`; every other time is free.
+
+## `ci_e2e_jobs_clear`
+
+- Id: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear`
+- Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_jobs_clear` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail.mdx`)
+
+Deletes every stored job, with the note of the last import and the board's saved list, as if the feed had never been imported.
+
+- Runs when:
+  - rest `POST /ci-e2e/v1/sj-reset`
+  - rest `POST /ci-e2e/v1/sj-feed`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - post `ci_job`: every record, in any status, deleted for good with its meta
+  - option `cic_jobs_import`: deleted
+  - transient `cic_jobs_active`: deleted
 
 ## `ci_e2e_mail_list`
 

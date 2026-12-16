@@ -145,7 +145,7 @@ Adds the five partners the program started with as employer Organizations, each 
 - Id: `careers-industry-core/inc/seed.php#cic_seed_samples`
 - Page: `/codebase/careers-industry-core/inc/seed/#fn-cic_seed_samples` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/seed.mdx`)
 
-Adds a few sample Student Portfolios as Drafts, clearly titled to be replaced.
+Adds a few sample Featured portfolios as Drafts, clearly titled to be replaced.
 
 - Calls:
   - `careers-industry-core/inc/seed.php#cic_seed_post`
@@ -157,6 +157,6 @@ Adds a few sample Student Portfolios as Drafts, clearly titled to be replaced.
 
 Known quirks:
 
-- **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Student Portfolios" (one), and careers-industry/README.md says activation adds "a sample Student Portfolios draft", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
+- **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Featured portfolios" (one), and careers-industry/README.md says activation adds "a sample Featured portfolios draft", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
 
-  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Student Portfolios. … replace its details"; careers-industry/README.md:14 ("plus a sample Student Portfolios draft"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).
+  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Featured portfolios. … replace its details"; careers-industry/README.md:14 ("plus a sample Featured portfolios draft"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).

@@ -391,6 +391,7 @@ Draws whichever tab of the Administrator's dashboard is open, from `A`.
   - `careers-industry/assets/js/account.js#renderTab`
 - Reads:
   - global `A`
+  - global `CI.acct.review`: Accounts › Needs review, for the "Everything in Needs review" link; `CI.acct.admin` when missing
   - global `CI.acct.admin`
 - Sends:
   - output `returned HTML`: the tab

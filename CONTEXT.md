@@ -87,11 +87,11 @@ The university calendar (calendars.illinois.edu). The site neither reads from it
 _Avoid_: feed, source, calendar (on its own)
 
 **Staff task**:
-A to-do assigned to one staff member (someone with Manage relationships), optionally about an Event, an Expo, an Organization and a Contact, with an optional due date, an optional repeat, and an optional checklist and links. Staff see their own under Organizations › My tasks, get a Monday email and an overdue email, and can follow them in a private calendar link. Never public.
+A to-do assigned to one staff member (someone with Manage relationships), optionally about an Event, an Expo, an Organization and a Contact, with an optional due date, an optional repeat, and an optional checklist and links. Staff see their own under Partners › Tasks, get a Monday email and an overdue email, and can follow them in a private calendar link. Never public.
 _Avoid_: todo, reminder
 
 **Event plan**:
-An Event's or Expo's list of steps, made from a Plan template. Each step is a Staff task about that Event or Expo, so staff edit and finish steps in My tasks; an Event or Expo has one plan. Open steps move with the date, a step can tick itself (Registration opens, Exhibitors are confirmed, Reviewers are confirmed) and never unticks, and Apply to upcoming Events overwrites a changed template's open steps and adds new ones; a step deleted from one plan stays deleted when you Apply. A step stays with its Event or Expo. Never public.
+An Event's or Expo's list of steps, made from a Plan template. Each step is a Staff task about that Event or Expo, so staff edit and finish steps in Tasks; an Event or Expo has one plan. Open steps move with the date, a step can tick itself (Registration opens, Exhibitors are confirmed, Reviewers are confirmed) and never unticks, and Apply to upcoming Events overwrites a changed template's open steps and adds new ones; a step deleted from one plan stays deleted when you Apply. A step stays with its Event or Expo. Never public.
 _Avoid_: checklist, runbook
 
 **Plan template**:
@@ -99,7 +99,7 @@ The reusable, named list of steps an Event plan is made from: each step has a ti
 _Avoid_: checklist, runbook
 
 **Knowledge page**:
-A staff-only page of the School's know-how: a How-to, a Policy or an Event wrap-up, with a title and text, linked to any number of Events, Expos and Organizations. Staff read and write them under Organizations › Knowledge; each shows who saved it last and when. Deleting a linked record keeps the page. Never public, and never in a privacy export.
+A staff-only page of the School's know-how: a How-to, a Policy or an Event wrap-up, with a title and text, linked to any number of Events, Expos and Organizations. Staff read and write them under Knowledge; each shows who saved it last and when. Deleting a linked record keeps the page. Never public, and never in a privacy export.
 _Avoid_: wiki, article, doc, note (a note is staff's free text on one Organization or Contact)
 
 ## Illinois Design Expo
@@ -258,6 +258,12 @@ _Avoid_: Published, Draft (those are for Events), live
 The Pathways and Industries a student has ticked as work they want to go into. Only the student changes them. Staff see every student's; faculty, partners and alumni see them only when the student has chosen to share them. When a student becomes an alumnus/alumna they are kept as they were, for staff only.
 _Avoid_: interests (on its own; that is the topic a visitor picks on the contact form), preferences, goals
 
+## Site content
+
+**Featured portfolio**:
+A portfolio staff choose to show students on the Portfolio page as an example to learn from: a past student's, or anyone else's staff want students to look at. Staff add it under Site Content › Featured portfolios and publish it only once whoever made it has agreed by email.
+_Avoid_: student portfolio (for every one; not all are students'), sample portfolio
+
 ## Advising and inquiries
 
 **Adviser**:
@@ -295,7 +301,7 @@ What the site keeps about one person, found by their email address whether or no
 _Avoid_: user data, PII, records
 
 **Export**:
-A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out. The staff CSV export of relationship records (Organizations, Contacts, touchpoints or staff tasks, from Organizations › Import and export) is not an Export: call it a "CSV export".
+A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out. The staff CSV export of relationship records (Organizations, Contacts, touchpoints or staff tasks, from Partners › Import and export) is not an Export: call it a "CSV export".
 _Avoid_: download, data dump, backup
 
 **Erasure**:

@@ -94,7 +94,7 @@ Read [Requests](/codebase/careers-industry-core/inc/advising/requests/) for what
 </Function>
 
 <Function file="careers-industry-core/inc/advising.php" name="cic_adv_org" hash="49bba54f91">
-<Summary>Works out the organizer named in the invite: the address and name in Advising › Hours and booking › Invites come from, or if empty, Settings › Email › Emails come from, or last, the adviser.</Summary>
+<Summary>Works out the organizer named in the invite: the address and name in Advising › Settings › Invites come from, or if empty, Settings › Emails › Emails come from, or last, the adviser.</Summary>
 
 **When it runs.** When an invite is written, through [`cic_adv_ics`](#fn-cic_adv_ics) and [`cic_adv_self`](#fn-cic_adv_self), and at the top of the Advising screen, which shows it.
 
@@ -105,7 +105,7 @@ Read [Requests](/codebase/careers-industry-core/inc/advising/requests/) for what
   <Step lines="4-8">Each part takes the first value that isn't empty. `?:` falls through to the next one when the left side is empty. The address ends at the adviser's own (`notify`), and the name at the adviser's name.</Step>
 </Walkthrough>
 
-**If you changed this.** The organizer in every new invite would change, and with it whether the adviser counts as the organizer ([`cic_adv_self`](#fn-cic_adv_self)). Notice what this does not change: the email's own From address. `cic_mail` takes that from Settings › Email only, so when Advising › Hours and booking names a different address, the invite's organizer and the email's sender differ.
+**If you changed this.** The organizer in every new invite would change, and with it whether the adviser counts as the organizer ([`cic_adv_self`](#fn-cic_adv_self)). Notice what this does not change: the email's own From address. `cic_mail` takes that from Settings › Emails only, so when Advising › Settings names a different address, the invite's organizer and the email's sender differ.
 
 **Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_adv_self`](#fn-cic_adv_self), [`cic_adv_ics`](#fn-cic_adv_ics) and [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
 </Function>

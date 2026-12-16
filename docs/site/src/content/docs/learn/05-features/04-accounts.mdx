@@ -49,11 +49,11 @@ The Sign In page has a card for students and faculty with a Sign in with Illinoi
 2. **The account page.** Everyone but Administrators lands on their account page. Someone in one of the plugin's roles who opens the <Term k="dashboard">dashboard</Term> is sent back there.
 3. **Set-up.** A Pending account's page asks the person to choose Student or Faculty. A student also gives their major and the year they expect to graduate, and anyone who hasn't yet agreed to the privacy notice and terms of use agrees now. The page sends this to `ci/v1/me/onboard`, part of the plugin's <Term k="rest-api">REST API</Term>, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). A suspended or removed account is refused, so no one can put themselves back in the queue.
 4. **Staff are told.** The first time someone sends their details, [`cic_acct_mail_new_request`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_new_request) emails Industry Relations a "New account to approve" message.
-5. **The decision.** Staff open People in the dashboard, drawn by [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). Its Review queue tab lists everyone waiting. Approving or declining calls [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), which sets the role, records the decision and emails the person through [`cic_acct_mail_decision`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_decision). It decides under a <Term k="lock">lock</Term> for that one account and refuses the same decision twice, so a double click approves once. Staff can approve many students at once, but the bulk button skips faculty: they can see the student directory, so each is approved one at a time.
+5. **The decision.** Staff open Accounts in the dashboard, drawn by [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). Its Needs review tab lists everyone waiting. Approving or declining calls [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), which sets the role, records the decision and emails the person through [`cic_acct_mail_decision`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_decision). It decides under a <Term k="lock">lock</Term> for that one account and refuses the same decision twice, so a double click approves once. Staff can approve many students at once, but the bulk button skips faculty: they can see the student directory, so each is approved one at a time.
 
 ## A partner or alum creates an account
 
-Partners and alumni start on the Join page. Until staff tick "Partner and alumni sign-up: Open to anyone" under Settings › Accounts and sign-in, the page works only from an invitation link. Choose Next to follow one sign-up from the <Term k="form">form</Term> to the review queue.
+Partners and alumni start on the Join page. Until staff tick "Partner and alumni sign-up: Open to anyone" under Settings › Accounts, the page works only from an invitation link. Choose Next to follow one sign-up from the <Term k="form">form</Term> to Needs review.
 
 <Flow title="A partner creates an account">
   <Stage label="Fill in" who="browser">The person chooses Employer Partner, Community Partner or Alumni, and gives a name, an email, a password and a few details about their work or degree. The <Term k="theme">theme</Term>'s [`account.js`](/codebase/careers-industry/assets/js/account/) sends it all to `ci/v1/auth/join`.</Stage>
@@ -66,7 +66,7 @@ Partners and alumni start on the Join page. Until staff tick "Partner and alumni
   <Stage label="Tell" who="plugin">Industry Relations gets a "New account to approve" email. If someone invited the person, the inviter is told the invitation was accepted.</Stage>
 </Flow>
 
-Staff then decide in the same review queue. For a partner, `cic_acct_decide` also needs the Organization they belong to: one staff choose, or a new one made from the name the person typed. A partner who signed up with a free personal address, such as a Gmail one, is flagged in the email, so staff link them to the right organization by hand.
+Staff then decide in the same Needs review list. For a partner, `cic_acct_decide` also needs the Organization they belong to: one staff choose, or a new one made from the name the person typed. A partner who signed up with a free personal address, such as a Gmail one, is flagged in the email, so staff link them to the right organization by hand.
 
 ## Signing in with two steps
 
@@ -92,7 +92,7 @@ An Organization is one record for a company or community group, whether or not a
 
 ## What each account can do
 
-Staff decide what each group can do under Settings › Team and access, and can change it for one person on their account. One function answers every "may they?" question. Choose each step in turn.
+Staff decide what each group can do under Settings › Administration, and can change it for one person on their account. One function answers every "may they?" question. Choose each step in turn.
 
 <Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_can" hash="c53b15efd1">
   <Step lines="1">It is given an account and the name of a feature, like `events` (sign up for Events) or `directory` (see the students who chose to share).</Step>

@@ -1,6 +1,6 @@
 ---
 title: Organizations, jobs and invitations
-description: The fifth part of accounts/admin.php. The Jobs and proposals tab of the Organizations menu, and the Invitations tab of People.
+description: The fifth part of accounts/admin.php. The Proposals tab of the Partners menu, and the Invitations tab of Accounts.
 source: careers-industry-core/inc/accounts/admin.php
 sidebar:
   label: Organizations, jobs and invitations
@@ -17,29 +17,29 @@ import Step from '../../../../../../../components/Step.astro';
 
 This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws two staff tabs:
 
-- **Organizations › Jobs and proposals**: everything sent for the job board, whatever its status, with a Close button for a live job, and every proposal. With an [Organization](/domain-words/#organization) named in the address, only what that Organization sent.
-- **People › Invitations**: a <Term k="form">form</Term> to invite someone, and the newest 300 invitations with their status.
+- **Partners › Proposals**: everything sent for the job board, whatever its status, with a Close button for a live job, and every proposal. With an [Organization](/domain-words/#organization) named in the address, only what that Organization sent.
+- **Accounts › Invitations**: a <Term k="form">form</Term> to invite someone, and the newest 300 invitations with their status.
 
-Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term>. The buttons send forms that [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) receives. The <Term k="file">file</Term> marks this part with the comment "Organizations, jobs and proposals, invitations".
+Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term>. The buttons send forms that [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) receives. The <Term k="file">file</Term> marks this part with the comment "Proposals, invitations".
 
 Until step 3 of the admin redesign (2026-12-14), this part also drew the Organizations list, as a table. That list is now the Relationships app's, drawn by [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell) for every Administrator, and each Organization's page is its side panel there.
 
 ## Where it fits
 
-- [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs) in `admin-menu.php` names Jobs and proposals as a tab of Organizations, and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) draws Invitations when that tab is chosen.
-- An Organization's page links to its Jobs and proposals (`&org=` and its ID), and each "From" in the tab links back to the Organization's page with [`cic_org_admin_link`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link).
-- Jobs and proposals are read with [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), and invitations are sent by [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
+- [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs) in `admin-menu.php` names Proposals as a tab of Partners, and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) draws Invitations when that tab is chosen.
+- An Organization's page links to its Proposals (`&org=` and its ID), and each "From" in the tab links back to the Organization's page with [`cic_org_admin_link`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link).
+- Proposals are read with [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), and invitations are sent by [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
 
 ## Before reading this
 
-Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), then [The Accounts page and its Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/), which draws the page these tabs sit in.
+Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), then [The Accounts page and its Needs review](/codebase/careers-industry-core/inc/accounts/admin/review-queue/), which draws the page these tabs sit in.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_subs" hash="32371a09dd">
-<Summary>Draws Organizations › Jobs and proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one [Organization](/domain-words/#organization)'s.</Summary>
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_subs" hash="4023c56305">
+<Summary>Draws Partners › Proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one [Organization](/domain-words/#organization)'s.</Summary>
 
-**When it runs.** When an Administrator opens Organizations › Jobs and proposals: [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) runs it as the tab `subs`. An Organization's page links here with its ID as `org=`.
+**When it runs.** When an Administrator opens Partners › Proposals: [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) runs it as the tab `subs`. An Organization's page links here with its ID as `org=`.
 
 **What goes in / what comes out.** Nothing is handed in. It reads `org` from the address. It prints the tab.
 
@@ -49,7 +49,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="8-10">With an Organization, a line saying the list is "From" it only, its name linked to its page, and a link to show every Organization's.</Step>
   <Step lines="11-14">`$from` writes the From cell: who sent it, escaped, then the Organization's name in brackets, linked to the Organization's page by [`cic_org_admin_link`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link).</Step>
   <Step lines="15-22">Up to 200 jobs (<Term k="post-type">post type</Term> `ci_job_sub`), whatever their <Term k="post-status">post status</Term>, as IDs, narrowed by `$where`. WordPress's `get_posts` gives the newest first when no order is named.</Step>
-  <Step lines="23">The Jobs heading, and a line saying pending jobs are reviewed on the Review queue tab.</Step>
+  <Step lines="23">The Jobs heading, and a line saying pending jobs are reviewed in Accounts › Needs review.</Step>
   <Step lines="24-25">None: "None yet."</Step>
   <Step lines="26-30">Otherwise a table. For each job, its details from `cic_job_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data): role, company and location, who sent it from `$from`, its status in words from `CIC_SUB_LABELS`, and its apply-by date.</Step>
   <Step lines="31-34">A live job gets a small form with a Close button, which sends `cic_acct_do` set to `sub_close`.</Step>
@@ -67,7 +67,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_invites" hash="848eab34ac">
-<Summary>Draws the Invitations tab of People: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.</Summary>
+<Summary>Draws the Invitations tab of Accounts: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.</Summary>
 
 **When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the Invitations tab is chosen.
 

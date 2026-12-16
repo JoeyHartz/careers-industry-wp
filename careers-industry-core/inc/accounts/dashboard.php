@@ -63,7 +63,7 @@ function cic_dash_queue() {
 				'name'   => cic_ptitle( $id ),
 				'detail' => $a ? 'From ' . $a->display_name : '',
 				'since'  => (int) get_post_time( 'U', true, $id ),
-				'url'    => cic_acct_url(),
+				'url'    => cic_acct_url( [ 'tab' => 'pending' ] ),
 			];
 		}
 	}
@@ -170,7 +170,7 @@ function cic_dash_inquiries() {
 function cic_dash_events() {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
-	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts and sign-in › Test event):
+	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts › Test event):
 	// left out in the query, so it doesn't take one of the 12.
 	$o    = cic_acct_opts();
 	$test = ! empty( $o['test'] ) && empty( $o['test_off'] ) ? 1 : 0;
@@ -288,12 +288,12 @@ function cic_dash_links() {
 		[ 'Event sign-ups', 'Who’s coming, waitlists and check-in', cic_admin_url( 'cic-events', 'signups' ) ],
 		[ 'Advising', 'Requests waiting to confirm and open times', $a( 'admin.php?page=cic-advising' ) ],
 		[ 'Inquiries', 'Everything sent through the contact form', $a( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-settings', 'jobs' ) ],
+		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-jobs', 'settings' ) ],
 		[ 'All events', 'Add and change Events, and see their sign-ups', cic_admin_url( 'cic-events', 'events' ) ],
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
 		[ 'Site Content', 'Pages, portfolios, pathways and menus', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],
-		[ 'Settings', 'Sign-in, team and access, email, the job board feed', cic_admin_url( 'cic-settings' ) ],
+		[ 'Settings', 'Accounts, administration, emails, analytics', cic_admin_url( 'cic-settings' ) ],
 	];
 }
 
@@ -307,7 +307,7 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => fn() => current_user_can( 'manage_options' ),
 				'callback'            => function () {
-					$queue = cic_dash_queue(); // the same five lists the Review queue tab counts, so they're read once
+					$queue = cic_dash_queue(); // the same five lists the Needs review tab counts, so they're read once
 					return [
 						'queue'        => $queue,
 						'advising'     => cic_dash_advising(),

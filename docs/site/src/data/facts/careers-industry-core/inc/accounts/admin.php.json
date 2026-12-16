@@ -243,7 +243,7 @@
   "sends": [
    {
     "kind": "redirect",
-    "name": "People › Accounts",
+    "name": "Accounts › All accounts",
     "note": "after `delete`, with `msg=deleted`"
    },
    {
@@ -268,7 +268,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "People",
+    "name": "Accounts",
     "note": "`add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`"
    },
    {
@@ -307,13 +307,13 @@
   "sends": [
    {
     "kind": "output",
-    "name": "People",
-    "note": "notices, the four tabs (Review queue, Accounts, Invitations, Graduating), and the chosen tab or account"
+    "name": "Accounts",
+    "note": "notices, the four tabs (All accounts, Needs review, Invitations, Graduating), and the chosen tab or account"
    }
   ],
   "assumes": [
    "It prints nothing for a user without `manage_options`.",
-   "An unknown tab draws the Review queue."
+   "No tab, or one it doesn't know, draws All accounts; Needs review is `tab=pending`."
   ]
  },
  "cic_acct_row_meta": {
@@ -349,7 +349,7 @@
   "sends": [
    {
     "kind": "output",
-    "name": "the Review queue",
+    "name": "Needs review",
     "note": "\"All caught up.\" when every list is empty, then each non-empty section and the declined list"
    }
   ]
@@ -785,7 +785,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Settings › Accounts and sign-in",
+    "name": "Settings › Accounts",
     "note": "the `accounts` tab of the `cic-settings` screen"
    }
   ],
@@ -825,7 +825,7 @@
   "sends": [
    {
     "kind": "output",
-    "name": "the Accounts and sign-in tab",
+    "name": "the Accounts tab",
     "note": "the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms"
    }
   ]
@@ -863,7 +863,7 @@
   "sends": [
    {
     "kind": "output",
-    "name": "the Jobs and proposals tab",
+    "name": "the Proposals tab",
     "note": "a `sub_close` form for each live job"
    }
   ],

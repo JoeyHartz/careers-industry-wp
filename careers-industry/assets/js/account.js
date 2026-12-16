@@ -425,7 +425,7 @@
   function adminTab(t) {
     if (!A) return '<p class="muted">Loading the dashboard…</p>';
     var q = A.queue, adv = A.advising, ev = A.events, links = A.links;
-    var allAcc = '<a class="link" href="' + esc(ACCT.admin) + '">Everything in Accounts ' + ARR + '</a>';
+    var allAcc = '<a class="link" href="' + esc(ACCT.review || ACCT.admin) + '">Everything in Needs review ' + ARR + '</a>';
     if (t === 'review') {
       return sec('To <i>review</i>', 'New accounts, Employer Partner requests, jobs and proposals waiting for your decision, oldest first. Review opens the decision in WordPress.',
         q.length ? '<div class="ac-list">' + q.map(qRow).join('') + '</div><p style="margin:16px 0 0">' + allAcc + '</p>' : empty('All caught up.', 'New requests appear here when they need a decision.', '<a class="btn" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a>'));

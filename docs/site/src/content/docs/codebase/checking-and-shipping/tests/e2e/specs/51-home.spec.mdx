@@ -28,29 +28,29 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day`, `uniq` and `ourPhpErrors` from the helpers, and reads `AXE`, the accessibility checker's code, from the `axe-core` package. It keeps `R` (the helper routes' address), `HOME` and `PERMS` (Settings › Team and access), and defines [`givePermission`](#fn-givePermission).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day`, `uniq` and `ourPhpErrors` from the helpers, and reads `AXE`, the accessibility checker's code, from the `axe-core` package. It keeps `R` (the helper routes' address), `HOME` and `PERMS` (Settings › Administration), and defines [`givePermission`](#fn-givePermission).
 
 - **The tests run in order** (`mode: 'serial'`): the later ones give `admin` Manage relationships, which the first must not have.
 - **After them**, `health-ok` is turned off, and `task-reset` deletes every task titled "E2E Task …" and takes Manage relationships away from `admin`.
 
 ## The tests
 
-**Home: a card per waiting list, Coming up, and every check that isn't working, with no map of the menu.** It runs `task-reset` first, so `admin` has no Manage relationships. As `admin` on Home: the title is "Home". The To review, Advising Requests and New Inquiries cards, found by their label with [`card`](#fn-card), open People, Advising and the new Inquiries. There is no Event sign-ups card. "Coming up" shows; "My tasks" doesn't. "Is everything working?" shows, as the table and not folded, because the test site has no mail plugin: the Email line is red, says "No SMTP plugin found", and links to Settings › Email. None of "Where things are", "Edit the site" or "Recently changed" is on Home, and there are no PHP errors.
+**Home: a card per waiting list, Coming up, and every check that isn't working, with no map of the menu.** It runs `task-reset` first, so `admin` has no Manage relationships. As `admin` on Home: the title is "Home". The To review, Advising Requests and New Inquiries cards, found by their label with [`card`](#fn-card), open Accounts › Needs review, Advising and the new Inquiries. There is no Event sign-ups card. "Coming up" shows; "My tasks" doesn't. "Is everything working?" shows, as the table and not folded, because the test site has no mail plugin: the Email line is red, says "No SMTP plugin found", and links to Settings › Emails. None of "Where things are", "Edit the site" or "Recently changed" is on Home, and there are no PHP errors.
 
 **Is everything working? is one line while every check works, and opens to each.** With `health-ok` on: the fold's one line reads "✓ Job board feed, advising calendar, email and updates are all working.", it is closed and its table hidden. Clicking it shows four rows, none red, and the Updates row says "latest release 9.9.9". `health-ok` is turned off in a `finally`.
 
 **Coming up lists the next Published Events with how many people each has, each opening its own screen.** With [`event`](#fn-event) it makes a Published Event tomorrow at 7:00 am and a Draft at 7:30 am, both titled with a new word. `student`, in a browser of its own, signs up for the first. As `admin` on Home: one row has the Published Event, with "Event" under its title, 1 in People, "7:00 am", and a link to its edit screen. The Draft isn't listed, and the All events link opens Events. In a `finally`, both Events are deleted with `relp-force-delete`, which must answer `ok`: left behind, they would crowd the Events lists that `07-accessibility` and `15-convert` check.
 
-**My tasks: with Manage relationships, your open Staff tasks overdue or due this week.** `admin` gets the permission ([`givePermission`](#fn-givePermission)), and [`make`](#fn-make) gives `admin` four tasks: one 2 days overdue, one due today, one due in 30 days and one with no date. On Home, "My tasks" shows. The overdue one has a red pill starting "Overdue since" and comes first, and the one due today an orange "Due today". The other two aren't listed, and All my tasks opens Organizations › My tasks. There are no PHP errors.
+**My tasks: with Manage relationships, your open Staff tasks overdue or due this week.** `admin` gets the permission ([`givePermission`](#fn-givePermission)), and [`make`](#fn-make) gives `admin` four tasks: one 2 days overdue, one due today, one due in 30 days and one with no date. On Home, "My tasks" shows. The overdue one has a red pill starting "Overdue since" and comes first, and the one due today an orange "Due today". The other two aren't listed, and All my tasks opens Partners › Tasks. There are no PHP errors.
 
 **Home with Coming up, My tasks and every check working meets WCAG 2 AA in light and dark mode.** With the permission, a Published Event in 2 days, a task overdue and one due in 3 days, and `health-ok` on, it opens Home in each mode, checks that a red and a blue pill show, opens the fold, and runs the accessibility checker for WCAG 2 A and AA. It expects no problems. In a `finally`, `health-ok` is turned off and the Event deleted.
 
-**Site Content holds Edit the site and Recently changed; an editor's Home points there.** As `admin` on Site Content: the heading "Edit the site", a Fairs & Events link to its page's editor, an Emails link to Settings › Email, the heading "Recently changed", and a first row saying how long ago. As `editor` on Home: a link to Site Content, and no cards and no "Is everything working?". There are no PHP errors.
+**Site Content holds Edit the site and Recently changed; an editor's Home points there.** As `admin` on Site Content: the heading "Edit the site", a Fairs & Events link to its page's editor, an Emails link to Settings › Emails, the heading "Recently changed", and a first row saying how long ago. As `editor` on Home: a link to Site Content, and no cards and no "Is everything working?". There are no PHP errors.
 
 ## Functions
 
 <Function file="tests/e2e/specs/51-home.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as specs 43 and 45 do.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Administration, as specs 43 and 45 do.</Summary>
 
 **When it runs.** The My tasks test and the accessibility test call it after `admin` signs in.
 
@@ -58,7 +58,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 <Walkthrough file="tests/e2e/specs/51-home.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Team and access.</Step>
+  <Step lines="2">Opens Settings › Administration.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>

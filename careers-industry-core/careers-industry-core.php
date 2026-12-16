@@ -28,6 +28,7 @@ require_once CIC_DIR . 'inc/collections.php';
 require_once CIC_DIR . 'inc/pathways.php';
 require_once CIC_DIR . 'inc/pathway-pages.php';
 require_once CIC_DIR . 'inc/jobs.php';
+require_once CIC_DIR . 'inc/jobs-store.php';
 require_once CIC_DIR . 'inc/events/rules.php';
 require_once CIC_DIR . 'inc/events.php';
 require_once CIC_DIR . 'inc/events/store.php';
@@ -44,6 +45,10 @@ require_once CIC_DIR . 'inc/site-data.php';
 require_once CIC_DIR . 'inc/seed.php';
 require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/admin-menu.php';
+require_once CIC_DIR . 'inc/pathways-admin.php';
+require_once CIC_DIR . 'inc/jobs-admin.php';
+require_once CIC_DIR . 'inc/jobs-tracking.php';
+require_once CIC_DIR . 'inc/jobs-trends.php';
 require_once CIC_DIR . 'inc/admin-ui.php';
 require_once CIC_DIR . 'inc/admin-help.php';
 require_once CIC_DIR . 'inc/updater.php';
@@ -93,7 +98,7 @@ function cic_activate() {
 }
 
 function cic_deactivate() {
-	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_analytics_flush', 'cic_analytics_erase' ] as $hook ) {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_trends_read', 'cic_analytics_flush', 'cic_analytics_erase' ] as $hook ) {
 		wp_clear_scheduled_hook( $hook );
 	}
 }

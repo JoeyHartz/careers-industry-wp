@@ -261,7 +261,7 @@
   "sends": [
    {
     "kind": "output",
-    "name": "People › Graduating",
+    "name": "Accounts › Graduating",
     "note": "the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form"
    }
   ],

@@ -1,6 +1,6 @@
 ---
 title: admin-menu.php
-description: The staff menus. It adds one menu for each job (Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
+description: The staff menus. It adds one menu for each job (Home, Accounts, Partners, Knowledge, Jobs, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
 source: careers-industry-core/inc/admin-menu.php
 ---
 
@@ -17,14 +17,16 @@ import Stage from '../../../../../components/Stage.astro';
 When staff sign in to <Term k="wordpress">WordPress</Term>, the menu down the left side of the <Term k="dashboard">dashboard</Term> leads to every screen. This <Term k="file">file</Term> builds the <Term k="plugin">plugin</Term>'s menus, one for each job, in the order of the work:
 
 - **Home**: what needs you today: the lists that wait for staff, what is coming up, your tasks that are overdue or due this week, and whether the feeds, email and updates work.
-- **People**: the Review queue, every account (Accounts), Invitations and Graduating.
-- **Organizations**: one list of every [Organization](/domain-words/#organization), each opening its own page; [Contacts](/domain-words/#contact); My tasks; the jobs and proposals Organizations send; Knowledge; Saved jobs; Import and export; and Settings, the switch that turns Relationships on or off. Contacts, My tasks, Knowledge, Saved jobs and Import and export show only to people with Manage relationships.
+- **Accounts**: All accounts, where it opens; Needs review; Invitations and Graduating.
+- **Partners**: one list of every [Organization](/domain-words/#organization), each opening its own page; [Contacts](/domain-words/#contact); Tasks; Proposals, the jobs and proposals Organizations send; Import and export; and Settings, the switch that turns Relationships on or off. Contacts, Tasks and Import and export show only to people with Manage relationships.
+- **Knowledge**: the [Knowledge pages](/domain-words/#knowledge-page), only for people with Manage relationships.
+- **Jobs**: Active, the jobs on the job board now; Closed, the ones that left the job feed; Saved, the jobs students saved from the job board, by Organization; New prospects, the employers in the job feed that aren't Organizations yet; Application tracking, what students are applying to, from their application trackers; Trends, what employers ask for, when they hire and what the jobs pay, from the job board's report files; and Settings, where the job board reads its postings. Saved and New prospects show only to people with Manage relationships, so for everyone else Jobs is Active, Closed, Application tracking, Trends and Settings.
 - **Events**: All events, Sign-ups and check-in, Portfolio reviews (with its [Expertise Areas](/domain-words/#expertise-area) and [Session Survey](/domain-words/#session-survey)), the Illinois Design Expo, and Plan templates for people with Manage relationships.
-- **Advising**: Requests, and Hours and booking.
+- **Advising**: Requests, and Settings.
 - **Inquiries**: the Inbox, and Settings for where inquiries go.
-- **Site Content**: what the public pages show. An overview, Pages, the collections (Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title), [Industries](/domain-words/#industry)), Majors, Menus, and the theme's Site messages, Page snapshots and Convert pages.
+- **Site Content**: what the public pages show. An overview, Pages, Featured portfolios, Pathways (one screen for the [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), by major), Majors, Menus, and the theme's Site messages, Page snapshots and Convert pages.
 - **Reports**: Reports and the Activity log.
-- **Settings**: only what changes how the whole site works: Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data, and Guides when the theme offers it. Each feature's own settings sit with the feature.
+- **Settings**: only what changes how the whole site works: Accounts, Administration, Emails, Analytics, Personal data, and Guides when the theme offers it. Each feature's own settings sit with the feature.
 
 Then come a divider and WordPress's own menus. The site has no posts and takes no comments, so the Posts and Comments menus are hidden, and WordPress's own Pages menu is hidden because Pages is in Site Content. WordPress's Settings menu is renamed "WordPress settings", so it isn't mistaken for the site's Settings.
 
@@ -45,7 +47,7 @@ Here is what happens when an Administrator opens Events › Sign-ups and check-i
   <Stage label="Tab's screen" who="plugin">[`cic_embed`](#fn-cic_embed) runs that tab's own screen, `cic_signups_page` in `accounts/admin.php`, catches what it prints, takes off its own title, and hands it back to be printed under the tabs.</Stage>
 </Flow>
 
-The screens under the tabs belong to other files: People and Jobs and proposals to [`inc/accounts/`](/codebase/careers-industry-core/inc/accounts/), the Organizations list and the other Organizations tabs (Contacts, My tasks, Knowledge, Saved jobs, Import and export) and Events › Plan templates to the Relationships app ([`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell) in `relationships/page.php`), Advising to [`advising.php`](/codebase/careers-industry-core/inc/advising/), Inquiries › Settings to [`contact.php`](/codebase/careers-industry-core/inc/contact/), the Event list to [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/), Portfolio reviews to [`reviews/admin.php`](/codebase/careers-industry-core/inc/reviews/admin/), the Expo to [`expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/), and Settings to the files of each feature. The theme adds its own Site Content screens with `ci_admin_tool_page` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/). Home reads the counts from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) and the feature files. The styles are in [`assets/admin.css`](/codebase/careers-industry-core/assets/admin-css/). The Help tab of each screen is in [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/).
+The screens under the tabs belong to other files: Accounts and Proposals to [`inc/accounts/`](/codebase/careers-industry-core/inc/accounts/), the Organizations list, the other Partners tabs (Contacts, Tasks, Import and export), Knowledge, Jobs › Saved and New prospects, and Events › Plan templates to the Relationships app ([`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell) in `relationships/page.php`), Advising to [`advising.php`](/codebase/careers-industry-core/inc/advising/), Jobs › Active and Closed to [`jobs-admin.php`](/codebase/careers-industry-core/inc/jobs-admin/), Jobs › Application tracking to [`jobs-tracking.php`](/codebase/careers-industry-core/inc/jobs-tracking/), Jobs › Trends to [`jobs-trends.php`](/codebase/careers-industry-core/inc/jobs-trends/), Jobs › Settings to [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), Inquiries › Settings to [`contact.php`](/codebase/careers-industry-core/inc/contact/), Site Content › Pathways to [`pathways-admin.php`](/codebase/careers-industry-core/inc/pathways-admin/), the Event list to [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/), Portfolio reviews to [`reviews/admin.php`](/codebase/careers-industry-core/inc/reviews/admin/), the Expo to [`expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/), and Settings to the files of each feature. The theme adds its own Site Content screens with `ci_admin_tool_page` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/). Home reads the counts from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) and the feature files. The styles are in [`assets/admin.css`](/codebase/careers-industry-core/assets/admin-css/). The Help tab of each screen is in [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/).
 
 ## Before reading this
 
@@ -64,19 +66,21 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 | Menu (slug) | Its items |
 |---|---|
 | Home (`cic-collections`, for anyone with `edit_posts`) | none: it opens [`cic_dashboard_page`](#fn-cic_dashboard_page) |
-| People (`cic-accounts`), with the accounts count | Review queue (with the count), Accounts, Invitations, Graduating: tabs of `cic_accounts_page` in `accounts/admin.php` |
-| Organizations (`cic-orgs`) | one item per tab of [`cic_orgs_tabs`](#fn-cic_orgs_tabs), the first, Organizations, opening [`cic_orgs_hub`](#fn-cic_orgs_hub): Contacts and My tasks (Manage relationships), Jobs and proposals, Knowledge, Saved jobs and Import and export (Manage relationships), Settings |
+| Accounts (`cic-accounts`), with the accounts count | All accounts, Needs review (with the count), Invitations, Graduating: tabs of `cic_accounts_page` in `accounts/admin.php` |
+| Partners (`cic-orgs`) | one item per tab of [`cic_orgs_tabs`](#fn-cic_orgs_tabs), the first, Organizations, opening [`cic_orgs_hub`](#fn-cic_orgs_hub): Contacts and Tasks (Manage relationships), Proposals, Import and export (Manage relationships), Settings |
+| Knowledge (`cic-knowledge`), only when `cic_rel_can()` says the person has Manage relationships | none: it opens [`cic_knowledge_hub`](#fn-cic_knowledge_hub) |
+| Jobs (`cic-jobs`) | one item per tab of [`cic_jobs_tabs`](#fn-cic_jobs_tabs), each opening [`cic_jobs_hub`](#fn-cic_jobs_hub): Active, Closed, Saved and New prospects (Manage relationships), Application tracking, Trends, Settings |
 | Events (`cic-events`) | All events, Sign-ups and check-in, Portfolio reviews, Illinois Design Expo, and Plan templates when `cic_rel_can()` says the person has Manage relationships: tabs of [`cic_events_hub`](#fn-cic_events_hub) |
-| Advising (`cic-advising`), with the advising count | Requests (with the count), Hours and booking: tabs of [`cic_advising_hub`](#fn-cic_advising_hub) |
-| Site Content (`cic-content`, for anyone with `edit_posts`) | Overview ([`cic_content_page`](#fn-cic_content_page)), WordPress's Pages list (for `edit_pages`), Majors (for `manage_categories`), Menus (for `edit_theme_options`) |
+| Advising (`cic-advising`), with the advising count | Requests (with the count), Settings: tabs of [`cic_advising_hub`](#fn-cic_advising_hub) |
+| Site Content (`cic-content`, for anyone with `edit_posts`) | Overview ([`cic_content_page`](#fn-cic_content_page)), WordPress's Pages list (for `edit_pages`), Pathways (`cic-pathways`, for `edit_posts`, opening [`cic_pathways_page`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_page)), Majors (for `manage_categories`), Menus (for `edit_theme_options`) |
 | Reports (`cic-reports`) | Reports, Activity log: tabs of [`cic_reports_hub`](#fn-cic_reports_hub) |
 | Settings (`cic-settings`) | one item per tab of [`cic_settings_tabs`](#fn-cic_settings_tabs), the first opening [`cic_settings_hub`](#fn-cic_settings_hub) |
 
-The first item of each menu has the menu's own slug, so it opens the screen's first tab. Every other tab's item is made by [`cic_menu_tab`](#fn-cic_menu_tab). Other code adds the rest of the items by itself: the collections join Site Content when they are registered; and the theme adds Site messages, Page snapshots and Convert pages to Site Content with `ci_admin_tool_page`.
+The first item of each menu has the menu's own slug, so it opens the screen's first tab. Every other tab's item is made by [`cic_menu_tab`](#fn-cic_menu_tab). Other code adds the rest of the items by itself: the collections' lists join Site Content when they are registered (the code that orders the items takes three of them out again, below); and the theme adds Site messages, Page snapshots and Convert pages to Site Content with `ci_admin_tool_page`.
 
 Inquiries is the Inquiry post type's own menu: `contact.php` registers it with `show_in_menu`, and WordPress names its list Inbox. This code adds one item to it, Settings (slug `cic-inquiries`), which opens [`cic_inquiries_hub`](#fn-cic_inquiries_hub).
 
-It also adds four hidden items, `cic-jobs`, `cic-signups`, `cic-site` and `cic-relationships` (the Relationships screen, whose tabs are Organizations' own since step 3 of the admin redesign). They show nothing. They exist so WordPress accepts those old addresses long enough for the redirect below to send them on.
+It also adds three hidden items, `cic-signups`, `cic-site` and `cic-relationships` (the Relationships screen, whose tabs are Partners' own since step 3 of the admin redesign). They show nothing. They exist so WordPress accepts those old addresses long enough for the redirect below to send them on.
 
 Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu_page`, and deletes their items from the <Term k="variable">variable</Term> `$submenu`, shared by all of WordPress too. WordPress looks for the screen's menu in every list of items, so without that the Pages list would find the hidden Pages menu before Site Content, and no menu would be open.
 
@@ -84,15 +88,15 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 **The order of the menus** (the filters `custom_menu_order` and `menu_order`). `custom_menu_order` says yes, this site sets its own order. `menu_order` then puts the plugin's menus first, in the order of the table above with Inquiries after Advising, then the first divider and WordPress's own Dashboard, then everything else in the order it was.
 
-**The order of the items** (`admin_menu` again, at priority 999, after everything else has added its items). First it renames WordPress's Settings menu to "WordPress settings". Then it sorts the items of Site Content into a fixed list: Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Site messages, Page snapshots, Convert pages. Anything not in the list goes at the end.
+**The order of the items** (`admin_menu` again, at priority 999, after everything else has added its items). First it renames WordPress's Settings menu to "WordPress settings". Then it takes out of Site Content the three items WordPress added for the Pathway, Role Title and Industry lists, with `remove_submenu_page`: the Pathways screen holds all three now. The lists still open from their addresses. Then it sorts the items of Site Content into a fixed list: Overview, Pages, Featured portfolios, Pathways (`cic-pathways`), Majors, Menus, Site messages, Page snapshots, Convert pages. Anything not in the list goes at the end.
 
 **The highlighted item** (the filter `submenu_file`, with [`cic_menu_current`](#fn-cic_menu_current)). It makes the menu highlight the open tab's item.
 
-**The open menu** (the filter `parent_file`). On some of WordPress's own screens, WordPress wouldn't know which of the plugin's menus they belong to, so the wrong menu would be open. This filter answers `cic-content` for the Menus screen opened with `?ci=1` (as the Site Content links open it), for the Majors list, and for the lists and editors of Pages, Student Portfolios, Pathways, Role Titles and Industries; and `cic-orgs` for the Contact Tags screen and WordPress's own lists and editors of Contacts and Organizations.
+**The open menu** (the filter `parent_file`). On some of WordPress's own screens, WordPress wouldn't know which of the plugin's menus they belong to, so the wrong menu would be open. This filter answers `cic-content` for the Menus screen opened with `?ci=1` (as the Site Content links open it), for the Majors list, and for the lists and editors of Pages, Featured portfolios, Pathways, Role Titles and Industries; and `cic-orgs` for the Contact Tags screen and WordPress's own lists and editors of Contacts and Organizations.
 
-**Old addresses** (`admin_init`). For a plain visit to a plugin screen (not a background request, not a sent <Term k="form">form</Term>), it reads `page` and `tab` from the address and asks [`cic_admin_moved`](#fn-cic_admin_moved) where that screen lives now. When it has moved, it sends the browser there with WordPress's `wp_safe_redirect`, keeping the rest of the address (like `move=1` or `user=12`).
+**Old addresses** (`admin_init`). For a plain visit to a plugin screen (not a background request, not a sent <Term k="form">form</Term>), it reads `page` and `tab` from the address and asks [`cic_admin_moved`](#fn-cic_admin_moved) where that screen lives now. When it has moved, it sends the browser there with WordPress's `wp_safe_redirect`, keeping the rest of the address (like `move=1` or `user=12`). An old Knowledge address goes to Partners instead for someone without Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)), since they have no Knowledge menu. An old Saved jobs address that ends at Jobs › Saved goes to Jobs › New prospects instead when it has `seg=employers`, the old address of the tab's Not yet Organizations segment; and a move to Jobs drops `seg` from the rest of the address.
 
-**The old Contacts table** (`load-edit.php`, with [`cic_contacts_table_moved`](#fn-cic_contacts_table_moved)). WordPress's own Contacts table, opened with nothing in the address but `post_type=ci_contact`, sends someone with Manage relationships to Organizations › Contacts. With more in the address, like the Trash, the table stays.
+**The old Contacts table** (`load-edit.php`, with [`cic_contacts_table_moved`](#fn-cic_contacts_table_moved)). WordPress's own Contacts table, opened with nothing in the address but `post_type=ci_contact`, sends someone with Manage relationships to Partners › Contacts. With more in the address, like the Trash, the table stays.
 
 **Account forms** (`admin_init` again). When an Administrator sends a form on any staff screen, it runs the four account form handlers in turn: `cic_accounts_actions`, `cic_perms_actions`, `cic_convert_actions` and `cic_admins_actions`. Each one looks for its own field in the form, checks the form's <Term k="nonce">nonce</Term>, and does nothing if the form isn't its own. The first one to hand back a message wins. A `WP_Error` (WordPress's way of saying "something went wrong") is saved as a red notice, and any other message as a green one, with [`cic_flash`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash). Then [`cic_flash_back`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash_back) sends the browser back to the screen it came from, where the notice shows once. Because the page is then loaded fresh, pressing Refresh can't send the form again. `cic_accounts_actions` hands back its refusals as `WP_Error`s, so they show in red. `cic_convert_actions` and `cic_admins_actions` hand back theirs as plain text, so those refusals show as a green notice.
 
@@ -101,7 +105,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_url" hash="249e9e8490">
 <Summary>Makes the address of a plugin screen, with an optional tab and other settings: `cic_admin_url( 'cic-settings', 'email' )` gives `…/wp-admin/admin.php?page=cic-settings&tab=email`.</Summary>
 
-**When it runs.** Whenever code needs a link to a plugin screen. This file uses it for its redirects, its rows of tabs, Home's cards and links, and its "Is everything working?" table. Many other files use it too: the help text in [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/), the Event screens in `events/admin.php`, the Portfolio review screens in `reviews/admin.php`, Settings › Email in `emails.php`, the staff alert email in `reviews/notify.php`, and more.
+**When it runs.** Whenever code needs a link to a plugin screen. This file uses it for its redirects, its rows of tabs, Home's cards and links, and its "Is everything working?" table. Many other files use it too: the help text in [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/), the Event screens in `events/admin.php`, the Portfolio review screens in `reviews/admin.php`, Settings › Emails in `emails.php`, the staff alert email in `reviews/notify.php`, and more.
 
 **What goes in / what comes out.** `$page`, the screen's slug. `$tab`, the tab's name, or nothing. `$args`, an <Term k="array">array</Term> of other settings to add to the address, like `[ 'expo' => 12 ]`. It hands back the address as a <Term k="string">string</Term>. It is not <Term k="escape">escaped</Term>: the caller escapes it before printing it.
 
@@ -137,7 +141,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_org_admin_link" hash="bafe6d1d74">
 <Summary>Writes a link to an [Organization](/domain-words/#organization)'s page, with its name as the words. With no Organization, the name alone.</Summary>
 
-**When it runs.** Wherever a staff screen names an Organization: one account's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)), Organizations › Jobs and proposals ([`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs)) and other account screens.
+**When it runs.** Wherever a staff screen names an Organization: one account's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)), Partners › Proposals ([`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs)) and other account screens.
 
 **What goes in / what comes out.** `$oid`, the Organization's ID, or 0. `$name`, the words to show, or nothing to use the Organization's title. It hands back <Term k="html">HTML</Term> as a string, with the name escaped.
 
@@ -156,7 +160,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_tab" hash="45d1eb3bfd">
 <Summary>Makes the menu slug of a screen's tab: `cic_menu_tab( 'cic-events', 'signups' )` gives `admin.php?page=cic-events&tab=signups`.</Summary>
 
-**When it runs.** While the menus are built: the `admin_menu` code calls it for every tab that has its own menu item, Organizations' tabs among them. [`cic_menu_current`](#fn-cic_menu_current) calls it to find the item of the open tab.
+**When it runs.** While the menus are built: the `admin_menu` code calls it for every tab that has its own menu item, Partners' tabs among them. [`cic_menu_current`](#fn-cic_menu_current) calls it to find the item of the open tab.
 
 **What goes in / what comes out.** `$page`, the screen's slug. `$tab`, the tab's name. It hands back the slug as a <Term k="string">string</Term>. WordPress links to a slug that holds `.php` as it is, so the item opens that tab, and the same string is what `submenu_file` must answer to highlight it.
 
@@ -174,7 +178,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_counts" hash="2638ce542e">
 <Summary>Counts what the menu's red badges show: advising requests still pending, and accounts waiting for a decision. The counts are kept for a minute.</Summary>
 
-**When it runs.** On every staff screen, while the menus are built: the `admin_menu` code calls it for the People and Advising badges. [`cic_advising_hub`](#fn-cic_advising_hub) calls it too, for the count on its Requests tab.
+**When it runs.** On every staff screen, while the menus are built: the `admin_menu` code calls it for the Accounts and Advising badges. [`cic_advising_hub`](#fn-cic_advising_hub) calls it too, for the count on its Requests tab.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of two numbers: the pending advising requests, then the accounts waiting.
 
@@ -196,7 +200,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_badge" hash="b43f22accb">
 <Summary>Writes a menu badge: a number in WordPress's own red bubble, or nothing when the number is 0.</Summary>
 
-**When it runs.** While the menus are built: the `admin_menu` code calls it for People, Review queue, Advising and Requests, and `inquiries-admin.php` for Inquiries and its Inbox.
+**When it runs.** While the menus are built: the `admin_menu` code calls it for Accounts, Needs review, Advising and Requests, and `inquiries-admin.php` for Inquiries and its Inbox.
 
 **What goes in / what comes out.** `$n`, the number. It hands back the badge's <Term k="html">HTML</Term> as a string, with a space in front so it sits after the menu's name, or an empty string for 0.
 
@@ -211,8 +215,8 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Called by the `admin_menu` code here and in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_current" hash="94369693c4">
-<Summary>Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_current" hash="60e90353ed">
+<Summary>Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Pathways on WordPress's own Pathway, Role Title and Industry screens, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.</Summary>
 
 **When it runs.** On every staff screen, as the filter `submenu_file`, while WordPress draws the menu.
 
@@ -220,22 +224,24 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_menu_current">
   <Step lines="1">The name and the two things WordPress gives the filter.</Step>
-  <Step lines="2-5">On the Contact Tags screen, or one of WordPress's own [Contact](/domain-words/#contact) screens (the table with its Trash, or the editor), it answers the Contacts item, made by [`cic_menu_tab`](#fn-cic_menu_tab). WordPress's `get_current_screen` says which screen is showing.</Step>
-  <Step lines="6-8">On one of WordPress's own [Organization](/domain-words/#organization) screens, like Add Organization, it answers the Organizations item, `cic-orgs`.</Step>
-  <Step lines="9-11">It reads `page` and `tab` from the address and cleans them with `sanitize_key`. The comments tell the code checker this only reads which screen is showing, so it needs no <Term k="nonce">nonce</Term>.</Step>
-  <Step lines="12-15">One account's page is People with `user=` in the address and no tab. It belongs to Accounts, so it counts as the tab `all`.</Step>
-  <Step lines="16-18">Without both a page and a tab, the screen is a menu's first item, which WordPress already highlights, so `$file` stays.</Step>
-  <Step lines="19-20">A tab that sits under another (in `CIC_TAB_UNDER`, like Events' `review-areas`) is swapped for that tab (`reviews`). Then [`cic_menu_tab`](#fn-cic_menu_tab) makes the item's slug.</Step>
-  <Step lines="21-25">It answers that slug only if the open menu has an item with it, looking through the <Term k="variable">variable</Term> `$submenu`, which holds every menu's items.</Step>
-  <Step lines="26-27">Otherwise `$file` stays. The end of the function.</Step>
+  <Step lines="2">WordPress's `get_current_screen` says which screen is showing. `$s` is `null` when it can't.</Step>
+  <Step lines="3-5">On one of WordPress's own screens for a [Pathway](/domain-words/#pathway), [Role Title](/domain-words/#role-title) or [Industry](/domain-words/#industry) (a list, or the form to add or edit one), it answers the Pathways item, `cic-pathways`. Those three lists have no menu item of their own since the Pathways screen took their place.</Step>
+  <Step lines="6-8">On the Contact Tags screen, or one of WordPress's own [Contact](/domain-words/#contact) screens (the table with its Trash, or the editor), it answers the Contacts item, made by [`cic_menu_tab`](#fn-cic_menu_tab).</Step>
+  <Step lines="9-11">On one of WordPress's own [Organization](/domain-words/#organization) screens, like Add Organization, it answers the Organizations item, `cic-orgs`.</Step>
+  <Step lines="12-14">It reads `page` and `tab` from the address and cleans them with `sanitize_key`. The comment tells the code checker this only reads which screen is showing, so it needs no <Term k="nonce">nonce</Term>.</Step>
+  <Step lines="15-18">One account's page is Accounts with `user=` in the address and no tab. It belongs to All accounts, so it counts as the tab `all`.</Step>
+  <Step lines="19-21">Without both a page and a tab, the screen is a menu's first item, which WordPress already highlights, so `$file` stays.</Step>
+  <Step lines="22-23">A tab that sits under another (in `CIC_TAB_UNDER`, like Events' `review-areas`) is swapped for that tab (`reviews`). Then [`cic_menu_tab`](#fn-cic_menu_tab) makes the item's slug.</Step>
+  <Step lines="24-28">It answers that slug only if the open menu has an item with it, looking through the <Term k="variable">variable</Term> `$submenu`, which holds every menu's items.</Step>
+  <Step lines="29-30">Otherwise `$file` stays. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The highlighted item would change on every tabbed screen. A tab with no item of its own, like Events' `events` (whose item is the menu's first) or the Organizations list, keeps WordPress's choice, the first item. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks the highlighted item on Settings › Team and access, Advising › Hours and booking, Events, one account's page, Pages and Portfolio reviews › Expertise Areas.
+**If you changed this.** The highlighted item would change on every tabbed screen. A tab with no item of its own, like Events' `events` (whose item is the menu's first) or the Organizations list, keeps WordPress's choice, the first item. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks the highlighted item on Settings › Administration, Advising › Settings, Events, one account's page, Pages and Portfolio reviews › Expertise Areas. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks that Pathways is highlighted on the Pathways screen, on the Role Titles' Trash and on the form for a new Role Title, and `dev/checks.php` that the Pathway test comes before `return 'cic-pathways';`.
 
 **Related.** Uses [`cic_menu_tab`](#fn-cic_menu_tab) and the constant `CIC_TAB_UNDER`.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved" hash="dee5d40ed9">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved" hash="71be5d53ed">
 <Summary>Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.</Summary>
 
 **When it runs.** On a plain visit to any plugin screen: the file's `admin_init` code calls it with the address's `page` and `tab`, and redirects when it gets an answer. `dev/checks.php` calls it with every old address.
@@ -244,23 +250,24 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved">
   <Step lines="1">The name and the two things it is given.</Step>
-  <Step lines="2-6">The list of moves, by old page. For a page that moved whole, the key `*` stands for any tab: Sign-ups (`cic-signups`) is now Events › Sign-ups and check-in, the job feed's old screen (`cic-jobs`) is Settings › Job board feed, and the old site settings (`cic-site`) are Settings › Email. Events' old `calendar` tab is now All events.</Step>
-  <Step lines="7-11">The old Relationships screen (`cic-relationships`), which step 3 of the admin redesign folded into Organizations. Its Plan templates tab is now Events › Plan templates. Every other tab keeps its name on Organizations: the `null` in place of a tab means "the same tab", so `tab=contacts` goes to Organizations › Contacts.</Step>
-  <Step lines="12">Organizations' old `list` tab is now the page's first tab, with no tab in the address.</Step>
-  <Step lines="13-21">The tabs that left People (`cic-accounts`): Reports and Activity go to Reports; its old Settings tab to Settings › Accounts and sign-in; Permissions and Administrators to Settings › Team and access; Organizations to the Organizations screen; Jobs and proposals to Organizations › Jobs and proposals.</Step>
-  <Step lines="22-29">The tabs that left Settings, to sit with their feature: Permissions to Team and access, Relationships to Organizations › Settings, Advising to Advising › Hours and booking, Inquiries to Inquiries › Settings, and Expertise Areas and Session Survey to their tabs under Events › Portfolio reviews.</Step>
-  <Step lines="30-31">It looks up the page and the tab; failing that, the page's `*`; failing that, `null`. `??` means "if that isn't there, try the next".</Step>
-  <Step lines="32">When the answer's tab is `null`, it hands back the new page with the address's own tab. Otherwise it hands back the answer as it is.</Step>
-  <Step lines="33">The end of the function.</Step>
+  <Step lines="2-5">The list of moves, by old page. For a page that moved whole, the key `*` stands for any tab: Sign-ups (`cic-signups`) is now Events › Sign-ups and check-in, and the old site settings (`cic-site`) are Settings › Emails. Events' old `calendar` tab is now All events.</Step>
+  <Step lines="6-12">The old Relationships screen (`cic-relationships`), which step 3 of the admin redesign folded into Organizations. Its Plan templates tab is now Events › Plan templates, its Knowledge tab the Knowledge menu (`cic-knowledge`), and its Saved jobs tab Jobs › Saved. Every other tab keeps its name on Partners: the `null` in place of a tab means "the same tab", so `tab=contacts` goes to Partners › Contacts.</Step>
+  <Step lines="13-17">Partners (`cic-orgs`): the old `list` tab is now the page's first tab, with no tab in the address. On 15 December 2026 two tabs left it for menus of their own: Knowledge goes to Knowledge, and Saved jobs to Jobs › Saved.</Step>
+  <Step lines="18-26">The tabs that left Accounts (`cic-accounts`): Reports and Activity go to Reports; its old Settings tab to Settings › Accounts; Permissions and Administrators to Settings › Administration; Organizations to Partners' first tab; Proposals to Partners › Proposals.</Step>
+  <Step lines="27-35">The tabs that left Settings, to sit with their feature: Permissions to Administration, Job board feed to Jobs › Settings, Relationships to Partners › Settings, Advising to Advising › Settings, Inquiries to Inquiries › Settings, and Expertise Areas and Session Survey to their tabs under Events › Portfolio reviews.</Step>
+  <Step lines="36">The end of the list.</Step>
+  <Step lines="37">It looks up the page and the tab; failing that, the page's `*`; failing that, `null`. `??` means "if that isn't there, try the next".</Step>
+  <Step lines="38">When the answer's tab is `null`, it hands back the new page with the address's own tab. Otherwise it hands back the answer as it is.</Step>
+  <Step lines="39">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** When a screen moves, add its old address here, so bookmarks and links in old emails still work. Never send an address to itself: the browser would be sent round in a loop. `dev/checks.php` checks each move in the list, the old Relationships tabs among them, and that the current addresses (like `cic-settings&tab=team`) stay where they are. An old Relationships tab that needs Manage relationships lands on Organizations for anyone; [`cic_hub`](#fn-cic_hub) opens the first tab when that tab isn't theirs. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens a set of old addresses and checks where each lands.
+**If you changed this.** When a screen moves, add its old address here, so bookmarks and links in old emails still work. Never send an address to itself: the browser would be sent round in a loop. `dev/checks.php` checks each move in the list, the old Relationships tabs among them, and that the current addresses (like `cic-settings&tab=team` and each of Jobs' tabs) stay where they are. An old Relationships tab that needs Manage relationships lands on Partners for anyone (the old Knowledge tab lands on the Knowledge menu, and on Partners for someone without the permission, by the `admin_init` code); [`cic_hub`](#fn-cic_hub) opens the first tab when that tab isn't theirs. So an old Saved jobs address opens Jobs › Settings for someone without the permission. `page=cic-jobs` was itself an old address until 15 December 2026, sent to Settings › Job board feed; it is now the Jobs menu. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens a set of old addresses and checks where each lands.
 
 **Related.** Called by the file's `admin_init` code, which then uses [`cic_admin_url`](#fn-cic_admin_url).
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_contacts_table_moved" hash="690c882c01">
-<Summary>Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.</Summary>
+<Summary>Sends someone with Manage relationships who opens WordPress's plain Contacts table to Partners › Contacts instead. With anything more in the address, like the Trash, the table stays.</Summary>
 
 **When it runs.** On the hook `load-edit.php`, as WordPress starts to load any of its own lists of <Term k="post">posts</Term>, before it prints anything.
 
@@ -270,11 +277,11 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2">The comment tells the code checker this only reads which screen is asked for, so it needs no <Term k="nonce">nonce</Term>.</Step>
   <Step lines="3">Three things must all be true: the person has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)), the list is of [Contacts](/domain-words/#contact) (`post_type=ci_contact`), and `post_type` is the only thing in the address. `array_keys( $_GET )` lists the names in the address, so the Trash (`post_status=trash`), a search or the message after trashing a Contact all keep the table.</Step>
-  <Step lines="4-5">It sends the browser to Organizations › Contacts with WordPress's `wp_safe_redirect`, made by [`cic_admin_url`](#fn-cic_admin_url), and stops.</Step>
+  <Step lines="4-5">It sends the browser to Partners › Contacts with WordPress's `wp_safe_redirect`, made by [`cic_admin_url`](#fn-cic_admin_url), and stops.</Step>
   <Step lines="6-7">The end of the check and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Organizations › Contacts links to the Trash through WordPress's table (`post_status=trash`), and WordPress sends people back to the table with a message after they trash or restore a Contact, so the table must stay for those addresses, or the Trash and its Undo would stop working. Someone without Manage relationships gets WordPress's own refusal, as before. `dev/checks.php` checks the three conditions.
+**If you changed this.** Partners › Contacts links to the Trash through WordPress's table (`post_status=trash`), and WordPress sends people back to the table with a message after they trash or restore a Contact, so the table must stay for those addresses, or the Trash and its Undo would stop working. Someone without Manage relationships gets WordPress's own refusal, as before. `dev/checks.php` checks the three conditions.
 
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) and [`cic_admin_url`](#fn-cic_admin_url).
 </Function>
@@ -324,7 +331,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub" hash="1e57b2df31">
 <Summary>Draws a screen with tabs: its title, the open tab's buttons beside it, a sentence under it, any notice, the row of tabs, and the open tab's own screen under them.</Summary>
 
-**When it runs.** When an Administrator opens Organizations, Events, Advising, Inquiries › Settings, Reports or Settings: [`cic_orgs_hub`](#fn-cic_orgs_hub), [`cic_events_hub`](#fn-cic_events_hub), [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_inquiries_hub`](#fn-cic_inquiries_hub), [`cic_reports_hub`](#fn-cic_reports_hub) and [`cic_settings_hub`](#fn-cic_settings_hub) each call it with their own tabs.
+**When it runs.** When an Administrator opens Partners, Knowledge, Jobs, Events, Advising, Inquiries › Settings, Reports or Settings: [`cic_orgs_hub`](#fn-cic_orgs_hub), [`cic_knowledge_hub`](#fn-cic_knowledge_hub), [`cic_jobs_hub`](#fn-cic_jobs_hub), [`cic_events_hub`](#fn-cic_events_hub), [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_inquiries_hub`](#fn-cic_inquiries_hub), [`cic_reports_hub`](#fn-cic_reports_hub) and [`cic_settings_hub`](#fn-cic_settings_hub) each call it with their own tabs.
 
 **What goes in / what comes out.** `$page`, the screen's slug, used for the tabs' links. `$title`, the screen's title. `$tabs`, an array with one entry per tab: its name in the address, then its label and its screen function, and optionally `under` or `sub` ([`cic_hub_nav`](#fn-cic_hub_nav) says what they do), `actions` (a list of buttons, each a label and an address) and `intro` (the tab's own sentence). `$intro`, an optional sentence of HTML for the whole screen. It hands nothing back: it prints the screen.
 
@@ -338,21 +345,21 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="20">WordPress's `wp-header-end` line, after which WordPress puts its own notices.</Step>
   <Step lines="21-24">The sentence under the title: the open tab's `intro`, or else the screen's `$intro`, if there is one. `wp_kses_post` lets through the safe tags a post may hold, like links, and removes the rest.</Step>
   <Step lines="25-29">The handlers' message, if there was one: a red notice with its reason when a handler handed back an error object because it refused, and a green notice otherwise.</Step>
-  <Step lines="30-37">"Saved." when the address says `settings-updated` and the save left no error. WordPress adds `settings-updated` when it has saved a settings form, like Settings › Email, and keeps the errors the form's cleaner raised, which `get_settings_errors` reads: when one of type `error` is there (a refused key on Settings › Analytics), the tab shows that error and this notice is left out.</Step>
+  <Step lines="30-37">"Saved." when the address says `settings-updated` and the save left no error. WordPress adds `settings-updated` when it has saved a settings form, like Settings › Emails, and keeps the errors the form's cleaner raised, which `get_settings_errors` reads: when one of type `error` is there (a refused key on Settings › Analytics), the tab shows that error and this notice is left out.</Step>
   <Step lines="38">The row of tabs, from [`cic_hub_nav`](#fn-cic_hub_nav). It is printed as it is: that function escapes every part.</Step>
   <Step lines="39-41">A box with the class `cic-hub-body`, holding the open tab's screen from [`cic_embed`](#fn-cic_embed). It is printed without escaping, because each tab's screen escapes its own output. Then the boxes are closed.</Step>
   <Step lines="42">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** All six tabbed screens would change together. Only the open tab's screen runs on each visit, so a slow tab slows only itself. If you take out the handler loop, the forms keep working, because the `admin_init` code handles them. Today only Organizations' tabs carry `actions` and `intro` ([`cic_orgs_tabs`](#fn-cic_orgs_tabs)). The end-to-end test [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/) checks that Events has an All events tab, no calendar tab, and that the old calendar address opens All events.
+**If you changed this.** All eight tabbed screens would change together. Only the open tab's screen runs on each visit, so a slow tab slows only itself. If you take out the handler loop, the forms keep working, because the `admin_init` code handles them. Today Partners' tabs carry `actions` and `intro` ([`cic_orgs_tabs`](#fn-cic_orgs_tabs)), and Jobs' Saved and New prospects carry an `intro` ([`cic_jobs_tabs`](#fn-cic_jobs_tabs)). The end-to-end test [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/) checks that Events has an All events tab, no calendar tab, and that the old calendar address opens All events.
 
-**Related.** Uses [`cic_hub_nav`](#fn-cic_hub_nav) and [`cic_embed`](#fn-cic_embed), and the account form handlers [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_perms_actions`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_perms_actions), [`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions) and [`cic_admins_actions`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_admins_actions). Called by the six functions below.
+**Related.** Uses [`cic_hub_nav`](#fn-cic_hub_nav) and [`cic_embed`](#fn-cic_embed), and the account form handlers [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_perms_actions`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_perms_actions), [`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions) and [`cic_admins_actions`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_admins_actions). Called by the eight functions named above.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_advising_hub" hash="0c8d8cf346">
-<Summary>Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Hours and booking.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_advising_hub" hash="9106372e20">
+<Summary>Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Settings.</Summary>
 
-**When it runs.** When an Administrator opens Advising or one of its items. The `admin_menu` code names it as the Advising menu's screen. The old address `page=cic-settings&tab=advising` is sent to its Hours and booking tab.
+**When it runs.** When an Administrator opens Advising or one of its items. The `admin_menu` code names it as the Advising menu's screen. The old address `page=cic-settings&tab=advising` is sent to its Settings tab.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
 
@@ -360,7 +367,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2">`$n` takes the first of the two counts from [`cic_menu_counts`](#fn-cic_menu_counts): the pending advising requests, the same number as the menu's badge, so it can be a minute old.</Step>
   <Step lines="3-7">Calls [`cic_hub`](#fn-cic_hub) for `cic-advising`, titled "Advising". The first tab, `requests`, is labeled "Requests", with the count in brackets when there are any. Its screen is `cic_adv_admin_page( 'requests' )`, in an <Term k="arrow-function">arrow function</Term> so the word `'requests'` goes with it.</Step>
-  <Step lines="8">The second tab, `settings`, "Hours and booking": `cic_adv_admin_page( 'settings' )`, the weekly hours, the calendar link and the booking rules.</Step>
+  <Step lines="8">The second tab, `settings`, "Settings": `cic_adv_admin_page( 'settings' )`, the weekly hours, the calendar link and the booking rules.</Step>
   <Step lines="9-11">The end of the tabs, of the call and of the function.</Step>
 </Walkthrough>
 
@@ -392,10 +399,10 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) and the seven tab screens named above.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_tabs" hash="a94c0d82b0">
-<Summary>Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_tabs" hash="4e5f89bd55">
+<Summary>Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Import and export, Settings. The relationship tabs are only for people with Manage relationships.</Summary>
 
-**When it runs.** Twice on an Organizations screen: the `admin_menu` code calls it to add one menu item per tab, and [`cic_orgs_hub`](#fn-cic_orgs_hub) to draw the tabs. On any other staff screen, only the menu code calls it.
+**When it runs.** Twice on a Partners screen: the `admin_menu` code calls it to add one menu item per tab, and [`cic_orgs_hub`](#fn-cic_orgs_hub) to draw the tabs. On any other staff screen, only the menu code calls it.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of tabs in the form [`cic_hub`](#fn-cic_hub) takes: each a label and a screen function, some with `actions` and `intro`.
 
@@ -403,33 +410,96 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2">`$rel` is whether the person has Manage relationships, from [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).</Step>
   <Step lines="3-10">The first tab, `orgs`, "Organizations", for every Administrator. Its screen is an <Term k="arrow-function">arrow function</Term>: the Relationships app's list ([`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell)), or, with `move=` in the address, the screen that moves the old entries ([`cic_org_move_page`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page)). Its button is Add Organization, WordPress's own editor for a new [Organization](/domain-words/#organization). Its `intro` says what an Organization is for and to choose one to open its page.</Step>
-  <Step lines="11-15">The Relationships app's other tabs, from the <Term k="constant">constant</Term> `CIC_REL_APP_TABS` in `relationships/page.php`: each a label and whether it needs Manage relationships. A tab is added when it needs nothing or the person has it, each drawn by `cic_rel_shell`.</Step>
+  <Step lines="11-15">The Relationships app's other tabs, from the <Term k="constant">constant</Term> `CIC_REL_APP_TABS` in `relationships/page.php`: each a label and whether it needs Manage relationships. A tab is added when it needs nothing or the person has it, each drawn by `cic_rel_shell`. Knowledge and Saved jobs aren't in the list since 15 December 2026: Knowledge is a menu of its own, drawn by [`cic_knowledge_hub`](#fn-cic_knowledge_hub), and Saved jobs became Jobs › Saved and New prospects ([`cic_jobs_tabs`](#fn-cic_jobs_tabs)).</Step>
   <Step lines="16-25">When the Contacts tab is there, its buttons: Add Contact, Tags (the Contact Tags screen), and Trash with how many [Contacts](/domain-words/#contact) it holds, only when it holds any. `wp_count_posts` counts them; the Trash opens WordPress's own table, which keeps its Undo.</Step>
-  <Step lines="26-27">The order. `$first` keeps Organizations, Contacts and My tasks, those that are there. Then Jobs and proposals ([`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs)), the rest of the app's tabs, and last Settings ([`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page)). `+` joins the lists, keeping their names; `array_diff_key` takes out the ones already placed.</Step>
+  <Step lines="26-27">The order. `$first` keeps Organizations, Contacts and Tasks, those that are there. Then Proposals ([`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs)), the rest of the app's tabs, and last Settings ([`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page)). `+` joins the lists, keeping their names; `array_diff_key` takes out the ones already placed.</Step>
   <Step lines="28">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The menu and the row of tabs both follow this list, so they never disagree. The tab names are the old Relationships screen's, so [`cic_admin_moved`](#fn-cic_admin_moved) sends its old addresses to the same tab here. An Administrator without Manage relationships sees Organizations, Jobs and proposals and Settings. The end-to-end test [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) checks that every Administrator sees the Organizations list and that Manage relationships adds Contacts and the other tabs, and `dev/checks.php` checks the tabs, their order and the Contacts buttons.
+**If you changed this.** The menu and the row of tabs both follow this list, so they never disagree. The tab names are the old Relationships screen's, so [`cic_admin_moved`](#fn-cic_admin_moved) sends its old addresses to the same tab here. An Administrator without Manage relationships sees Organizations, Proposals and Settings. The end-to-end test [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) checks that every Administrator sees the Organizations list and that Manage relationships adds Contacts and the other tabs, and `dev/checks.php` checks the tabs, their order and the Contacts buttons.
 
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell), [`cic_org_move_page`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page), [`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs) and [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page). Called by [`cic_orgs_hub`](#fn-cic_orgs_hub) and the file's `admin_menu` code.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_hub" hash="48b9724a27">
-<Summary>Draws Organizations: one list of every [Organization](/domain-words/#organization), each opening its own page, and the other tabs of [`cic_orgs_tabs`](#fn-cic_orgs_tabs).</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_hub" hash="2024cf4065">
+<Summary>Draws Partners: one list of every [Organization](/domain-words/#organization), each opening its own page, and the other tabs of [`cic_orgs_tabs`](#fn-cic_orgs_tabs).</Summary>
 
-**When it runs.** When an Administrator opens Organizations or one of its tabs' items. The `admin_menu` code names it as the Organizations menu's screen. The old addresses `page=cic-accounts&tab=orgs`, `tab=subs`, `page=cic-settings&tab=relationships` and every `page=cic-relationships` tab but Plan templates are sent here too.
+**When it runs.** When an Administrator opens Partners or one of its tabs' items. The `admin_menu` code names it as the Partners menu's screen. The old addresses `page=cic-accounts&tab=orgs`, `tab=subs`, `page=cic-settings&tab=relationships` and every `page=cic-relationships` tab but Plan templates, Knowledge and Saved jobs are sent here too.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_hub">
   <Step lines="1">The name. It takes nothing.</Step>
-  <Step lines="2">Calls [`cic_hub`](#fn-cic_hub) for `cic-orgs`, titled "Organizations", with the tabs from [`cic_orgs_tabs`](#fn-cic_orgs_tabs).</Step>
+  <Step lines="2">Calls [`cic_hub`](#fn-cic_hub) for `cic-orgs`, titled "Partners", with the tabs from [`cic_orgs_tabs`](#fn-cic_orgs_tabs).</Step>
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Administrator sees this screen, whether or not they have Manage relationships: [`cic_orgs_tabs`](#fn-cic_orgs_tabs) decides which tabs they get. Before step 3 of the admin redesign (2026-12-14), its first tab was a table drawn by `cic_accounts_orgs`, and the Relationships app was a menu item of its own. The Move screen sends people back to `cic_admin_url( 'cic-orgs' )`. The end-to-end tests [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) and [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) work on this screen.
+**If you changed this.** Every Administrator sees this screen, whether or not they have Manage relationships: [`cic_orgs_tabs`](#fn-cic_orgs_tabs) decides which tabs they get. Before step 3 of the admin redesign (2026-12-14), its first tab was a table drawn by `cic_accounts_orgs`, and the Relationships app was a menu item of its own. Until 15 December 2026 the menu and the screen were called Organizations. The Move screen sends people back to `cic_admin_url( 'cic-orgs' )`. The end-to-end tests [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) and [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) work on this screen.
 
 **Related.** Uses [`cic_hub`](#fn-cic_hub) and [`cic_orgs_tabs`](#fn-cic_orgs_tabs).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_knowledge_hub" hash="d3226a19fc">
+<Summary>Draws Knowledge, the staff's [Knowledge pages](/domain-words/#knowledge-page), for people with Manage relationships only.</Summary>
+
+**When it runs.** When someone opens the Knowledge menu (`admin.php?page=cic-knowledge`). The `admin_menu` code adds that menu only when [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says the person has Manage relationships. The old addresses `page=cic-orgs&tab=knowledge` and `page=cic-relationships&tab=knowledge` are sent here, by [`cic_admin_moved`](#fn-cic_admin_moved).
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub), or stops the visit.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_knowledge_hub">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">Someone without Manage relationships is stopped with WordPress's "Sorry, you are not allowed to access this page." and the <Term k="status-code">status code</Term> 403. The menu isn't there for them, but the address could still be typed.</Step>
+  <Step lines="5">Calls [`cic_hub`](#fn-cic_hub) for `cic-knowledge`, titled "Knowledge", with one tab, `knowledge`, drawn by the Relationships app's frame, [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell). With a single tab, `cic_hub` draws no row of tabs.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Knowledge was a tab of Organizations (now Partners) until 15 December 2026. The app still draws it as its `knowledge` tab: [`cic_rel_app_here`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here) loads the app's scripts on this screen, and `relationships.js` opens that tab when the address's page is `cic-knowledge`. Links to a page are `admin.php?page=cic-knowledge#kn-{id}`. `dev/checks.php` checks that the menu and this screen are for Manage relationships only, and the end-to-end test [`49-knowledge-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/) works on it.
+
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_hub`](#fn-cic_hub) and [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell). Named by the file's `admin_menu` code.
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_tabs" hash="76524fad43">
+<Summary>Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Application tracking, Trends and Settings, where the job board reads its postings, for every Administrator.</Summary>
+
+**When it runs.** Twice on a Jobs screen: the `admin_menu` code calls it to add one menu item per tab, and [`cic_jobs_hub`](#fn-cic_jobs_hub) to draw the tabs. On any other staff screen, only the menu code calls it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of tabs in the form [`cic_hub`](#fn-cic_hub) takes: each a label and a screen function, all but Settings with an `intro`.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_tabs">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-7">`$tabs` starts with `active`, "Active", drawn by [`cic_jobs_active_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_active_page). Its `intro`: "The jobs on the job board now: the job feed’s, read from GitHub every weekday, and the partner jobs you approved. Hide a feed job to keep it off the board."</Step>
+  <Step lines="8-13">Then `closed`, "Closed", drawn by [`cic_jobs_closed_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_closed_page). Its `intro`: "Jobs that left the job feed, with the day each one closed. One that comes back in the feed is Active again."</Step>
+  <Step lines="14">The next two tabs are only for people with Manage relationships, from [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).</Step>
+  <Step lines="15-19">`saved`, "Saved", drawn by the Relationships app's frame, [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell). Its `intro`: "The jobs students saved from the job board, by the Organization each one is with. Open an Organization’s postings to see who saved them."</Step>
+  <Step lines="20-24">`prospects`, "New prospects", drawn by the same frame. Its `intro`: "Employers in today’s job feed that aren’t Organizations yet. Add one as a Prospect to start a relationship."</Step>
+  <Step lines="25">The end of the permission's part.</Step>
+  <Step lines="26-30">Then `tracking`, "Application tracking", for every Administrator, drawn by [`cic_jobs_tracking_page`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page). Its `intro`: "What students are applying to, from their application trackers: each job, how many students are at each stage, and who. Students’ notes stay private."</Step>
+  <Step lines="31-35">Then `trends`, "Trends", for every Administrator, drawn by [`cic_jobs_trends_page`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_jobs_trends_page). Its `intro`: "Skills, Timing and Pay: what employers ask for, when they hire and what the jobs pay, the same figures as the job board’s own Trends pages."</Step>
+  <Step lines="36">Then `settings`, "Settings", drawn by `cic_jobs_settings_page` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/): the job board feed's form. `+` adds it after the others.</Step>
+  <Step lines="37">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The menu and the row of tabs both follow this list. Saved and New prospects are the same tab of the Relationships app, its `saved` tab: [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens it on the Jobs pages the app loads on and tells [`relationships-saved.js`](/codebase/careers-industry-core/assets/relationships-saved-js/) which part to show from the address's `tab`. The first tab is the menu's first item, addressed `page=cic-jobs` alone: Active, since step 4 of the admin's new menus (15 December 2026), so Saved is always addressed with `&tab=saved`. Without Manage relationships the menu is Active, Closed, Application tracking, Trends and Settings; Application tracking came with phase 5a of the new menus, the same day, and Trends with phase 5b on 16 December 2026. Until that day, Saved and New prospects were Partners' Saved jobs tab and its two segments, and Settings was Settings › Job board feed. `dev/checks.php` checks the tabs, the permission and the order. The end-to-end tests [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) and [`48-saved-jobs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/) check the menu with and without the permission, [`53-jobs-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/) the Active and Closed tabs, and [`54-application-tracking.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/) the Application tracking tab, and [`55-trends.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/) the Trends tab.
+
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell), [`cic_jobs_active_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_active_page) and [`cic_jobs_closed_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_closed_page) in `jobs-admin.php`, [`cic_jobs_tracking_page`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page) in `jobs-tracking.php`, [`cic_jobs_trends_page`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_jobs_trends_page) in `jobs-trends.php`, and `cic_jobs_settings_page` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/). Called by [`cic_jobs_hub`](#fn-cic_jobs_hub) and the file's `admin_menu` code.
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_hub" hash="7ad99cd6d6">
+<Summary>Draws Jobs, with the tabs [`cic_jobs_tabs`](#fn-cic_jobs_tabs) lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, what students are applying to, what the jobs ask for, when they're posted and what they pay, and the job board's settings.</Summary>
+
+**When it runs.** When an Administrator opens Jobs or one of its items. The `admin_menu` code names it as the screen of the Jobs menu and of each of its items. The old addresses `page=cic-settings&tab=jobs`, `page=cic-orgs&tab=saved` and `page=cic-relationships&tab=saved` are sent here too, by [`cic_admin_moved`](#fn-cic_admin_moved).
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_hub">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">Calls [`cic_hub`](#fn-cic_hub) for `cic-jobs`, titled "Jobs", with the tabs from [`cic_jobs_tabs`](#fn-cic_jobs_tabs). With no tab in the address, `cic_hub` opens the first: Active. A tab the person doesn't have, like `tab=saved` without the permission, opens Active too.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Administrator sees this screen; [`cic_jobs_tabs`](#fn-cic_jobs_tabs) decides which tabs they get. [`cic_rel_app_here`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here) loads the Relationships app's scripts here only for Manage relationships and only on Saved and New prospects, not on Active, Closed, Application tracking, Trends or Settings. The end-to-end test [`48-saved-jobs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/) works on this screen.
+
+**Related.** Uses [`cic_hub`](#fn-cic_hub) and [`cic_jobs_tabs`](#fn-cic_jobs_tabs). Named by the file's `admin_menu` code.
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_inquiries_hub" hash="92b57248af">
@@ -468,7 +538,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_accounts_reports`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_reports) and [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_tabs" hash="8c70d08852">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_tabs" hash="8e7953db1f">
 <Summary>Lists the tabs of Settings: only what changes how the whole site works. It adds Guides at the end when the theme offers it.</Summary>
 
 **When it runs.** Twice on a visit to Settings: the `admin_menu` code calls it to add one menu item per tab, and [`cic_settings_hub`](#fn-cic_settings_hub) to draw the screen. The menu code calls it on every other staff screen too.
@@ -478,20 +548,20 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_settings_tabs">
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2">The Guides tab comes from the theme. If the theme's `ci_guide_settings_form` exists, `$guides` holds that one tab; otherwise it is empty.</Step>
-  <Step lines="3-9">Six tabs: Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)), Team and access ([`cic_settings_team`](#fn-cic_settings_team)), Email (`cic_email_settings_page` in `emails.php`), Job board feed (`cic_jobs_settings_page` in `jobs.php`), Analytics ([`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form)) and Personal data ([`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings)).</Step>
-  <Step lines="10">`+ $guides` adds the Guides tab at the end when there is one.</Step>
-  <Step lines="11">The end of the function.</Step>
+  <Step lines="3-8">Five tabs: Accounts ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)), Administration ([`cic_settings_team`](#fn-cic_settings_team)), Emails (`cic_email_settings_page` in `emails.php`), Analytics ([`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form)) and Personal data ([`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings)).</Step>
+  <Step lines="9">`+ $guides` adds the Guides tab at the end when there is one.</Step>
+  <Step lines="10">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The Settings menu and the Settings screen would both change, because both read this list: a new tab gets its own menu item by itself. The first tab, `accounts`, is the menu's first item, Accounts and sign-in, so the menu code skips it when it adds the others. Some Settings forms post back to their tab's address, so renaming a tab's name in the address would also need those forms changed. A feature's own settings belong with the feature, not here. `dev/checks.php` checks that Settings holds Team and access, and the end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks the menu's items in order.
+**If you changed this.** The Settings menu and the Settings screen would both change, because both read this list: a new tab gets its own menu item by itself. The first tab, `accounts`, is the menu's first item, Accounts, so the menu code skips it when it adds the others. Some Settings forms post back to their tab's address, so renaming a tab's name in the address would also need those forms changed. A feature's own settings belong with the feature, not here: the job board feed was a tab here until 15 December 2026 and is now Jobs › Settings ([`cic_jobs_tabs`](#fn-cic_jobs_tabs)). `dev/checks.php` checks that Settings holds Administration and no longer the job board feed, and the end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks the menu's items in order.
 
 **Related.** Uses the tab screens named above, [`cic_settings_team`](#fn-cic_settings_team) and the theme's `ci_guide_settings_form`. Called by [`cic_settings_hub`](#fn-cic_settings_hub) and the file's `admin_menu` code.
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_team" hash="b4329788e2">
-<Summary>Draws Settings › Team and access: who the Administrators are, then what each group of people may do.</Summary>
+<Summary>Draws Settings › Administration: who the Administrators are, then what each group of people may do.</Summary>
 
-**When it runs.** When an Administrator opens Settings › Team and access: [`cic_hub`](#fn-cic_hub) runs it as the tab's screen, through [`cic_embed`](#fn-cic_embed). The old addresses `page=cic-settings&tab=perms`, `page=cic-accounts&tab=perms` and `tab=admins` are sent here too.
+**When it runs.** When an Administrator opens Settings › Administration: [`cic_hub`](#fn-cic_hub) runs it as the tab's screen, through [`cic_embed`](#fn-cic_embed). The old addresses `page=cic-settings&tab=perms`, `page=cic-accounts&tab=perms` and `tab=admins` are sent here too.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the tab.
 
@@ -507,17 +577,17 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_accounts_admins`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_admins) and [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms). Listed by [`cic_settings_tabs`](#fn-cic_settings_tabs).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="ff2871792e">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="4b531fb566">
 <Summary>Draws Settings, with the tabs [`cic_settings_tabs`](#fn-cic_settings_tabs) lists, and a sentence saying where each feature's own settings are.</Summary>
 
-**When it runs.** When an Administrator opens Settings or one of its items. The `admin_menu` code names it as the Settings menu's screen. The old addresses `page=cic-jobs`, `page=cic-site`, and `page=cic-accounts` with `tab=settings`, `tab=perms` or `tab=admins` are sent here too.
+**When it runs.** When an Administrator opens Settings or one of its items. The `admin_menu` code names it as the Settings menu's screen. The old addresses `page=cic-site`, `page=cic-settings&tab=perms`, and `page=cic-accounts` with `tab=settings`, `tab=perms` or `tab=admins` are sent here too.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub">
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2-5">Calls [`cic_hub`](#fn-cic_hub) for `cic-settings`, titled "Settings", with the tabs from [`cic_settings_tabs`](#fn-cic_settings_tabs).</Step>
-  <Step lines="6">The sentence under the title: these are settings for the whole site, and each feature's own settings are with the feature, in Advising › Hours and booking, Inquiries › Settings, Organizations › Settings, and Portfolio reviews' Expertise Areas and Session Survey.</Step>
+  <Step lines="6">The sentence under the title: these are settings for the whole site, and each feature's own settings are with the feature, in Advising › Settings, Inquiries › Settings, Jobs › Settings, Partners › Settings, and Portfolio reviews' Expertise Areas and Session Survey.</Step>
   <Step lines="7-8">The end of the call and of the function.</Step>
 </Walkthrough>
 
@@ -567,7 +637,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_home_attention`](#fn-cic_home_attention), [`cic_home_coming`](#fn-cic_home_coming), [`cic_home_tasks`](#fn-cic_home_tasks), [`cic_dashboard_health`](#fn-cic_dashboard_health) and [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention" hash="292e820094">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention" hash="41c68675bf">
 <Summary>Home's "Needs attention": one card for each list that waits for staff, with how many wait, each card opening that list.</Summary>
 
 **When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it.
@@ -577,7 +647,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention">
   <Step lines="1-2">The name, the heading "Needs attention", and the box of cards.</Step>
   <Step lines="3-4">It reads two lists from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/): everything waiting for a decision, oldest first ([`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue)), and Advising Requests ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)).</Step>
-  <Step lines="5">"To review", made with [`cic_dash_card`](#fn-cic_dash_card): how many wait in the review queue (new accounts, Employer Partner requests, listings, jobs and proposals), and since when the oldest has waited, or "All caught up". It opens People › Review queue.</Step>
+  <Step lines="5">"To review", made with [`cic_dash_card`](#fn-cic_dash_card): how many wait in Needs review (new accounts, Employer Partner requests, listings, jobs and proposals), and since when the oldest has waited, or "All caught up". It opens Accounts › Needs review.</Step>
   <Step lines="6">"Advising Requests": how many still to come wait for staff to confirm, or "All caught up". It opens Advising.</Step>
   <Step lines="7-8">"New Inquiries": how many inquiries no one has answered, from `cic_inq_new_count` in `inquiries-admin.php` (0 when that code isn't loaded). It opens the Inquiries list showing only those.</Step>
   <Step lines="9-18">"Portfolio reviews", only while a Review Event, not Cancelled, is still to come or ended in the last 2 hours. [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) counts the Review Events that changed (moved) and those with [Reviewers](/domain-words/#reviewer) waiting for a decision. The number is the Review Events that need a look; the line under it names whichever count is above zero, joined by `·`, or says "All caught up". It opens Events › Portfolio reviews.</Step>
@@ -585,7 +655,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="23-24">The end of the box and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Administrators would see it on Home. The counts come from the lists' own functions, so a card and the list it opens agree. The To review number counts the same lists as the People menu's badge ([`cic_menu_counts`](#fn-cic_menu_counts)), which is recounted at most once a minute. The Advising Requests card counts only requests still to come, while the Advising badge counts every pending one. Event sign-ups have no card: they are good news, not work, and Home's Coming up shows each Event's people.
+**If you changed this.** Administrators would see it on Home. The counts come from the lists' own functions, so a card and the list it opens agree. The To review number counts the same lists as the Accounts menu's badge ([`cic_menu_counts`](#fn-cic_menu_counts)), which is recounted at most once a minute. The Advising Requests card counts only requests still to come, while the Advising badge counts every pending one. Event sign-ups have no card: they are good news, not work, and Home's Coming up shows each Event's people.
 
 **Related.** Uses [`cic_dash_card`](#fn-cic_dash_card), [`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising), `cic_inq_new_count`, [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash), [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
@@ -643,7 +713,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_tasks">
   <Step lines="1-3">The name, today's date and the date 7 days from now, both as `YYYY-MM-DD` in the site's time zone.</Step>
   <Step lines="4-9">The signed-in person's open [Staff tasks](/domain-words/#staff-task), already sorted by due date ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), keeping those with a due date no later than 7 days from now: overdue ones too. A task with no due date is left out.</Step>
-  <Step lines="10-14">`$all` is Organizations › My tasks. With nothing due, one line, "Nothing due this week.", and a link there. Then it stops.</Step>
+  <Step lines="10-14">`$all` is Partners › Tasks. With nothing due, one line, "Nothing due this week.", and a link there. Then it stops.</Step>
   <Step lines="15-16">A table of the first 6.</Step>
   <Step lines="17">What the task is about, under its title: its Organization, else its Event, else its Expo, else its Contact, by name.</Step>
   <Step lines="18-19">The pill's words, from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line): "Overdue since Dec. 13", "Due today", "Due tomorrow" or "Due Dec. 17". Its color: red (`is-bad`) when overdue, orange (`is-warn`) when due today, blue (`is-info`) otherwise. The pill styles are in [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/).</Step>
@@ -651,12 +721,12 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="22-23">The end of the table, and a link to All my tasks, saying how many are due when there are more than 6.</Step>
 </Walkthrough>
 
-**If you changed this.** People with Manage relationships would see it on Home. The tasks themselves are changed on Organizations › My tasks; this list only shows them. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks which tasks show, the pills and the link.
+**If you changed this.** People with Manage relationships would see it on Home. The tasks themselves are changed on Partners › Tasks; this list only shows them. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks which tasks show, the pills and the link.
 
 **Related.** Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="ef000d3a79">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="8d9f80739a">
 <Summary>Draws Site Content › Overview: links to the Pages, Menus and Site messages screens, Edit the site, a table of the collections with how many of each are published and how many are Drafts, and Recently changed.</Summary>
 
 **When it runs.** When anyone with `edit_posts` opens the Site Content menu or its Overview item. The `admin_menu` code names it as the screen of both.
@@ -665,20 +735,20 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_content_page">
   <Step lines="1-5">`$cnt` is a small function kept in a <Term k="variable">variable</Term>. Given a post type, it asks WordPress's `wp_count_posts` for the counts, and hands back two numbers: published, and Draft.</Step>
-  <Step lines="6">The outer box, the title "Site Content", and a sentence on what is edited where. It says that [Organizations](/domain-words/#organization)' logos and details are managed in Organizations.</Step>
+  <Step lines="6">The outer box, the title "Site Content", and a sentence on what is edited where. It says the lists below fill in the featured portfolios and pathways, and that [Organizations](/domain-words/#organization)' logos and details are managed in Partners.</Step>
   <Step lines="7-13">Cards in a `cic-map` box: Pages, Menus (opened with `?ci=1`, so the `parent_file` filter keeps Site Content open), and Site messages (the theme's `ci-footer` screen: the page-not-found page and the site's short messages; it says the header and footer are edited in the Site Editor), only when the theme's `ci_footer_page` exists.</Step>
   <Step lines="14">"Edit the site", from [`cic_content_edit`](#fn-cic_content_edit), which checks its own permission.</Step>
   <Step lines="15">The heading "Collections" and the start of the table, with the class `cic-collections`: Collection, Published, Drafts, Shows on.</Step>
-  <Step lines="16-27">One row for each of four collections: Student portfolios, Pathways, Role Titles and Industries, with the public page each shows on. A collection that isn't registered is skipped. Each row links to its list, and prints its two counts.</Step>
-  <Step lines="28-29">A row for Organizations. Administrators get a link to the Organizations screen. When old Employers, Community Partners or Alumni entries still wait to be moved into Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
-  <Step lines="30-35">A row for Majors: a link to their list and how many there are, empty ones included.</Step>
-  <Step lines="36">The end of the table, and a note that sample Drafts never show on the site.</Step>
-  <Step lines="37-39">"Recently changed", from [`cic_content_recent`](#fn-cic_content_recent), the end of the box and of the function.</Step>
+  <Step lines="16-29">One row for each of four collections: Featured portfolios, Pathways, Role Titles and Industries, with the public page each shows on (the portfolios' is still called Portfolio › Student portfolios, the public section's name). A collection that isn't registered is skipped. Featured portfolios links to its list. The other three link to Site Content › Pathways, from [`cic_pw_admin_url`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_admin_url): Industries to its Industries tab, Pathways and Role Titles to its first tab. Each row prints its two counts.</Step>
+  <Step lines="30-31">A row for Organizations, saying their logos and details are managed in Partners › Organizations. Administrators get a link to that screen. When old Employers, Community Partners or Alumni entries still wait to be moved into Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
+  <Step lines="32-37">A row for Majors: a link to their list and how many there are, empty ones included.</Step>
+  <Step lines="38">The end of the table, and a note that sample Drafts never show on the site.</Step>
+  <Step lines="39-41">"Recently changed", from [`cic_content_recent`](#fn-cic_content_recent), the end of the box and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Organizations (32 finds the Collections table by its class, since Recently changed is a table too), and [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) Edit the site and Recently changed, so run them after a change.
+**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Organizations (37 checks that Pathways, Role Titles and Industries link to the Pathways screen; 32 finds the Collections table by its class, since Recently changed is a table too), and [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) Edit the site and Recently changed, so run them after a change.
 
-**Related.** Uses [`cic_content_edit`](#fn-cic_content_edit), [`cic_content_recent`](#fn-cic_content_recent), [`cic_admin_url`](#fn-cic_admin_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
+**Related.** Uses [`cic_content_edit`](#fn-cic_content_edit), [`cic_content_recent`](#fn-cic_content_recent), [`cic_admin_url`](#fn-cic_admin_url), [`cic_pw_admin_url`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_admin_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_edit" hash="75c5bc7ddd">
@@ -694,7 +764,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="6-9">The <Term k="option">option</Term> `ci_pages` holds the theme's pages, as a list of the page each part of the site uses (like `events` or `account`) and that page's ID. It keeps the IDs above zero. `_prime_post_caches` then loads all those pages in one query, so the loop below doesn't ask the <Term k="database">database</Term> once per page.</Step>
   <Step lines="10-15">One link per page, to its editor, labeled with its title. It skips the account, sign-in and join pages, and any page that isn't published.</Step>
   <Step lines="16-18">For people who may change the theme's options: three more links, drawn a little differently (`is-other`). They lead to Site messages (the theme's `ci-footer` screen), the header and footer in the Site Editor, and Menus.</Step>
-  <Step lines="19-21">For Administrators: a link to Settings › Email.</Step>
+  <Step lines="19-21">For Administrators: a link to Settings › Emails.</Step>
   <Step lines="22-23">The end of the box and of the function.</Step>
 </Walkthrough>
 
@@ -714,7 +784,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="1-4">The name. Anyone without `edit_pages` sees nothing.</Step>
   <Step lines="5">`$items` will hold one entry per change.</Step>
   <Step lines="6-20">The 8 most recently changed posts: pages, Role Titles, Industries, and the collections `cic_fields` in `collections.php` describes, published, Draft or waiting for review. For each, it reads when it was changed. A Draft WordPress hasn't dated gives 0 and is skipped. Each entry holds that time, the title (or "(no title)"), its editor's address, its kind (the post type's name, like "Page"), and who changed it last, from the <Term k="post-meta">post meta</Term> `_edit_last`.</Step>
-  <Step lines="21-28">For Administrators, when the email code is loaded: each email whose wording staff changed, from `cic_email_saved` in `emails.php`, with when and by whom. Its label comes from `cic_email_defs`, and its link opens it in Settings › Email.</Step>
+  <Step lines="21-28">For Administrators, when the email code is loaded: each email whose wording staff changed, from `cic_email_saved` in `emails.php`, with when and by whom. Its label comes from `cic_email_defs`, and its link opens it in Settings › Emails.</Step>
   <Step lines="29">Sorts everything newest first. `<=>` compares two numbers and says which is bigger.</Step>
   <Step lines="30-37">When there is anything, the heading "Recently changed" and a table (class `cic-recent`) of the first 8: how long ago (WordPress's `human_time_diff`, like "3 hours"), the linked title with its kind, and the name of who changed it.</Step>
   <Step lines="38">The end of the function.</Step>
@@ -725,8 +795,8 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url), `cic_fields` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), and `cic_email_saved` and `cic_email_defs` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_content_page`](#fn-cic_content_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="fc44e0a0c2">
-<Summary>Home's "Is everything working?": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="b9e89062fa">
+<Summary>Home's "Is everything working?": the job board's jobs, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.</Summary>
 
 **When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for Administrators only.
 
@@ -734,20 +804,21 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health">
   <Step lines="1-2">The name, and the heading "Is everything working?", with the id Home's section is named by.</Step>
-  <Step lines="3-4">It asks for the two feeds: the job postings (`cic_jobs_fetch` in `jobs.php`) and the advising calendar's busy times ([`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch)). Each hands back its saved copy when it has a fresh one. When it doesn't, it serves its last good copy, if that is young enough, and reads the feed again in the background. Only when there is no such copy, and the feed hasn't failed in the last 5 minutes, does it read the feed over the internet now, so Home waits for it.</Step>
-  <Step lines="5-9">A feed that failed is served from its last good copy for a while. To say so, it reads each feed's record of its last failure: the options `cic_jobs_last_error` and `cic_adv_log`. When there is one, `$jnow` or `$anow` holds a few words with the time and the reason, like "(the last good copy: the feed failed Dec 3, 9:15 am: …)".</Step>
-  <Step lines="10-12">`$checks` holds one entry per check: its name, its link, whether it works, and what to say. Job board feed: the error, or how many postings, plus `$jnow` if it is a saved copy. It links to Settings › Job board feed.</Step>
-  <Step lines="13">Advising calendar: the error, or "Busy times are being read", plus `$anow`. It links to Advising › Hours and booking.</Step>
-  <Step lines="14-15">Email: works when [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready) finds a mail plugin ("An SMTP mailer is active"), otherwise a warning that email may not arrive. It links to Settings › Email.</Step>
-  <Step lines="16-19">Updates, when the updater is loaded: `CI_GitHub_Updater::status` in `updater.php` says whether it can reach the latest release on GitHub. It links to WordPress's Updates screen.</Step>
-  <Step lines="20">`$bad` keeps the checks that don't work.</Step>
-  <Step lines="21-25">The table, one row per check: its name as a link, and its line from [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), green with ✓ or red with ✕. `cic_status_line` escapes its text, and the name and link are escaped here.</Step>
-  <Step lines="26">`$names` lists the checks' names in a sentence, in lowercase: "job board feed, advising calendar, email and updates".</Step>
-  <Step lines="27-29">When any check fails, the table, open, so the red line shows at once. The comments say why it prints without escaping again: the table is built from escaped parts.</Step>
-  <Step lines="30-34">When all work, a `details` box (class `cic-health`) whose one line, green, says "Job board feed, advising calendar, email and updates are all working."; opening it shows the table. Then the end of the function.</Step>
+  <Step lines="3-5">The job board shows the stored jobs ([`jobs-store.php`](/codebase/careers-industry-core/inc/jobs-store/)). [`cic_jobs_state`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_state) says how the feed stands and gives its last error. When it is `failed` (no import has ever run and the last fetch failed), `$jobs` is a `WP_Error` with that error's message. Otherwise it is the board's Active jobs from [`cic_jobs_active`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_active), which reads the database, not the feed (except on a site that has never imported it).</Step>
+  <Step lines="6">The advising calendar's busy times, from [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch). It hands back its saved copy when it has a fresh one. When it doesn't, it serves its last good copy, if that is young enough, and reads the calendar again in the background. Only when there is no such copy, and the calendar hasn't failed in the last 5 minutes, does it read the calendar over the internet now, so Home waits for it.</Step>
+  <Step lines="7-10">To say when something is out of date, it builds a few words for each. `$jnow`, when the state is `stale` (the feed failed after the last import): the time and reason of the last failure, like "(as of the last import: the feed failed Dec 3, 9:15 am: …)". `$anow`, from the option `cic_adv_log` when the calendar's last read failed: "from the last good copy (the calendar failed …)".</Step>
+  <Step lines="11-13">`$checks` holds one entry per check: its name, its link, whether it works, and what to say. Job board feed: the error, or how many jobs the board shows from the feed, plus `$jnow`. It links to Jobs › Settings.</Step>
+  <Step lines="14">Advising calendar: the error, or "Busy times are being read", plus `$anow`. It links to Advising › Settings.</Step>
+  <Step lines="15-16">Email: works when [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready) finds a mail plugin ("An SMTP mailer is active"), otherwise a warning that email may not arrive. It links to Settings › Emails.</Step>
+  <Step lines="17-20">Updates, when the updater is loaded: `CI_GitHub_Updater::status` in `updater.php` says whether it can reach the latest release on GitHub. It links to WordPress's Updates screen.</Step>
+  <Step lines="21">`$bad` keeps the checks that don't work.</Step>
+  <Step lines="22-26">The table, one row per check: its name as a link, and its line from [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), green with ✓ or red with ✕. `cic_status_line` escapes its text, and the name and link are escaped here.</Step>
+  <Step lines="27">`$names` lists the checks' names in a sentence, in lowercase: "job board feed, advising calendar, email and updates".</Step>
+  <Step lines="28-30">When any check fails, the table, open, so the red line shows at once. The comments say why it prints without escaping again: the table is built from escaped parts.</Step>
+  <Step lines="31-35">When all work, a `details` box (class `cic-health`) whose one line, green, says "Job board feed, advising calendar, email and updates are all working."; opening it shows the table. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Administrators would see it on Home. Each of the three outside checks (jobs, calendar, updates) keeps its own saved copy, so a visit usually waits on none of them. When even the last good copy is too old, Home can wait, up to 12 seconds for each, while it is read again. `dev/checks.php` checks that the jobs and calendar lines add the "last good copy" words. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks both forms: the test site has no mail plugin or updater token, and its `health-ok` helper makes every check work.
+**If you changed this.** Administrators would see it on Home. The job line reads stored jobs, and the calendar and updates keep their own saved copies, so a visit usually waits on nothing outside. When the calendar's or the updater's copy is too old, Home can wait, up to 12 seconds for each, while it is read again; the job feed is read only on a site that has never imported it. `dev/checks.php` checks that the jobs and calendar lines add their out-of-date words, and that the job board feed line links Jobs › Settings. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks both forms: the test site has no mail plugin or updater token, and its `health-ok` helper makes every check work.
 
-**Related.** Uses `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready), [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), [`cic_admin_url`](#fn-cic_admin_url) and `CI_GitHub_Updater::status` in [`updater.php`](/codebase/careers-industry-core/inc/updater/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+**Related.** Uses [`cic_jobs_state`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_state) and [`cic_jobs_active`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_active) in `jobs-store.php`, [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready), [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), [`cic_admin_url`](#fn-cic_admin_url) and `CI_GitHub_Updater::status` in [`updater.php`](/codebase/careers-industry-core/inc/updater/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>

@@ -48,7 +48,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'task-reset'); // takes Manage relationships from the admin again
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 45 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 45 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -272,7 +272,7 @@ test('Link logs one touchpoint, marks the key done, and keeps the Contact\'s own
   expect(JSON.stringify(panel)).not.toContain('Somewhere Else');
 });
 
-// ---------- The To link list, under Organizations › Contacts ----------
+// ---------- The To link list, under Partners › Contacts ----------
 
 const PAGE = '/wp-admin/admin.php?page=cic-orgs';
 const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -707,7 +707,7 @@ test('an over Expo screen counts who is left to link, links to To link, and Log 
   await expect(page.locator('.notice-success')).toHaveText('Logged who took part: 0 linked, 0 new Contacts, 1 to link.');
   await expect(page).toHaveURL(/#people-h$/);
   await expect(page.locator('#people')).toContainText('1 person to link.');
-  await expect(page.locator('#people').getByRole('link', { name: 'Link them in Organizations › Contacts' })).toHaveAttribute('href', /page=cic-orgs&tab=contacts&seg=tolink$/);
+  await expect(page.locator('#people').getByRole('link', { name: 'Link them in Partners › Contacts' })).toHaveAttribute('href', /page=cic-orgs&tab=contacts&seg=tolink$/);
 });
 
 test('Log who took part now while someone else holds the rows says so as an error, not as counts, and runs nothing', async ({ page, request }) => {

@@ -67,7 +67,7 @@
    {
     "kind": "admin",
     "name": "Details meta box (`cic_fields`)",
-    "note": "on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field"
+    "note": "on the edit screen of a Featured portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field"
    }
   ],
   "calls": [
@@ -79,6 +79,11 @@
     "kind": "post-meta",
     "name": "ci_<field key>",
     "note": "the field's stored value"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[cic_<field key>]",
+    "note": "a new entry's `pick` field only: its starting value (`absint`), from Site Content › Pathways' \"+ Add a Role Title here\""
    },
    {
     "kind": "post",

@@ -1,6 +1,6 @@
 // Knowledge pages: the School's how-tos, policies and Event wrap-ups, linked to Events, Expos and Organizations.
 // Staff-only. This spec covers the routes, every door a page could leak through, the lists on the Event and Expo
-// screens, Organizations › Knowledge and the Organization panel's Knowledge pages fold. Serial; the helper route kp-reset deletes the pages this spec makes ("E2E KP …", marked cic_e2e_kp), then
+// screens, the Knowledge menu and the Organization panel's Knowledge pages fold. Serial; the helper route kp-reset deletes the pages this spec makes ("E2E KP …", marked cic_e2e_kp), then
 // runs plan-reset, which deletes the Events and Expos plan-event and plan-expo made, the Organizations relp-seed made,
 // turns the module back on and takes Manage relationships from the admin.
 const { test, expect } = require('@playwright/test');
@@ -13,6 +13,9 @@ const REL = '/wp-json/ci/v1/rel/';
 const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
 const PAGE = '/wp-admin/admin.php?page=cic-orgs';
+const KNOW = '/wp-admin/admin.php?page=cic-knowledge'; // Knowledge is a menu of its own (2026-12-15)
+const KNOW_MENU = '#adminmenu a.menu-top[href$="page=cic-knowledge"]';
+const PARTNERS_MENU = '#adminmenu a.menu-top[href$="page=cic-orgs"]';
 const LEAD = 'Not saved. Check the fields marked below.';
 
 test.beforeAll(async ({ request }) => {
@@ -22,7 +25,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'kp-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 45 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 45 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -108,6 +111,14 @@ test('no door shows a page signed out, to a student or to an Administrator witho
   await tryDoors(page.request, 'as a student', await restNonce(page), 403);
   await login(page, 'admin'); // kp-reset took Manage relationships away
   await tryDoors(page.request, 'as an Administrator without Manage relationships', await restNonce(page), 403);
+  // no Knowledge menu for them; its address is refused, and an old Knowledge link opens Partners instead
+  await page.goto('/wp-admin/');
+  await expect(page.locator(KNOW_MENU)).toHaveCount(0);
+  expect((await page.goto(KNOW)).status()).toBe(404); // WordPress refuses a menu page it didn't register for this person
+  await expect(page.locator('body')).toContainText('The requested page does not exist.');
+  await expect(page.locator('body')).not.toContainText(TITLE);
+  const old = await page.goto(`/wp-admin/admin.php?page=cic-orgs&tab=knowledge&kp_org=5`);
+  expect(old.url()).toMatch(/page=cic-orgs&kp_org=5$/);
   // the staff routes' other methods are refused too
   for (const [method, path, data] of [['POST', 'knowledge', { title: 'E2E KP x', kind: 'howto' }], ['POST', `knowledge/${id}`, { title: 'E2E KP x' }], ['DELETE', `knowledge/${id}`]]) {
     expect((await request.fetch(REL + path, { method, data, failOnStatusCode: false })).status(), `${method} ${path} signed out`).toBe(401);
@@ -244,18 +255,18 @@ test('the Event and Expo screens list their pages for staff only, and not with t
   await eventEditor(page, event);
   const box = page.locator('#cic-knowledge');
   await expect(box.locator('h2')).toHaveText('Knowledge pages');
-  await expect(box.getByRole('link', { name: TITLE })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=knowledge#kn-${id}$`));
-  await expect(box.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=knowledge&kp_event=${event}$`));
+  await expect(box.getByRole('link', { name: TITLE })).toHaveAttribute('href', new RegExp(`page=cic-knowledge#kn-${id}$`));
+  await expect(box.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-knowledge&kp_event=${event}$`));
   await expect(box.locator('b')).toHaveCount(0);
   await eventEditor(page, empty);
   await expect(box).toContainText('No knowledge pages about this Event yet.');
-  await expect(box.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`tab=knowledge&kp_event=${empty}$`));
+  await expect(box.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-knowledge&kp_event=${empty}$`));
 
   await page.goto(EXPO_ADMIN + '&expo=' + expo);
   const section = page.locator('#expo-knowledge');
   await expect(page.locator('#expo-knowledge-h')).toHaveText('Knowledge pages');
-  await expect(section.getByRole('link', { name: TITLE })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=knowledge#kn-${id}$`));
-  await expect(section.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`tab=knowledge&kp_expo=${expo}$`));
+  await expect(section.getByRole('link', { name: TITLE })).toHaveAttribute('href', new RegExp(`page=cic-knowledge#kn-${id}$`));
+  await expect(section.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-knowledge&kp_expo=${expo}$`));
   await expect(section.locator('b')).toHaveCount(0);
   await page.goto(EXPO_ADMIN + '&expo=' + emptyExpo);
   await expect(section).toContainText('No knowledge pages about this Expo yet.');
@@ -294,14 +305,15 @@ async function myName(page) {
   return (await (await page.request.get('/wp-json/wp/v2/users/me', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json()).name;
 }
 
-/** Opens the Knowledge tab (address extra appended to the page's) and waits for the list or the view to be drawn. */
+/** Opens the Knowledge menu (address extra appended to its own) and waits for the list or the view to be drawn. */
 async function openTab(page, extra = '') {
-  await page.goto(PAGE + '&tab=knowledge' + extra);
-  await expect(page.locator('.nav-tab-active')).toHaveText('Knowledge');
+  await page.goto(KNOW + extra);
+  await expect(page.locator('#wpbody-content .wrap h1')).toHaveText('Knowledge');
+  await expect(page.locator('.nav-tab-wrapper')).toHaveCount(0); // one screen: no tab row
   return page.locator('#cic-rel-knowledge');
 }
 
-test('the Knowledge tab lists the pages by kind, searches as staff type, and opens a page in place of the list', async ({ page, request }) => {
+test('the Knowledge menu lists the pages by kind, searches as staff type, and opens a page in place of the list', async ({ page, request }) => {
   await request.post(R + 'kp-reset');
   await login(page, 'admin');
   await givePermission(page);
@@ -315,6 +327,9 @@ test('the Knowledge tab lists the pages by kind, searches as staff type, and ope
     { title: 'E2E KP Older how-to', kind: 'howto', text: 'Nothing here.', at: '2025-01-01' },
   ]);
 
+  // an old Knowledge address (the tab of Organizations, then of Partners) opens the Knowledge menu, keeping the rest
+  const moved = await page.goto(`/wp-admin/admin.php?page=cic-orgs&tab=knowledge&kp_org=${acme}`);
+  expect(moved.url()).toMatch(new RegExp(`page=cic-knowledge&kp_org=${acme}$`)); // the server's answer, before the tab drops kp_org
   const tab = await openTab(page);
   const count = tab.locator('#cic-rel-kp-count');
   const titles = tab.locator('#cic-rel-kp-list .cic-rel__name');
@@ -360,7 +375,7 @@ test('the Knowledge tab lists the pages by kind, searches as staff type, and ope
   const heading = tab.locator('#cic-rel-kp-title');
   await expect(heading).toHaveText('E2E KP Spring wrap-up');
   await expect(heading).toBeFocused();
-  await expect(page).toHaveURL(new RegExp(`tab=knowledge#kn-${spring}$`));
+  await expect(page).toHaveURL(new RegExp(`page=cic-knowledge#kn-${spring}$`));
   await expect(tab.locator('#cic-rel-kp-list')).toBeHidden();
   const text = tab.locator('.cic-rel-kp__text');
   await expect(text.locator('h3')).toHaveText('Next time');
@@ -384,18 +399,18 @@ test('the Knowledge tab lists the pages by kind, searches as staff type, and ope
   await expect(tab.getByRole('button', { name: 'E2E KP Gifts' })).toHaveAttribute('aria-current', 'true');
   await expect(tab.getByRole('button', { name: 'E2E KP Spring wrap-up' })).not.toHaveAttribute('aria-current', /.*/);
   expect(dock).toBeGreaterThan(0);
-  // My tasks has its own &event in the address: going from there to Knowledge shows the list, not Add a page
+  // Tasks has its own &event in the address: going from there to Knowledge shows the list, not Add a page
   await page.goto(PAGE + '&tab=tasks&event=' + event);
-  await Promise.all([page.waitForNavigation(), page.locator('.nav-tab-wrapper .nav-tab', { hasText: 'Knowledge' }).click()]);
-  await expect(page).toHaveURL(/page=cic-orgs&tab=knowledge$/);
+  await Promise.all([page.waitForNavigation(), page.locator(KNOW_MENU).click()]);
+  await expect(page).toHaveURL(/page=cic-knowledge$/);
   await expect(count).toHaveText('4 knowledge pages.');
   await expect(tab.locator('[data-kp-form]')).toHaveCount(0);
-  // ... nor with &event in the address: the tab reads only its own &kp_event
-  await page.goto(PAGE + '&tab=knowledge&event=' + event + '#kn-' + spring);
+  // ... nor with &event in the address: the Knowledge menu reads only its own &kp_event
+  await page.goto(KNOW + '&event=' + event + '#kn-' + spring);
   await expect(tab.locator('#cic-rel-kp-title')).toHaveText('E2E KP Spring wrap-up');
   await expect(tab.locator('[data-kp-form]')).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`[?&]event=${event}[&#]`));
-  // and My tasks still shows the Event's tasks when staff go back to it
+  // and Tasks still shows the Event's tasks when staff go back to it
   await page.goto(PAGE + '&tab=tasks&event=' + event);
   await expect(page.locator('#cic-rel-t-event')).toContainText('Showing tasks for ');
   await expect(page).toHaveURL(new RegExp(`tab=tasks&event=${event}$`));
@@ -461,9 +476,9 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   const folds = await page.locator('#cic-rel-panel [data-fold]').evaluateAll((s) => s.map((x) => x.getAttribute('data-fold')));
   expect(folds.indexOf('knowledge')).toBe(folds.indexOf('notes') + 1);
   const link = fold.getByRole('link', { name: 'E2E KP Made in the tab' });
-  await expect(link).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=knowledge#kn-${id}$`));
+  await expect(link).toHaveAttribute('href', new RegExp(`page=cic-knowledge#kn-${id}$`));
   await expect(fold.locator('.cic-rel-p__muted')).toHaveText(/^Policy, updated .+ by .+$/);
-  await expect(fold.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=knowledge&kp_org=${acme}$`));
+  await expect(fold.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-knowledge&kp_org=${acme}$`));
   await link.click();
   await expect(page.locator('#cic-rel-panel')).toBeHidden();
   await expect(heading).toHaveText('E2E KP Made in the tab');
@@ -476,7 +491,7 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   await expect(page.locator('#cic-rel-panel #cic-rel-p-name')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#cic-rel-panel')).toBeHidden();
-  await expect(page).toHaveURL(new RegExp(`tab=knowledge#kn-${id}$`));
+  await expect(page).toHaveURL(new RegExp(`page=cic-knowledge#kn-${id}$`));
   await expect(tab.locator('.cic-rel-kp__links').getByRole('button', { name: 'E2E KP Acme Labs' })).toBeFocused();
   await page.reload();
   await expect(heading).toHaveText('E2E KP Made in the tab');
@@ -497,14 +512,14 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   page.once('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
   await tab.getByRole('button', { name: 'Cancel' }).click();
   await expect(heading).toHaveText('Add a page');
-  // the tabs are links that load a new page: leaving the page asks with the browser's own question, and staying keeps it
+  // the menus are links that load a new page: leaving the page asks with the browser's own question, and staying keeps it
   page.once('dialog', (d) => { asked.push(d.type()); d.dismiss(); });
-  await page.locator('.nav-tab-wrapper .nav-tab', { hasText: 'Organizations' }).click();
+  await page.locator(PARTNERS_MENU).click();
   await expect.poll(() => asked.length).toBe(2);
-  await expect(page).toHaveURL(/tab=knowledge/);
-  // choosing the Knowledge tab itself would load it afresh: it asks too, and staying keeps what was typed
+  await expect(page).toHaveURL(/page=cic-knowledge/);
+  // choosing the Knowledge menu itself would load it afresh: it asks too, and staying keeps what was typed
   page.once('dialog', (d) => { asked.push(d.type()); d.dismiss(); });
-  await page.locator('.nav-tab-wrapper .nav-tab', { hasText: 'Knowledge' }).click();
+  await page.locator(KNOW_MENU).click();
   await expect.poll(() => asked.length).toBe(3);
   await expect(heading).toHaveText('Add a page');
   await expect(tab.getByLabel('Title', { exact: true })).toHaveValue('E2E KP Not kept');
@@ -513,8 +528,8 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   await expect(tab.getByRole('button', { name: 'Add a page' })).toBeVisible();
   const LEAVE = 'Leave without saving? What you typed will be lost.';
   expect(asked).toEqual([LEAVE, 'beforeunload', 'beforeunload', LEAVE]);
-  // nothing typed: the tabs leave without asking
-  await Promise.all([page.waitForNavigation(), page.locator('.nav-tab-wrapper .nav-tab', { hasText: 'Organizations' }).click()]);
+  // nothing typed: the menus leave without asking
+  await Promise.all([page.waitForNavigation(), page.locator(PARTNERS_MENU).click()]);
   expect(asked).toHaveLength(4);
   await openTab(page);
   await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Made in the tab']);
@@ -602,7 +617,7 @@ test('a Cancelled Expo is in the picker, marked, and Add a page from its screen 
   const expo = await makeExpo(request, { title: 'KP Called off', start: '2027-05-06', status: 'cancelled' });
   await page.goto(EXPO_ADMIN + '&expo=' + expo);
   const add = page.locator('#expo-knowledge').getByRole('link', { name: 'Add a page' });
-  await expect(add).toHaveAttribute('href', new RegExp(`tab=knowledge&kp_expo=${expo}$`));
+  await expect(add).toHaveAttribute('href', new RegExp(`page=cic-knowledge&kp_expo=${expo}$`));
   await add.click();
   const tab = page.locator('#cic-rel-knowledge');
   await expect(tab.locator('#cic-rel-kp-title')).toHaveText('Add a page');

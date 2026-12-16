@@ -1,6 +1,6 @@
 # careers-industry-core/inc/accounts/admin.php
 
-The fourth part of accounts/admin.php. The Accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts and sign-in.
+The fourth part of accounts/admin.php. The Accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts.
 
 Page: `/codebase/careers-industry-core/inc/accounts/admin/account-screens/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/account-screens.mdx`)
 
@@ -210,10 +210,10 @@ Known quirks:
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/account-screens.mdx`)
 
-Draws Settings › Accounts and sign-in: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.
+Draws Settings › Accounts: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.
 
 - Runs when:
-  - admin `Settings › Accounts and sign-in`: the `accounts` tab of the `cic-settings` screen
+  - admin `Settings › Accounts`: the `accounts` tab of the `cic-settings` screen
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_opts`
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
@@ -232,7 +232,7 @@ Draws Settings › Accounts and sign-in: a setup check with a green tick or red 
   - option `shibboleth_create_accounts`: through `shibboleth_getoption`, when the Shibboleth plugin is loaded
   - other `DISALLOW_FILE_EDIT and CI_TURNSTILE_SECRET`: constants from `wp-config.php`
 - Sends:
-  - output `the Accounts and sign-in tab`: the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms
+  - output `the Accounts tab`: the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms
 
 ## `cic_accounts_actions`
 
@@ -287,7 +287,7 @@ Receives a form sent from the Accounts screens, does the action it names, and ha
   - table `wp_cic_log`: `role_changed`, `org_left`, `details_changed`, `settings`, `job_closed`, `2fa_reset`, through `cic_log`
   - transient `cic_flash_<user ID>`: `orgs_move` only, through `cic_flash`
 - Sends:
-  - redirect `People › Accounts`: after `delete`, with `msg=deleted`
+  - redirect `Accounts › All accounts`: after `delete`, with `msg=deleted`
   - redirect `Organizations`: after `orgs_move`, with `move=1` when it failed
   - email `the account, Employer Partner, listing, job or proposal decision, and the invitation`: sent by the functions it calls, not here
 - Assumes:
@@ -494,7 +494,7 @@ Prints a time kept in the database as UTC text the same way as cic_fmt_time, in 
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites.mdx`)
 
-Draws Organizations › Jobs and proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one Organization's.
+Draws Partners › Proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one Organization's.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the tab for one Organization
@@ -511,14 +511,14 @@ Draws Organizations › Jobs and proposals: up to 200 jobs with their status and
   - post `ci_proposal`: up to 200, any status
   - post-meta `cic_org`: which Organization sent each job or proposal
 - Sends:
-  - output `the Jobs and proposals tab`: a `sub_close` form for each live job
+  - output `the Proposals tab`: a `sub_close` form for each live job
 
 ## `cic_accounts_invites`
 
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_invites`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites.mdx`)
 
-Draws the Invitations tab of People: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.
+Draws the Invitations tab of Accounts: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
@@ -539,10 +539,10 @@ Draws the Invitations tab of People: a form to invite someone, and the newest 30
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws People: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.
+Draws Accounts: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.
 
 - Runs when:
-  - admin `People`: `add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`
+  - admin `Accounts`: `add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`
   - test `tests/e2e/specs/06-admin.spec.js`: opens the page and each of its tabs
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
@@ -563,10 +563,10 @@ Draws People: any message, the Preview mode notice, the row of tabs, and the tab
   - request `tab, user, msg`: from the address
   - option `cic_acct`: `live`, through `cic_acct_opts`
 - Sends:
-  - output `People`: notices, the four tabs (Review queue, Accounts, Invitations, Graduating), and the chosen tab or account
+  - output `Accounts`: notices, the four tabs (All accounts, Needs review, Invitations, Graduating), and the chosen tab or account
 - Assumes:
   - It prints nothing for a user without `manage_options`.
-  - An unknown tab draws the Review queue.
+  - No tab, or one it doesn't know, draws All accounts; Needs review is `tab=pending`.
 
 ## `cic_acct_row_meta`
 
@@ -592,7 +592,7 @@ Writes one line saying what a person chose when they set up their account: their
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_queue`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue: each section that has something waiting, in a set order, then the declined requests.
+Draws Needs review: each section that has something waiting, in a set order, then the declined requests.
 
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_pending_users`
@@ -610,7 +610,7 @@ Draws the Review queue: each section that has something waiting, in a set order,
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
 - Sends:
-  - output `the Review queue`: "All caught up." when every list is empty, then each non-empty section and the declined list
+  - output `Needs review`: "All caught up." when every list is empty, then each non-empty section and the declined list
 
 ## `cic_org_select`
 
@@ -635,7 +635,7 @@ Builds a drop-down list of every Organization, with an extra first choice to cre
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_external`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_external` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Partner and alumni accounts" section: a row per person with a role, an organization, a note and Approve and Decline, and with two or more people, buttons to decide on the ticked ones together.
+Draws Needs review's "Partner and alumni accounts" section: a row per person with a role, an organization, a note and Approve and Decline, and with two or more people, buttons to decide on the ticked ones together.
 
 - Runs when:
   - test `tests/e2e/specs/11-admin-workflow.spec.js`: ticks two partners and presses Approve selected
@@ -660,7 +660,7 @@ Draws the Review queue's "Partner and alumni accounts" section: a row per person
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_emp`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Alumni asking to be Employer Partners" section: who they are, where they work, and an organization, a note, Approve and Decline.
+Draws Needs review's "Alumni asking to be Employer Partners" section: who they are, where they work, and an organization, a note, Approve and Decline.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_emp_req`
@@ -680,7 +680,7 @@ Draws the Review queue's "Alumni asking to be Employer Partners" section: who th
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_listing`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Asking to be listed" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.
+Draws Needs review's "Asking to be listed" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.
 
 - Calls:
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked`
@@ -697,7 +697,7 @@ Draws the Review queue's "Asking to be listed" section: each Organization a Memb
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_jobs`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Jobs" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.
+Draws Needs review's "Jobs" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.
 
 - Runs when:
   - test `dev/checks.php`: reads its body for the pay boxes
@@ -715,7 +715,7 @@ Draws the Review queue's "Jobs" section: a card for each waiting job, with its w
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_props`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_props` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "Events and proposals" section: a card for each waiting proposal with its details, and Accept or Decline.
+Draws Needs review's "Events and proposals" section: a card for each waiting proposal with its details, and Accept or Decline.
 
 - Calls:
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
@@ -730,7 +730,7 @@ Draws the Review queue's "Events and proposals" section: a card for each waiting
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_queue_netid`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_netid` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws the Review queue's "NetID accounts" section: a row per student or faculty member with a role, a note, Approve and Decline, and a button to approve the ticked ones with the role each chose.
+Draws Needs review's "NetID accounts" section: a row per student or faculty member with a role, a note, Approve and Decline, and a button to approve the ticked ones with the role each chose.
 
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`

@@ -1,0 +1,61 @@
+---
+title: skills-dashboard.json
+description: The job board feed's Skills report of 15 December 2026, kept for the end-to-end tests. The test site answers the plugin's request for the feed's reports/skills-dashboard.json with this file, so Jobs › Trends › Skills always shows the same figures.
+source: tests/e2e/fixtures/trends/skills-dashboard.json
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this file is for
+
+Jobs › Trends shows figures from three report files that the job board feed's <Term k="repository">repository</Term> publishes beside its postings, under `reports/`. The <Term k="plugin">plugin</Term> downloads them from GitHub. A test can't depend on that: the feed rebuilds them with each run, and the test site may not reach the internet.
+
+So the test site answers those downloads itself. This <Term k="file">file</Term> is the feed's own `reports/skills-dashboard.json` as it was on 15 December 2026, copied in unchanged. It is a <Term k="fixture">fixture</Term>: data kept with the tests, the same on every run. Because it is the real file of that day, the figures the tests expect are the ones the feed's public Skills page showed then.
+
+It is <Term k="json">JSON</Term> data, not code, written on one long line. This page describes its shape instead of showing it. Its partners are [`timing.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/timing/) and [`pay.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/pay/).
+
+## Where it fits
+
+- [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) mounts the `fixtures/` <Term k="folder">folder</Term>, this one inside it, into the test site as `wp-content/ci-e2e-fixtures/`.
+- The test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), catches every outgoing <Term k="request">request</Term>. One to `raw.githubusercontent.com` whose address ends in `/reports/skills-dashboard.json` is answered with this file, unless its switch, the <Term k="option">option</Term> `ci_e2e_trends`, is `down`; then the request fails. With the switch at `missing`, this file is still answered, and only Timing and Pay get a 404.
+- The plugin's `cic_trends_read`, in [`jobs-trends.php`](/codebase/careers-industry-core/inc/jobs-trends/), checks the file has every list it needs and keeps a copy as the option `cic_trends_skills`. The Skills view counts its rows.
+- [`55-trends.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/) checks the view's figures, and reads this file itself to count the rows of one program.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) shows what JSON looks like.
+
+## Its shape
+
+The file is one object. Its fields:
+
+| Field | What it holds |
+|---|---|
+| `date` | The day the report was made, as year-month-day: `2026-12-15`. The screen's "Figures as of" line shows it. |
+| `smallSampleBelow` | `20`. A group with fewer postings than this shows counts without percentages. |
+| `boardName` | `Design Job Board`, named in the screen's source line. |
+| `programs` | The three programs, each an `id` and a `label`: `ID` Industrial Design, `GD` Graphic Design, `UX` UI/UX & Digital Product. |
+| `months` | The months the postings were first found in, as year-month: October, November and December 2026. |
+| `industries` | The feed's industries, each an `id` and a `name` (`consumer-products`, Consumer products). |
+| `categories` | The kinds of skill: Software, Making and craft, Research and strategy, Business and communication, Engineering and production. |
+| `skills` | Every skill, each an `id`, a `name` and its `category` (`photoshop`, Photoshop, Software). |
+| `proposedSkills` | Skills suggested but not yet in the list. Empty here, so the Proposed skills panel says "None right now." |
+| `rows` | One row per counted posting, 579 of them, with no names: see below. |
+
+### A row
+
+Each row is a list of five things, most of them numbers that point into the lists above by place, counting from 0:
+
+| Place | What it holds |
+|---|---|
+| 0 | The posting's programs, as <Term k="bit">bits</Term> added together: 1 for Industrial Design, 2 for Graphic Design, 4 for UI/UX & Digital Product. A posting for both Industrial and Graphic Design has 3. |
+| 1 | The month it was first found, a place in `months`. |
+| 2 | Its industry, a place in `industries`. |
+| 3 | Two flags as bits: 1 when it has written-up requirements, 2 when it has skill tags. |
+| 4 | The skills it asks for, a list of places in `skills`. It may be empty. |
+
+## If you changed this
+
+- **The figures would change.** The spec expects this file's exact figures: 579 postings, Photoshop first at 146. Changing a row, or replacing the file with a newer copy of the feed's, changes them, and the tests must be updated to match the new copy's figures.
+- **The shape.** If a list the plugin needs went missing, or a row had fewer than five places, the plugin would refuse the file as not a Trends report it can read, and every Skills test would fail.
+- **The file's name.** The helper plugin answers only `skills-dashboard.json`, `timing.json` and `pay.json`, from this folder.

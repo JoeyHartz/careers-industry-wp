@@ -1,12 +1,12 @@
 # careers-industry-core/inc/jobs.php
 
-The Jobs & Internships feed. It reads the list of postings from a GitHub repository, keeps a copy so the board survives an outage, serves it at /wp-json/ci/v1/jobs, and draws the Job board feed settings screen.
+The Jobs & Internships feed. It reads the list of postings from a GitHub repository, keeps a copy, has each good read imported as stored jobs, serves the stored jobs at /wp-json/ci/v1/jobs, and draws the Jobs › Settings screen.
 
-The Jobs & Internships board on the site doesn't keep its postings in WordPress. They come from a file called `postings.json`, kept in a public repository on GitHub that is updated every weekday. The file is written in JSON, a plain-text way to write a list.
+The Jobs & Internships board's postings come from a file called `postings.json`, kept in a public repository on GitHub that is updated every weekday. The file is written in JSON, a plain-text way to write a list.
 
 Page: `/codebase/careers-industry-core/inc/jobs/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Documented: 7. With facts: 7.
+Documented: 8. With facts: 8.
 
 ## `cic_jobs_opts`
 
@@ -16,6 +16,12 @@ Documented: 7. With facts: 7.
 Reads the job feed's settings, with the defaults filling any gap.
 
 - Called by:
+  - `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
   - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/jobs.php#cic_jobs_key`
@@ -111,13 +117,13 @@ Says whether the saved copy is still within its "Refresh every" time and the las
 - Id: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 - Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails.
+Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails. A good fetch is imported as stored jobs.
 
 - Runs when:
-  - rest `GET /ci/v1/jobs`: public; the closure merges approved submitted jobs (`cic_jobsub_public`) before the feed's postings, answers 502 with `{error}` only when the feed failed and there are none, and sends `Cache-Control: public, max-age=300`
+  - rest `GET /ci/v1/jobs`: public; the closure answers the stored Active jobs (`cic_jobs_active`), after the approved submitted jobs (`cic_jobsub_public`), and answers 502 with `{error}` only when `cic_jobs_state` is `failed` and there are none; it calls this function only through the first import
   - cron `cic_jobs_refresh`: a single event this function schedules; the closure calls it with `$force = true`
   - cron `cic_cron_feeds`: from the closure in `careers-industry-core.php`, with `$force = true`, when `cic_jobs_fresh()` is false
-  - admin `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`
+  - admin `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `manage_options` and the `cic_jobs_refresh` nonce; forced, after `cic_trends_read( true )`; the result, with whether Trends was read, is flashed with `cic_flash`, then `wp_safe_redirect` to Jobs › Settings
   - cli `tests/e2e/setup.sh`: `wp eval 'cic_jobs_fetch( true ); …'`
   - test `tests/e2e/specs/01-public.spec.js`: through `GET /wp-json/ci/v1/jobs`
 - Calls:
@@ -127,11 +133,12 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - `careers-industry-core/inc/jobs.php#cic_jobs_clean`
   - `careers-industry-core/inc/helpers.php#cic_feed_copy`
   - `careers-industry-core/inc/helpers.php#cic_http_get`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
 - Called by:
   - `careers-industry-core/careers-industry-core.php#cic_activate`
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_first_import`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
-  - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Reads:
   - transient `cic_jobs_<md5 of the feed address>`: skipped when `$force`
   - option `cic_jobs_stale`: the last good copy `{key, time, data}`, used through `cic_feed_copy` while under `CIC_JOBS_STALE_MAX` (one day) old and for the same key
@@ -149,43 +156,51 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - http `GET <feed address>`: through `cic_http_get`, `Accept: application/json`, 12-second timeout; only when no copy can be used, or when forced
 - Assumes:
   - Hands back an array of postings or a `WP_Error` (`cic_jobs_http` or `cic_jobs_json`).
-  - The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy.
+  - The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy, but changes no stored job.
+  - Each read from the network that succeeds is handed to `cic_jobs_import`; a failure, the saved copy and the last good copy are not imported. An empty list is imported as nothing, so the stored jobs stay as they were.
 
-Known quirks:
+## `cic_jobs_import_line`
 
-- **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
+- Id: `careers-industry-core/inc/jobs.php#cic_jobs_import_line`
+- Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_import_line` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
+Writes what an import changed as one sentence, like "42 active: 3 added, 1 updated, 2 closed, 0 back."
 
-  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
+- Runs when:
+  - admin `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: the flashed message after "Feed refreshed: N postings loaded."
+- Called by:
+  - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+- Assumes:
+  - PURE.
+  - Anything that isn't an array gives empty text; a missing count reads as 0; `reopened` is written as "back".
 
 ## `cic_jobs_settings_page`
 
 - Id: `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Draws Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.
+Draws Jobs › Settings: the four settings, which address is being read, whether it works, the last import, when Jobs › Trends was last read, and a button to fetch now.
 
+- Runs when:
+  - test `tests/e2e/specs/53-jobs-admin.spec.js`: the Last import row and the Refresh message
+  - test `tests/e2e/specs/55-trends.spec.js`: the Trends row (`#cic-jobs-trends`) after a good and a failed read, and Refresh feed now ending here with "Trends read."
 - Calls:
   - `careers-industry-core/inc/jobs.php#cic_jobs_opts`
   - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/helpers.php#cic_status_line`
+  - `careers-industry-core/inc/jobs.php#cic_jobs_import_line`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
+  - `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
 - Reads:
   - option `cic_jobs`
   - option `cic_jobs_last_error`
   - option `cic_jobs_last_ok`
+  - option `cic_jobs_import`: the last import's note, for the Last import row (`#cic-jobs-import`)
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce
+  - output `HTML`: the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, the last import, the Trends row from `cic_trends_line`, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce
 - Assumes:
   - Prints nothing for anyone without `manage_options`.
   - Calls `cic_jobs_fetch()` unforced, so it can wait up to 12 seconds on the feed when no copy is saved.
-
-Known quirks:
-
-- **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.
-
-  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).

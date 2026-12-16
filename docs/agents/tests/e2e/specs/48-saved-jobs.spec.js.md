@@ -1,8 +1,8 @@
 # tests/e2e/specs/48-saved-jobs.spec.js
 
-The end-to-end tests of the saved jobs report, its routes and its screens. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, finds a name with < and %41 (only a key, not sanitized) and matches it to its cleaned stored name, refuses a name that cleans to nothing, and changes nothing public. In Organizations › Saved jobs, the Report and Not yet Organizations, Export CSV, Add as prospect (and one answered after staff switched segments), the feed line (with the count line empty when the feed failed), the panel's Saved jobs fold, markup shown as text, a phone's width, an empty site, and a student name with & shown as written.
+The end-to-end tests of the saved jobs report, its routes and its screens. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, finds a name with < and %41 (only a key, not sanitized) and matches it to its cleaned stored name, refuses a name that cleans to nothing, and changes nothing public; without the permission the Jobs menu is Active, Closed, Application tracking, Trends and Settings. The Jobs menu's Saved and New prospects pages, the old Saved jobs addresses, Export CSV, Add as prospect (and one answered after another row's Add), the feed line (with the count line empty when the feed failed), the panel's Saved jobs fold, markup shown as text, a phone's width, an empty site, and a student name with & shown as written.
 
-This file holds the end-to-end tests of the saved jobs report: which students saved which postings on the job board, grouped by the Organization each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has seventeen tests. The first seven are of the staff routes: who may use them, the report's counts, the job feed's states, the CSV export, and Add as prospect (three times: as a whole, for a name with `<` and `%41`, and for a name that cleans to nothing). It calls the routes as a signed-in Administrator given Manage relationships. The other ten open Organizations › Saved jobs and an Organization's panel in a browser. The file is serial, with a clean-up before and after.
+This file holds the end-to-end tests of the saved jobs report: which students saved which postings on the job board, grouped by the Organization each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has eighteen tests. The first seven are of the staff routes: who may use them (and, in the first, what the Jobs menu shows an Administrator without the permission), the report's counts, the job feed's states, the CSV export, and Add as prospect (three times: as a whole, for a name with `<` and `%41`, and for a name that cleans to nothing). It calls the routes as a signed-in Administrator given Manage relationships. The other eleven open the Jobs menu's Saved and New prospects pages and an Organization's panel in a browser. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
@@ -26,13 +26,13 @@ A posting's saved key, as the job board builds it: its link, title, company and 
 - Id: `tests/e2e/specs/48-saved-jobs.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.
+Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 45 does.
 
 - Runs when:
   - test `tests/e2e/specs/48-saved-jobs.spec.js`: the test of the report's counts, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Administration
 
 ## `rel`
 
@@ -131,28 +131,28 @@ Puts the site back to this file's seed for the screen tests: the job feed, Kestr
 - Sends:
   - http `POST /wp-json/ci-e2e/v1/sj-reset, sj-feed and sj-seed`
 
-## `openSaved`
+## `openJobs`
 
-- Id: `tests/e2e/specs/48-saved-jobs.spec.js#openSaved`
-- Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
+- Id: `tests/e2e/specs/48-saved-jobs.spec.js#openJobs`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openJobs` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-Opens Organizations › Saved jobs, with a segment when asked, and waits until the report has loaded.
+Opens Jobs › Saved or Jobs › New prospects and waits until the report has loaded.
 
 - Runs when:
   - test `tests/e2e/specs/48-saved-jobs.spec.js`: the screen tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `GET /wp-admin/admin.php?page=cic-orgs&tab=saved`
+  - http `GET /wp-admin/admin.php?page=cic-jobs&tab={tab}`: `saved` or `prospects`
 
 ## `sjRow`
 
 - Id: `tests/e2e/specs/48-saved-jobs.spec.js#sjRow`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-sjRow` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-A row of the Saved jobs tab whose first line has a name: an Organization's, or "Not an Organization yet".
+A row of Saved whose first line has a name: an Organization's, or "Not an Organization yet".
 
 - Runs when:
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Report, feed line and markup tests
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Saved, feed line, markup and & tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `named`
@@ -185,10 +185,10 @@ Renames every student of some postings `MARKUP`, in place.
 - Id: `tests/e2e/specs/48-saved-jobs.spec.js#small`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-small` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-Lists every visible button in the Saved jobs tab smaller than 24 by 24 pixels, as its text and size.
+Lists every visible button in the app's saved panel smaller than 24 by 24 pixels, as its text and size.
 
 - Runs when:
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the phone test, once on each segment
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the phone test, once on Saved and once on New prospects
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `#cic-rel-saved button`
@@ -198,8 +198,8 @@ Lists every visible button in the Saved jobs tab smaller than 24 by 24 pixels, a
 - Id: `tests/e2e/specs/48-saved-jobs.spec.js#rowOf`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rowOf` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-A row of Not yet Organizations, by the employer's name.
+A row of New prospects, by the employer's name.
 
 - Runs when:
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the test of an Add answered after a segment switch
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the test of an Add answered after another row's Add
 - Called by: none recorded (only callers that have facts are listed; grep for the name)

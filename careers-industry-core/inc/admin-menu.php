@@ -2,22 +2,34 @@
 /**
  * The WordPress admin menus: one top-level menu per job, and every screen in the menu (2026-12-14, admin redesign step 1).
  *
- *  Home            what needs attention, and whether the feeds and email are working
- *  People          Review queue · Accounts · Invitations · Graduating (one account opens its own page)
- *  Organizations   Organizations · Contacts · My tasks · Jobs and proposals · Knowledge · Saved jobs · Import and export · Settings
- *                  (one Organizations list for every Administrator, each Organization's page its side panel; Contacts, My
- *                  tasks, Knowledge, Saved jobs and Import and export need Manage relationships; inc/relationships/page.php)
+ *  Home            what needs attention, what is coming up, my tasks, and whether the feeds and email are working
+ *  Accounts        All accounts · Needs review · Invitations · Graduating (one account opens its own page)
+ *  Partners        Organizations · Contacts · Tasks · Proposals · Import and export · Settings
+ *                  (one Organizations list for every Administrator, each Organization's page its side panel; Contacts,
+ *                  Tasks and Import and export need Manage relationships; inc/relationships/page.php)
+ *  Knowledge       the Knowledge pages (Manage relationships only; drawn by the same app)
+ *  Jobs            Active · Closed (the stored jobs, inc/jobs-admin.php) · Saved · New prospects (both Manage
+ *                  relationships; drawn by the same app) · Application tracking (inc/jobs-tracking.php) · Trends
+ *                  (inc/jobs-trends.php) · Settings (the job board feed)
  *  Events          All events · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey) · Illinois Design Expo
  *                  · Plan templates (Manage relationships)
- *  Advising        Requests · Hours and booking
+ *  Advising        Requests · Settings
  *  Inquiries       Inbox · Settings
- *  Site Content    Overview · Pages · Student portfolios · Pathways · Role Titles · Industries · Majors · Menus · Site messages · Page snapshots · Convert pages
+ *  Site Content    Overview · Pages · Featured portfolios · Pathways (Pathways, Role Titles and Industries on one screen,
+ *                  inc/pathways-admin.php) · Majors · Menus · Site messages · Page snapshots · Convert pages
  *  Reports         Reports · Activity log
- *  Settings        Accounts and sign-in · Team and access · Email · Job board feed · Analytics · Personal data · Guides
+ *  Settings        Accounts · Administration · Emails · Analytics · Personal data · Guides
  *  ── then WordPress's own menus. Posts and Comments are hidden (the site has neither), and Pages lives in Site Content.
  *
  * A tab of a page is a submenu item addressed as admin.php?page=…&tab=…, so the menu shows where you are.
  * Every older address redirects to its new place (cic_admin_moved()), so bookmarks and links in emails still work.
+ * The names changed again on 2026-12-15 (People became Accounts, Organizations became Partners, Knowledge got its own
+ * menu); the page addresses kept their old names (cic-accounts, cic-orgs), so only Knowledge's address moved. Jobs came
+ * the same day (IA phase 2): Partners' Saved jobs tab became Jobs › Saved and Jobs › New prospects, and Settings › Job
+ * board feed became Jobs › Settings. Its address, cic-jobs, is the one the job board's settings had before 2026-12-14.
+ * Then (IA phase 3) Site Content's Pathways, Role Titles and Industries became one Pathways screen (cic-pathways), and
+ * (IA phase 4) Jobs › Active and Closed came first in Jobs, so the menu opens on Active. Jobs › Application tracking
+ * came next (IA phase 5a), then Jobs › Trends (IA phase 5b).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -98,19 +110,28 @@ add_action(
 
 		add_menu_page( 'Home', 'Home', 'edit_posts', 'cic-collections', 'cic_dashboard_page', 'dashicons-admin-home', 2 );
 
-		add_menu_page( 'People', 'People' . $b( $acc ), 'manage_options', 'cic-accounts', 'cic_accounts_page', 'dashicons-groups', 3 );
-		add_submenu_page( 'cic-accounts', 'Review queue', 'Review queue' . $b( $acc ), 'manage_options', 'cic-accounts', 'cic_accounts_page' );
-		add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', 'manage_options', cic_menu_tab( 'cic-accounts', 'all' ) );
+		add_menu_page( 'Accounts', 'Accounts' . $b( $acc ), 'manage_options', 'cic-accounts', 'cic_accounts_page', 'dashicons-groups', 3 );
+		add_submenu_page( 'cic-accounts', 'All accounts', 'All accounts', 'manage_options', 'cic-accounts', 'cic_accounts_page' );
+		add_submenu_page( 'cic-accounts', 'Needs review', 'Needs review' . $b( $acc ), 'manage_options', cic_menu_tab( 'cic-accounts', 'pending' ) );
 		add_submenu_page( 'cic-accounts', 'Invitations', 'Invitations', 'manage_options', cic_menu_tab( 'cic-accounts', 'invites' ) );
 		add_submenu_page( 'cic-accounts', 'Graduating', 'Graduating', 'manage_options', cic_menu_tab( 'cic-accounts', 'graduating' ) );
 
 		// one item per tab; the relationship tabs only for Manage relationships (cic_orgs_tabs())
-		add_menu_page( 'Organizations', 'Organizations', 'manage_options', 'cic-orgs', 'cic_orgs_hub', 'dashicons-building', 3 );
+		add_menu_page( 'Partners', 'Partners', 'manage_options', 'cic-orgs', 'cic_orgs_hub', 'dashicons-building', 3 );
 		add_submenu_page( 'cic-orgs', 'Organizations', 'Organizations', 'manage_options', 'cic-orgs', 'cic_orgs_hub' );
 		foreach ( cic_orgs_tabs() as $k => $t ) {
 			if ( 'orgs' !== $k ) {
 				add_submenu_page( 'cic-orgs', $t[0], $t[0], 'manage_options', cic_menu_tab( 'cic-orgs', $k ) );
 			}
+		}
+		if ( cic_rel_can() ) { // Knowledge pages are relationship work: its own menu, drawn by the same app
+			add_menu_page( 'Knowledge', 'Knowledge', 'manage_options', 'cic-knowledge', 'cic_knowledge_hub', 'dashicons-book', 3 );
+		}
+		// Jobs: its first item, Active, opens the page (cic-jobs)
+		add_menu_page( 'Jobs', 'Jobs', 'manage_options', 'cic-jobs', 'cic_jobs_hub', 'dashicons-portfolio', 3 );
+		foreach ( array_keys( $jobs = cic_jobs_tabs() ) as $i => $k ) {
+			$label = $jobs[ $k ][0];
+			add_submenu_page( 'cic-jobs', $label, $label, 'manage_options', $i ? cic_menu_tab( 'cic-jobs', $k ) : 'cic-jobs', 'cic_jobs_hub' );
 		}
 
 		add_menu_page( 'Events', 'Events', 'manage_options', 'cic-events', 'cic_events_hub', 'dashicons-calendar-alt', 3 );
@@ -124,7 +145,7 @@ add_action(
 
 		add_menu_page( 'Advising', 'Advising' . $b( $adv ), 'manage_options', 'cic-advising', 'cic_advising_hub', 'dashicons-format-chat', 3 );
 		add_submenu_page( 'cic-advising', 'Requests', 'Requests' . $b( $adv ), 'manage_options', 'cic-advising', 'cic_advising_hub' );
-		add_submenu_page( 'cic-advising', 'Hours and booking', 'Hours and booking', 'manage_options', cic_menu_tab( 'cic-advising', 'settings' ) );
+		add_submenu_page( 'cic-advising', 'Advising settings', 'Settings', 'manage_options', cic_menu_tab( 'cic-advising', 'settings' ) );
 
 		// the Inquiries menu is the Inquiry post type's own (inc/contact.php); its settings page joins it here
 		add_submenu_page( 'edit.php?post_type=ci_inquiry', 'Inquiry settings', 'Settings', 'manage_options', 'cic-inquiries', 'cic_inquiries_hub' );
@@ -132,6 +153,7 @@ add_action(
 		add_menu_page( 'Site Content', 'Site Content', 'edit_posts', 'cic-content', 'cic_content_page', 'dashicons-layout', 3 );
 		add_submenu_page( 'cic-content', 'Site Content', 'Overview', 'edit_posts', 'cic-content', 'cic_content_page' );
 		add_submenu_page( 'cic-content', 'Pages', 'Pages', 'edit_pages', 'edit.php?post_type=page' );
+		add_submenu_page( 'cic-content', 'Pathways', 'Pathways', 'edit_posts', 'cic-pathways', 'cic_pathways_page' );
 		add_submenu_page( 'cic-content', 'Majors', 'Majors', 'manage_categories', 'edit-tags.php?taxonomy=ci_major' );
 		add_submenu_page( 'cic-content', 'Menus', 'Menus', 'edit_theme_options', 'nav-menus.php' );
 
@@ -140,7 +162,7 @@ add_action(
 		add_submenu_page( 'cic-reports', 'Activity log', 'Activity log', 'manage_options', cic_menu_tab( 'cic-reports', 'activity' ) );
 
 		add_menu_page( 'Settings', 'Settings', 'manage_options', 'cic-settings', 'cic_settings_hub', 'dashicons-admin-settings', 3 );
-		add_submenu_page( 'cic-settings', 'Accounts and sign-in', 'Accounts and sign-in', 'manage_options', 'cic-settings', 'cic_settings_hub' );
+		add_submenu_page( 'cic-settings', 'Accounts', 'Accounts', 'manage_options', 'cic-settings', 'cic_settings_hub' );
 		foreach ( cic_settings_tabs() as $k => [ $label ] ) {
 			if ( 'accounts' !== $k ) {
 				add_submenu_page( 'cic-settings', $label, $label, 'manage_options', cic_menu_tab( 'cic-settings', $k ) );
@@ -148,7 +170,7 @@ add_action(
 		}
 
 		// Old addresses, kept so bookmarks and email links still work (they redirect; see below).
-		foreach ( [ 'cic-jobs', 'cic-signups', 'cic-site', 'cic-relationships' ] as $old ) {
+		foreach ( [ 'cic-signups', 'cic-site', 'cic-relationships' ] as $old ) {
 			add_submenu_page( '', 'Moved', 'Moved', 'manage_options', $old, '__return_null' );
 		}
 
@@ -177,7 +199,7 @@ add_filter( 'custom_menu_order', '__return_true' );
 add_filter(
 	'menu_order',
 	function ( $order ) {
-		$ours = [ 'cic-collections', 'cic-accounts', 'cic-orgs', 'cic-events', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-content', 'cic-reports', 'cic-settings', 'separator1', 'index.php' ];
+		$ours = [ 'cic-collections', 'cic-accounts', 'cic-orgs', 'cic-knowledge', 'cic-jobs', 'cic-events', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-content', 'cic-reports', 'cic-settings', 'separator1', 'index.php' ];
 		return array_merge( array_values( array_intersect( $ours, $order ) ), array_values( array_diff( $order, $ours ) ) );
 	}
 );
@@ -197,8 +219,12 @@ add_action(
 		}
 		unset( $top );
 		$order = [
-			'cic-content' => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_pathway', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer', 'ci-snapshots', 'ci-convert' ],
+			'cic-content' => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'cic-pathways', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer', 'ci-snapshots', 'ci-convert' ],
 		];
+		// the three lists WordPress adds for Pathways, Role Titles and Industries are one screen now: Pathways
+		foreach ( [ 'ci_pathway', 'ci_role', 'ci_industry' ] as $pt ) {
+			remove_submenu_page( 'cic-content', 'edit.php?post_type=' . $pt );
+		}
 		foreach ( $order as $parent => $slugs ) {
 			if ( empty( $submenu[ $parent ] ) ) {
 				continue;
@@ -221,9 +247,13 @@ add_action(
  * Which submenu item is the current one. A tab of one of our pages highlights its own item (admin.php?page=…&tab=…), or
  * the item it sits under (CIC_TAB_UNDER); one account's page highlights Accounts; an Organization's edit screen
  * highlights Organizations, and a Contact's, the Contacts table with its Trash, and the Contact tags highlight Contacts.
+ * A Pathway's, Role Title's or Industry's form or list highlights Pathways.
  */
 function cic_menu_current( $file, $parent = '' ) {
 	$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( $s && in_array( $s->post_type, [ 'ci_pathway', 'ci_role', 'ci_industry' ], true ) ) {
+		return 'cic-pathways';
+	}
 	if ( $s && ( 'ci_contact_tag' === $s->taxonomy || 'ci_contact' === $s->post_type ) ) {
 		return cic_menu_tab( 'cic-orgs', 'contacts' );
 	}
@@ -284,15 +314,20 @@ add_filter(
 function cic_admin_moved( $page, $tab ) {
 	$moved = [
 		'cic-signups'       => [ '*' => [ 'cic-events', 'signups' ] ],
-		'cic-jobs'          => [ '*' => [ 'cic-settings', 'jobs' ] ],
 		'cic-site'          => [ '*' => [ 'cic-settings', 'email' ] ],
 		'cic-events'        => [ 'calendar' => [ 'cic-events', 'events' ] ], // the calendar screen is gone; its place is All events
 		// step 3: Relationships' tabs are Organizations' own (same tab names), and Plan templates is Events'
 		'cic-relationships' => [
-			'plans' => [ 'cic-events', 'plans' ],
-			'*'     => [ 'cic-orgs', null ], // null: the same tab
+			'plans'     => [ 'cic-events', 'plans' ],
+			'knowledge' => [ 'cic-knowledge', '' ],
+			'saved'     => [ 'cic-jobs', 'saved' ],
+			'*'         => [ 'cic-orgs', null ], // null: the same tab
 		],
-		'cic-orgs'          => [ 'list' => [ 'cic-orgs', '' ] ], // the Organizations tab is the page's first
+		'cic-orgs'          => [
+			'list'      => [ 'cic-orgs', '' ], // the Organizations tab is the page's first
+			'knowledge' => [ 'cic-knowledge', '' ], // 2026-12-15: Knowledge is its own menu
+			'saved'     => [ 'cic-jobs', 'saved' ], // 2026-12-15: Saved jobs is Jobs › Saved (and New prospects)
+		],
 		'cic-accounts'      => [
 			'reports'  => [ 'cic-reports', 'reports' ],
 			'activity' => [ 'cic-reports', 'activity' ],
@@ -304,6 +339,7 @@ function cic_admin_moved( $page, $tab ) {
 		],
 		'cic-settings'      => [
 			'perms'         => [ 'cic-settings', 'team' ],
+			'jobs'          => [ 'cic-jobs', 'settings' ],
 			'relationships' => [ 'cic-orgs', 'settings' ],
 			'advising'      => [ 'cic-advising', 'settings' ],
 			'inquiries'     => [ 'cic-inquiries', '' ],
@@ -322,13 +358,21 @@ add_action(
 			return;
 		}
 		$to = cic_admin_moved( sanitize_key( $_GET['page'] ), sanitize_key( $_GET['tab'] ?? '' ) );
+		if ( $to && 'cic-knowledge' === $to[0] && ! cic_rel_can() ) {
+			$to = [ 'cic-orgs', '' ]; // no Knowledge menu without Manage relationships: Partners, as the old tab showed them
+		}
+		// Saved jobs' Not yet Organizations segment (&seg=employers) is Jobs › New prospects
+		$seg = sanitize_key( $_GET['seg'] ?? '' );
+		if ( $to && [ 'cic-jobs', 'saved' ] === $to && 'employers' === $seg ) {
+			$to = [ 'cic-jobs', 'prospects' ];
+		}
 		if ( $to ) {
 			$keep = array_diff_key(
 				$_GET,
 				[
 					'page' => 1,
 					'tab'  => 1,
-				]
+				] + ( 'cic-jobs' === $to[0] ? [ 'seg' => 1 ] : [] )
 			);
 			wp_safe_redirect( cic_admin_url( $to[0], $to[1], $keep ) );
 			exit;
@@ -338,7 +382,7 @@ add_action(
 
 /**
  * The WordPress Contacts table, opened as the menu used to open it (edit.php?post_type=ci_contact and nothing else), is
- * Organizations › Contacts now (2026-12-14, admin redesign step 3). With anything more in the address (the Trash, a
+ * Partners › Contacts now (2026-12-14, admin redesign step 3). With anything more in the address (the Trash, a
  * search, the message after a Contact is trashed or restored) the table stays, so the Trash and its Undo still work.
  * Only for someone who can see Contacts (cic_rel_can()): anyone else gets WordPress's own refusal, as before.
  */
@@ -440,7 +484,7 @@ function cic_advising_hub() {
 		'Advising',
 		[
 			'requests' => [ 'Requests' . ( $n ? ' (' . $n . ')' : '' ), fn() => cic_adv_admin_page( 'requests' ) ],
-			'settings' => [ 'Hours and booking', fn() => cic_adv_admin_page( 'settings' ) ],
+			'settings' => [ 'Settings', fn() => cic_adv_admin_page( 'settings' ) ],
 		]
 	);
 }
@@ -471,9 +515,9 @@ function cic_events_hub() {
 	);
 }
 /**
- * Organizations' tabs for whoever is signed in, in the menu's order: the one Organizations list (the Relationships app,
- * cic_rel_shell(); with &move=1, moving the old entries, cic_org_move_page()), Contacts and My tasks, Jobs and
- * proposals, the other relationship tabs, then the Relationships settings. The relationship tabs (CIC_REL_APP_TABS) are
+ * Partners' tabs for whoever is signed in, in the menu's order: the one Organizations list (the Relationships app,
+ * cic_rel_shell(); with &move=1, moving the old entries, cic_org_move_page()), Contacts and Tasks, Proposals (the jobs
+ * and proposals people submit), the other relationship tabs, then the Relationships settings. The relationship tabs (CIC_REL_APP_TABS) are
  * for Manage relationships only.
  */
 function cic_orgs_tabs() {
@@ -502,12 +546,65 @@ function cic_orgs_tabs() {
 		);
 	}
 	$first = array_intersect_key( $tabs, array_flip( [ 'orgs', 'contacts', 'tasks' ] ) );
-	return $first + [ 'subs' => [ 'Jobs and proposals', 'cic_accounts_subs' ] ] + array_diff_key( $tabs, $first ) + [ 'settings' => [ 'Settings', 'cic_rel_settings_page' ] ];
+	return $first + [ 'subs' => [ 'Proposals', 'cic_accounts_subs' ] ] + array_diff_key( $tabs, $first ) + [ 'settings' => [ 'Settings', 'cic_rel_settings_page' ] ];
 }
 
-/** Organizations: one list of every Organization, each opening its own page, and the tabs of cic_orgs_tabs(). */
+/** Partners: one list of every Organization, each opening its own page, and the tabs of cic_orgs_tabs(). */
 function cic_orgs_hub() {
-	cic_hub( 'cic-orgs', 'Organizations', cic_orgs_tabs() );
+	cic_hub( 'cic-orgs', 'Partners', cic_orgs_tabs() );
+}
+/** Knowledge: the Knowledge pages, drawn by the Relationships app (relationships-knowledge.js), for Manage relationships only. */
+function cic_knowledge_hub() {
+	if ( ! cic_rel_can() ) {
+		wp_die( esc_html( 'Sorry, you are not allowed to access this page.' ), 403 );
+	}
+	cic_hub( 'cic-knowledge', 'Knowledge', [ 'knowledge' => [ 'Knowledge', 'cic_rel_shell' ] ] );
+}
+/**
+ * Jobs' tabs (2026-12-15, IA phase 2), each a page of its own in the menu: Saved and New prospects, the two halves of the
+ * saved jobs report the Relationships app draws (relationships-saved.js), for Manage relationships only; then Settings,
+ * where the job board reads its postings, for every Administrator.
+ */
+function cic_jobs_tabs() {
+	$tabs = [
+		'active' => [
+			'Active',
+			'cic_jobs_active_page',
+			'intro' => 'The jobs on the job board now: the job feed’s, read from GitHub every weekday, and the partner jobs you approved. Hide a feed job to keep it off the board.',
+		],
+		'closed' => [
+			'Closed',
+			'cic_jobs_closed_page',
+			'intro' => 'Jobs that left the job feed, with the day each one closed. One that comes back in the feed is Active again.',
+		],
+	];
+	if ( cic_rel_can() ) {
+		$tabs['saved']     = [
+			'Saved',
+			'cic_rel_shell',
+			'intro' => 'The jobs students saved from the job board, by the Organization each one is with. Open an Organization’s postings to see who saved them.',
+		];
+		$tabs['prospects'] = [
+			'New prospects',
+			'cic_rel_shell',
+			'intro' => 'Employers in today’s job feed that aren’t Organizations yet. Add one as a Prospect to start a relationship.',
+		];
+	}
+	$tabs['tracking'] = [
+		'Application tracking',
+		'cic_jobs_tracking_page',
+		'intro' => 'What students are applying to, from their application trackers: each job, how many students are at each stage, and who. Students’ notes stay private.',
+	];
+	$tabs['trends']   = [
+		'Trends',
+		'cic_jobs_trends_page',
+		'intro' => 'Skills, Timing and Pay: what employers ask for, when they hire and what the jobs pay, the same figures as the job board’s own Trends pages.',
+	];
+	return $tabs + [ 'settings' => [ 'Settings', 'cic_jobs_settings_page' ] ];
+}
+/** Jobs: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, what students are applying to, what the jobs ask for, when they're posted and what they pay, and the job board's settings (cic_jobs_tabs()). */
+function cic_jobs_hub() {
+	cic_hub( 'cic-jobs', 'Jobs', cic_jobs_tabs() );
 }
 /** Inquiries › Settings: where inquiries go and the reply people get. The inbox itself is the Inquiry post type's list. */
 function cic_inquiries_hub() {
@@ -550,15 +647,14 @@ add_action(
 function cic_settings_tabs() {
 	$guides = function_exists( 'ci_guide_settings_form' ) ? [ 'guides' => [ 'Guides', 'ci_guide_settings_form' ] ] : []; // from the theme
 	return [
-		'accounts'  => [ 'Accounts and sign-in', 'cic_accounts_settings' ],
-		'team'      => [ 'Team and access', 'cic_settings_team' ],
-		'email'     => [ 'Email', 'cic_email_settings_page' ],
-		'jobs'      => [ 'Job board feed', 'cic_jobs_settings_page' ],
+		'accounts'  => [ 'Accounts', 'cic_accounts_settings' ],
+		'team'      => [ 'Administration', 'cic_settings_team' ],
+		'email'     => [ 'Emails', 'cic_email_settings_page' ],
 		'analytics' => [ 'Analytics', 'cic_analytics_settings_form' ],
 		'data'      => [ 'Personal data', 'cic_privacy_settings' ],
 	] + $guides;
 }
-/** Settings › Team and access: who the Administrators are, then what each group can do. */
+/** Settings › Administration: who the Administrators are, then what each group can do. */
 function cic_settings_team() {
 	echo '<h2 class="title">Administrators</h2>';
 	cic_accounts_admins();
@@ -570,7 +666,7 @@ function cic_settings_hub() {
 		'cic-settings',
 		'Settings',
 		cic_settings_tabs(),
-		'Settings for the whole site. Each feature’s own settings are with the feature: Advising › Hours and booking, Inquiries › Settings, Organizations › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.'
+		'Settings for the whole site. Each feature’s own settings are with the feature: Advising › Settings, Inquiries › Settings, Jobs › Settings, Partners › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.'
 	);
 }
 
@@ -609,7 +705,7 @@ function cic_home_attention() {
 	echo '<h2 class="title">Needs attention</h2><div class="cic-cards">';
 	$q   = cic_dash_queue();
 	$adv = cic_dash_advising();
-	echo cic_dash_card( count( $q ), 'To review', $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up', cic_acct_url() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cic_dash_card() escapes
+	echo cic_dash_card( count( $q ), 'To review', $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up', cic_acct_url( [ 'tab' => 'pending' ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cic_dash_card() escapes
 	echo cic_dash_card( count( $adv['pending'] ), 'Advising Requests', count( $adv['pending'] ) ? 'Waiting to confirm' : 'All caught up', cic_admin_url( 'cic-advising' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	$new_inq = function_exists( 'cic_inq_new_count' ) ? cic_inq_new_count() : 0;
 	echo cic_dash_card( $new_inq, 'New Inquiries', $new_inq ? 'Not answered yet' : 'All caught up', admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -727,7 +823,7 @@ function cic_content_page() {
 		$c = wp_count_posts( $pt );
 		return [ (int) ( $c->publish ?? 0 ), (int) ( $c->draft ?? 0 ) ];
 	};
-	echo '<div class="wrap cic-admin"><h1>Site Content</h1><p class="description" style="max-width:820px">What the public pages show. Page wording is edited on each page, section by section; the lists below fill in the student portfolios and pathways. Organizations’ logos and details are managed in Organizations.</p>';
+	echo '<div class="wrap cic-admin"><h1>Site Content</h1><p class="description" style="max-width:820px">What the public pages show. Page wording is edited on each page, section by section; the lists below fill in the featured portfolios and pathways. Organizations’ logos and details are managed in Partners.</p>';
 	echo '<div class="cic-map">';
 	echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"><b>Pages</b><span>Each page’s sections and wording, in the block editor.</span></a>';
 	echo '<a href="' . esc_url( admin_url( 'nav-menus.php?ci=1' ) ) . '"><b>Menus</b><span>Header navigation and footer links.</span></a>';
@@ -746,11 +842,13 @@ function cic_content_page() {
 		$o = get_post_type_object( $pt );
 		if ( ! $o ) {
 			continue;
-		} [ $pub, $dr ] = $cnt( $pt );
-		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
+		}
+		[ $pub, $dr ] = $cnt( $pt );
+		$url          = 'ci_portfolio' === $pt ? admin_url( 'edit.php?post_type=' . $pt ) : cic_pw_admin_url( '', 'ci_industry' === $pt ? 'industries' : '' );
+		echo '<tr><td><a href="' . esc_url( $url ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
 	}
 	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
-	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '"><b>Organizations</b></a>' : '<b>Organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
+	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '"><b>Organizations</b></a>' : '<b>Organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Partners › Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
 	echo '<tr><td><a href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=ci_major' ) ) . '"><b>Majors</b></a></td><td colspan="2">' . (int) wp_count_terms(
 		[
 			'taxonomy'   => 'ci_major',
@@ -834,16 +932,17 @@ function cic_content_recent() {
  */
 function cic_dashboard_health() {
 	echo '<h2 class="title" id="cic-home-health">Is everything working?</h2>';
-	$jobs = cic_jobs_fetch();
-	$adv  = cic_adv_fetch();
-	// a feed that failed since its last good read is served from that copy (a day at most for jobs, 6 hours for advising): say so
-	$jerr = get_option( 'cic_jobs_last_error' );
+	// the job board shows the stored jobs (inc/jobs-store.php); a feed that failed since the last import leaves them as they were
+	[ $jstate, , $jerr ] = cic_jobs_state();
+	$jobs                = 'failed' === $jstate ? new WP_Error( 'cic_jobs_http', (string) $jerr['msg'] ) : cic_jobs_active();
+	$adv                 = cic_adv_fetch();
+	// a calendar that failed since its last good read is served from that copy (6 hours at most): say so
 	$alog = get_option( 'cic_adv_log' );
-	$jnow = is_array( $jerr ) ? ' (the last good copy: the feed failed ' . wp_date( 'M j, g:i a', (int) $jerr['time'] ) . ': ' . $jerr['msg'] . ')' : '';
+	$jnow = 'stale' === $jstate ? ' (as of the last import: the feed failed ' . wp_date( 'M j, g:i a', (int) $jerr['time'] ) . ': ' . $jerr['msg'] . ')' : '';
 	$anow = is_array( $alog ) && empty( $alog['ok'] ) ? ' from the last good copy (the calendar failed ' . wp_date( 'M j, g:i a', (int) $alog['time'] ) . ': ' . $alog['msg'] . ')' : '';
 	// [ label, link, works, what to say ]
 	$checks = [
-		[ 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), ! is_wp_error( $jobs ), is_wp_error( $jobs ) ? $jobs->get_error_message() : count( $jobs ) . ' postings' . $jnow ],
+		[ 'Job board feed', cic_admin_url( 'cic-jobs', 'settings' ), ! is_wp_error( $jobs ), is_wp_error( $jobs ) ? $jobs->get_error_message() : count( $jobs ) . ' postings' . $jnow ],
 		[ 'Advising calendar', cic_admin_url( 'cic-advising', 'settings' ), ! is_wp_error( $adv ), is_wp_error( $adv ) ? $adv->get_error_message() : 'Busy times are being read' . $anow ],
 		[ 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready(), cic_smtp_ready() ? 'An SMTP mailer is active' : 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ],
 	];

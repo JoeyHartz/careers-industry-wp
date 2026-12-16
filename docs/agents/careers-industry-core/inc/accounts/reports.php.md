@@ -2,7 +2,7 @@
 
 Making and removing Administrators, and the ten activity reports in Reports, each with a CSV download.
 
-This file does two jobs for Industry Relations staff. The first is the Administrators part of Settings › Team and access: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
+This file does two jobs for Industry Relations staff. The first is the Administrators part of Settings › Administration: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
 
 Page: `/codebase/careers-industry-core/inc/accounts/reports/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/reports.mdx`)
 
@@ -51,7 +51,7 @@ Known quirks:
 
 - **question, open** (`admin-promotion-overwrites-prev-role`, found batch 3 (Accounts)): Making a suspended account an Administrator overwrites the role suspension saved in cic_prev_role, and removing them later gives back the Pending role with status approved, which reads as Pending.
 
-  An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in the review queue rather than in its old group. The two features share one meta key without knowing about each other.
+  An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in Needs review rather than in its old group. The two features share one meta key without knowing about each other.
 
   Evidence: careers-industry-core/inc/accounts/reports.php:47-52 saves `reset( $u->roles )` (here `ci_pending`) to `cic_prev_role` and sets `cic_status` to `approved`; core.php:753-758 suspension keeps the real role in the same `cic_prev_role` key; reports.php:103-106 restores `ci_pending` because it is a real role; core.php:281-287 `cic_user_status` gives `pending` for the Pending role with status `approved`.
 
@@ -60,10 +60,10 @@ Known quirks:
 - Id: `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`
 - Page: `/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_admins` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/reports.mdx`)
 
-Draws the Administrators tab: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.
+Draws the Administrators part of Settings › Administration: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.
 
 - Runs when:
-  - test `tests/e2e/specs/06-admin.spec.js`: opens Settings › Team and access and checks the Administrators heading
+  - test `tests/e2e/specs/06-admin.spec.js`: opens Settings › Administration and checks the Administrators heading
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_user_netid`
 - Called by:
@@ -71,7 +71,7 @@ Draws the Administrators tab: a table of every Administrator with how they sign 
 - Reads:
   - user-meta `wp_capabilities`: every account with the `administrator` role, by display name
 - Sends:
-  - output `the Administrators part of Settings › Team and access`: a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form
+  - output `the Administrators part of Settings › Administration`: a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form
 - Assumes:
   - Its caller has checked `manage_options`; both forms are handled by `cic_admins_actions`.
 

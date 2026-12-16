@@ -194,8 +194,8 @@ Known quirks:
   The transient is set for a whole day even when a run found exactly 200, so the next 200 wait a day. Is the cap meant? If personal data must be gone by the stated time, the run could go again while it keeps finding 200. The note sits on the settings screen, whose help text makes the promise, because the clean-up is an anonymous function.
 
   Evidence: careers-industry-core/inc/contact.php:309-334 (`numberposts` 200, guarded by the one-day transient `cic_inq_purged`, set before the query); contact.php:290 (the help text). The hook `cic_cron_advising` runs every 5 minutes (careers-industry-core/careers-industry-core.php:100); the transient makes the clean-up daily.
-- **comment-mismatch, open** (`inquiry-route-comment-old-sender-label`, found batch 4 (rest of the plugin)): A comment in the inquiry route says the confirmation comes from the "Personal emails come from" address. No setting has that name: the setting is "Emails come from" in Settings › Email, which is what this screen's own help text says.
+- **comment-mismatch, open** (`inquiry-route-comment-old-sender-label`, found batch 4 (rest of the plugin)): A comment in the inquiry route says the confirmation comes from the "Personal emails come from" address. No setting has that name: the setting is "Emails come from" in Settings › Emails, which is what this screen's own help text says.
 
   The code is right: cic_mail uses the option `cic_mail_from`. Only the comment uses an old label (the same old label is in comments in accounts/core.php and accounts/external.php). The route is an anonymous function, so this note sits on the settings screen, whose text names the real label.
 
-  Evidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 ("Sent from Settings › Email › Emails come from.") and careers-industry-core/inc/emails.php:316 (the label "Emails come from").
+  Evidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 ("Sent from Settings › Emails › Emails come from.") and careers-industry-core/inc/emails.php:316 (the label "Emails come from").

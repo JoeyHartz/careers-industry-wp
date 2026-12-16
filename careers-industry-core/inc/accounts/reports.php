@@ -116,7 +116,7 @@ function cic_accounts_admins() {
 			'orderby' => 'display_name',
 		]
 	);
-	echo '<p>Administrators have full access: the WordPress dashboard, every account, the review queue and reports. Only Administrators can make someone an Administrator. They sign in with their NetID.</p>';
+	echo '<p>Administrators have full access: the WordPress dashboard, every account, Needs review and reports. Only Administrators can make someone an Administrator. They sign in with their NetID.</p>';
 	echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Administrator</th><th>Sign-in</th><th></th></tr></thead><tbody>';
 	foreach ( $admins as $u ) {
 		echo '<tr><td><strong>' . esc_html( $u->display_name ) . '</strong>' . ( $u->ID === get_current_user_id() ? ' <span class="description">(you)</span>' : '' ) . '<br><span class="description">' . esc_html( $u->user_email ) . '</span></td><td>' . ( preg_match( '/@illinois\.edu$/i', $u->user_login ) ? 'NetID ' . esc_html( cic_user_netid( $u ) ) : 'Site account (' . esc_html( $u->user_login ) . ')' ) . '</td><td>';

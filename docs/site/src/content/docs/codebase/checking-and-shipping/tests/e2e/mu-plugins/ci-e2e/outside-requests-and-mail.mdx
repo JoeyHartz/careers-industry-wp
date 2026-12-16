@@ -17,7 +17,7 @@ import Stage from '../../../../../../../../components/Stage.astro';
 
 ## What this part is for
 
-This is the second part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> that only the test site loads. It holds all eight named <Term k="function">functions</Term> of the <Term k="file">file</Term>, and two pieces of code that wait at <Term k="wordpress">WordPress</Term> <Term k="filter">filters</Term>:
+This is the second part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> that only the test site loads. It holds all nine named <Term k="function">functions</Term> of the <Term k="file">file</Term>, and two pieces of code that wait at <Term k="wordpress">WordPress</Term> <Term k="filter">filters</Term>:
 
 - **Made-up data.** A test should see the same thing every time it runs. So the test site never asks the internet for anything. It answers with <Term k="fixture">fixtures</Term> instead: a busy calendar for the adviser, a list of job postings from a file, and three [Review Events](/domain-words/#review-event) to book against.
 - **No outside requests.** One filter answers the two outside addresses the site uses from those fixtures, keeps what the server sends to PostHog (the analytics service), events and deletions both, so a test can read it, and refuses every other address.
@@ -31,6 +31,7 @@ The <Term k="end-to-end-test">end-to-end tests</Term> reach these functions thro
 - [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) and [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) ask `GET /wp-json/ci-e2e/v1/posthog`, which calls [`ci_e2e_ph_list`](#fn-ci_e2e_ph_list), and [`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) asks `DELETE` on it, which calls [`ci_e2e_ph_clear`](#fn-ci_e2e_ph_clear).
 - The routes `rev-seed` and `rev-event` call [`ci_e2e_seed_rev_events`](#fn-ci_e2e_seed_rev_events).
 - Every route that writes rows straight into a <Term k="table">table</Term> answers with [`ci_e2e_db_error`](#fn-ci_e2e_db_error) when the write fails.
+- The routes `sj-reset` and `sj-feed` call [`ci_e2e_jobs_clear`](#fn-ci_e2e_jobs_clear) to start the stored jobs again.
 
 The test site's settings, in `tests/e2e/docker-compose.yml`, put the folder `tests/e2e/fixtures/` inside the site as `wp-content/ci-e2e-fixtures/`. The file's first part names that folder `CI_E2E_FIX`. It holds `postings.json` and `logo.png`.
 
@@ -53,6 +54,7 @@ WordPress sends every outgoing <Term k="request">request</Term> through its own 
 - **The site itself.** When the host (the name between `https://` and the next `/`) is empty, is the site's own host, or is <Term k="localhost">`localhost`</Term> or `127.0.0.1`, it hands back what it was given, so WordPress sends the request as usual. WordPress makes requests like that to itself, for example to start a background task.
 - **The adviser's calendar.** The host `outlook.e2e.test` gets [`ci_e2e_outlook_ics`](#fn-ci_e2e_outlook_ics)'s calendar, as a <Term k="response">response</Term> with status 200 and the type `text/calendar`. That host is made up: `setup.sh` sets the advising calendar feed to `https://outlook.e2e.test/calendar.ics`, so this is the only place it can be answered.
 - **PostHog.** A request to `us.i.posthog.com`, where [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) sends the server's analytics events, or to `us.posthog.com`, where [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) asks PostHog to delete a person, is kept as an <Term k="option">option</Term> of its own, `ci_e2e_ph_` and a number, much as an email is (below). It holds four things: `url`, the request's full address; `body`, the request's body read back from <Term k="json">JSON</Term>; `ok`, `false` when the option `ci_e2e_ph_down` is on, else `true`; and `auth`, `true` only when the request's `Authorization` <Term k="header">header</Term> is exactly `Bearer ` and the stand-in personal API key ([the first part](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) defines it while `ci_e2e_ph_personal` is on). Only that yes or no is kept, never the header, so the key is in no option and no answer. The number comes from the counter option `ci_e2e_ph_next`. There's no <Term k="lock">lock</Term>, because the tests run one flush or erase run at a time. With `ci_e2e_ph_down` on it answers a `WP_Error` (`ci_e2e_ph_down`), as an unreachable host would. Otherwise a delete gets 202 "Accepted" with `{"persons_queued_for_deletion":1}`, as PostHog answers one it will finish in the background, and an event batch gets 200 with `{"status":1}`.
+- **Jobs › Trends' report files.** A request to `raw.githubusercontent.com` whose address ends `/reports/skills-dashboard.json`, `/reports/timing.json` or `/reports/pay.json` gets that file from the fixtures folder's `trends/`, the job board feed's own files of 15 December 2026, as `application/json`. The option `ci_e2e_trends` changes that: `down` answers every one with a `WP_Error` (`ci_e2e_trends_down`, "GitHub is down (test switch)."), as an unreachable host would; `missing` answers Timing and Pay with 404 "Not Found", as GitHub did before the feed published them, and Skills as usual. The route `trends-read` sets the option. This comes before the postings rule, so a report file is never taken for the feed.
 - **The job postings.** A request to `raw.githubusercontent.com` whose address contains `postings.json` gets the file `postings.json` from the fixtures folder, as `application/json`. That is where the plugin's job feed (`careers-industry-core/inc/jobs.php`) reads the postings from on a real site.
 - **Anything else** gets a `WP_Error` with the code `ci_e2e_offline` and the message "The test site makes no outside requests (" and the host ")". To the code that asked, it looks like the network failed.
 
@@ -165,6 +167,25 @@ Each lasts two hours, is `active`, and has empty settings (`{}`), so it uses the
 **If you changed this.** The open advising times the site offers tomorrow would change, and the tests that expect the morning to be taken would fail. [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) keeps the calendar it read in a <Term k="transient">transient</Term>, so a running test site could go on showing the old busy time until that copy runs out.
 
 **Related.** Uses [`ci_e2e_ics_time`](#fn-ci_e2e_ics_time). The site reads the feed in [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), in [`advising.php`](/codebase/careers-industry-core/inc/advising/).
+</Function>
+
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_jobs_clear" hash="199e7171ad">
+<Summary>Deletes every stored job, with the note of the last import and the board's saved list, as if the feed had never been imported.</Summary>
+
+**When it runs.** In the routes `sj-reset` and `sj-feed`, before they set the job feed and import it again.
+
+**What goes in / what comes out.** Nothing goes in, and it hands back nothing.
+
+<Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_jobs_clear">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-11">Asks for the ids of every `ci_job` post, the records [`jobs-store.php`](/codebase/careers-industry-core/inc/jobs-store/) keeps, in any status, and deletes each for good (`true` skips the Trash), with its meta.</Step>
+  <Step lines="12-13">Deletes the option `cic_jobs_import` and the transient `cic_jobs_active`, so the site has no import and reads the records again.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that set the feed would find the jobs earlier tests left: closed jobs, hidden ones, or postings from another feed.
+
+**Related.** Called by the routes `sj-reset` and `sj-feed` on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/).
 </Function>
 
 <Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_mail_list" hash="e3687d54af">

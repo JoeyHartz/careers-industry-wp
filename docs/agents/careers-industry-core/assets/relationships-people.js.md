@@ -1,6 +1,6 @@
 # careers-industry-core/assets/relationships-people.js
 
-The To link list of Organizations › Contacts. It shows the people who took part in a Review Event or Expo and might be a Contact the site already has, grouped by event, and lets staff link each one to a suggested Contact, create a new Contact or set them aside until the next run.
+The To link list of Partners › Contacts. It shows the people who took part in a Review Event or Expo and might be a Contact the site already has, grouped by event, and lets staff link each one to a suggested Contact, create a new Contact or set them aside until the next run.
 
 After a Review Event or an Expo is over, the site links each person who took part to a Contact and logs a Touchpoint. When it can't be sure who someone is, because a Contact is close but not the same (a dot or a `+tag` in the email, a letter or two apart, or the same name), it holds that person for staff instead. This file shows those people in the browser, as the Contacts tab's last segment, "To link".
 

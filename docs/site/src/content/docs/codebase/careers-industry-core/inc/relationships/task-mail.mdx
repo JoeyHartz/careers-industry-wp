@@ -17,7 +17,7 @@ A [Staff task](/domain-words/#staff-task) with a due date is easy to forget. Thi
 - **The Monday email**, "Your tasks this week": every open task of theirs due by that Sunday, and any that are overdue, in one list. It goes once a week, on a Monday, and only when they have at least one such task. No tasks, no email.
 - **The overdue email**, "Overdue: \{task\}": one email the first morning after a task's due date has passed. It goes once per due date. A task whose due date is more than 7 days past isn't mailed, so importing old tasks, or a run that was missed for a week, doesn't send a pile of emails.
 
-Both go only to staff: accounts with **Manage relationships**, as [`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok) says. A person who lost the permission keeps their tasks (nothing reassigns them) but gets neither email. The site has no per-person opt-out to reuse, so there is none; staff can edit both emails' wording under Settings › Email.
+Both go only to staff: accounts with **Manage relationships**, as [`cic_task_owner_ok`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_owner_ok) says. A person who lost the permission keeps their tasks (nothing reassigns them) but gets neither email. The site has no per-person opt-out to reuse, so there is none; staff can edit both emails' wording under Settings › Emails.
 
 ## Where it fits
 
@@ -33,9 +33,9 @@ Both go only to staff: accounts with **Manage relationships**, as [`cic_task_own
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_email_def`, so they are listed under Settings › Email in the group **Staff tasks** and staff can change their wording:
+The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_email_def`, so they are listed under Settings › Emails in the group **Staff tasks** and staff can change their wording:
 
-- **"Tasks this week"** (`task_weekly`), to a staff member with open tasks due this week. Subject "Your tasks this week". It greets them, says what's due by Sunday and anything overdue, shows the list, and has an "Open My tasks" button. The quiet line says they get it on Mondays when they have tasks due, and that their calendar link on My tasks puts them in Outlook too. The placeholders are `name`, `sunday` (that week's Sunday, such as "Dec. 13"), `tasks` (the list, a prepared block) and `link`; `tasks` and `link` must stay in the wording.
+- **"Tasks this week"** (`task_weekly`), to a staff member with open tasks due this week. Subject "Your tasks this week". It greets them, says what's due by Sunday and anything overdue, shows the list, and has an "Open your tasks" button. The quiet line says they get it on Mondays when they have tasks due, and that their calendar link in Tasks puts them in Outlook too. The placeholders are `name`, `sunday` (that week's Sunday, such as "Dec. 13"), `tasks` (the list, a prepared block) and `link`; `tasks` and `link` must stay in the wording.
 - **"Task overdue"** (`task_overdue`), to the person the task is assigned to. Subject "Overdue: \{task\}". The heading says the task is overdue, the text says when it was due and what it is about, and the button opens the task. The placeholders are `name`, `task`, `due`, `about`, and `link`; `task` and `link` must stay.
 
 ## Functions
@@ -87,10 +87,10 @@ The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_
 <Walkthrough file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick">
   <Step lines="1-5">The name, and the counts, both 0.</Step>
   <Step lines="6-8">Does nothing unless Relationships is switched on ([`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on)): it hands back the zeros before anything is read or sent.</Step>
-  <Step lines="9-14">Works out today (in the site's time zone), the Sunday six days on, the earliest due date that still gets an overdue email, 7 days ago, and the link to Organizations › My tasks (`admin.php?page=cic-orgs&tab=tasks`) the emails' buttons open. Then lists every open task that has a due date, once, from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).</Step>
+  <Step lines="9-14">Works out today (in the site's time zone), the Sunday six days on, the earliest due date that still gets an overdue email, 7 days ago, and the link to Partners › Tasks (`admin.php?page=cic-orgs&tab=tasks`) the emails' buttons open. Then lists every open task that has a due date, once, from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).</Step>
   <Step lines="15-21">Only on a Monday (`wp_date( 'N' )` is 1): takes this week's label (the ISO year and week, like `2026-W50`) and goes through the staff. It skips someone with no email address, and someone whose `cic_task_week_mailed` already has this week.</Step>
   <Step lines="22-25">Their tasks are the open ones assigned to them due by Sunday, which includes every overdue one, however old. With none, they get nothing.</Step>
-  <Step lines="26-35">Queues "Your tasks this week" to their address with their first name (or the first word of their display name), the Sunday as an AP date, the list from [`cic_task_mail_list`](#fn-cic_task_mail_list) as a block, and the link to My tasks.</Step>
+  <Step lines="26-35">Queues "Your tasks this week" to their address with their first name (or the first word of their display name), the Sunday as an AP date, the list from [`cic_task_mail_list`](#fn-cic_task_mail_list) as a block, and the link to Tasks.</Step>
   <Step lines="36-41">Only when the queue took it, writes this week's label to their `cic_task_week_mailed` and counts it. A run that couldn't queue leaves it unmarked, so a rerun the same day tries again; a second run after a good one, or one on a Tuesday, sends nothing.</Step>
   <Step lines="42-48">Then, every day, for each of those tasks: it skips a task due before the 7 days, or not before today, or whose owner isn't staff, or whose `cic_task_overdue_mailed` already holds this due date.</Step>
   <Step lines="49-70">Queues "Overdue: \{title\}" to the owner (a title that is only markup, which the email engine strips from a subject, is sent as "Untitled task", so the subject is never empty), with the due date as an AP date, what it is about, and a link to that task (`#task-{id}`). Only when the queue took it, writes the due date to the task's `cic_task_overdue_mailed` and counts it. Then hands back the counts.</Step>

@@ -270,7 +270,7 @@
    },
    {
     "kind": "page-load",
-    "name": "Organizations › Import and export (admin.php?page=cic-orgs&tab=io)"
+    "name": "Partners › Import and export (admin.php?page=cic-orgs&tab=io)"
    }
   ],
   "calls": [

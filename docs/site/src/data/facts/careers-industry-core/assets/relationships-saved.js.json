@@ -77,11 +77,18 @@
  "$$": {},
  "count": {},
  "frame": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.seg",
+    "note": "Export CSV only on Saved (`report`)"
+   }
+  ],
   "writes": [
    {
     "kind": "dom",
     "name": "#cic-rel-saved",
-    "note": "the segments, Export CSV, the feed line, the count line (`role=\"status\"`) and the list"
+    "note": "Export CSV (on Saved only), the feed line, the count line (`role=\"status\"`) and the list"
    }
   ]
  },
@@ -102,6 +109,13 @@
  "noneRow": {
   "calls": [
    "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the report's last row",
+    "note": "a link to `admin.php?page=cic-jobs&tab=prospects` (New prospects)"
+   }
   ]
  },
  "empRow": {
@@ -164,8 +178,7 @@
  "bars": {
   "calls": [
    "relSjFeedLine",
-   "$",
-   "$$"
+   "$"
   ],
   "reads": [
    {
@@ -176,7 +189,8 @@
   "writes": [
    {
     "kind": "dom",
-    "name": "[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden"
+    "name": ".cic-rel-sj__feed",
+    "note": "its text on New prospects, hidden while empty"
    }
   ]
  },
@@ -184,7 +198,7 @@
   "triggers": [
    {
     "kind": "js-event",
-    "name": "click on a segment, the last row's button or Show … more"
+    "name": "click on Show … more ([data-sj-more])"
    }
   ],
   "calls": [
@@ -207,20 +221,6 @@
     "kind": "other",
     "name": "S.emp",
     "note": "the employers as drawn, where add finds one by its key"
-   }
-  ]
- },
- "remember": {
-  "triggers": [
-   {
-    "kind": "js-event",
-    "name": "click on a segment or the last row's button"
-   }
-  ],
-  "writes": [
-   {
-    "kind": "other",
-    "name": "the address's seg parameter, through history.replaceState"
    }
   ]
  },

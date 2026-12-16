@@ -299,6 +299,28 @@ add_filter(
 		if ( 'outlook.e2e.test' === $host ) {
 			return $ok( ci_e2e_outlook_ics(), 'text/calendar' );
 		}
+		// Jobs › Trends' report files (spec 55), from fixtures/trends/: the feed's own files of 2026-12-15. With
+		// ci_e2e_trends set to 'down' every read fails as an unreachable host would; with 'missing', Timing and Pay
+		// answer 404, as before the feed published them.
+		if ( 'raw.githubusercontent.com' === $host && preg_match( '#/reports/(skills-dashboard|timing|pay)\.json$#', $url, $tm ) ) {
+			$mode = (string) get_option( 'ci_e2e_trends', '' );
+			if ( 'down' === $mode ) {
+				return new WP_Error( 'ci_e2e_trends_down', 'GitHub is down (test switch).' );
+			}
+			if ( 'missing' === $mode && 'skills-dashboard' !== $tm[1] ) {
+				return [
+					'headers'  => [ 'content-type' => 'text/plain' ],
+					'body'     => '404: Not Found',
+					'response' => [
+						'code'    => 404,
+						'message' => 'Not Found',
+					],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			}
+			return $ok( (string) file_get_contents( CI_E2E_FIX . 'trends/' . $tm[1] . '.json' ), 'application/json' );
+		}
 		if ( 'raw.githubusercontent.com' === $host && preg_match( '#postings\.json#', $url ) ) {
 			return $ok( (string) file_get_contents( CI_E2E_FIX . 'postings.json' ), 'application/json' );
 		}
@@ -307,6 +329,22 @@ add_filter(
 	1,
 	3
 );
+
+/** Every stored job deleted (the ci_job records, inc/jobs-store.php), with cic_jobs_import and the board's cached list. */
+function ci_e2e_jobs_clear() {
+	foreach ( get_posts(
+		[
+			'post_type'   => 'ci_job',
+			'post_status' => 'any',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+		]
+	) as $id ) {
+		wp_delete_post( $id, true );
+	}
+	delete_option( 'cic_jobs_import' );
+	delete_transient( 'cic_jobs_active' );
+}
 
 /**
  * The captured messages, oldest first: all of them, or with $after only those whose index (i) is greater.
@@ -6113,14 +6151,16 @@ add_action(
 		// Spec 48 (saved jobs report). Everything these make is named "E2E SJ …" (accounts: logins e2e-sj-…) and marked
 		// with the meta cic_e2e_sj. sj-reset POST: deletes the Organizations (any status, the Trash too), job submissions and
 		// accounts so marked or named, and puts the job feed back as setup.sh left it (the feed's cached copy, cic_jobs_fail,
-		// cic_jobs_stale and cic_jobs_last_error deleted, then fetched again from the fixture: the HTTP stub above answers,
-		// so nothing reaches GitHub); { deleted }. sj-seed POST { orgs: [ { name, domains, site } ], students: [ { name, major,
-		// year, saved: [ keys ] } ], others: [ { kind (alumni or faculty), saved } ], partner: [ { title, company, org (index
+		// cic_jobs_stale, cic_jobs_last_error, the stored jobs and cic_jobs_import deleted, then fetched again from the
+		// fixture, which imports it: the HTTP stub above answers, so nothing reaches GitHub); { deleted }. sj-seed POST { orgs: [ { name, domains, site } ], students: [ { name, major,
+		// year, saved: [ keys ], apps: [ tracker entries ] } ], others: [ { kind (alumni or faculty), name, saved, apps,
+		// program and year (an alum's) } ] (spec 54 seeds trackers through apps), partner: [ { title, company, org (index
 		// into orgs), link, location } ] }: employer Organizations, student accounts, other accounts and live partner jobs;
 		// { orgs, students, others, partner } of their IDs. sj-feed POST { postings, state (ok, stale or failed), time }: the
-		// job feed as cic_jobs_fetch() will read it, with no network call: ok, the cached copy alone; stale, the cached copy,
-		// cic_jobs_stale as of time (default an hour ago) and cic_jobs_last_error; failed, no copy at all and cic_jobs_fail and
-		// cic_jobs_last_error set, so cic_jobs_fetch() answers a WP_Error; { state, key }.
+		// job feed as the readers will read it, with no network call. Every stored job is deleted first, then: ok, the
+		// cached copy and the postings imported as the only stored jobs; stale, the same, cic_jobs_import's time set to time
+		// (default an hour ago) and cic_jobs_last_error set; failed, no copy and no stored jobs, cic_jobs_import deleted and
+		// cic_jobs_fail and cic_jobs_last_error set, so cic_jobs_state() is failed; { state, key }.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/sj-reset',
@@ -6176,7 +6216,8 @@ add_action(
 					delete_transient( 'cic_jobs_fail' );
 					delete_option( 'cic_jobs_stale' );
 					delete_option( 'cic_jobs_last_error' );
-					cic_jobs_fetch( true ); // the fixture's postings, as setup.sh fetched them
+					ci_e2e_jobs_clear();
+					cic_jobs_fetch( true ); // the fixture's postings, as setup.sh fetched them, imported again
 					return new WP_REST_Response( [ 'deleted' => count( $posts ) + count( $users ) ] );
 				},
 			]
@@ -6238,13 +6279,25 @@ add_action(
 						if ( ! empty( $s['year'] ) ) {
 							update_user_meta( $uid, 'cic_grad_year', (int) $s['year'] );
 						}
+						if ( ! empty( $s['apps'] ) ) { // spec 54: the application tracker, as the account page saves it
+							update_user_meta( $uid, 'cic_apps', array_values( (array) $s['apps'] ) );
+						}
 						$out['students'][] = $uid;
 					}
 					foreach ( (array) $r['others'] as $o ) {
 						$kind = 'faculty' === ( $o['kind'] ?? '' ) ? 'faculty' : 'alumni';
-						$uid  = $user( 'ci_' . $kind, 'E2E SJ ' . ucfirst( $kind ), (array) ( $o['saved'] ?? [] ) );
+						$uid  = $user( 'ci_' . $kind, (string) ( $o['name'] ?? '' ) ?: 'E2E SJ ' . ucfirst( $kind ), (array) ( $o['saved'] ?? [] ) );
 						if ( is_wp_error( $uid ) ) {
 							return $uid;
+						}
+						if ( ! empty( $o['apps'] ) ) {
+							update_user_meta( $uid, 'cic_apps', array_values( (array) $o['apps'] ) );
+						}
+						if ( ! empty( $o['program'] ) ) {
+							update_user_meta( $uid, 'cic_alum_program', (string) $o['program'] );
+						}
+						if ( ! empty( $o['year'] ) ) {
+							update_user_meta( $uid, 'cic_alum_year', (int) $o['year'] );
 						}
 						$out['others'][] = $uid;
 					}
@@ -6291,6 +6344,7 @@ add_action(
 						'time' => time(),
 						'msg'  => 'E2E',
 					];
+					ci_e2e_jobs_clear();
 					if ( 'failed' === $state ) {
 						delete_transient( $key );
 						delete_option( 'cic_jobs_stale' );
@@ -6300,6 +6354,10 @@ add_action(
 						$state = 'stale' === $state ? 'stale' : 'ok';
 						set_transient( $key, $postings, HOUR_IN_SECONDS );
 						delete_transient( 'cic_jobs_fail' );
+						$imp = cic_jobs_import( $postings );
+						if ( $imp && 'stale' === $state ) {
+							update_option( 'cic_jobs_import', [ 'time' => (int) $r['time'] ? (int) $r['time'] : time() - HOUR_IN_SECONDS ] + $imp, false );
+						}
 						if ( 'stale' === $state ) {
 							update_option(
 								'cic_jobs_stale',
@@ -6321,6 +6379,72 @@ add_action(
 							'key'   => $key,
 						]
 					);
+				},
+			]
+		);
+		// Spec 53 (Jobs › Active and Closed). jobs-import POST { postings }: cic_jobs_import() of those postings, as a read
+		// of the feed would run it, without clearing the stored jobs first; { note } (null when there was nothing to
+		// import). jobs-list GET: every stored job, in the feed's order, as [ { id, title, state, hidden, closed } ].
+		register_rest_route(
+			'ci-e2e/v1',
+			'/jobs-import',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( [ 'note' => cic_jobs_import( array_values( array_filter( (array) $r['postings'], 'is_array' ) ) ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/jobs-list',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					return new WP_REST_Response(
+						array_map(
+							fn( $j ) => [
+								'id'     => $j['id'],
+								'title'  => (string) ( $j['data']['title'] ?? '' ),
+								'state'  => $j['state'],
+								'hidden' => $j['hidden'],
+								'closed' => $j['closed'],
+							],
+							cic_jobs_records()
+						)
+					);
+				},
+			]
+		);
+		// Spec 55 (Jobs › Trends). trends-read POST { mode: '' | 'down' | 'missing', force (default true) }: sets the GitHub
+		// stub's switch (ci_e2e_trends), then cic_trends_read( force ); answers the read's note. trends-reset POST: the
+		// kept copies, the last read and the switch deleted, and the feed setting back to its default.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/trends-read',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_option( 'ci_e2e_trends', sanitize_key( (string) $r['mode'] ), false );
+					return new WP_REST_Response( cic_trends_read( false !== $r['force'] ) );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/trends-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					foreach ( [ 'cic_trends_read', 'cic_trends_skills', 'cic_trends_timing', 'cic_trends_pay', 'ci_e2e_trends', 'cic_jobs' ] as $o ) {
+						delete_option( $o );
+					}
+					wp_clear_scheduled_hook( 'cic_trends_read' );
+					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
 		);

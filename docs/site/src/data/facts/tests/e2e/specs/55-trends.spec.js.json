@@ -1,0 +1,78 @@
+{
+ "FIX": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "when the file loads, for `SKILLS` and `PAY`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "tests/e2e/fixtures/trends/<f>"
+   }
+  ]
+ },
+ "tiles": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-trends-tiles li b"
+   }
+  ]
+ },
+ "bar": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-trends-panel .cic-trends-bars dd",
+    "note": "the first `dd` of the `n`th panel"
+   }
+  ]
+ },
+ "read": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/trends-read",
+    "note": "with `{ mode }`: the test site sets its GitHub stand-in's switch `ci_e2e_trends`, then runs `cic_trends_read( true )`"
+   }
+  ],
+  "assumes": [
+   "The test site's helper plugin is loaded, so the route exists."
+  ]
+ },
+ "go": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".nav-tab-active"
+   }
+  ]
+ }
+}

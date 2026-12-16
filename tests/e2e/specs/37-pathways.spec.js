@@ -221,16 +221,20 @@ test('the lists show Pathway names and counts', async ({ page }) => {
 test('Site Content lists Pathways with Role Titles and Industries', async ({ page }) => {
   await login(page, 'admin');
   await page.goto('/wp-admin/admin.php?page=cic-content');
-  const row = page.locator('table.widefat tr', { has: page.locator('a[href*="post_type=ci_pathway"]') });
+  const row = page.locator('table.widefat tr', { has: page.getByRole('link', { name: 'Pathways', exact: true }) });
   await expect(row.locator('td').nth(0)).toHaveText('Pathways');
   await expect(row.locator('td').nth(1)).toHaveText('20');
   await expect(row.locator('td').nth(3)).toHaveText('Pathways');
-  await expect(page.locator('table.widefat a[href*="post_type=ci_role"]')).toHaveText('Role Titles');
+  // since IA phase 3 all three open Site Content › Pathways (tests/e2e/specs/52-pathways-admin.spec.js)
+  await expect(row.locator('a')).toHaveAttribute('href', /page=cic-pathways$/);
+  await expect(page.locator('table.widefat').getByRole('link', { name: 'Role Titles', exact: true })).toHaveAttribute('href', /page=cic-pathways$/);
+  await expect(page.locator('table.widefat').getByRole('link', { name: 'Industries', exact: true })).toHaveAttribute('href', /page=cic-pathways&tab=industries$/);
   const menu = await page.locator('#adminmenu li.wp-has-current-submenu .wp-submenu a').allInnerTexts();
   expect(menu.indexOf('Pathways')).toBeGreaterThan(-1);
-  expect(menu.indexOf('Pathways')).toBe(menu.indexOf('Role Titles') - 1);
-  await page.goto('/wp-admin/edit.php?post_type=ci_pathway');
+  expect(menu).not.toContain('Role Titles');
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway&s=Brand'); // the list itself is still there
   await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Site Content');
+  await expect(page.locator('#adminmenu .wp-submenu li.current a')).toHaveText('Pathways');
 });
 
 test('a Pathway with Role Titles cannot be trashed or deleted; an empty one can', async ({ page, request }) => {
@@ -256,16 +260,16 @@ test('a Pathway with Role Titles cannot be trashed or deleted; an empty one can'
 
 test('staff are told about similar Pathway names until they dismiss it', async ({ page, request }) => {
   await login(page, 'admin');
-  await page.goto('/wp-admin/edit.php?post_type=ci_pathway');
+  await page.goto('/wp-admin/admin.php?page=cic-pathways');
   await expect(page.locator('.notice', { hasText: 'very similar names' })).toHaveCount(0); // nothing to say on a site whose names are fine
   await request.post(R + 'pathways-old', { data: { labels: { 'Type designer': { gd: 'Type & letterng' } } } });
   await request.post(R + 'pathways-convert');
-  for (const url of ['/wp-admin/admin.php?page=cic-content', '/wp-admin/edit.php?post_type=ci_role', '/wp-admin/edit.php?post_type=ci_pathway']) {
+  for (const url of ['/wp-admin/admin.php?page=cic-content', '/wp-admin/edit.php?post_type=ci_role&s=designer', '/wp-admin/edit.php?post_type=ci_pathway&s=Brand', '/wp-admin/admin.php?page=cic-pathways']) {
     await page.goto(url);
     await expect(page.locator('.notice', { hasText: 'very similar names' }), url).toContainText('“Type & letterng” and “Type & lettering”');
   }
   await page.locator('.notice', { hasText: 'very similar names' }).getByRole('link', { name: 'Dismiss' }).click();
-  await expect(page).toHaveURL(/post_type=ci_pathway/);
+  await expect(page).toHaveURL(/page=cic-pathways/); // back where it was dismissed
   await expect(page.locator('.notice', { hasText: 'very similar names' })).toHaveCount(0);
   expect((await state(request)).similar).toEqual([]);
 });

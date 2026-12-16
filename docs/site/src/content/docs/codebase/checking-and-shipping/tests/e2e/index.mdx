@@ -50,7 +50,7 @@ The shards share nothing, so every spec must pass on a fresh site of its own. Th
 
 It does nothing unless the site defines the <Term k="constant">constant</Term> `CI_E2E`, says it is a `local` or `development` site, and lives at `localhost` or `127.0.0.1`. That way a copy of the test settings on a real server stays shut. On the test site, it:
 
-- **answers outside requests itself.** The job feed comes from [`fixtures/postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/), and the advising calendar gets a made-up busy time. Every other outside address is refused.
+- **answers outside requests itself.** The job feed comes from [`fixtures/postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/), Jobs › Trends' report files from `fixtures/trends/`, and the advising calendar gets a made-up busy time. Every other outside address is refused.
 - **catches email instead of sending it.** Each message is saved as an <Term k="option">option</Term> of its own, and the tests read them back through a route. The test accounts have real-looking `@illinois.edu` addresses, so the suite must never run against a site that sends mail.
 - **adds test-only routes** under `/wp-json/ci-e2e/v1/`: read and clear the mail, read and clear the debug log, clear rate limits, look up ids, run a background task now, and make or change [Events](/domain-words/#event) and [Review Events](/domain-words/#review-event) directly.
 - **can make chosen database writes fail**, so tests can check that the plugin recovers.
@@ -75,6 +75,9 @@ Its page, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci
 | [`mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) | The test site's helper plugin. |
 | [`fixtures/logo.png`](/codebase/checking-and-shipping/tests/e2e/fixtures/logo/) | A small picture to upload. |
 | [`fixtures/postings.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/postings/) | A made-up job feed. |
+| [`fixtures/trends/skills-dashboard.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/skills-dashboard/) | The job board feed's Skills report of 15 December 2026, for Jobs › Trends. |
+| [`fixtures/trends/timing.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/timing/) | The feed's Timing report of the same day. |
+| [`fixtures/trends/pay.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/pay/) | The feed's Pay report of the same day. |
 | [`parity/parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/) | Settings for the separate visual check. |
 | [`parity/parity.spec.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityspec/) | The visual check's tests: screenshots compared with a baseline. |
 
@@ -124,6 +127,18 @@ The spec files in `tests/e2e/specs/`, in name order, which is the order Playwrig
 - [`40-copy-migration.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/)
 - [`40-job-pay.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/)
 - [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/)
+- [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/)
+- [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/)
+- [`44-relationships-import.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/)
+- [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/)
+- [`46-event-plans.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/)
+- [`47-people-known.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/)
+- [`48-saved-jobs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/)
+- [`49-knowledge-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/)
+- [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/)
+- [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/)
+- [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/)
+- [`53-jobs-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/)
 
 ## Before reading the files
 

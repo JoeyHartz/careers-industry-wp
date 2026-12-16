@@ -78,7 +78,7 @@ The route's permission check gives this answer: the unlink removes the link betw
 
 The Member uploads `logo.png` (200), then a plain text file named `logo.txt` (400). `GET me` must still show the first logo. `cic_org_logo_store` checks the file's real type before it saves anything.
 
-### Asking to be listed waits in the Review queue; approving lists it and emails the Member
+### Asking to be listed waits in Needs review; approving lists it and emails the Member
 
 1. The Member posts `{ ask: 'list' }` to `me/org/listing`: 200, and the details now hold a `request`. Asking again answers 409 ([`cic_org_list_ask_locked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask_locked)).
 2. An <Term k="email">email</Term> whose subject names Beta Co and "list" arrives, and it isn't to Bea. It is "Beta Co asked to be listed", sent by [`cic_org_list_ask`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask) to Industry Relations.

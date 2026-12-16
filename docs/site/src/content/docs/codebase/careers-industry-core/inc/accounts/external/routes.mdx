@@ -39,7 +39,7 @@ Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/
 
 ## The emails the routes send
 
-Before the routes, six calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add these emails to the list staff can edit under Settings › Email:
+Before the routes, six calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add these emails to the list staff can edit under Settings › Emails:
 
 | Email | Sent when |
 |---|---|
@@ -172,7 +172,7 @@ Until the switch is confirmed, the old method keeps working.
 
 ## The daily clean-up
 
-An anonymous function waits at the action `cic_acct_daily`. [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) has <Term k="cron">cron</Term> run that action every day, from 7:00 in the morning, Chicago time. Its comment says what it is for: bots and abandoned forms never reach the review queue.
+An anonymous function waits at the action `cic_acct_daily`. [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) has <Term k="cron">cron</Term> run that action every day, from 7:00 in the morning, Chicago time. Its comment says what it is for: bots and abandoned forms never reach Needs review.
 
 1. `get_users` asks for up to 200 accounts with the role `ci_pending` and the status `unverified`, as IDs only. None: it stops.
 2. WordPress's file `wp-admin/includes/user.php` is loaded, because `wp_delete_user` lives there and isn't loaded outside the dashboard.

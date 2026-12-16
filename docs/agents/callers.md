@@ -789,7 +789,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-saved.js#$$`
 
-- `careers-industry-core/assets/relationships-saved.js#bars`
 - `careers-industry-core/assets/relationships-saved.js#rowOf`
 
 ## `careers-industry-core/assets/relationships-saved.js#bars`
@@ -1757,6 +1756,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/perms.php#cic_perm_overrides`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_people`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_user_kind`
@@ -1787,6 +1787,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_people`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
@@ -1806,6 +1807,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/directory.php#cic_dir_card`
 - `careers-industry-core/inc/accounts/reports.php#cic_report`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_people`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_students`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_user_netid`
@@ -2784,6 +2786,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`
 
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 
 ## `careers-industry-core/inc/accounts/submissions.php#cic_pay_fields`
@@ -2840,6 +2844,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
@@ -2889,6 +2897,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
@@ -2896,6 +2906,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
 
 - `careers-industry-core/inc/admin-menu.php#cic_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
 
 ## `careers-industry-core/inc/admin-menu.php#cic_menu_counts`
 
@@ -2909,6 +2923,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 
 ## `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
 
@@ -6607,6 +6623,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/helpers.php#cic_http_get`
 
 - `careers-industry-core/inc/advising.php#cic_adv_fetch`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 ## `careers-industry-core/inc/helpers.php#cic_list_pager`
@@ -6614,6 +6631,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_list_q`
 
@@ -6622,10 +6641,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 - `careers-industry-core/inc/helpers.php#cic_list_pager`
 - `careers-industry-core/inc/helpers.php#cic_list_search`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_list_search`
 
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_lock`
 
@@ -6723,6 +6746,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
 - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_tz`
@@ -6816,6 +6840,225 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 
+## `careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+
+## `careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+
+## `careers-industry-core/inc/jobs-admin.php#cic_jobs_filter`
+
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+
+## `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_by_key`
+
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_first_import`
+
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_first_import`
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_import_plan`
+
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_stored`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_state`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+
+## `careers-industry-core/inc/jobs-store.php#cic_jobs_stored`
+
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_by_job`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_by_student`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_counts`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_by_job`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_by_student`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_date`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_entries`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_filter`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_furthest`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_by_student`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_people`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+
+## `careers-industry-core/inc/jobs-tracking.php#cic_track_stages`
+
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_counts`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_entries`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_bars`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_base`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_choice`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_days`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_grid`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_median`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_money`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_month`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_grid`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_n`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_panel`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_rows`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_stat`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_tiles`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_typical`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_valid`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_views`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
 ## `careers-industry-core/inc/jobs.php#cic_jobs_clean`
 
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
@@ -6830,9 +7073,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 - `careers-industry-core/careers-industry-core.php#cic_activate`
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_first_import`
 - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
-- `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+
+## `careers-industry-core/inc/jobs.php#cic_jobs_import_line`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
 ## `careers-industry-core/inc/jobs.php#cic_jobs_key`
 
@@ -6841,6 +7087,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/jobs.php#cic_jobs_opts`
 
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
 - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 - `careers-industry-core/inc/jobs.php#cic_jobs_key`
@@ -6848,7 +7100,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
 
 ## `careers-industry-core/inc/pathway-pages.php#cic_pp_address`
 
@@ -6900,11 +7152,57 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 
 ## `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 
 - `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
 - `careers-industry/inc/setup.php#ci_meta_description`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
+
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_lists_moved`
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_entries`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_n`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_pill`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_state`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_state`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 
 ## `careers-industry-core/inc/pathways.php#cic_pathway_groups`
 
@@ -6922,6 +7220,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/collections.php#cic_render_field`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_entries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/site-data.php#cic_site_data`
@@ -7181,6 +7482,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+- `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
 - `careers-industry-core/inc/relationships/admin.php#cic_people_section`
@@ -7566,6 +7869,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
 
 - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+- `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 
 ## `careers-industry-core/inc/relationships/people.php#cic_people_after`
@@ -8179,16 +8484,23 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_key`
 
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-store.php#cic_jobs_by_key`
+- `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
 
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_match`
 
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_employers`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
 
@@ -8208,6 +8520,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
 
+- `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 
@@ -9646,6 +9959,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/collections.php#cic_clean_field`
 - `careers-industry-core/inc/collections.php#cic_pick_options`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - `careers-industry-core/inc/seed.php#cic_seed_post`
 - `careers-industry-core/inc/site-data.php#cic_site_data`
@@ -15745,6 +16061,18 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/50-analytics.spec.js#save`
 
 - `tests/e2e/specs/50-analytics.spec.js#setKey`
+
+## `tests/e2e/specs/52-pathways-admin.spec.js#rows`
+
+- `tests/e2e/specs/52-pathways-admin.spec.js#names`
+
+## `tests/e2e/specs/54-application-tracking.spec.js#key`
+
+- `tests/e2e/specs/54-application-tracking.spec.js#entry`
+
+## `tests/e2e/specs/54-application-tracking.spec.js#rows`
+
+- `tests/e2e/specs/54-application-tracking.spec.js#row`
 
 ## `tools/copy-migration.js#byHeadline`
 

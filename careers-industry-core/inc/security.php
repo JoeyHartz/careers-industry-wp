@@ -2,7 +2,7 @@
 /**
  * Site-wide hardening: browser security headers, no XML-RPC, no public list of user names, a limit on wrong
  * passwords at wp-login.php, and (on Apache/LiteSpeed hosts) compression and caching rules in .htaccess.
- * The Setup check in Settings › Accounts and sign-in shows whether the .htaccess rules are in place.
+ * The Setup check in Settings › Accounts shows whether the .htaccess rules are in place.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -157,10 +157,10 @@ add_filter( 'authenticate', 'cic_login_limit', 99, 3 );
 // A successful sign-in doesn't clear the count: otherwise anyone with an account could alternate guesses with signing in.
 
 /* ---------- .htaccess: compression, caching and xmlrpc.php blocked (Apache and LiteSpeed) ---------- */
-const CIC_HTACCESS_REV = 1;
+const CIC_HTACCESS_REV = 2; // 2 (2026-12-15): the Setup check line names Settings › Accounts
 function cic_htaccess_rules() {
 	return [
-		'# Written by Careers & Industry Core. Turn off in Settings › Accounts and sign-in › Setup check.',
+		'# Written by Careers & Industry Core. Turn off in Settings › Accounts › Setup check.',
 		'<IfModule mod_deflate.c>',
 		'AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/rss+xml application/javascript text/javascript application/json image/svg+xml',
 		'</IfModule>',

@@ -611,7 +611,7 @@ The body of an Organization's "Saved jobs": how many students saved how many of 
 - Id: `careers-industry-core/assets/relationships-panel.js#knowledge`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The body of an Organization's "Knowledge pages": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then "Add a page".
+The body of an Organization's "Knowledge pages": each knowledge page linked to it, a link to the page in Knowledge with its kind and updated line, then "Add a page".
 
 - Calls:
   - `careers-industry-core/assets/relationships-panel.js#items`
@@ -622,7 +622,7 @@ The body of an Organization's "Knowledge pages": each knowledge page linked to i
 - Reads:
   - global `cicRel.kp.kinds`: the kinds' names, from cic_rel_page_config()
 - Sends:
-  - output `the Knowledge pages fold's body`: each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc
+  - output `the Knowledge pages fold's body`: each title a link to admin.php?page=cic-knowledge#kn-{id}, then Add a page to admin.php?page=cic-knowledge&kp_org={id}; every value through relEsc
 
 ## `members`
 
@@ -638,7 +638,7 @@ The body of an Organization's "Members": each account's name (a link to its acco
 - Id: `careers-industry-core/assets/relationships-panel.js#subs`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-subs` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The body of an Organization's "Jobs and proposals": how many it has submitted, and a link to them in Organizations › Jobs and proposals.
+The body of an Organization's "Proposals": how many it has submitted, and a link to them in Partners › Proposals.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`
@@ -648,7 +648,7 @@ The body of an Organization's "Jobs and proposals": how many it has submitted, a
   - `careers-industry-core/assets/relationships-panel.js#attr`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - output `the Jobs and proposals fold's body`: the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}
+  - output `the Proposals fold's body`: the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}
 
 ## `events`
 
@@ -1213,7 +1213,7 @@ Opens a record's panel: shows it, says "Loading…", fetches it and draws it wit
 - Id: `careers-industry-core/assets/relationships-panel.js#close`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.
+Closes the panel, takes the record off the address (putting back the open knowledge page) and gives the focus back to the row that opened it.
 
 - Runs when:
   - js-event `hashchange`: to an address naming no record
@@ -1224,7 +1224,7 @@ Closes the panel, takes the record off the address (putting back the Knowledge t
   - `careers-industry-core/assets/relationships-panel.js#leave`
 - Writes:
   - dom `#cic-rel-panel and #cic-rel-scrim hidden`
-  - other `location.hash removed with history.replaceState`: replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there
+  - other `location.hash removed with history.replaceState`: replaced by cicRel.kp.hash(), the Knowledge screen's #kn-{id} when a page is open there
   - global `window.cicRel.opener`
 
 ## `typed`

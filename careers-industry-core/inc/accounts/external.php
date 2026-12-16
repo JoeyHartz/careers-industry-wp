@@ -448,7 +448,7 @@ cic_email_def(
 			'role'       => 'What they asked for (Employer Partner, Community Partner, Alumni)',
 			'for_org'    => '“ for” and their organization, or nothing',
 			'personal'   => 'A line saying they signed up with a personal email, when they did',
-			'review_url' => 'The Accounts review queue',
+			'review_url' => 'Accounts › Needs review',
 		],
 		'sample'  => [
 			'name'       => 'Jordan Lee',
@@ -457,11 +457,11 @@ cic_email_def(
 			'role'       => 'Employer Partner',
 			'for_org'    => ' for Acme Design',
 			'personal'   => '',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		],
 	]
 );
-/** After email is confirmed and 2FA is set up, the account joins the review queue and Industry Relations is told. */
+/** After email is confirmed and 2FA is set up, the account joins Accounts › Needs review and Industry Relations is told. */
 function cic_ext_ready_for_review( $uid ) {
 	if ( get_user_meta( $uid, 'cic_status', true ) !== 'unverified' || ! get_user_meta( $uid, 'cic_email_ok', true ) || ! cic_2fa_method( $uid ) ) {
 		return;
@@ -481,7 +481,7 @@ function cic_ext_ready_for_review( $uid ) {
 			'role'       => $role,
 			'for_org'    => $org ? ' for ' . $org : '',
 			'personal'   => cic_email_block( get_user_meta( $uid, 'cic_personal_email', true ) ? cic_mail_p( '<b>Personal email:</b> link them to an organization when you approve.' ) : '' ),
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		]
 	);
 	if ( function_exists( 'cic_invite_event' ) ) {

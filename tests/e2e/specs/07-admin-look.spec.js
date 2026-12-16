@@ -10,6 +10,7 @@ const SCREENS = [
   'admin.php?page=cic-collections',
   'admin.php?page=cic-accounts',
   'admin.php?page=cic-accounts&tab=all',
+  'admin.php?page=cic-accounts&tab=pending',
   'admin.php?page=cic-accounts&tab=invites',
   'admin.php?page=cic-accounts&tab=graduating',
   'admin.php?page=cic-orgs',
@@ -26,6 +27,8 @@ const SCREENS = [
   'edit.php?post_type=ci_inquiry',
   'admin.php?page=cic-inquiries',
   'admin.php?page=cic-content',
+  'admin.php?page=cic-pathways',
+  'admin.php?page=cic-pathways&tab=industries&major=gd',
   'edit.php?post_type=page',
   'admin.php?page=ci-footer',
   'admin.php?page=ci-snapshots',
@@ -35,7 +38,11 @@ const SCREENS = [
   'admin.php?page=cic-settings',
   'admin.php?page=cic-settings&tab=team',
   'admin.php?page=cic-settings&tab=email',
-  'admin.php?page=cic-settings&tab=jobs',
+  'admin.php?page=cic-jobs',
+  'admin.php?page=cic-jobs&tab=closed',
+  'admin.php?page=cic-jobs&tab=tracking',
+  'admin.php?page=cic-jobs&tab=trends',
+  'admin.php?page=cic-jobs&tab=settings',
   'admin.php?page=cic-settings&tab=analytics',
   'admin.php?page=cic-settings&tab=data',
 ];
@@ -150,9 +157,10 @@ test('the Relationships app’s screens meet WCAG 2 AA in light and dark mode', 
     const problems = [];
     for (const mode of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: mode });
-      for (const tab of ['cic-orgs&tab=tasks', 'cic-orgs', 'cic-orgs&tab=contacts', 'cic-orgs&tab=io', 'cic-events&tab=plans', 'cic-orgs&tab=saved', 'cic-orgs&tab=knowledge']) {
+      for (const tab of ['cic-orgs&tab=tasks', 'cic-orgs', 'cic-orgs&tab=contacts', 'cic-orgs&tab=io', 'cic-events&tab=plans', 'cic-jobs&tab=saved', 'cic-jobs&tab=prospects', 'cic-knowledge']) {
         await page.goto('/wp-admin/admin.php?page=' + tab);
-        await expect(page.locator('.nav-tab-active')).toBeVisible();
+        // Knowledge is a menu of its own, one screen with no tab row
+        await expect(tab === 'cic-knowledge' ? page.locator('#cic-rel-kp-home') : page.locator('.nav-tab-active')).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.addScriptTag({ content: AXE });
         const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations

@@ -54,7 +54,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 
 - **`CIC_TEST_EVENT_TITLE`**, a <Term k="constant">constant</Term>: "Test event (only you can see this)". `admin.php` shows it on the settings screen.
 - **An <Term k="anonymous-function">anonymous function</Term> on the <Term k="filter">filter</Term> `cic_events_for_site`.** [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) in `events.php` runs this filter on its list of upcoming Events. When [`cic_test_event_visible`](#fn-cic_test_event_visible) says yes for the person looking, the function adds the test Event to the list: on the day [`cic_test_event_ts`](#fn-cic_test_event_ts) gives, from 4 pm to 5 pm, at the Art & Design Building, as a workshop, with sign-up on unless staff turned it off ([`cic_signup_enabled`](#fn-cic_signup_enabled)). Then it sorts the list by start time again.
-- **Six emails**, defined with `cic_email_def` in `inc/emails.php` so staff can change their wording under Settings › Email, in the group Events. Each goes to one person, and each names the Event with a small card and links to their sign-ups in their account:
+- **Six emails**, defined with `cic_email_def` in `inc/emails.php` so staff can change their wording under Settings › Emails, in the group Events. Each goes to one person, and each names the Event with a small card and links to their sign-ups in their account:
   - "Signed up" (`event_confirmed`): their place is saved.
   - "On the waitlist" (`event_waitlist`): the Event is full and they are number `{position}` in line.
   - "Off the waitlist" (`event_promoted`): a place opened and they are in.
@@ -84,7 +84,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_ts" hash="7e38dc8f59">
 <Summary>Gives the test Event's start time, and moves it to three days from now, at 4 pm, once it has passed or when staff turn the test Event on.</Summary>
 
-**When it runs.** Each time the test Event is added to the list of Events, by this file's function on `cic_events_for_site`. And when staff save Settings › Accounts and sign-in with the test Event on: the settings' check in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) calls it with `$renew` set to `true`.
+**When it runs.** Each time the test Event is added to the list of Events, by this file's function on `cic_events_for_site`. And when staff save Settings › Accounts with the test Event on: the settings' check in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) calls it with `$renew` set to `true`.
 
 **What goes in / what comes out.** One optional <Term k="argument">argument</Term>, `$renew`: `true` to ask for a fresh date. It hands back the start as a timestamp.
 
@@ -509,7 +509,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="22-25">`array_merge` adds `$extra` last, so it can add placeholders or replace ones above.</Step>
 </Walkthrough>
 
-**If you changed this.** All six sign-up emails made from then on would change. Emails already in the mail queue keep the words they were made with. Staff edit the wording under Settings › Email, but the placeholders come from here, so a placeholder removed here shows up empty in the email. `dev/checks.php` checks the `changed` email's placeholders, the list of placeholders without extras, and `null` for an account that doesn't exist.
+**If you changed this.** All six sign-up emails made from then on would change. Emails already in the mail queue keep the words they were made with. Staff edit the wording under Settings › Emails, but the placeholders come from here, so a placeholder removed here shows up empty in the email. `dev/checks.php` checks the `changed` email's placeholders, the list of placeholders without extras, and `null` for an account that doesn't exist.
 
 **Related.** Uses [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) and `cic_email_block` in `inc/emails.php`. Called by [`cic_signup_mail`](#fn-cic_signup_mail), [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders), [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) and [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel).
 </Function>

@@ -358,7 +358,7 @@ Known quirks:
 
 - **text-mismatch, open** (`expo-day-before-recipients-promise-more`, found batch 2 (Expo)): The `expo_day_before` definition tells staff each presenter and accepted Panelist gets the email at 9:00. Presenters and Panelists with no account who aren't Representatives get nothing, and the email goes at the first hourly run after 9:00.
 
-  The Settings › Email recipients line staff read promises more than the code sends. A presenter row with no `user_id` is never matched to an account by its address in `cic_expo_people`, so even someone whose account uses that address gets nothing unless they are also an Expo Attendee or a Representative.
+  The Settings › Emails recipients line staff read promises more than the code sends. A presenter row with no `user_id` is never matched to an account by its address in `cic_expo_people`, so even someone whose account uses that address gets nothing unless they are also an Expo Attendee or a Representative.
 
   Evidence: careers-industry-core/inc/expo/notify.php:914 (the definition's `to`) against careers-industry-core/inc/expo/day.php:485-490 (null for anyone who is neither an account attending or presenting nor a Representative with a link). cic_expo_day_before_send runs only from cic_expo_hourly_tick (survey.php:970), a WordPress 'hourly' cron event (survey.php:992).
 

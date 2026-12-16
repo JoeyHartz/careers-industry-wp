@@ -11,14 +11,17 @@
 # Review Events on Events (35) must stay on the same site after Portfolio reviews (22), which expects its seeded Review
 # Events to have no Reviewers: both are in shard 4, and Playwright runs a shard's files in name order. When a spec grows
 # much slower, or new ones land in shard 4, move one so the four stay about even. The relationships specs 43 to 46 were
-# spread over shards 1 to 3 when shard 4 ran past the 20-minute limit (about 1,000 seconds of tests).
+# spread over shards 1 to 3 when shard 4 ran past the 20-minute limit (about 1,000 seconds of tests). Again on 2026-12-16
+# (run 49685690438), with specs 47 to 55 in shard 4: it had run 1,096 seconds by spec 49 when the limit stopped it, to
+# shards 1 to 3's 747, 566 and 681. 48-saved-jobs (about 80) went to shard 1, 07-admin-look (about 160) and 42-contacts
+# (about 85) to shard 2, and 41-relationships (about 55) and 47-people-known (about 90) to shard 3.
 #
 # Usage: bash tests/e2e/shard.sh 1|2|3|4
 set -euo pipefail
 cd "$(dirname "$0")/specs"
-ONE="02-snapshots 03-forms 07-accessibility 08-security 12-blocks 25-expo-pages 28-expo-program 32-partner-orgs 33-site-events 37-pathways 40-copy-migration 44-relationships-import"
-TWO="05-permissions 06-admin 09-editing 14-site-parts 20-patterns 27-expo-site 31-expo-return 34-event-sign-ups 36-series-and-site-calendar 39-pathway-pages 45-staff-tasks"
-THREE="01-public 04-accounts 11-admin-workflow 16-privacy 17-scripts 19-features 24-expo-registrations 26-expo-attendees 30-expo-after 38-career-interests 43-relationships-page 46-event-plans"
+ONE="02-snapshots 03-forms 07-accessibility 08-security 12-blocks 25-expo-pages 28-expo-program 32-partner-orgs 33-site-events 37-pathways 40-copy-migration 44-relationships-import 48-saved-jobs"
+TWO="05-permissions 06-admin 07-admin-look 09-editing 14-site-parts 20-patterns 27-expo-site 31-expo-return 34-event-sign-ups 36-series-and-site-calendar 39-pathway-pages 42-contacts 45-staff-tasks"
+THREE="01-public 04-accounts 11-admin-workflow 16-privacy 17-scripts 19-features 24-expo-registrations 26-expo-attendees 30-expo-after 38-career-interests 41-relationships 43-relationships-page 46-event-plans 47-people-known"
 all() { for f in *.spec.js; do echo "${f%.spec.js}"; done; }
 pick() { for s in $1; do [ -f "$s.spec.js" ] || { echo "No spec $s (update tests/e2e/shard.sh)" >&2; exit 1; }; echo "$s"; done; }
 case "${1:-}" in

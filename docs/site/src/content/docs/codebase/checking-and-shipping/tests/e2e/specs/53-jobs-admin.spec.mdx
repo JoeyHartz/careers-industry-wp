@@ -1,0 +1,134 @@
+---
+title: 53-jobs-admin.spec.js
+description: The end-to-end tests of the jobs stored in WordPress and of Jobs › Active and Closed. The board shows the stored feed jobs as the feed gave them; a job that leaves the feed closes and one that comes back is Active again; search, program filter, Hide from the board, the last import on Jobs › Settings; and only Administrators reach any of it.
+source: tests/e2e/specs/53-jobs-admin.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of the jobs stored in <Term k="wordpress">WordPress</Term>, added on 15 December 2026 in step 4 of the admin's new menus. Each posting in the job feed is kept as a stored job, the job board reads the Active ones, and Jobs › Active and Jobs › Closed list them. Its first comment says so, and names the three helper <Term k="route">routes</Term> it uses. It has six tests.
+
+## Where it fits
+
+- The stored jobs and the import are [`jobs-store.php`](/codebase/careers-industry-core/inc/jobs-store/): [`cic_jobs_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import) with its plan, [`cic_jobs_active`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_active) and the Hide code at `admin_post_cic_job_hide`.
+- The two tables are [`jobs-admin.php`](/codebase/careers-industry-core/inc/jobs-admin/), and the Last import row and the Refresh message are in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/).
+- The helper routes `sj-reset`, `jobs-import` and `jobs-list` are on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). The feed's postings are the <Term k="fixture">fixture</Term> `tests/e2e/fixtures/postings.json`, which the test site answers instead of GitHub.
+- `admin` and `editor` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes. `editor` has WordPress's Editor role, without `manage_options`.
+- [`48-saved-jobs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/) checks the Jobs menu's tabs and the saved jobs report, and [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) the menu without Manage relationships. [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks both tabs meet WCAG 2 A and AA.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+It loads Node's `fs` and `path`, <Term k="playwright">Playwright</Term>'s `test` and `expect`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`openTab`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab) from the helpers. It keeps `R`, the helper routes' address, `JOBS`, the Jobs screen's address, `FIXTURE`, the fixture's postings read from the file, and `FIRST`, its first posting. It defines [`board`](#fn-board), [`list`](#fn-list), [`titles`](#fn-titles), [`today`](#fn-today) and [`imported`](#fn-imported).
+
+- **The tests run in order** (`mode: 'serial'`). They share the stored jobs, and each test leaves them as the fixture imported.
+- **Before them**, `sj-reset` must succeed. **After them**, `sj-reset` again leaves the feed as a new site has it.
+
+## The tests
+
+**The board shows the feed's postings, stored as Active jobs, in the feed's order and shape.** The board's feed jobs ([`board`](#fn-board)) equal the fixture exactly. The stored jobs ([`list`](#fn-list)) have the fixture's titles in order, all Active, none hidden or closed. Importing the fixture again adds, updates, closes and reopens nothing. A posting given a note with backslashes, quotes, `&` and markup is updated once, then not again on the next import, and the board shows it exactly as sent. Importing the fixture puts it back (one update).
+
+**A posting gone from the feed closes and leaves the board; back in the feed it is Active again.** Importing the fixture without its first posting closes one job, and the board is the rest. On Jobs › Closed (the tab and the menu item are marked), the only title is that job's, its Closed column is today's date ([`today`](#fn-today)), and the headings are Job, Company, Program, Type, Location, Found, Apply by, Closed and Saved by. Active doesn't list it. An empty import answers `null` and closes nothing. Importing the fixture with the second posting's pay changed updates one and reopens one; the board shows the change in place, and the reopened job is Active with no closing date. Closed then reads "No closed jobs yet. A job moves here when it leaves the feed."
+
+**Jobs › Active lists every job on the board, with a search and a program filter.** As `admin`, the Jobs menu opens on Active under the title "Jobs", with the headings Job to Saved by and "Board". Every fixture title is there ([`titles`](#fn-titles)), and the first one links to its posting in a new tab. Searching for its company in upper case lists exactly the board's jobs whose title, company or location contain it, in the board's order, partner jobs included. Choosing the program "UI/UX & Digital Product" lists exactly that program's jobs, and the pager reads "N items". A search for nothing gives "No jobs match."
+
+**Hide from the board keeps a job Active but off the board, until Show on the board.** On Active, the first job's "Hide … from the board" button leads back with "… is hidden from the job board." Its row has the label "Hidden from the board" and a Show button. The board leaves it out, and it is still Active and hidden. An import keeps it hidden. "Show … on the board" leads back with "… is on the job board again.", and the board equals the fixture.
+
+**Jobs › Settings shows the last import, and Refresh feed now says what it changed.** The Last import cell reads the fixture's number of postings, "active:". Refresh feed now leads back to Jobs › Settings (the address ends `page=cic-jobs&tab=settings`) with "Feed refreshed: N postings loaded. N active: 0 added, 0 updated, 0 closed, 0 back. Trends read."
+
+**The stored jobs are for Administrators only.** As `editor`, the Jobs screen answers 403, and Closed has no table. WordPress has no REST route for `ci_job` (404), and a stored job's `/?p=` address is 404. A Hide sent to `admin-post.php` with a made-up nonce is refused with 403, and the job isn't hidden.
+
+## Functions
+
+<Function file="tests/e2e/specs/53-jobs-admin.spec.js" name="board" hash="3af8a02480">
+<Summary>Reads the job board's list and keeps the feed's jobs, leaving out partner jobs that other specs approved.</Summary>
+
+**When it runs.** Whenever a test compares the board with the feed.
+
+**What goes in / what comes out.** `request`, Playwright's way to send requests without a page. It hands back a <Term k="promise">promise</Term> of the board's postings whose `source` isn't `partner`.
+
+<Walkthrough file="tests/e2e/specs/53-jobs-admin.spec.js" name="board">
+  <Step lines="1">An <Term k="arrow-function">arrow function</Term>: it sends `GET /wp-json/ci/v1/jobs`, reads the answer as <Term k="json">JSON</Term>, and filters out the partner jobs.</Step>
+</Walkthrough>
+
+**If you changed this.** Comparing with the fixture with `toEqual` checks every field and the order, so a stored posting that changed in any way would fail.
+
+**Related.** The route is in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), and reads [`cic_jobs_active`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_active).
+</Function>
+
+<Function file="tests/e2e/specs/53-jobs-admin.spec.js" name="list" hash="024b3bc7f9">
+<Summary>Asks the helper route `jobs-list` for every stored job.</Summary>
+
+**When it runs.** When a test checks a stored job's state, hidden flag or closing date, or needs its id.
+
+**What goes in / what comes out.** `request`. It hands back a promise of the list: each job's `id`, `title`, `state`, `hidden` and `closed`.
+
+<Walkthrough file="tests/e2e/specs/53-jobs-admin.spec.js" name="list">
+  <Step lines="1">An arrow function: it sends `GET` to `jobs-list` and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would read the stored jobs another way.
+
+**Related.** The route reads [`cic_jobs_records`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_records).
+</Function>
+
+<Function file="tests/e2e/specs/53-jobs-admin.spec.js" name="titles" hash="da6438ee41">
+<Summary>Reads the job titles in the table, in order, without the words only screen readers hear.</Summary>
+
+**When it runs.** In the tests that check which jobs a tab lists.
+
+**What goes in / what comes out.** `page`, a Playwright page. It hands back a promise of the titles.
+
+<Walkthrough file="tests/e2e/specs/53-jobs-admin.spec.js" name="titles">
+  <Step lines="1">Reads the bold text in each row's first cell, then takes " (opens in a new tab)" off the end, the text a linked title carries for <Term k="screen-reader">screen readers</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the labels too (Partner, Hidden from the board) would make titles fail to match; they sit outside the bold text.
+
+**Related.** Reads the table [`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page) draws.
+</Function>
+
+<Function file="tests/e2e/specs/53-jobs-admin.spec.js" name="today" hash="23694402e6">
+<Summary>Today's date as the site writes it, `YYYY-MM-DD`, in the site's time zone.</Summary>
+
+**When it runs.** In the Closed test, to check the Closed column.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the date as text.
+
+<Walkthrough file="tests/e2e/specs/53-jobs-admin.spec.js" name="today">
+  <Step lines="1">The `en-CA` way of writing a date is `YYYY-MM-DD`, and `America/Chicago` is the test site's <Term k="time-zone">time zone</Term>, so the date matches what `wp_date` prints even when the computer running the tests is elsewhere.</Step>
+</Walkthrough>
+
+**If you changed this.** Around midnight the date could differ from the site's, and the test would fail on the wrong day.
+
+**Related.** The date is printed by [`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page).
+</Function>
+
+<Function file="tests/e2e/specs/53-jobs-admin.spec.js" name="imported" hash="e0821d53a2">
+<Summary>Imports a list of postings through the helper route `jobs-import`, and hands back the import's note.</Summary>
+
+**When it runs.** Whenever a test changes the feed: the same feed again, a posting gone, a posting changed, an empty feed.
+
+**What goes in / what comes out.** `request` and `postings`. It hands back a promise of the note (`added`, `updated`, `closed`, `reopened`, `active`, `time`), or `null` when nothing was imported.
+
+<Walkthrough file="tests/e2e/specs/53-jobs-admin.spec.js" name="imported">
+  <Step lines="1">The name. It is `async`, so it can wait for the answer.</Step>
+  <Step lines="2">Sends the postings to `jobs-import`.</Step>
+  <Step lines="3">The answer must be a success; if not, the test fails with the answer's text.</Step>
+  <Step lines="4">Hands back the note.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The counts are what the tests check an import against, so they must come from the import itself.
+
+**Related.** The route calls [`cic_jobs_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import).
+</Function>

@@ -1,0 +1,240 @@
+{
+ "cic_jobs_import_plan": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `jobs import` checks, which lift it and run it with made-up feeds and records"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "An empty feed gives an empty plan, so nothing closes.",
+   "A posting counts as changed when it isn't identical (`!==`), field order included.",
+   "A Closed record not in the feed is left alone; only Active ones close."
+  ]
+ },
+ "cic_jobs_by_key": {
+  "calls": [
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_key"
+  ],
+  "assumes": [
+   "PURE apart from `cic_sj_key`.",
+   "Items that aren't arrays are dropped; a repeated key keeps the first posting."
+  ]
+ },
+ "cic_jobs_stored": {
+  "calls": [
+   "cic_jobs_records"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "every published record, through `cic_jobs_records`"
+   }
+  ]
+ },
+ "cic_jobs_import": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/jobs-import",
+    "note": "test site only"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/sj-feed",
+    "note": "test site only, for `ok` and `stale`"
+   }
+  ],
+  "calls": [
+   "cic_jobs_by_key",
+   "cic_jobs_import_plan",
+   "cic_jobs_stored"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "every record, through `cic_jobs_stored`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "one published post per new posting (`wp_insert_post`), titled with its title as a label; `menu_order` set to its place, and changed with `wp_update_post` when it moves"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job",
+    "note": "the posting, through `wp_slash`; set when new, replaced when the feed changed it"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_key",
+    "note": "its saved key, when new"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_state",
+    "note": "`active` when new or back in the feed; `closed` when it left"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_first",
+    "note": "the time, when new"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_closed",
+    "note": "the time when it closes; deleted when it comes back"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobs_active",
+    "note": "deleted"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_import",
+    "note": "`{time, added, updated, closed, reopened, active}`, not autoloaded"
+   }
+  ],
+  "assumes": [
+   "An empty list (or one with no arrays) does nothing, writes no note and hands back `null`.",
+   "A record's title is never updated after it is made; everything reads `cic_job`.",
+   "`active` in the note is how many distinct postings the feed had."
+  ]
+ },
+ "cic_jobs_records": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci-e2e/v1/jobs-list",
+    "note": "test site only"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "every published record, ordered by `menu_order` then ID, filtered by `cic_job_state` when a state is given"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_key"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_state"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_first"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_closed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_job_hidden"
+   }
+  ],
+  "assumes": [
+   "A state that isn't `closed` reads as `active`; a posting that isn't an array reads as `[]`.",
+   "Reads every record of the state at once (marked as a shortcut in the code)."
+  ]
+ },
+ "cic_jobs_first_import": {
+  "calls": [
+   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+   "cic_jobs_import"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs_import"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <feed address>",
+    "note": "through `cic_jobs_fetch`, only when no copy is saved"
+   }
+  ],
+  "assumes": [
+   "Does nothing once an import has been noted.",
+   "Imports the saved copy or the last good copy too, not only a fresh read."
+  ]
+ },
+ "cic_jobs_active": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/jobs",
+    "note": "the closure in `jobs.php`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js",
+    "note": "through `GET /wp-json/ci/v1/jobs`"
+   }
+  ],
+  "calls": [
+   "cic_jobs_first_import",
+   "cic_jobs_records"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_jobs_active"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "the Active records, when the transient is gone"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_jobs_active",
+    "note": "the list for a day; deleted by each import and each Hide or Show"
+   }
+  ],
+  "assumes": [
+   "Leaves out hidden jobs and records with no posting.",
+   "Hands back the postings as the feed gave them, in the feed's order."
+  ]
+ },
+ "cic_jobs_state": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/jobs"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs_import"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_last_error"
+   }
+  ],
+  "assumes": [
+   "`failed`: an error and no import; `stale`: an error after an import; else `ok`.",
+   "Hands back `[state, time of the last import or 0, {time, msg} or null]`."
+  ]
+ }
+}

@@ -20,7 +20,7 @@ The [accounts tour](/learn/05-features/04-accounts/) showed how a partner gets a
 - Say where the public lists of Organizations come from, and what decides their order.
 - Follow an inquiry from the <Term k="form">form</Term> to Industry Relations' inbox and the staff list, naming the function at each step.
 - Explain how the job board keeps working when the place it reads jobs from is down, and how a partner's own job joins it.
-- Find the Student Portfolios, Role Titles and Industries collections in the Codebase section.
+- Find the Featured portfolios, Role Titles and Industries collections in the Codebase section.
 
 ## Organizations on the public pages
 
@@ -92,19 +92,19 @@ Old inquiries don't stay forever. The plugin's advising <Term k="cron">cron</Ter
 
 ## The Jobs & Internships board
 
-Most postings on the Jobs & Internships page aren't written on this site at all. A separate project collects them every weekday into `postings.json`, a file in a public <Term k="repository">repository</Term> on GitHub, a website that stores repositories. Settings › Job board feed holds its address. Choose Next to follow one visit to the board.
+Most postings on the Jobs & Internships page aren't written on this site at all. A separate project collects them every weekday into `postings.json`, a file in a public <Term k="repository">repository</Term> on GitHub, a website that stores repositories. Jobs › Settings holds its address. Choose Next to follow one visit to the board.
 
 <Flow title="A student opens the job board">
   <Stage label="Ask" who="browser">`site.js` asks the plugin for `ci/v1/jobs`. If the answer is an error, or no answer comes within 12 seconds, it shows "The job list couldn’t load."</Stage>
   <Stage label="Partners' jobs" who="plugin">[`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) gathers the jobs partners and faculty sent in that staff approved. It keeps them as a saved copy for an hour, cleared whenever a submitted job changes.</Stage>
-  <Stage label="The feed" who="plugin">[`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) hands back the feed's postings, from its saved copy if it can (the walkthrough below).</Stage>
-  <Stage label="Answer" who="plugin">The partners' jobs come first, then the feed's. If the feed failed and there are no partners' jobs, the answer is an error with status code 502. The answer tells the browser it may keep it for five minutes.</Stage>
+  <Stage label="The feed" who="plugin">[`cic_jobs_active`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_active) hands back the feed's jobs as the site stored them at the last import, leaving out any staff hid. Nothing is fetched while the student waits.</Stage>
+  <Stage label="Answer" who="plugin">The partners' jobs come first, then the feed's. Only on a site that has never imported the feed, if the feed failed and there are no partners' jobs, is the answer an error with status code 502. The answer tells the browser it may keep it for five minutes.</Stage>
   <Stage label="Show" who="browser">The page drops any job whose apply-by date has passed, puts the newest first, and marks the ones found in the last seven days as New.</Stage>
 </Flow>
 
-GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fetch` keeps two copies: a fresh one that lasts the Refresh every time (15 minutes to start with), and a last good copy, kept as an <Term k="option">option</Term>, that can stand in for up to a day. Choose each step in turn.
+Since 15 December 2026 the board doesn't read the feed as it comes: each posting is stored in WordPress as a job, Active while it is in the feed and Closed once it leaves, and staff see them under Jobs › Active and Jobs › Closed. The reading is done by [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), in the background or when staff choose Refresh feed now. GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fetch` keeps two copies: a fresh one that lasts the Refresh every time (15 minutes to start with), and a last good copy, kept as an <Term k="option">option</Term>, that can stand in for up to a day. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="7232e7622a">
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="faa264ec5e">
   <Step lines="1">It is given `$force`, which is `true` when the caller wants a new copy whatever happens. It hands back a list of postings, or an error.</Step>
   <Step lines="2-4">The settings, the feed's address from [`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url), and the name of the fresh copy, made from that address by [`cic_jobs_key`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_key).</Step>
   <Step lines="5">Unless forced, it tries the copies first.</Step>
@@ -119,24 +119,27 @@ GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fet
   <Step lines="48-51">With no good copy, it deletes the fresh copy, remembers the failure for five minutes, and hands back the error.</Step>
   <Step lines="52-53">On success, it forgets any failure and saves the cleaned postings as the fresh copy for the Refresh every minutes.</Step>
   <Step lines="54-62">It also saves them as the last good copy, with the address and the time.</Step>
-  <Step lines="63-66">It records the time of this success, clears the last error, and hands back the postings.</Step>
+  <Step lines="63-64">It records the time of this success and clears the last error.</Step>
+  <Step lines="65">It imports the postings with [`cic_jobs_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import): a new posting becomes an Active job, a changed one is updated, one gone from the feed is Closed, and one back in it is Active again. Only a good read gets here, so a failure changes no stored job, and an empty list changes nothing either.</Step>
+  <Step lines="66">It asks for Jobs › Trends' figures to be read again in the background with [`cic_trends_due`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_due), which does nothing if they were tried in the last hour.</Step>
+  <Step lines="67-68">It hands back the postings.</Step>
 </Walkthrough>
 
-Visitors rarely start a fetch at all. Every ten minutes, the cron job `cic_cron_feeds` fetches a new copy whenever [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh) says the fresh one has run out or the last try failed.
+Visitors don't start a fetch at all, except on a site that has never imported the feed. Every ten minutes, the cron job `cic_cron_feeds` fetches a new copy whenever [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh) says the fresh one has run out or the last try failed.
 
 ## A partner posts a job
 
-Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Team and access. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Administration. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 1. **The check.** [`cic_job_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields) checks the role, company, place, who it's for, the kind of job, the region and the link to apply. Pay is required too: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits ("None" is a fine answer), with an optional highest pay, all checked by [`cic_pay_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields). An apply-by date must be real and not in the past. One account may send 30 jobs a day.
 2. **Waiting.** The job is saved as a private post of the post type `ci_job_sub`, marked `pending`, and tied to the person's organization. Industry Relations gets a "Job to review" email.
-3. **The decision.** Staff approve or decline it in the Review queue of People. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it. Staff may correct the pay too, but only when approving, and the same rules check it: a job from before pay was required may go live without figures.
+3. **The decision.** Staff approve or decline it in Accounts › Needs review. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it. Staff may correct the pay too, but only when approving, and the same rules check it: a job from before pay was required may go live without figures.
 4. **On the board.** A `live` job joins the board through `cic_jobsub_public`. Once the end of its apply-by day has passed, in the site's time, [`cic_job_status`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_status) says `closed` instead, and it leaves the board without anyone pressing anything.
 5. **Closing early.** Any approved Member of the organization can close a live job or withdraw a waiting one: the job belongs to the organization.
 
 ## The collections staff keep
 
-Some lists on the site are kept by staff alone, under Site Content in the <Term k="dashboard">dashboard</Term>. [`collections.php`](/codebase/careers-industry-core/inc/collections/) sets up four of them: Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry). <Term k="wordpress">WordPress</Term> makes no page for their entries. The theme's pages read them through `cic_site_data`, and a Pathway or Industry that [has a page](/domain-words/#has-a-page) gets one drawn by [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
+Some lists on the site are kept by staff alone, under Site Content in the <Term k="dashboard">dashboard</Term>. [`collections.php`](/codebase/careers-industry-core/inc/collections/) sets up four of them: Featured portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry). <Term k="wordpress">WordPress</Term> makes no page for their entries. The theme's pages read them through `cic_site_data`, and a Pathway or Industry that [has a page](/domain-words/#has-a-page) gets one drawn by [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/). Staff reach the last three through one screen, Site Content › Pathways, drawn by [`pathways-admin.php`](/codebase/careers-industry-core/inc/pathways-admin/): one major at a time, each Pathway with its Role Titles, then the Industries.
 
 - **One plain form each.** [`cic_fields`](/codebase/careers-industry-core/inc/collections/#fn-cic_fields) lists each collection's fields, like a Student Portfolio's graduation year and link. A Details box draws them, in place of the <Term k="block-editor">block editor</Term>.
 - **One cleaner.** [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field) cleans each value by its type, whether it arrives from the Details box or from the REST API. A Role Title's Pathway choice is kept only if it is a Pathway of the right major that isn't in the trash.
@@ -166,9 +169,9 @@ If the page greets you as signed in, this copy has signed you in as its own Admi
 </Quiz>
 
 <Quiz question="GitHub is down for three hours. What happens to the Jobs & Internships board?">
-  <Choice>It shows "The job list couldn’t load" until GitHub is back<span slot="why">That only happens when there is nothing to show. cic_jobs_fetch hands back the last good copy for up to a day.</span></Choice>
-  <Choice correct>It keeps showing the last good copy of the feed, with partners' approved jobs<span slot="why">Yes. The last good copy stands in for up to a day, and the feed is tried again every few minutes. Partners' jobs come from the site itself, so GitHub doesn't affect them.</span></Choice>
-  <Choice>It shows only the partners' jobs<span slot="why">Partners' jobs would be all that's left if the last good copy were more than a day old. Three hours is well inside the day.</span></Choice>
+  <Choice>It shows "The job list couldn’t load" until GitHub is back<span slot="why">That only happens on a site that has never imported the feed. Every other site has its stored jobs to show.</span></Choice>
+  <Choice correct>It keeps showing the jobs stored at the last good read, with partners' approved jobs<span slot="why">Yes. A failed read changes no stored job, so the board shows them as they were, and the feed is tried again every few minutes. Partners' jobs come from the site itself, so GitHub doesn't affect them.</span></Choice>
+  <Choice>It shows only the partners' jobs<span slot="why">The stored feed jobs stay on the board however long GitHub is down; only a good read changes them.</span></Choice>
 </Quiz>
 
 <Quiz question="A partner's approved job has an apply-by date of March 1. What happens on March 2?">

@@ -979,7 +979,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Settings › Email: an advising email's preview",
+    "name": "Settings › Emails: an advising email's preview",
     "note": "called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`"
    }
   ]
@@ -1120,7 +1120,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Settings › Email: a meeting email's preview",
+    "name": "Settings › Emails: a meeting email's preview",
     "note": "called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`"
    }
   ]

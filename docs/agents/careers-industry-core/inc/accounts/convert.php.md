@@ -184,7 +184,7 @@ Draws the Graduating tab of People: who is ready to become an alum, who is missi
   - option `cic_acct`: `convert` and `convert_day`, through `cic_acct_opts`
   - option `cic_convert_last`
 - Sends:
-  - output `People › Graduating`: the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form
+  - output `Accounts › Graduating`: the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form
 - Assumes:
   - The caller (`cic_accounts_page`) has checked `manage_options`.
 

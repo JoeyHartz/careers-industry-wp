@@ -1,0 +1,73 @@
+{
+ "board": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/jobs"
+   }
+  ]
+ },
+ "list": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/jobs-list"
+   }
+  ]
+ },
+ "titles": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-jobs-table tbody td:first-child b"
+   }
+  ]
+ },
+ "today": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js",
+    "note": "the Closed test"
+   }
+  ],
+  "assumes": [
+   "The test site's time zone is `America/Chicago` (set by `setup.sh`)."
+  ]
+ },
+ "imported": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/jobs-import"
+   }
+  ],
+  "assumes": [
+   "Fails the test when the route doesn't answer with a success."
+  ]
+ }
+}

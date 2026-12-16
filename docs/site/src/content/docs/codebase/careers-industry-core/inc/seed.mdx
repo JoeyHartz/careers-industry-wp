@@ -19,7 +19,7 @@ It adds four parts, each once per site:
 - **majors**: a description and degree for Graphic Design and Industrial Design.
 - **pathways**: the [Industries](/domain-words/#industry), the Pathways and the Role Titles, read from `careers-industry-core/data/pathways.json`.
 - **employers**: five employer [Organizations](/domain-words/#organization), each [Listed](/domain-words/#listed) and [In the Strip](/domain-words/#in-the-strip), with no [Members](/domain-words/#member).
-- **samples**: a few sample Student Portfolios, as [Drafts](/domain-words/#draft) titled "Sample student 1 (replace)" and so on, for staff to replace with real ones.
+- **samples**: a few sample Featured portfolios, as [Drafts](/domain-words/#draft) titled "Sample student 1 (replace)" and so on, for staff to replace with real ones.
 
 The <Term k="option">option</Term> `cic_seeded` remembers which parts have run. A part that has run never runs again on that site, even if staff delete what it made.
 
@@ -168,7 +168,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't set, which means W
 </Function>
 
 <Function file="careers-industry-core/inc/seed.php" name="cic_seed_samples" hash="f01ce7f647">
-<Summary>Adds a few sample Student Portfolios as Drafts, clearly titled to be replaced.</Summary>
+<Summary>Adds a few sample Featured portfolios as Drafts, clearly titled to be replaced.</Summary>
 
 **When it runs.** From [`cic_seed_all`](#fn-cic_seed_all), as the part `samples`, once per site.
 
@@ -181,7 +181,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't set, which means W
   <Step lines="27-28">The end of the loop and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A new site's staff would see your samples under Site Content › Student Portfolios. Because they are Drafts, visitors never see them until staff publish one.
+**If you changed this.** A new site's staff would see your samples under Site Content › Featured portfolios. Because they are Drafts, visitors never see them until staff publish one.
 
 **Related.** Called by [`cic_seed_all`](#fn-cic_seed_all). Calls [`cic_seed_post`](#fn-cic_seed_post).
 </Function>

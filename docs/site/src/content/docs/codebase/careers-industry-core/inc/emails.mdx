@@ -1,6 +1,6 @@
 ---
 title: emails.php
-description: Every automatic email the site sends. How each email's wording is registered, saved when staff edit it, turned into a finished email and sent, who gets staff alerts, and the Settings › Email screens where staff edit, preview and test the wording.
+description: Every automatic email the site sends. How each email's wording is registered, saved when staff edit it, turned into a finished email and sent, who gets staff alerts, and the Settings › Emails screens where staff edit, preview and test the wording.
 source: careers-industry-core/inc/emails.php
 ---
 
@@ -16,7 +16,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 The site sends many automatic <Term k="email">emails</Term>: a sign-in code, a booking confirmation, a reminder the day before, an alert to staff. Staff want to change their wording without asking a developer. This <Term k="file">file</Term> makes that possible.
 
-Each email is registered once, with an id, its default wording and the blanks it has to fill in, next to the code that sends it. Staff can then open Settings › Email, change the wording, preview it, and send themselves a test. When the code sends the email, this file takes the wording in use (staff's edit, or the default), fills in the blanks, turns it into a styled email, and hands it on to be sent.
+Each email is registered once, with an id, its default wording and the blanks it has to fill in, next to the code that sends it. Staff can then open Settings › Emails, change the wording, preview it, and send themselves a test. When the code sends the email, this file takes the wording in use (staff's edit, or the default), fills in the blanks, turns it into a styled email, and hands it on to be sent.
 
 The wording is plain text with a few marks, so staff never touch <Term k="html">HTML</Term>. The file's top comment lists them:
 
@@ -54,7 +54,7 @@ Here is what happens when the code sends an email. Choose Next to follow it.
 
 - The emails themselves are defined in the feature files: [`advising.php`](/codebase/careers-industry-core/inc/advising/), the files in [`inc/accounts/`](/codebase/careers-industry-core/inc/accounts/), `contact.php`, [`inc/expo/notify.php`](/codebase/careers-industry-core/inc/expo/notify/) and [`inc/reviews/notify.php`](/codebase/careers-industry-core/inc/reviews/notify/).
 - Sending uses `cic_mail` and the branded frame `cic_mail_wrap` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) for sign-in emails, and [`cic_mailq_add`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_add) for the mail queue.
-- The Settings › Email tab is listed in [`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs).
+- The Settings › Emails tab is listed in [`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs).
 - Site Content's "Recently changed" list, drawn by [`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent), shows edited emails.
 
 ## Before reading this
@@ -65,7 +65,7 @@ Here is what happens when the code sends an email. Choose Next to follow it.
 
 After the usual first lines (the file stops if WordPress didn't load it), the file sets one <Term k="constant">constant</Term>, `CIC_EMAILS_OPT`, the name of the option that holds staff's edits: `cic_emails`. Then it adds one <Term k="anonymous-function">anonymous function</Term> to the hook `admin_init`, which runs at the start of every staff screen. It has two jobs.
 
-**The "Who gets notified" setting.** It registers the option `cic_notify` in the settings group `cic_site`, so the form on the Email screen can save it through WordPress's `options.php`. Before saving, it keeps only four keys, `accounts`, `submissions`, `reviews` and `expo`, and blanks any value that isn't a valid email address.
+**The "Who gets notified" setting.** It registers the option `cic_notify` in the settings group `cic_site`, so the form on the Emails screen can save it through WordPress's `options.php`. Before saving, it keeps only four keys, `accounts`, `submissions`, `reviews` and `expo`, and blanks any value that isn't a valid email address.
 
 **The edit form of one email.** It acts only when the form sent the field `cic_email_act` and the person may change settings (the <Term k="capability">capability</Term> `manage_options`). Then:
 
@@ -103,7 +103,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 <Function file="careers-industry-core/inc/emails.php" name="cic_email_defs" hash="e45114b1e1">
 <Summary>Hands back every registered email, by id.</Summary>
 
-**When it runs.** Before each email is sent or rendered, on the Settings › Email screens, in the `admin_init` code above (to check the form's email is registered), in Site Content's "Recently changed" list, and in `advising.php`, which copies its advising emails into a second set for meetings.
+**When it runs.** Before each email is sent or rendered, on the Settings › Emails screens, in the `admin_init` code above (to check the form's email is registered), in Site Content's "Recently changed" list, and in `advising.php`, which copies its advising emails into a second set for meetings.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the array that [`cic_email_def`](#fn-cic_email_def) filled, or an empty one.
 
@@ -113,7 +113,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email goes through it: if it handed back nothing, no email would be sent and the Email screen would be empty.
+**If you changed this.** Every email goes through it: if it handed back nothing, no email would be sent and the Emails screen would be empty.
 
 **Related.** Called by most functions in this file.
 </Function>
@@ -121,7 +121,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 <Function file="careers-industry-core/inc/emails.php" name="cic_email_saved" hash="fc96457f3c">
 <Summary>Hands back staff's edits to the emails, by id.</Summary>
 
-**When it runs.** In [`cic_email_text`](#fn-cic_email_text), [`cic_email_save`](#fn-cic_email_save), on the Email screens, and in Site Content's "Recently changed" list ([`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent)).
+**When it runs.** In [`cic_email_text`](#fn-cic_email_text), [`cic_email_save`](#fn-cic_email_save), on the Emails screens, and in Site Content's "Recently changed" list ([`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent)).
 
 **What goes in / what comes out.** Nothing goes in. It hands back the option `cic_emails`: for each edited email, its `subject`, `body`, when it was saved (`at`) and by whom (`by`). An empty subject or body means that part is the default.
 
@@ -139,7 +139,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 <Function file="careers-industry-core/inc/emails.php" name="cic_email_text" hash="efc8ae7422">
 <Summary>Picks the wording in use for one email: staff's edit where there is one, the default otherwise.</Summary>
 
-**When it runs.** In [`cic_email_render`](#fn-cic_email_render) before every send, and on the Email screens.
+**When it runs.** In [`cic_email_render`](#fn-cic_email_render) before every send, and on the Emails screens.
 
 **What goes in / what comes out.** The email's id. It hands back two <Term k="string">strings</Term>, the subject and the wording. An unknown id gives two empty strings.
 
@@ -151,7 +151,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email would follow, and the list on Settings › Email shows each email's subject from here.
+**If you changed this.** Every email would follow, and the list on Settings › Emails shows each email's subject from here.
 
 **Related.** Uses [`cic_email_defs`](#fn-cic_email_defs) and [`cic_email_saved`](#fn-cic_email_saved). Called by [`cic_email_render`](#fn-cic_email_render), [`cic_email_settings_page`](#fn-cic_email_settings_page) and [`cic_email_edit_page`](#fn-cic_email_edit_page).
 </Function>
@@ -446,10 +446,10 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 **Related.** Uses [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_block`](#fn-cic_email_block), [`cic_email_note`](#fn-cic_email_note), and the sample functions in [`advising.php`](/codebase/careers-industry-core/inc/advising/emails/).
 </Function>
 
-<Function file="careers-industry-core/inc/emails.php" name="cic_email_settings_page" hash="21e16a4f6b">
-<Summary>Draws Settings › Email: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.</Summary>
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_settings_page" hash="13572b572f">
+<Summary>Draws Settings › Emails: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.</Summary>
 
-**When it runs.** When staff open the Email tab of Settings ([`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs) lists it, and [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) draws the tabs).
+**When it runs.** When staff open the Emails tab of Settings ([`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs) lists it, and [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) draws the tabs).
 
 **What goes in / what comes out.** Nothing goes in; it reads `email` from the address. It prints the screen.
 
@@ -460,9 +460,9 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
   <Step lines="10-13">The sender (`cic_mail_from`), the alert addresses (`cic_notify`), the advising address they fall back to, and the saved edits.</Step>
   <Step lines="14-16">A form that saves through WordPress's `options.php`, for the settings group `cic_site`.</Step>
   <Step lines="17-18">Sending: the name and address emails come from. The help text says sign-in emails and WordPress's own use the mail plugin's address instead.</Step>
-  <Step lines="19">Who gets notified: the heading, and that an empty field falls back to the advising address, with a link to Advising › Hours and booking, where it is set.</Step>
-  <Step lines="20-27">One email field for each kind of alert, with a sentence saying when it is sent. The advising address shows as the hint inside each empty field.</Step>
-  <Step lines="28-29">Two rows that only point elsewhere: advising requests are set on Advising › Hours and booking, and inquiries on Inquiries › Settings.</Step>
+  <Step lines="19">Who gets notified: the heading, and that an empty field falls back to the advising address, with a link to Advising › Settings, where it is set.</Step>
+  <Step lines="20-27">One email field for each kind of alert, "New accounts to review", "Proposals to review", "Portfolio reviews" and "Illinois Design Expo", with a sentence saying when it is sent. The advising address shows as the hint inside each empty field.</Step>
+  <Step lines="28-29">Two rows that only point elsewhere: advising requests are set on Advising › Settings, and inquiries on Inquiries › Settings.</Step>
   <Step lines="30-32">The end of the table, the Save button and the end of the form.</Step>
   <Step lines="33-35">The heading "The emails", a sentence, and a search box.</Step>
   <Step lines="36-40">The emails are sorted into their groups, and the groups put in alphabetical order.</Step>

@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> does two jobs for Industry Relations staff. The first is the Administrators part of Settings › Team and access: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
+This <Term k="file">file</Term> does two jobs for Industry Relations staff. The first is the Administrators part of Settings › Administration: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
 
 The second is Reports. Staff choose a report and a range of dates, see the numbers as a table, and can download the same table as a <Term k="csv">CSV</Term> file for a spreadsheet. There are ten reports: the measures of success, new accounts, students' profiles and sharing, [Career Interests](/domain-words/#career-interests), [Event](/domain-words/#event) sign-ups, jobs, proposals, who viewed student profiles, invitations, and advising.
 
@@ -33,7 +33,7 @@ Two ideas help with the reports. A date range arrives as two dates, `from` and `
 
 The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the plugin does. Then:
 
-- **`cic_email_def( 'admin_added', … )`** describes the <Term k="email">email</Term> "Made an Administrator" to [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/): its subject ("You're now an Administrator on Careers & Industry"), its text, and the two things filled into it, `{by}` (the Administrator who added them) and `{signin_url}` (the NetID sign-in link). Staff can see and change its wording in Settings › Email. [`cic_admins_actions`](#fn-cic_admins_actions) sends it.
+- **`cic_email_def( 'admin_added', … )`** describes the <Term k="email">email</Term> "Made an Administrator" to [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/): its subject ("You're now an Administrator on Careers & Industry"), its text, and the two things filled into it, `{by}` (the Administrator who added them) and `{signin_url}` (the NetID sign-in link). Staff can see and change its wording in Settings › Emails. [`cic_admins_actions`](#fn-cic_admins_actions) sends it.
 - **The <Term k="constant">constant</Term> `CIC_KIND_LABELS`** gives each kind of account the name a report shows: `admin` is "Administrator", `employer` is "Employer Partner", and an empty kind is "Deleted or other".
 - **The constant `CIC_REPORTS`** lists the ten reports, each key with its button's label, in the order the buttons appear. The first, `measures`, is the one shown when none is chosen.
 - **At the <Term k="action">action</Term> `admin_post_cic_report_csv`**, an <Term k="anonymous-function">anonymous function</Term> sends a report as a CSV file. WordPress runs that action when a signed-in person opens `admin-post.php?action=cic_report_csv`, the address of the Download CSV button. It answers "Not allowed." with the <Term k="status-code">status code</Term> 403 for anyone without `manage_options`, checks the link's <Term k="nonce">nonce</Term> (`cic_report_csv`), and stops with "Unknown report." for a key that isn't in `CIC_REPORTS`. It builds the report with [`cic_report`](#fn-cic_report) for the range from [`cic_report_range`](#fn-cic_report_range), and logs `report_export` with the title and the dates. Then it sends <Term k="header">headers</Term> that tell the browser not to keep a copy and to save the answer as a file named like `careers-industry-jobs-2026-01-01-to-2026-06-30.csv`. The file starts with three bytes that tell spreadsheet programs it is UTF-8 text, then the headings, then each row. Every cell of a row goes through `cic_csv_safe` in [`inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/) first, which puts a `'` in front of text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (a number, like `-5`, is left as it is), so a spreadsheet never runs a cell as a formula. The headings are written as they are: they are fixed text from this file.
@@ -75,16 +75,16 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_email` in `inc/emails.php` and [`cic_netid_login_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_login_url). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), `cic_hub` and the `admin_init` code in `inc/admin-menu.php`. Its forms are drawn by [`cic_accounts_admins`](#fn-cic_accounts_admins).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_admins" hash="2708be5c50">
-<Summary>Draws the Administrators tab: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.</Summary>
+<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_admins" hash="a096d45149">
+<Summary>Draws the Administrators part of Settings › Administration: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.</Summary>
 
-**When it runs.** When an Administrator opens Settings › Team and access: [`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team) in `admin-menu.php` calls it. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens that tab and checks it shows the Administrators heading.
+**When it runs.** When an Administrator opens Settings › Administration: [`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team) in `admin-menu.php` calls it. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens that tab and checks it shows the Administrators heading.
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 
 <Walkthrough file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_admins">
   <Step lines="1-7">Every account with the `administrator` role, sorted by the name it shows.</Step>
-  <Step lines="8-9">A sentence about what Administrators can do, then the start of the table.</Step>
+  <Step lines="8-9">A sentence about what Administrators can do (the WordPress dashboard, every account, Needs review and reports), then the start of the table.</Step>
   <Step lines="10-11">One row per Administrator: the name, "(you)" for the one looking, and the email. The Sign-in column says "NetID" and the NetID from [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid) when the sign-in name ends in `@illinois.edu`, and "Site account" with the sign-in name otherwise.</Step>
   <Step lines="12-15">A Remove button for everyone else, but only while there are two or more Administrators. Its form carries the nonce `cic_adm_do` and the account's ID, and the <Term k="browser">browser</Term> asks staff to confirm first.</Step>
   <Step lines="16-18">The ends of the row, the <Term k="loop">loop</Term> and the table.</Step>
@@ -93,7 +93,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="24">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see a different tab. Renaming a field would break [`cic_admins_actions`](#fn-cic_admins_actions), which reads `cic_adm_do`, `netid`, `first`, `last` and `user`. Hiding Remove when there is one Administrator is only a convenience: `cic_admins_actions` refuses the last one itself.
+**If you changed this.** Staff would see a different Administrators part. Renaming a field would break [`cic_admins_actions`](#fn-cic_admins_actions), which reads `cic_adm_do`, `netid`, `first`, `last` and `user`. Hiding Remove when there is one Administrator is only a convenience: `cic_admins_actions` refuses the last one itself.
 
 **Related.** Uses [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid). Called by [`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team). Its forms go to [`cic_admins_actions`](#fn-cic_admins_actions).
 </Function>

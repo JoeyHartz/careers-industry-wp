@@ -7,11 +7,12 @@
    {
     "kind": "request",
     "name": "tab",
-    "note": "which tab of Organizations or Events is showing"
+    "note": "which tab of Partners, Jobs or Events is showing"
    }
   ],
   "assumes": [
-   "`CIC_REL_APP_TABS` lists every tab of Organizations the app draws; Plan templates is the only one under Events."
+   "`CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) and Jobs (`toplevel_page_cic-jobs`) are menus of their own.",
+   "On Jobs the app draws Saved and New prospects (the address's tab `saved` or `prospects`), never Active, Closed or Settings; with no tab, Jobs opens on Active."
   ]
  },
  "cic_rel_page_config": {
@@ -70,7 +71,12 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Organizations › Organizations, Contacts, My tasks, Knowledge, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)"
+    "name": "Partners › Organizations, Contacts, Tasks, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)"
+   },
+   {
+    "kind": "admin",
+    "name": "Knowledge (admin.php?page=cic-knowledge)",
+    "note": "Manage relationships only; through cic_knowledge_hub"
    },
    {
     "kind": "admin",

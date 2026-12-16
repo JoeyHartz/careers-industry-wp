@@ -1,12 +1,12 @@
 <?php
 /**
- * Relationships: Organizations › Settings (the switch) and the Manage relationships section of Settings › Team and access.
+ * Relationships: Partners › Settings (the switch) and the Manage relationships section of Settings › Administration.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Handler for the switch on Organizations › Settings. */
+/** Handler for the switch on Partners › Settings. */
 function cic_rel_settings_save() {
 	if ( empty( $_POST['cic_rel_settings_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -22,7 +22,7 @@ function cic_rel_settings_save() {
 }
 add_action( 'admin_init', 'cic_rel_settings_save' );
 
-/** Handler for Manage relationships on Settings › Team and access. */
+/** Handler for Manage relationships on Settings › Administration. */
 function cic_rel_perm_save() {
 	if ( empty( $_POST['cic_rel_perm_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -51,19 +51,19 @@ function cic_rel_admins() {
 	);
 }
 
-/** Organizations › Settings. */
+/** Partners › Settings. */
 function cic_rel_settings_page() {
 	echo '<form method="post"><table class="form-table" role="presentation"><tr><th scope="row">Relationships</th><td>';
 	wp_nonce_field( 'cic_rel_settings' );
 	echo '<input type="hidden" name="cic_rel_settings_do" value="1">';
 	echo '<label><input type="checkbox" name="cic_rel_on" value="1"' . checked( cic_rel_on(), true, false ) . '> Turn on relationships</label>';
-	echo '<p class="description">Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Settings › Team and access see it.</p>';
+	echo '<p class="description">Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Settings › Administration see it.</p>';
 	echo '</td></tr></table>';
 	submit_button( 'Save' );
 	echo '</form>';
 }
 
-/** The Manage relationships section at the end of Settings › Team and access. Nothing when the module is off. */
+/** The Manage relationships section at the end of Settings › Administration. Nothing when the module is off. */
 function cic_rel_perm_section() {
 	if ( ! cic_rel_on() ) {
 		return;
@@ -91,7 +91,7 @@ add_action( 'add_meta_boxes_ci_org', 'cic_rel_box_add' );
 /**
  * The Plan box on the Event edit screen (box cic-tasks, phase 6's Tasks box), for people with Manage relationships
  * only. It starts a plan from a template when the Event is saved and lists the plan and the Event's other tasks; tasks
- * are changed in My tasks.
+ * are changed in Partners › Tasks.
  */
 function cic_task_event_box_add() {
 	if ( ! cic_rel_can() ) {
@@ -134,7 +134,7 @@ function cic_plan_step_rows( string $kind, int $id ): array {
  * The plan of an Event or Expo ($kind event or expo), as the Plan box and the Expo's Plan section show it: with a
  * plan, "Plan from {template}" and its steps (title; due line, or "Done {date}"; "Ticked by the site" when the site
  * ticked it; who it is assigned to); then the open tasks about it that aren't steps, under "Other tasks"; with a plan
- * and no date, "Due dates are set when the Event has a date." (or Expo); and a link to My tasks filtered to it. Every
+ * and no date, "Due dates are set when the Event has a date." (or Expo); and a link to Partners › Tasks filtered to it. Every
  * title and name is escaped.
  */
 function cic_plan_lines( string $kind, int $id ) {
@@ -163,7 +163,7 @@ function cic_plan_lines( string $kind, int $id ) {
 	if ( $steps && '' === cic_plan_event_day( $kind, $id ) ) {
 		echo '<p class="description">' . esc_html( 'Due dates are set when the ' . $noun . ' has a date.' ) . '</p>';
 	}
-	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in My tasks' : 'Add and change tasks in My tasks' ) . '</a></p>';
+	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in Tasks' : 'Add and change tasks in Tasks' ) . '</a></p>';
 }
 
 /**
@@ -347,7 +347,7 @@ function cic_people_section( string $kind, string $id, bool $over ) {
 	$n = cic_people_held_count( cic_people_event_key( $kind, $id ) );
 	echo '<p>' . esc_html( 0 === $n ? 'Everyone who took part is linked.' : ( 1 === $n ? '1 person to link.' : $n . ' people to link.' ) );
 	if ( $n > 0 ) {
-		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=contacts&seg=tolink' ) ) . '">Link them in Organizations › Contacts</a>';
+		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=contacts&seg=tolink' ) ) . '">Link them in Partners › Contacts</a>';
 	}
 	echo '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'cic_people_run' );

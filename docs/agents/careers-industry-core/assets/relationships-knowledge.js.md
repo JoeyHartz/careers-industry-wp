@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-knowledge.js
 
-Organizations › Knowledge, a tab of the Relationships app. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
+The Knowledge menu, drawn as a tab of the Relationships app. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
 
-A Knowledge page is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of Events, Expos and Organizations. The site keeps them and their rules on the server (`knowledge.php`). This file is where staff read and write them in the browser: Organizations › Knowledge, a tab of the Relationships app that only staff with Manage relationships see.
+A Knowledge page is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of Events, Expos and Organizations. The site keeps them and their rules on the server (`knowledge.php`). This file is where staff read and write them in the browser: Knowledge, a menu of its own in the admin (`admin.php?page=cic-knowledge`) that only staff with Manage relationships see. The Relationships app draws it as its `knowledge` tab.
 
 Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
@@ -202,14 +202,14 @@ Finds a loaded page by its ID.
 - Id: `careers-industry-core/assets/relationships-knowledge.js#address`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-address` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving My tasks' `&event` and `&expo`.
+Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving the Tasks tab's `&event` and `&expo`.
 
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#openPage`
   - `careers-industry-core/assets/relationships-knowledge.js#route`
   - `careers-industry-core/assets/relationships-knowledge.js#showList`
 - Writes:
-  - other `the address`: #kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (My tasks' &event and &expo stay)
+  - other `the address`: #kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (the Tasks tab's &event and &expo stay)
 
 ## `say`
 
@@ -347,7 +347,7 @@ Draws the count line and the list: the chosen segment's pages that the search ma
 
 Known quirks:
 
-- **question, open** (`knowledge-search-lost-on-reload`, found relationships phase 10, Task 4): The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.
+- **question, open** (`knowledge-search-lost-on-reload`, found relationships phase 10, Task 4): The Knowledge screen keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.
 
   The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.
 
@@ -726,7 +726,7 @@ Shows what the address asks for, once the pages and the index are in: Add a page
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#show`
 - Reads:
-  - request `kp_event, kp_expo and kp_org`: only from the address the page was loaded with, when it named the tab; never My tasks' event and expo
+  - request `kp_event, kp_expo and kp_org`: only from the address the page was loaded with, when it was the Knowledge menu (page=cic-knowledge); never the Tasks tab's event and expo
   - other `location.hash`: #kn-{id}
 
 ## `show`
@@ -737,7 +737,7 @@ Shows what the address asks for, once the pages and the index are in: Add a page
 Shows the tab: draws its frame, starts the state again, shows "Loading…", then loads the pages and waits for the index before doing what the address asks.
 
 - Runs when:
-  - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.kp.show, as a page opened on this tab starts
+  - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.kp.show, as a page opened on Knowledge (page=cic-knowledge) starts
   - file-load `careers-industry-core/assets/relationships-knowledge.js`: when the page opened on the tab
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#frame`

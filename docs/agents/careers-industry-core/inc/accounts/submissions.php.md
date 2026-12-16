@@ -1,6 +1,6 @@
 # careers-industry-core/inc/accounts/submissions.php
 
-Jobs and proposals that faculty, partners and alumni send in, how they wait for an Administrator's decision, and how approved jobs reach the job board.
+Proposals that faculty, partners and alumni send in, how they wait for an Administrator's decision, and how approved jobs reach the job board.
 
 Faculty, partners and alumni can send things in from their account page. There are two kinds. A job is a posting for students, like an internship. A proposal is one of three things: an upcoming event (from faculty), an event idea (from faculty, partners or alumni), or an idea for a sponsored student project (from partners).
 
@@ -158,6 +158,8 @@ Builds the list of live jobs in the same shape as the automated job feed, so the
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_status`
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 - Called by:
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Reads:
   - transient `cic_jobsub_public`
@@ -226,7 +228,7 @@ Cleans every field of the job form, the pay included, and lists what needs fixin
 - Id: `careers-industry-core/inc/accounts/submissions.php#cic_notify_ir`
 - Page: `/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_notify_ir` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
 
-Emails Industry Relations about a new job or proposal, with a link to the review queue.
+Emails Industry Relations about a new job or proposal, with a link to Accounts › Needs review.
 
 - Runs when:
   - rest `POST /ci/v1/me/jobs`: from the route callback in this file
@@ -250,7 +252,7 @@ Staff's decision on a job or proposal: approve it (a job goes live, a proposal i
 
 - Runs when:
   - test `dev/checks.php`: reads its body: pending only, the note through `sanitize_textarea_field`, and the pay checked through `cic_pay_fields` before the status is written
-  - test `tests/e2e/specs/40-job-pay.spec.js`: approves jobs through the review queue, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`
+  - test `tests/e2e/specs/40-job-pay.spec.js`: approves jobs through Accounts › Needs review, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`
 - Calls:
   - `careers-industry-core/inc/accounts/submissions.php#cic_pay_fields`
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`

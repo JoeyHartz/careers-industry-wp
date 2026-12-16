@@ -18,7 +18,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'plan-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 45 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 45 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -340,7 +340,7 @@ test('a new Event starts its plan from the Plan box', async ({ page, request }) 
   await expect(steps.nth(2)).toContainText('E2E Plan thank everyone');
   await expect(steps.nth(2)).toContainText('No due date');
   await expect(box.locator('select')).toHaveCount(0); // one plan per Event
-  await expect(box.getByRole('link', { name: 'Change the plan in My tasks' })).toHaveAttribute('href', new RegExp(`tab=tasks&event=${ev}$`));
+  await expect(box.getByRole('link', { name: 'Change the plan in Tasks' })).toHaveAttribute('href', new RegExp(`tab=tasks&event=${ev}$`));
   expect((await relOk(page, 'GET', 'tasks?who=all&event=' + ev)).open.map((t) => t.title)).toEqual(['E2E Plan book the room', 'E2E Plan print badges', 'E2E Plan thank everyone']);
 
   // a task about the Event that isn't a step is under Other tasks; saving again adds nothing
@@ -434,7 +434,7 @@ test('an Expo starts its plan', async ({ page, request }) => {
   await expect(page.locator('.notice-success')).toContainText('Plan started from E2E Plan Expo steps.');
   await expect(section.locator('.cic-plan-steps li')).toHaveCount(3);
   await expect(section.locator('.cic-plan-steps li').nth(1)).toContainText('Due April 7, 2027');
-  await expect(section.getByRole('link', { name: 'Change the plan in My tasks' })).toHaveAttribute('href', new RegExp(`tab=tasks&expo=${expo}$`));
+  await expect(section.getByRole('link', { name: 'Change the plan in Tasks' })).toHaveAttribute('href', new RegExp(`tab=tasks&expo=${expo}$`));
   const again = await rel(page, 'POST', 'plans', { template: tpl, expo });
   expect(again.status()).toBe(400);
   expect((await again.json()).data.fields.plan).toBe('This Expo already has a plan.');
@@ -957,7 +957,7 @@ test('the tab at phone width', async ({ page }) => {
 
 const TASKS = '/wp-admin/admin.php?page=cic-orgs&tab=tasks';
 
-test('a plan step in My tasks', async ({ page, request }) => {
+test('a plan step in Tasks', async ({ page, request }) => {
   await request.post(R + 'plan-reset');
   await login(page, 'admin');
   await givePermission(page);
@@ -1015,7 +1015,7 @@ test('a plan step stays with its Event', async ({ page, request }) => {
   const plain = (await relOk(page, 'POST', 'tasks', { title: 'E2E Plan plain task', event: ev }, 201)).task;
   expect((await relOk(page, 'POST', 'tasks/' + plain.id, { event: ev2 })).task.event).toBe(ev2);
 
-  // in My tasks, a step's Event and Expo can't be changed, and the rest of it saves
+  // in Tasks, a step's Event and Expo can't be changed, and the rest of it saves
   await page.goto(TASKS + '&event=' + ev);
   await page.getByRole('button', { name: 'E2E Plan book the hall', exact: true }).click();
   const form = page.locator('form[data-id="' + step.id + '"]');
@@ -1032,7 +1032,7 @@ test('a plan step stays with its Event', async ({ page, request }) => {
   await expect(page.locator('form[data-id="' + plain.id + '"] select[name="event"]')).toBeEnabled();
 });
 
-test('an Expo’s tasks in My tasks', async ({ page, request }) => {
+test('an Expo’s tasks in Tasks', async ({ page, request }) => {
   await login(page, 'admin');
   const expo = await makeExpo(request, { title: 'Tasks', start: '2027-06-04' });
   const other = await makeExpo(request, { title: 'Tasks other', start: '2027-06-05' });

@@ -99,7 +99,7 @@ Booking is one cause of a Session Change. Others are a student, Reviewer or staf
 - **The Event moves or changes place.** Staff change it on the Event. Everyone with a session still to come gets an updated invite with the new time. A new place is sent to the in-person sessions only, since a Zoom session's place is the link. After a move to another day, the reminders and the Reviewers' schedules go out again for the new date.
 - **The Event is [Cancelled](/domain-words/#cancelled).** Every session still to come is cancelled. Each student booked, each Reviewer still taking part and each person on the waitlist gets one email.
 
-Waitlist emails, alerts and most others join a line of emails waiting to go out, which <Term k="cron">cron</Term> sends in small batches every five minutes. Only the two "Review booked" emails for a new booking are sent at once. Staff can change the wording of every one in Settings › Email; the [notify files](/codebase/careers-industry-core/inc/reviews/notify/) define them.
+Waitlist emails, alerts and most others join a line of emails waiting to go out, which <Term k="cron">cron</Term> sends in small batches every five minutes. Only the two "Review booked" emails for a new booking are sent at once. Staff can change the wording of every one in Settings › Emails; the [notify files](/codebase/careers-industry-core/inc/reviews/notify/) define them.
 
 ## The day before and the day after
 

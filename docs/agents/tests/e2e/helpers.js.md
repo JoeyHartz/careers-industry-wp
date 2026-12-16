@@ -505,8 +505,8 @@ Moves every open page of the browser that is in the WordPress dashboard to a bla
 Opens another tab of an admin page from the row of tabs above it, waits for the new page, and checks the row marks that tab as the current one.
 
 - Runs when:
-  - test `tests/e2e/specs/44-relationships-import.spec.js`: Organizations › Contacts and Import and export, in two screen tests
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: Organizations › Saved jobs
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: Partners › Contacts and Import and export, in two screen tests
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: Jobs › New prospects, then Jobs › Saved
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `.nav-tab-wrapper .nav-tab`: the tab named `label`, and the one marked `nav-tab-active`

@@ -1,8 +1,8 @@
 # tests/e2e/specs/10-emails.spec.js
 
-The emails spec. Settings › Email lists every automatic email and can be searched; an edited email is the one sent, a test goes to the editor and Back to the original restores it; an email can't lose the code it needs; and alerts about new partner accounts go to the address set for them.
+The emails spec. Settings › Emails lists every automatic email and can be searched; an edited email is the one sent, a test goes to the editor and Back to the original restores it; an email can't lose the code it needs; and alerts about new partner accounts go to the address set for them.
 
-The plugin sends many automatic emails, and staff can change the wording of each on Settings › Email without touching code. This file's four end-to-end tests check that screen and what it controls: the list, an edit reaching real emails, the guard that keeps an email working, and where staff alerts go.
+The plugin sends many automatic emails, and staff can change the wording of each on Settings › Emails without touching code. This file's four end-to-end tests check that screen and what it controls: the list, an edit reaching real emails, the guard that keeps an email working, and where staff alerts go.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/10-emails.spec.mdx`)
 
@@ -13,7 +13,7 @@ Documented: 2. With facts: 2.
 - Id: `tests/e2e/specs/10-emails.spec.js#openEmail`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/#fn-openEmail` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/10-emails.spec.mdx`)
 
-Opens one email's edit form on Settings › Email, by the email's name.
+Opens one email's edit form on Settings › Emails, by the email's name.
 
 - Runs when:
   - test `tests/e2e/specs/10-emails.spec.js`: "an edited email is the one sent" (twice) and "an email can't be saved without the code"

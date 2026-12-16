@@ -13,13 +13,13 @@ Documented: 17. With facts: 12.
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 42 does.
+Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 42 does.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the refusals, index and connected Contact tests, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Administration
 
 ## `seed`
 
@@ -101,7 +101,7 @@ How many touchpoints Dana has, read through `relp-list`.
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#takePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-takePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Takes Manage relationships from the signed-in `admin` through Settings › Team and access.
+Takes Manage relationships from the signed-in `admin` through Settings › Administration.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the Organizations list test and the linking test
@@ -170,7 +170,7 @@ Gives the names of every row the list shows.
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#menu`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-menu` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-The words of the Organizations menu's items, in order.
+The words of the Partners menu's items, in order.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the Organizations list test, without and with the permission

@@ -96,9 +96,9 @@ function relKpMatch(page, words) {
   // view ('list', 'page' or 'form'), the page open or being edited (0 for a new one), the row last opened (marked
   // current), the form's picks ({ events, expos, orgs } of IDs), the form as drawn (to tell typed changes), the names
   // of linked records the pickers don't list, and the latest load's number
-  // the address the page was loaded with, when it named this tab: the only visit that reads &kp_event, &kp_expo and &kp_org
+  // the address the page was loaded with, when it was the Knowledge menu: the only visit that reads &kp_event, &kp_expo and &kp_org
   var START = null;
-  try { START = new URLSearchParams(location.search); if (START.get('tab') !== 'knowledge') START = null; } catch (e) { START = null; }
+  try { START = new URLSearchParams(location.search); if (START.get('page') !== 'cic-knowledge') START = null; } catch (e) { START = null; }
   var S = { pages: null, seg: 'all', q: '', shown: PAGE, view: 'list', cur: 0, last: 0, picks: null, base: null, names: {}, seq: 0 };
   var $ = function (s, r) { return (r || el).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
@@ -437,9 +437,9 @@ function relKpMatch(page, words) {
   }
 
   /**
-   * What the address asks for once the pages are in: on the visit the page was loaded with (&tab=knowledge), &kp_event,
+   * What the address asks for once the pages are in: on the visit the page was loaded with (page=cic-knowledge), &kp_event,
    * &kp_expo or &kp_org opens Add a page with that record chosen (when the pickers list it) and leaves the address;
-   * #kn-{id} opens that page; otherwise the list. The names are the tab's own: My tasks keeps its &event and &expo filter
+   * #kn-{id} opens that page; otherwise the list. The names are the tab's own: Tasks keeps its &event and &expo filter
    * in the address, and they stay there, untouched, for when staff go back to it. A later visit doesn't read them either.
    */
   function route() {

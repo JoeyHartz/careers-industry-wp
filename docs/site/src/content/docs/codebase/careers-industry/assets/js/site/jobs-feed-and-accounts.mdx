@@ -24,7 +24,7 @@ This part of [`site.js`](/codebase/careers-industry/assets/js/site/) holds the d
 
 ## Where it fits
 
-- The job feed comes from the plugin's `GET /ci/v1/jobs` ([jobs.php](/codebase/careers-industry-core/inc/jobs/)), which keeps the last good copy of the feed. The page's own sections show it: `jobs.js` draws the board, and `home.js` the home page's three newest roles.
+- The job feed comes from the plugin's `GET /ci/v1/jobs` ([jobs.php](/codebase/careers-industry-core/inc/jobs/)), which answers with the feed's jobs as the site stored them at the last good read ([jobs-store.php](/codebase/careers-industry-core/inc/jobs-store/)). The page's own sections show it: `jobs.js` draws the board, and `home.js` the home page's three newest roles.
 - The signed-in person's facts are `CI.me`, kept as `ME`, from the plugin's `cic_me_front`: their saved roles, tracked applications, Event sign-ups and what they may do. Saved roles, the tracker and sign-ups are changed through the plugin's routes `me/saved`, `me/apps` and `signups` ([accounts/rest.php](/codebase/careers-industry-core/inc/accounts/rest/)).
 - The page-wide click <Term k="event-listener">listener</Term> ([Clicks, forms and dialogs](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/)) calls [`trackJob`](#fn-window-CI_SITE-trackJob), [`evSignupClick`](#fn-window-CI_SITE-evSignupClick) and [`syncSaved`](#fn-window-CI_SITE-syncSaved).
 
@@ -125,7 +125,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
   <Step lines="4-9">[`finish`](#fn-window-CI_SITE-loadFeed-finish), defined here so it can see `settled` and `timer`.</Step>
   <Step lines="10">[`fail`](#fn-window-CI_SITE-loadFeed-fail).</Step>
   <Step lines="11">A timer runs `fail` after 12 seconds.</Step>
-  <Step lines="12-14">`try` catches an error the browser might throw while starting the request. The comment says why it asks the site, not GitHub: the site's copy is cached by the browser for the five minutes the server allows, and the server falls back to its last good copy.</Step>
+  <Step lines="12-14">`try` catches an error the browser might throw while starting the request. The comment says why it asks the site, not GitHub: the site's copy is cached by the browser for the five minutes the server allows, and the server falls back to its last good copy. Since 15 December 2026 that is the jobs it stored at the last good read.</Step>
   <Step lines="15">[`get`](#fn-window-CI_SITE-loadFeed-get) fetches an address and reads its <Term k="json">JSON</Term>.</Step>
   <Step lines="16-18">With the plugin's REST API, it asks `REST + 'jobs'`; without it, the raw feed's address, `FEED`. A list is the answer; anything else, or a failure, is a fail.</Step>
   <Step lines="19">If starting the request threw, it fails at once.</Step>

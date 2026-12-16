@@ -203,7 +203,7 @@ Draws one cell of the Contacts list: Email, Organization, Class year or Account.
 - Id: `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - Page: `/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_told_notice` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/contacts-admin.mdx`)
 
-On Organizations › Contacts and the WordPress Contacts table, names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.
+On Partners › Contacts and the WordPress Contacts table, names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.
 
 - Runs when:
   - hook `admin_notices`
@@ -212,7 +212,7 @@ On Organizations › Contacts and the WordPress Contacts table, names the Contac
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - request `tab`: from the address, to know Organizations › Contacts from the other tabs
+  - request `tab`: from the address, to know Partners › Contacts from the other tabs
   - option `cic_contact_told`
 - Assumes:
   - The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told, which cic_contact_told_seen_post in connect.php handles.

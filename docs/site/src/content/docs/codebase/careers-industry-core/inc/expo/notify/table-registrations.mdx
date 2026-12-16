@@ -46,7 +46,7 @@ Each row names the email by its ID.
 
 **`{invoice}` and `{note}` may be empty.** A free package's `{invoice}` is empty, so its sentence about an invoice disappears. `{note}` sits alone in its paragraph, and an empty paragraph is left out of the email, so an email without a note has no gap where it would be.
 
-**The staff alerts' `to` names where staff set the address**: Settings › Email › Who gets notified › Illinois Design Expo. The address comes from `cic_notify_to( 'expo' )`.
+**The staff alerts' `to` names where staff set the address**: Settings › Emails › Who gets notified › Illinois Design Expo. The address comes from `cic_notify_to( 'expo' )`.
 
 ## Functions
 
@@ -88,7 +88,7 @@ Each row names the email by its ID.
   <Step lines="26-27">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The help and samples staff see in Settings › Email would change for every email made through it. The wording a reader receives doesn't come from here, except the subject and body passed in. A gap added to the help but not filled by [`cic_expo_mail_vars`](#fn-cic_expo_mail_vars) would show in the email in braces.
+**If you changed this.** The help and samples staff see in Settings › Emails would change for every email made through it. The wording a reader receives doesn't come from here, except the subject and body passed in. A gap added to the help but not filled by [`cic_expo_mail_vars`](#fn-cic_expo_mail_vars) would show in the email in braces.
 
 **Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/).
 </Function>

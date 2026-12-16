@@ -1,19 +1,19 @@
 # careers-industry-core/assets/relationships-saved.js
 
-Organizations › Saved jobs, a tab of the Relationships app. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
+Jobs › Saved and Jobs › New prospects, the Relationships app's saved tab. Saved shows, for each Organization, how many students saved its postings, opening to the postings and then the students, and Export CSV downloads it; New prospects lists the job feed's employers that aren't Organizations, each with Add as prospect.
 
-Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an Organization whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the server (`saved.php`). This file shows it in the browser, as Organizations › Saved jobs, a tab only staff with Manage relationships see, in two segments:
+Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an Organization whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the server (`saved.php`). This file shows it in the browser, on two pages of the Jobs menu that only staff with Manage relationships see. Each page shows one part of the report:
 
 Page: `/codebase/careers-industry-core/assets/relationships-saved-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Documented: 26. With facts: 26.
+Documented: 25. With facts: 25.
 
 ## `relSjCount`
 
 - Id: `careers-industry-core/assets/relationships-saved.js#relSjCount`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjCount` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Writes the Report's count line: "1 student saved 2 postings.", "3 students saved 7 postings.", or "No saved jobs yet."
+Writes Saved's count line: "1 student saved 2 postings.", "3 students saved 7 postings.", or "No saved jobs yet."
 
 - Runs when:
   - test `dev/checks.php`: lifted and run on 1 and 2, 3 and 1, zeros and nothing
@@ -26,7 +26,7 @@ Writes the Report's count line: "1 student saved 2 postings.", "3 students saved
 - Id: `careers-industry-core/assets/relationships-saved.js#relSjEmpCount`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjEmpCount` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization.", and nothing when the job feed couldn't be read.
+Writes New prospects' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization.", and nothing when the job feed couldn't be read.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run on two, one and no employers, and with the feed failed (empty) and stale
@@ -39,7 +39,7 @@ Writes Not yet Organizations' count line: "2 employers in the job feed aren’t 
 - Id: `careers-industry-core/assets/relationships-saved.js#relSjFeedLine`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjFeedLine` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Writes the line about the job feed over Not yet Organizations: "From the job feed as of \{date\}." when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.
+Writes the line about the job feed over New prospects: "From the job feed as of \{date\}." when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run on stale, failed and ok
@@ -51,7 +51,7 @@ Writes the line about the job feed over Not yet Organizations: "From the job fee
 - Id: `careers-industry-core/assets/relationships-saved.js#relSjKey`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjKey` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.
+An employer's key on New prospects: its name lowercased, spaces at either end dropped and each run of spaces made one.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run
@@ -121,7 +121,6 @@ Finds the first element matching a selector, in the tab or in the element given.
 Finds every element matching a selector, as a list.
 
 - Called by:
-  - `careers-industry-core/assets/relationships-saved.js#bars`
   - `careers-industry-core/assets/relationships-saved.js#rowOf`
 - Facts: checked, nothing to record.
 
@@ -142,19 +141,21 @@ Writes a number and a word, the word plural unless the number is 1: "1 student",
 - Id: `careers-industry-core/assets/relationships-saved.js#frame`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-frame` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Draws the tab's frame once: the two segments, Export CSV, the feed line, the count line and an empty list.
+Draws the page's frame once: Export CSV (on Saved only), the feed line, the count line and an empty list.
 
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#show`
+- Reads:
+  - other `S.seg`: Export CSV only on Saved (`report`)
 - Writes:
-  - dom `#cic-rel-saved`: the segments, Export CSV, the feed line, the count line (`role="status"`) and the list
+  - dom `#cic-rel-saved`: Export CSV (on Saved only), the feed line, the count line (`role="status"`) and the list
 
 ## `orgRow`
 
 - Id: `careers-industry-core/assets/relationships-saved.js#orgRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-orgRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Builds one Organization's row in the Report: its name, which opens its panel, "\{n\} students · \{m\} postings", and "Postings and students", which opens its postings.
+Builds one Organization's row on Saved: its name, which opens its panel, "\{n\} students · \{m\} postings", and "Postings and students", which opens its postings.
 
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#count`
@@ -170,19 +171,21 @@ Builds one Organization's row in the Report: its name, which opens its panel, "\
 - Id: `careers-industry-core/assets/relationships-saved.js#noneRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-noneRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Builds the Report's last row, for saved postings that match no Organization: "Not an Organization yet", the companies' names, and "Add them from Not yet Organizations."
+Builds Saved's last row, for saved postings that match no Organization: "Not an Organization yet", the companies' names, and "Add them from New prospects.", a link to Jobs › New prospects.
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#draw`
+- Sends:
+  - output `the report's last row`: a link to `admin.php?page=cic-jobs&tab=prospects` (New prospects)
 
 ## `empRow`
 
 - Id: `careers-industry-core/assets/relationships-saved.js#empRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Builds one employer's row in Not yet Organizations from the tab's state alone: its name, "\{n\} open postings · \{n\} saves" and its domain, its status line with the result of an Add, and "Add as prospect" unless the Add worked, off while its request is out.
+Builds one employer's row on New prospects from the tab's state alone: its name, "\{n\} open postings · \{n\} saves" and its domain, its status line with the result of an Add, and "Add as prospect" unless the Add worked, off while its request is out.
 
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#relSjKey`
@@ -201,7 +204,7 @@ Builds one employer's row in Not yet Organizations from the tab's state alone: i
 - Id: `careers-industry-core/assets/relationships-saved.js#employers`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-employers` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.
+The employers New prospects draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.
 
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#relSjKey`
@@ -256,12 +259,11 @@ Builds "Show \{n\} more" under a list that has more rows than show: 25, or howev
 - Id: `careers-industry-core/assets/relationships-saved.js#bars`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-bars` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Sets the tab's bar: which segment is pressed, the employers' count on "Not yet Organizations", Export CSV (on the Report only) and the feed line (on Not yet Organizations only).
+Sets the feed line over the list: its words on New prospects once the report has loaded, none on Saved, and hidden while it is empty.
 
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#relSjFeedLine`
   - `careers-industry-core/assets/relationships-saved.js#$`
-  - `careers-industry-core/assets/relationships-saved.js#$$`
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#draw`
   - `careers-industry-core/assets/relationships-saved.js#load`
@@ -269,17 +271,17 @@ Sets the tab's bar: which segment is pressed, the employers' count on "Not yet O
 - Reads:
   - other `S.data and S.seg`
 - Writes:
-  - dom `[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden`
+  - dom `.cic-rel-sj__feed`: its text on New prospects, hidden while empty
 
 ## `draw`
 
 - Id: `careers-industry-core/assets/relationships-saved.js#draw`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-draw` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Draws the open segment from the report: its count line, its first rows, and "Show \{n\} more" when there are more.
+Draws the page's part from the report: its count line, its first rows, and "Show \{n\} more" when there are more.
 
 - Runs when:
-  - js-event `click on a segment, the last row's button or Show … more`
+  - js-event `click on Show … more ([data-sj-more])`
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#bars`
   - `careers-industry-core/assets/relationships-saved.js#employers`
@@ -296,25 +298,12 @@ Draws the open segment from the report: its count line, its first rows, and "Sho
   - dom `#cic-rel-sj-count text and #cic-rel-sj-list`
   - other `S.emp`: the employers as drawn, where add finds one by its key
 
-## `remember`
-
-- Id: `careers-industry-core/assets/relationships-saved.js#remember`
-- Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-remember` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
-
-Keeps the open segment in the page's address, `&seg=employers` for Not yet Organizations, so a reload stays there.
-
-- Runs when:
-  - js-event `click on a segment or the last row's button`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Writes:
-  - other `the address's seg parameter, through history.replaceState`
-
 ## `load`
 
 - Id: `careers-industry-core/assets/relationships-saved.js#load`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-load` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Fetches the report and draws the open segment, or, after an Add, sets only the counts and keeps the rows on screen.
+Fetches the report and draws the page's part, or, after an Add, sets only the counts and keeps the rows on screen.
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#R.api`
@@ -337,7 +326,7 @@ Fetches the report and draws the open segment, or, after an Add, sets only the c
 - Id: `careers-industry-core/assets/relationships-saved.js#show`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-show` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Shows the tab: draws its frame the first time, then shows "Loading…" and loads the report again.
+Shows the page's part: draws its frame the first time, then shows "Loading…" and loads the report again.
 
 - Runs when:
   - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.saved.show, as a page opened on this tab starts

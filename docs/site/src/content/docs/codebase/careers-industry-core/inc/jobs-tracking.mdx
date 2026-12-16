@@ -1,0 +1,287 @@
+---
+title: jobs-tracking.php
+description: Jobs › Application tracking, what students are applying to, built from their application trackers, by job and by student.
+source: careers-industry-core/inc/jobs-tracking.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Students keep an application tracker on their account page: each role they applied to (or mean to), with its company, a stage and a date. This <Term k="file">file</Term> draws **Jobs › Application tracking**, which puts every tracker together for staff:
+
+- a summary: how many students track at least one application, and how many applications are at each stage (Saved, Applied, Interviewing, Offer, Closed);
+- **By job**: one row per job, saying whether it is Active or Closed on the job board, how many students have it at each stage, and, behind a "2 students" button, who they are;
+- **By student**: one row per student, with how many applications they track and the furthest stage they reached.
+
+A search over the role and company, a program filter and a stage filter narrow all three. Alumni keep their tracker when they graduate, so they are listed too, marked Alum. The file only reads; it stores nothing. Students' notes are never read here: they write them for themselves.
+
+## Where it fits
+
+- The tracker itself is the <Term k="user-meta">user meta</Term> `cic_apps`, saved by the account page through `POST /wp-json/ci/v1/me/apps` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). Each entry has a saved key (empty for a role the student typed in), a title, a company, a link, a stage, a date and notes.
+- [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs) in `admin-menu.php` lists the tab, after Saved and New prospects and before Settings, for every Administrator, and [`cic_jobs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub) draws it.
+- Whether a job is Active or Closed comes from the stored jobs in [`jobs-store.php`](/codebase/careers-industry-core/inc/jobs-store/), matched by saved key. The table and its tools look like Jobs › Active's in [`jobs-admin.php`](/codebase/careers-industry-core/inc/jobs-admin/), and share its 50 rows to a page.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The first seven functions are <Term k="pure-function">pure functions</Term>: they work only on what they are given, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can run them without WordPress.
+
+## Functions
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_stages" hash="1a6646b65a">
+<Summary>Lists the tracker's five stages, in its order, with the names people see.</Summary>
+
+**When it runs.** Whenever the other functions here need the stages: [`cic_track_entries`](#fn-cic_track_entries), [`cic_track_counts`](#fn-cic_track_counts) and [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> from each stage's key to its name: `saved` Saved, `applied` Applied, `interview` Interviewing, `offer` Offer, `closed` Closed. They are the stages the account page's tracker offers (`STAGES` in `account.js`).
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_stages">
+  <Step lines="1">The function's name, and `: array`, which says it hands back an array.</Step>
+  <Step lines="2-8">The five stages, key and name, in the tracker's order.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The column headings, the stage filter and the summary would change on Jobs › Application tracking. A stage the account page doesn't offer would never have any entries; one it offers but this list lacks would read as Applied.
+
+**Related.** Used by [`cic_track_entries`](#fn-cic_track_entries), [`cic_track_counts`](#fn-cic_track_counts) and [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_entries" hash="38f704a64b">
+<Summary>Turns everyone's trackers into one flat list of entries, each knowing whose it is and that person's program, without the notes.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page), with the people from [`cic_track_people`](#fn-cic_track_people). The `application tracking` checks in `dev/checks.php` run it with made-up trackers.
+
+**What goes in / what comes out.** `$people`: for each account's id, its `program` and its tracker entries in `apps`. It hands back one array per entry, with `uid`, `key`, `title`, `company`, `link`, `stage`, `date` and `program`. An entry with no role is skipped, and a stage the tracker doesn't have reads as Applied, as the account page's save does. The notes are not copied.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_entries">
+  <Step lines="1">The function's name, its one argument, and `: array`.</Step>
+  <Step lines="2-3">The stages from [`cic_track_stages`](#fn-cic_track_stages), and an empty list to fill.</Step>
+  <Step lines="4-5">For each person, and each of their tracker entries. `?? []` gives an empty list when a person has none.</Step>
+  <Step lines="6-10">The entry as an array, and its role, trimmed. An entry with no role is skipped: `continue` moves on to the next one.</Step>
+  <Step lines="11-21">The entry added to the list: the person's id, the saved key, the role, the company (trimmed), the link, the stage (Applied when it isn't one of the five), the date, and the person's program.</Step>
+  <Step lines="22-25">The end of both loops; the list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every count and row on the screen comes from this list. Copying `notes` into it would put students' private notes within reach of the screen; a check in `dev/checks.php` fails if the file ever mentions them.
+
+**Related.** Uses [`cic_track_stages`](#fn-cic_track_stages). Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_filter" hash="cb2e6a4138">
+<Summary>Keeps the entries that match the search, the program and the stage.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page), before anything is counted, so the filters narrow the summary and both views. `dev/checks.php` runs it too.
+
+**What goes in / what comes out.** `$entries` from [`cic_track_entries`](#fn-cic_track_entries). `$s`, words to find in the role or company, in any letter case. `$program`, a program to match exactly. `$stage`, a stage's key. An empty one matches everything. It hands back the entries that match, numbered from 0 again. With the checks' made-up trackers, "ACME" finds both students' "Acme Studio" entries.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_filter">
+  <Step lines="1">The function's name, its four arguments, and `: array`.</Step>
+  <Step lines="2">The search, trimmed and in lower case. `mb_strtolower` lowers letters with accents too.</Step>
+  <Step lines="3-5">PHP's `array_filter` keeps the entries the <Term k="arrow-function">arrow function</Term> below says yes to, and `array_values` numbers them from 0.</Step>
+  <Step lines="6">An entry passes the program test when no program is chosen or its program is that one.</Step>
+  <Step lines="7">The same for the stage.</Step>
+  <Step lines="8">And the search: none, or found in the role and company joined, in lower case.</Step>
+  <Step lines="9-11">The end of the calls and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`54-application-tracking.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/) searches, filters by stage and by program, and checks the rows and the summary.
+
+**Related.** Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_counts" hash="7efbf967c8">
+<Summary>Counts the entries at each stage, listing every stage even when none are there.</Summary>
+
+**When it runs.** For the summary, from [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page), and for each job and each student, from [`cic_track_by_job`](#fn-cic_track_by_job) and [`cic_track_by_student`](#fn-cic_track_by_student).
+
+**What goes in / what comes out.** `$entries`, each with a `stage` that is one of the five. It hands back each stage's key with its count, in the tracker's order.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_counts">
+  <Step lines="1">The function's name, its argument, and `: array`.</Step>
+  <Step lines="2">Every stage's key from [`cic_track_stages`](#fn-cic_track_stages), each starting at 0 (`array_fill_keys`).</Step>
+  <Step lines="3-5">For each entry, its stage's count goes up by one (`++`).</Step>
+  <Step lines="6-7">The counts go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The stage columns of By job and the summary come from these counts, in this order.
+
+**Related.** Uses [`cic_track_stages`](#fn-cic_track_stages). Called by [`cic_track_by_job`](#fn-cic_track_by_job), [`cic_track_by_student`](#fn-cic_track_by_student) and [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_furthest" hash="b574944eb4">
+<Summary>Picks the furthest stage from a list: Offer, then Interviewing, Applied, Saved and Closed.</Summary>
+
+**When it runs.** From [`cic_track_by_student`](#fn-cic_track_by_student), for the By student view's last column.
+
+**What goes in / what comes out.** `$stages`, a list of stage keys. It hands back the first of `offer`, `interview`, `applied`, `saved`, `closed` that is in the list, or an empty string for an empty list. The tracker keeps no history of stages, so this is the furthest stage among a student's applications today, not the furthest any one application ever reached. Closed comes last because the tracker uses it for any application that ended.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_furthest">
+  <Step lines="1">The function's name, its argument, and `: string`.</Step>
+  <Step lines="2-6">Tries each stage from furthest to least far, and hands back the first one in the list. `in_array` with `true` compares exactly.</Step>
+  <Step lines="7-8">None found: an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** The By student view's Furthest stage column would follow the new order.
+
+**Related.** Called by [`cic_track_by_student`](#fn-cic_track_by_student).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_by_job" hash="9125c8d709">
+<Summary>Groups the entries by job, with each job's place on the board, its count at each stage and how many students have it, the most students first.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page) for the By job view, with the board places from [`cic_track_boards`](#fn-cic_track_boards). `dev/checks.php` runs it too.
+
+**What goes in / what comes out.** `$entries`, and `$boards`: each saved key with `active`, `closed` or `partner`. It hands back one group per job: an entry with a saved key joins the others with that key; one a student typed in joins the others with the same company and role, in any letter case and spacing. Each group has its `title`, `company` and `link` (from its first entry), its `board` (`active`, `closed` or `partner`; `off` for a saved key the site no longer stores; `typed` for roles typed in), its `counts`, `students` (how many people, each once) and its `entries`. The most students come first, then by role, then by company.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_by_job">
+  <Step lines="1">The function's name, its two arguments, and `: array`.</Step>
+  <Step lines="2">`$fold` is a small arrow function: it trims a text, turns every run of spaces into one space, and lowers it. Two ways of typing the same role then match.</Step>
+  <Step lines="3">An empty list of groups.</Step>
+  <Step lines="4-5">For each entry, its group's name: `k:` and its saved key, or, for a typed role, `t:`, the folded company, a bar and the folded role.</Step>
+  <Step lines="6-15">The first entry of a group starts it, with its role, company and link, and its place on the board: `typed` with no saved key, else the board's answer, or `off` when the key isn't there.</Step>
+  <Step lines="16-17">The entry joins its group.</Step>
+  <Step lines="18-21">For each group (`&` lets the loop change it), the counts from [`cic_track_counts`](#fn-cic_track_counts) and how many different people its entries belong to.</Step>
+  <Step lines="22">`unset` ends the `&` link, so later code can't change the last group by mistake.</Step>
+  <Step lines="23">The groups as a plain list.</Step>
+  <Step lines="24">Sorted: the most students first; among equals, by role, then by company, in natural order and any letter case.</Step>
+  <Step lines="25-26">The groups go back.</Step>
+</Walkthrough>
+
+**If you changed this.** By job's rows, their order and their Board labels would change. [`54-application-tracking.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/) checks a job two students track, a typed role two students typed differently, and an Active job that closes and reopens.
+
+**Related.** Uses [`cic_track_counts`](#fn-cic_track_counts). Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_by_student" hash="a0f1d2699c">
+<Summary>Sums up each person's entries: their count at each stage, how many in all, and the furthest stage.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page) for the By student view. `dev/checks.php` runs it too.
+
+**What goes in / what comes out.** `$entries`. It hands back, for each person's id, `counts`, `total` and `furthest`, in the order people first appear. The screen sorts them by name.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_by_student">
+  <Step lines="1">The function's name, its argument, and `: array`.</Step>
+  <Step lines="2-5">The entries sorted into one list per person.</Step>
+  <Step lines="6-12">For each person, the counts from [`cic_track_counts`](#fn-cic_track_counts), how many entries, and the furthest stage from [`cic_track_furthest`](#fn-cic_track_furthest).</Step>
+  <Step lines="13-15">The summaries go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The By student view's Applications and Furthest stage columns would change.
+
+**Related.** Uses [`cic_track_counts`](#fn-cic_track_counts) and [`cic_track_furthest`](#fn-cic_track_furthest). Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_people" hash="3f7a1751e3">
+<Summary>Finds the students and alumni who have tracker entries, with what the screen shows about each.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page), each time the screen opens.
+
+**What goes in / what comes out.** Nothing goes in. It hands back, for each account's id, its `name`, `kind` (`student` or `alumni`), `program`, `year`, `edit` (the link to its WordPress user screen) and `apps` (its tracker). For a student, program and year are their major and expected graduation year; for an alum, the program and graduation year on their alumni profile.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_people">
+  <Step lines="1">The function's name and `: array`.</Step>
+  <Step lines="2-11">WordPress's `get_users` finds the accounts with the <Term k="role">role</Term> `ci_student` or `ci_alumni` that have a `cic_apps` value, as numbers.</Step>
+  <Step lines="12-14">None: an empty list.</Step>
+  <Step lines="15-16">Loads those accounts and their user meta in two <Term k="query">queries</Term>, so the loop below doesn't ask the database once per account.</Step>
+  <Step lines="17-18">An empty list to fill, and each account in turn.</Step>
+  <Step lines="19-23">Its kind from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) and its tracker from `cic_umeta_arr`. An empty tracker, or an account that is no longer a student or alum, is skipped.</Step>
+  <Step lines="24">`$alum` is true for an alum.</Step>
+  <Step lines="25-32">The account's row: its display name, with the <Term k="html-entity">HTML entities</Term> WordPress stores turned back into characters; its kind; its program (an alum's `cic_alum_program` looked up in `CIC_ACCT_MAJORS`, a student's from `cic_user_major_label`); its year (`cic_alum_year` or `cic_grad_year`); the link to its user screen; and its tracker.</Step>
+  <Step lines="33-35">The end of the loop; the rows go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every name, program and year on the screen comes from here. The query runs each time the screen opens, so a student's change to their tracker shows the next time staff load it.
+
+**Related.** Uses `cic_user_kind`, `cic_umeta_arr` and `cic_user_major_label` from [`core.php`](/codebase/careers-industry-core/inc/accounts/core/). Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_boards" hash="a744be4e5f">
+<Summary>Says where each saved key is on the job board: an Active or Closed stored job, or an approved partner job.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page), for the By job view.
+
+**What goes in / what comes out.** Nothing goes in. It hands back each saved key with `active` or `closed` (from the stored jobs) or `partner`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_boards">
+  <Step lines="1">The function's name and `: array`.</Step>
+  <Step lines="2-5">Every stored job from [`cic_jobs_records`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_records), its key with its state.</Step>
+  <Step lines="6-10">Every approved partner job from [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public), its key from [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key) with `partner`, unless a stored job already has that key (`??=` sets a value only when there is none).</Step>
+  <Step lines="11-12">The places go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Board column of By job would change. A job that leaves the feed is Closed here as soon as the import closes it.
+
+**Related.** Uses [`cic_jobs_records`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_records), `cic_jobsub_public` and `cic_sj_key`. Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_date" hash="6d1139f63d">
+<Summary>Writes a tracker date like "Dec 3, 2026", or a dash when it isn't a date.</Summary>
+
+**When it runs.** From [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page), for each student in a job's list.
+
+**What goes in / what comes out.** `$d`, a date the way the tracker stores it, year-month-day. It hands back the date in words, or "—".
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_track_date">
+  <Step lines="1">The function's name, its argument, and `: string`.</Step>
+  <Step lines="2">A date of the form `2026-12-03` becomes "Dec 3, 2026" through WordPress's `wp_date`, read at noon so the site's time zone can't move it to the day before. Anything else becomes "—".</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The dates in each job's student list would change.
+
+**Related.** Called by [`cic_jobs_tracking_page`](#fn-cic_jobs_tracking_page).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-tracking.php" name="cic_jobs_tracking_page" hash="6b66cb0fdf">
+<Summary>Draws Jobs › Application tracking: the summary, the search and filters, and the By job or By student table.</Summary>
+
+**When it runs.** When staff open the Application tracking tab of the Jobs menu (`admin.php?page=cic-jobs&tab=tracking`), through [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs) and [`cic_jobs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It prints the screen's <Term k="html">HTML</Term>, after the tab's intro line. The address may carry `s` (the search), `program`, `stage`, `view` (`student` for By student) and `paged`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-tracking.php" name="cic_jobs_tracking_page">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">Only someone with the <Term k="capability">capability</Term> `manage_options`, an Administrator, sees anything.</Step>
+  <Step lines="5">Runs the first import of the job feed if none has run ([`cic_jobs_first_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_first_import)), so the Board labels have stored jobs to match.</Step>
+  <Step lines="6-8">The stages, the people with trackers, and all their entries.</Step>
+  <Step lines="9-11">The programs the entries have, each once, sorted in natural order without minding letter case.</Step>
+  <Step lines="12">The page and search from `cic_list_q` in `helpers.php`.</Step>
+  <Step lines="13-19">The program, stage and view from the address, each cleaned. A program no entry has, or a stage that isn't one of the five, is ignored, and any view but `student` is By job. The two comment lines tell the coding-standards check that reading these without a <Term k="nonce">nonce</Term> is meant: they only choose what to show.</Step>
+  <Step lines="20-21">The entries that match, from [`cic_track_filter`](#fn-cic_track_filter), and whether any filter is on.</Step>
+  <Step lines="22-31">The summary: a list with how many different people the matching entries belong to ("1 student tracking" or "N students tracking"), then each stage's count. Its label for <Term k="screen-reader">screen readers</Term> says when it counts only what matches.</Step>
+  <Step lines="32-36">The tools row starts with the search box, "Role or company", from `cic_list_search`, which keeps the view and filters.</Step>
+  <Step lines="37-43">A <Term k="form">form</Term> with `method="get"`, so its choices go in the address. Hidden fields keep the tab, the By student view and the search.</Step>
+  <Step lines="44-50">When any entry has a program: Program, with All programs and each program.</Step>
+  <Step lines="51-55">Stage, with All stages and each stage, and the Show button.</Step>
+  <Step lines="56-63">`$keep`: the search and filters that are set (`array_filter` with `strlen` drops the empty ones).</Step>
+  <Step lines="64-66">The two views as links that keep `$keep`, By job and By student. The open one has `aria-current="page"`, which screen readers announce and the CSS marks with a line underneath.</Step>
+  <Step lines="67-70">The rows: jobs from [`cic_track_by_job`](#fn-cic_track_by_job) with [`cic_track_boards`](#fn-cic_track_boards), or students from [`cic_track_by_student`](#fn-cic_track_by_student); how many; and the count and page links from `cic_list_pager`.</Step>
+  <Step lines="71-74">No rows: "No applications match." after a search or filter, otherwise "No applications yet. They appear here as students add them to their application tracker.", and nothing more.</Step>
+  <Step lines="75">Where this page's 50 rows start. A page number past the last page shows the last page.</Step>
+  <Step lines="76-81">`$who` writes a person's name, linked to their user screen, or "Account" and their id when they have no name, with an Alum label for an alum.</Step>
+  <Step lines="82-85">`$facts` gives a person's program and year, or "—" for each one missing.</Step>
+  <Step lines="86-89">By student: the people sorted by name, then by id.</Step>
+  <Step lines="90-94">The table's headings: Student, Program, Graduation year, Applications, Furthest stage.</Step>
+  <Step lines="95-102">For each person on this page: their name in bold, program, year, how many applications, and the furthest stage's name.</Step>
+  <Step lines="103-105">The end of the table; By student is done.</Step>
+  <Step lines="106-113">By job: each board place's label and its color class: Active, Closed, Partner, Not on the board, and Added by students.</Step>
+  <Step lines="114">The Organizations to match companies against (`cic_sj_look`).</Step>
+  <Step lines="115-119">The headings: Job, Company, Board, the five stages, and Students.</Step>
+  <Step lines="120-124">For each job on this page, its role, its link (none for a typed role) and its label, and the row starts.</Step>
+  <Step lines="125">The role in bold. A good web address makes it a link that opens in a new tab, which screen readers hear as "(opens in a new tab)"; otherwise it is plain text.</Step>
+  <Step lines="126-133">The company, linked to its [Organization](/domain-words/#organization) by [`cic_org_admin_link`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link) when [`cic_sj_match`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_match) finds one by its name or link.</Step>
+  <Step lines="134">The Board label.</Step>
+  <Step lines="135-137">Each stage's count. A stage with none shows a dash, which screen readers skip (`aria-hidden`), and they hear "0" instead.</Step>
+  <Step lines="138-141">The job's entries, sorted by name and then newest date first, and the last cell: a `details` element, which the browser shows closed with its `summary` as a button. The summary reads "1 student" or "N students", and screen readers also hear which job.</Step>
+  <Step lines="142-146">Inside, one line per entry: the name, then the program, "Class of" and the year, the stage and the date, leaving out any that are missing.</Step>
+  <Step lines="147-151">The end of the list, the row, the loop, the table and the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`54-application-tracking.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/) checks the menu, both views, the filters, that the notes never show, Administrators only, and WCAG 2 AA in light and dark mode with the lists open; [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks the tab with the other Careers & Industry screens.
+
+**Related.** Uses every function above, [`cic_jobs_first_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_first_import), `cic_list_q`, `cic_list_search` and `cic_list_pager` from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), `cic_sj_look` and `cic_sj_match` from [`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/), and `cic_admin_url` and `cic_org_admin_link` from [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/). Named in [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs).
+</Function>

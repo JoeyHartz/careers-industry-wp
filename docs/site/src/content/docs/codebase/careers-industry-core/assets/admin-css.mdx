@@ -1,6 +1,6 @@
 ---
 title: admin.css
-description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, Site Content › Pathways, the Jobs tables, Application tracking's summary, Jobs › Trends' bars and tables, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 source: careers-industry-core/assets/admin.css
 ---
 
@@ -48,11 +48,11 @@ The first part of the file has no comments. After it, each part starts with a co
   - `!important` makes these colors win over `.cic-slot`'s grey, whatever order the rules come in.
 - **`.cic-act button`** spaces the buttons of an advising request's actions.
 
-### Settings › Email
+### Settings › Emails
 
 `.cic-em-cols` puts an email's form and its list of placeholders side by side: a column twice as wide for the form, and one at least 220 pixels for the list. `@media (max-width: 900px)` is a media query: on a window 900 pixels wide or less, the grid becomes one column, and the list goes under the form. The other `.cic-em-…` rules space the list and the groups of emails. The screen is drawn in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
 
-### Advising › Hours and booking, weekly hours
+### Advising › Settings, weekly hours
 
 Spacing for the rows of hours, and a fixed width for each time box. `advising.php` builds these rows in the browser with its own small script.
 
@@ -83,8 +83,8 @@ Try the card's own rule here. The second box has the `is-due` bar written in by 
 
 [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) wraps Home in `.cic-home`, which lets its cards row grow to 1200 pixels.
 
-- `.cic-home-cols` puts Coming up beside My tasks and Is everything working?, in a 3-to-2 split, and stacks them in one column on a screen 960 pixels wide or less.
-- `.cic-home-table` is the table each of those sections uses. Its cells line up at the top, a `<small>` line under a title is shown on its own line and muted, `td.w` is a first column that never wraps (Coming up's When, and the name of each check), and `td.r` is My tasks' due-date column, set to the right.
+- `.cic-home-cols` puts Coming up beside Tasks and Is everything working?, in a 3-to-2 split, and stacks them in one column on a screen 960 pixels wide or less.
+- `.cic-home-table` is the table each of those sections uses. Its cells line up at the top, a `<small>` line under a title is shown on its own line and muted, `td.w` is a first column that never wraps (Coming up's When, and the name of each check), and `td.r` is Tasks' due-date column, set to the right.
 - `.cic-home-more` and `.cic-home-none` space the "All events" and "All my tasks" links and the empty messages.
 - `.cic-health` is the box that [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) folds its checks into while every one works. Its summary line is the click target, a rule under the summary shows while it is open, and the table inside loses its own border.
 
@@ -117,6 +117,40 @@ The comment says this screen is made for a phone, 390 pixels wide, since staff c
 - `table-layout: fixed` and `overflow-wrap: anywhere` keep a long email address from widening the table past the screen.
 - The column of buttons takes 42% of the width, on the right.
 - `tr[hidden] { display: none; }` makes sure a row the search hides really disappears, even if another style gives table rows a `display` of their own.
+
+### Site Content › Pathways
+
+The comment names the parts: the major switch, each Pathway's row and its Role Titles. [`cic_pathways_page`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_page) and [`cic_pw_pathways_list`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways_list) print them.
+
+- `.cic-pw__majors` lays the major switch out as a wrapping row of links at least 40 pixels tall, each outlined in the ink color. The open major's link (`.current`) is filled in the ink, with the card color for its text.
+- `.cic-pw__count` and `.cic-pw__loose`, the count line and the closing line, are muted and at most 900 pixels wide.
+- `.cic-pw__list` takes away the numbered list's numbers and indent. Each `.cic-pw__row` is a box in the card color. `scroll-margin-top` leaves 48 pixels above a row the browser scrolls to after a move (`#pw-…`), so WordPress's bar along the top doesn't cover it.
+- `.cic-pw__head` puts the Move buttons, the name, the Page pill and Show Role Titles side by side, wrapping on a narrow screen. `.cic-pw__move` stacks ▲ over ▼, each at least 32 by 24 pixels. `.cic-pw__name` takes the space that is left, and its `small` line goes under the name, muted.
+- `.cic-pw__roles` is the wrapping row of Role Title pills, each link at least 24 pixels tall, with "+ Add a Role Title here" (`.cic-pw__add`) in a dashed outline. `.cic-pw__roles[hidden]` makes sure the closed list really disappears, since its `display:flex` would otherwise show it.
+- `.cic-pw__table`, the Industries table, is at most 1000 pixels wide.
+
+### Jobs › Active, Closed and Application tracking
+
+[`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page) and [`cic_jobs_tracking_page`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page) print these.
+
+- `.cic-jobs-tools` lays the search box, the filters and, on Application tracking, the two views out as a wrapping row.
+- In `.cic-jobs-table`, a label after a job's title keeps a little space, a label that is a link has no underline, and the Hide and Show buttons are at least 24 pixels tall.
+- `.cic-track-sum` is Application tracking's summary: a wrapping row of boxes in the card color with the rule color for their edge, each number on its own line, larger.
+- `.cic-track-views` puts By job and By student side by side, each link at least 24 pixels tall; the open one (`aria-current="page"`) is bold, with a line under it in its own text color.
+- `.cic-track-who` is a job's list of students: its button at least 24 pixels tall. Its list takes the cell's text color (`color: inherit`), because WordPress gives a list in a `.widefat` table a fixed gray that is too dark to read in dark mode.
+
+### Jobs › Trends
+
+[`cic_jobs_trends_page`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_jobs_trends_page) and its drawing helpers print these. Every bar and shaded cell takes its color from the chart names in [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) (`--cic-bar`, `--cic-bar-2`, `--cic-bar-3`, `--cic-heat-1` to `-3`), so they follow the mode. The views (Skills, Timing, Pay) reuse `.cic-track-views`.
+
+- `.cic-trends-source` is the line saying where the figures came from: muted, wrapping. `.cic-trends-note` spaces the notices.
+- `.cic-trends-filters` is the filter bar, a box in the card color: the Program choice, `.cic-trends-seg`, is a row of joined links at least 32 pixels tall, the chosen one (`aria-current`) filled in the primary color; the Industry and Kind of skill form wraps beside it.
+- `.cic-trends-lede` and `.cic-trends-caveat` are the view's opening line and its muted caveat, kept to a readable width.
+- `.cic-trends-tiles` is the row of figures, a grid of boxes at least 200 pixels wide, the number large in the display face; `.cic-trends-meter` is a share's thin bar under it.
+- `.cic-trends-panel` is each section's box; its `h2` and `h3` are reset from the screens' small capitals. `.cic-trends-two` (3 to 2) and `.cic-trends-cols` (halves) put panels or lists side by side, one column at 960 pixels or less.
+- `.cic-trends-bars` is a bar list: a `dl` laid out as a grid, the label right-aligned, the bar (an `i` with its width set in the page) followed by its number and share. `.cic-trends-stack` and `.cic-trends-legend` are What's open now's bars in three parts, internship, co-op and entry-level (`.t1`, `.t2`), and the key to them.
+- `.cic-trends-grid` and `.cic-trends-months` are the tables: thin rules, right-aligned figures in even widths (`.num`), and in the grids a cell shaded `h1`, `h2` or `h3` by its count, the darkest bold. `.cic-trends-cell` puts a share's small bar beside it in the month table. `.cic-trends-scroll` lets a wide table scroll on its own.
+- `.cic-trends-proposed` lists the proposed skills in a wrapping row; `.cic-trends-none` is a muted, italic "None right now".
 
 ## If you changed this
 

@@ -1,0 +1,59 @@
+---
+title: pay.json
+description: The job board feed's Pay report of 15 December 2026, kept for the end-to-end tests. The test site answers the plugin's request for the feed's reports/pay.json with this file, so Jobs › Trends › Pay always shows the same figures.
+source: tests/e2e/fixtures/trends/pay.json
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this file is for
+
+Jobs › Trends shows figures from three report files that the job board feed's <Term k="repository">repository</Term> publishes beside its postings, under `reports/`. This <Term k="file">file</Term> is the feed's own `reports/pay.json` as it was on 15 December 2026, copied in unchanged, so the test site can answer the <Term k="plugin">plugin</Term>'s download itself. It is a <Term k="fixture">fixture</Term>: the same on every run, and the real file of that day, so the figures the tests expect are the ones the feed's public Pay page showed then.
+
+It is <Term k="json">JSON</Term> data, not code, written on one long line. This page describes its shape. Its partners are [`skills-dashboard.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/skills-dashboard/), whose page says more about why the reports are fixtures, and [`timing.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/timing/).
+
+## Where it fits
+
+- [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) mounts the `fixtures/` <Term k="folder">folder</Term>, this one inside it, into the test site as `wp-content/ci-e2e-fixtures/`.
+- The test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), answers a <Term k="request">request</Term> to `raw.githubusercontent.com` whose address ends in `/reports/pay.json` with this file. Its switch, the <Term k="option">option</Term> `ci_e2e_trends`, changes that: at `down` the request fails, and at `missing` it gets a 404 answer, as before the feed published this file.
+- The plugin's `cic_trends_read`, in [`jobs-trends.php`](/codebase/careers-industry-core/inc/jobs-trends/), checks the file has every list it needs and keeps a copy as the option `cic_trends_pay`. The Pay view counts its rows.
+- [`55-trends.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/) checks the view's figures, and reads this file itself to count the rows of one program and industry.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) shows what JSON looks like.
+
+## Its shape
+
+The file is one object. Its fields:
+
+| Field | What it holds |
+|---|---|
+| `date` | The day the report was made: `2026-12-15`. |
+| `smallSampleBelow` | `20`, the smallest group that shows percentages. |
+| `minForMedian` | `5`. A typical figure (the middle value) is shown only when at least this many jobs can be compared. |
+| `programs` | The three programs, each an `id` and a `label`, as in the Skills file. |
+| `industries` | The feed's industries, each an `id` and a `name`. |
+| `types` | Internship, Co-op, Entry-level. |
+| `hourlyTypes` | Internship and Co-op: the types whose pay is compared per hour. |
+| `caveat`, `hourCaveat`, `yearCaveat` | Sentences the screen prints on the view and in the per-hour and per-year panels, about which figures are compared and how they are converted. |
+| `rows` | One row per counted job, 579 of them, with no names: see below. |
+
+### A row
+
+Each row is a list of seven numbers:
+
+| Place | What it holds |
+|---|---|
+| 0 | The job's programs, as <Term k="bit">bits</Term> added together: 1 Industrial Design, 2 Graphic Design, 4 UI/UX & Digital Product. |
+| 1 | Its industry, a place in `industries`, counting from 0. |
+| 2 | Its type, a place in `types`. |
+| 3 | How its pay is given: 0 per hour, 1 per year, -1 not in a form that can be compared. |
+| 4 | The low end of its pay. |
+| 5 | The high end. A job counts at the middle of the two. |
+| 6 | 1 when the posting says something about pay at all. |
+
+## If you changed this
+
+- **The figures would change.** The spec expects this file's exact figures: a typical $25.13 an hour and $70,000 a year, and pay stated by 337 of 579 jobs. Replacing the file with a newer copy of the feed's changes them, and the tests must be updated to match.
+- **The shape.** If a list the plugin needs went missing, or a row had fewer than seven places, the plugin would refuse the file, and the Pay tests would fail.

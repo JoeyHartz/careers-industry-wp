@@ -157,7 +157,7 @@ cic_email_def(
 	'expo_alert_new',
 	cic_expo_mail_def(
 		'New Table Registration (to staff)',
-		'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'Illinois Design Expo: {org} registered for a table',
 		"# A new table registration.\n\n{org} registered for {expo}: {package} ({price}). It’s waiting for you to confirm or decline.\n\n[Review it]({admin_url})",
 		[
@@ -170,7 +170,7 @@ cic_email_def(
 	'expo_alert_withdraw',
 	cic_expo_mail_def(
 		'Withdrawal request (to staff)',
-		'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'Illinois Design Expo: {org} asks to withdraw',
 		"# A withdrawal request.\n\n{org} asks to withdraw its table registration for {expo} ({package}, {price}). It’s waiting for your answer.\n\n[Review it]({admin_url})",
 		[
@@ -272,7 +272,7 @@ cic_email_def(
 	[
 		'group'   => 'Illinois Design Expo',
 		'label'   => 'Expo sign-up cancelled with a review still booked (to staff)',
-		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'subject' => 'Illinois Design Expo: {student}’s portfolio review is still booked',
 		'body'    => "# A review is still booked.\n\n{student} cancelled their sign-up for {expo}, but their portfolio review at {when} is still booked: {why}. Cancel it from Portfolio reviews if they won’t come.\n\n[Open it in Portfolio reviews]({admin_url})",
 		'vars'    => [
@@ -499,7 +499,7 @@ function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
 	}
 }
 
-/** Alert staff (Settings › Email › Who gets notified › Illinois Design Expo). */
+/** Alert staff (Settings › Emails › Who gets notified › Illinois Design Expo). */
 function cic_expo_alert( string $id, array $reg ): void {
 	$ctx = cic_expo_mail_context( $reg );
 	if ( ! $ctx ) {
@@ -616,7 +616,7 @@ cic_email_def(
 	[
 		'group'   => 'Illinois Design Expo',
 		'label'   => 'Workshop Places not released (to staff)',
-		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'subject' => 'Illinois Design Expo: Program choices are still held',
 		'body'    => "# Program choices are still held.\n\nThese people are no longer signed up for {expo}, but their Program choices and any Workshop Places couldn’t be released because the Expo was busy, so those Workshops’ waitlists haven’t moved up yet: {people}.\n\nThe Expo’s daily task tries again tomorrow morning.\n\n[Open the Expo]({admin_url})",
 		'vars'    => [
@@ -637,7 +637,7 @@ cic_email_def(
 	[
 		'group'   => 'Illinois Design Expo',
 		'label'   => 'Panel has no Panelists (to staff)',
-		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'subject' => 'Illinois Design Expo: {title} has no Panelists',
 		'body'    => '# A Panel has no Panelists.
 
@@ -676,7 +676,7 @@ cic_email_def(
 	[
 		'group'   => 'Illinois Design Expo',
 		'label'   => 'Program Item has no presenters (to staff)',
-		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'subject' => 'Illinois Design Expo: {title} has no presenters',
 		'body'    => "# A Program Item has no presenters.\n\n{title} is published for {expo}, but its last presenter was removed after a data erasure. It shows no one until you add a presenter or cancel it.\n\n[Open the Program]({admin_url})",
 		'vars'    => [
@@ -750,7 +750,7 @@ cic_email_def(
 	[
 		'group'   => 'Illinois Design Expo',
 		'label'   => 'Panelist declined (to staff)',
-		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'subject' => 'Illinois Design Expo: {name} declined the Panel {title}',
 		'body'    => "# A Panelist declined.\n\n{name} declined the invitation to be a Panelist on {title} at {expo}. You can invite someone else.\n\n[Open the Panel]({admin_url})",
 		'vars'    => [
@@ -849,7 +849,7 @@ cic_email_def(
 	'expo_alert_pitch',
 	cic_expo_pitch_def(
 		'New Program Pitch (to staff)',
-		'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'Industry Relations (Settings › Emails › Who gets notified › Illinois Design Expo)',
 		'Illinois Design Expo: a new pitch, {title}',
 		"# A pitch is waiting.\n\n{who} pitched a {format}, {title} ({length} minutes), for {expo}. It’s waiting for you to approve it, ask for changes or decline it.\n\n[Review it]({admin_url})",
 		[

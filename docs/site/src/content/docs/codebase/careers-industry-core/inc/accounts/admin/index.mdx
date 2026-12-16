@@ -1,6 +1,6 @@
 ---
 title: admin.php
-description: The staff screens of accounts. People with its Review queue and other tabs, one account's page, the Activity log, Settings › Accounts and sign-in, and Events › Sign-ups and check-in.
+description: The staff screens of accounts. People with its Needs review and other tabs, one account's page, the Activity log, Settings › Accounts, and Events › Sign-ups and check-in.
 source: careers-industry-core/inc/accounts/admin.php
 sidebar:
   label: About admin.php
@@ -15,11 +15,11 @@ import Stage from '../../../../../../../components/Stage.astro';
 
 This <Term k="file">file</Term> draws the screens Administrators use to look after people's accounts in the <Term k="dashboard">dashboard</Term>, and it receives the <Term k="form">forms</Term> those screens send:
 
-- **People**, with four tabs: the Review queue (new accounts, alumni asking to be Employer Partners, requests to be [Listed](/domain-words/#listed), jobs and proposals waiting for a decision), Accounts, Invitations and Graduating. This file draws all but Graduating.
-- **The Organizations menu**'s list of every Organization and its Jobs and proposals tab. This file draws both; [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) in `admin-menu.php` puts them under that menu's tabs.
+- **People**, with four tabs: Needs review (new accounts, alumni asking to be Employer Partners, requests to be [Listed](/domain-words/#listed), jobs and proposals waiting for a decision), Accounts, Invitations and Graduating. This file draws all but Graduating.
+- **The Partners menu**'s list of every Organization and its Proposals tab. This file draws both; [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) in `admin-menu.php` puts them under that menu's tabs.
 - **One account's page**, opened from any of those lists: what the person chose, their files, their [Event](/domain-words/#event) sign-ups and their activity, with buttons to approve, edit, suspend or delete.
 - **Reports › Activity log**, the list of everything that happened to accounts in the last 90 days.
-- **Settings › Accounts and sign-in**, a setup check and the switches that turn accounts on.
+- **Settings › Accounts**, a setup check and the switches that turn accounts on.
 - **Events › Sign-ups and check-in**, the people signed up for each upcoming Event, a check-in button for each one, and a <Term k="csv">CSV</Term> download.
 
 What a decision does to an account mostly lives in other files in `careers-industry-core/inc/accounts/`. This file checks who is asking, passes on what staff chose, and says what happened.
@@ -32,17 +32,17 @@ The file runs past 800 lines, so its explanation is split into one page per part
 |---|---|
 | [Counts and small helpers](/codebase/careers-industry-core/inc/accounts/admin/helpers/) | The lists of what waits for a decision, counts per [Organization](/domain-words/#organization), the <Term k="role">roles</Term> an account may be given, the screen's address and two date formats. |
 | [Staff actions](/codebase/careers-industry-core/inc/accounts/admin/actions/) | [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which receives every form the Accounts screens send. |
-| [The Accounts page and its Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/) | The page with its tabs, and the Review queue section by section. |
-| [Accounts, one account, activity and settings](/codebase/careers-industry-core/inc/accounts/admin/account-screens/) | The list of every account, one account's page, the Activity log and Settings › Accounts and sign-in. |
-| [Organizations, jobs and invitations](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/) | The Organizations, Jobs and proposals and Invitations tabs. |
+| [The Accounts page and its Needs review](/codebase/careers-industry-core/inc/accounts/admin/review-queue/) | The page with its tabs, and Needs review section by section. |
+| [Accounts, one account, activity and settings](/codebase/careers-industry-core/inc/accounts/admin/account-screens/) | The list of every account, one account's page, the Activity log and Settings › Accounts. |
+| [Organizations, jobs and invitations](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/) | The Organizations, Proposals and Invitations tabs. |
 | [Sign-ups and check-in](/codebase/careers-industry-core/inc/accounts/admin/signups/) | Events › Sign-ups and check-in, and the CSV download. |
 
 ## Where it fits
 
-Every button on these screens follows the same path. Choose Next to follow one: staff approve a new student's account from the Review queue.
+Every button on these screens follows the same path. Choose Next to follow one: staff approve a new student's account from Needs review.
 
 <Flow title="Staff approve an account">
-  <Stage label="Press" who="browser">In the Review queue, staff press Approve beside a student. The <Term k="browser">browser</Term> sends the row's form back to the same address, with `cic_acct_do` set to `approve`, the account's ID, the role chosen and any note.</Stage>
+  <Stage label="Press" who="browser">In Needs review, staff press Approve beside a student. The <Term k="browser">browser</Term> sends the row's form back to the same address, with `cic_acct_do` set to `approve`, the account's ID, the role chosen and any note.</Stage>
   <Stage label="Receive" who="wordpress">Before it draws any dashboard page, <Term k="wordpress">WordPress</Term> reaches the <Term k="action">action</Term> `admin_init`. Code in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) waits there and, when a form was sent, calls [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).</Stage>
   <Stage label="Check" who="plugin">`cic_accounts_actions` checks that the person may manage the site and that the form's <Term k="nonce">nonce</Term> is right. Then it hands the account to `cic_acct_decide`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).</Stage>
   <Stage label="Change" who="database">`cic_acct_decide` gives the account its role, saves `approved` as its status in the <Term k="database">database</Term>, writes a line in the activity log and emails the person.</Stage>
@@ -65,7 +65,7 @@ The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places
 
 The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then two pieces of code wait at WordPress's hooks. Each is an <Term k="anonymous-function">anonymous function</Term>, so neither has an entry of its own.
 
-**At the action `admin_init`**, early on each dashboard page, the first one tells WordPress about the <Term k="option">option</Term> `cic_acct`, which holds the switches on Settings › Accounts and sign-in. `register_setting` names the option and hands WordPress a <Term k="callback">callback</Term> to clean what the form sends before it is saved:
+**At the action `admin_init`**, early on each dashboard page, the first one tells WordPress about the <Term k="option">option</Term> `cic_acct`, which holds the switches on Settings › Accounts. `register_setting` names the option and hands WordPress a <Term k="callback">callback</Term> to clean what the form sends before it is saved:
 
 - `live`, `reminders`, `seniors`, `test`, `test_off`, `external` and `convert` each become 1 when the box was ticked and 0 when it wasn't. An unticked box isn't sent at all, which `empty()` treats as 0.
 - `batch`, the emails sent in each batch, is a whole number from 1 to 100, and 20 when it is missing. `test_cap`, the test Event's limit, is from 0 to 10,000, and `convert_day`, the June day of the alumni conversion, is from 1 to 28.

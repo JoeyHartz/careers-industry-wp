@@ -23,7 +23,7 @@ A website on the open internet is visited by people and by programs that probe i
 ## Where it fits
 
 - Almost all of it runs on its own, at WordPress's <Term k="hook">hooks</Term>. Only one of its functions is called from elsewhere in the plugin.
-- [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html) draws the "Compression and caching" line of the Setup check on Settings › Accounts and sign-in, in [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+- [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html) draws the "Compression and caching" line of the Setup check on Settings › Accounts, in [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
 - [`cic_login_key`](#fn-cic_login_key) asks `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) for the visitor's address, and [`cic_login_limit`](#fn-cic_login_limit) uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) from the same file so that two sign-ins can't change the count at once.
 - The sign-in page for partners and alumni has its own, separate count of wrong tries, in [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
 - When the plugin is deleted with its data, [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) empties the part of `.htaccess` this file wrote.
@@ -59,7 +59,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 
 The comment after it says a successful sign-in doesn't reset the count. Otherwise someone with an account could take turns guessing and signing in. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the count is never cleared on success.
 
-**The `.htaccess` rules.** The <Term k="constant">constant</Term> `CIC_HTACCESS_REV` is the version of the rules, now 1. Two anonymous functions use it:
+**The `.htaccess` rules.** The <Term k="constant">constant</Term> `CIC_HTACCESS_REV` is the version of the rules, now 2 (raised on 15 December 2026, when the rules' comment began naming Settings › Accounts). Two anonymous functions use it:
 
 - At `admin_init`, once for each version of the rules: when an Administrator opens a staff screen and the option `cic_htaccess` records an older version (or none), it writes the rules with [`cic_htaccess_apply`](#fn-cic_htaccess_apply). If staff had turned them off, it only records the new version and leaves them off. It skips background requests (`wp_doing_ajax`). When the rules can't be written at all (another kind of server, or a file it may not change), nothing is recorded, so it tries again on the next staff screen. That check is quick.
 - At `admin_post_cic_htaccess`, the Turn on / Turn off button from the Setup check: it checks the capability `manage_options` and the <Term k="nonce">nonce</Term>, writes or removes the rules depending on the field `on`, and sends staff back to the screen they came from.
@@ -132,7 +132,7 @@ The comment after it says a successful sign-in doesn't reset the count. Otherwis
 **Related.** Uses [`cic_login_key`](#fn-cic_login_key), [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) and [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock). The partners' and alumni's own count is separate: see [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
 </Function>
 
-<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_rules" hash="ca82cd6978">
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_rules" hash="9d389289e8">
 <Summary>The lines this plugin writes into `.htaccess`: compress text files, let browsers keep fonts, styles, scripts and images, and block `xmlrpc.php`.</Summary>
 
 **When it runs.** When [`cic_htaccess_apply`](#fn-cic_htaccess_apply) turns the rules on.
@@ -141,7 +141,7 @@ The comment after it says a successful sign-in doesn't reset the count. Otherwis
 
 <Walkthrough file="careers-industry-core/inc/security.php" name="cic_htaccess_rules">
   <Step lines="1">The function's name.</Step>
-  <Step lines="2-3">The array starts with a comment line (`#`) saying who wrote the block and where to turn it off.</Step>
+  <Step lines="2-3">The array starts with a comment line (`#`) saying who wrote the block and where to turn it off: Settings › Accounts › Setup check.</Step>
   <Step lines="4-6">If the server has its compression module, it compresses pages, styles, scripts, JSON and SVG images before sending them. `<IfModule>` means the lines are skipped, not an error, on a server without the module.</Step>
   <Step lines="7-19">If the server has its expiry module, it tells browsers how long to keep files: fonts for a year, styles, scripts and images for a month.</Step>
   <Step lines="20-24">Nobody may open `xmlrpc.php` at all. The server refuses before WordPress even starts.</Step>
@@ -215,7 +215,7 @@ The comment after it says a successful sign-in doesn't reset the count. Otherwis
 <Function file="careers-industry-core/inc/security.php" name="cic_htaccess_status_html" hash="a66dc64261">
 <Summary>Makes the "Compression and caching" line of the Setup check: whether the rules are on, and a button to turn them on or off.</Summary>
 
-**When it runs.** When Settings › Accounts and sign-in is drawn, from [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+**When it runs.** When Settings › Accounts is drawn, from [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
 
 **What goes in / what comes out.** Nothing goes in. It hands back <Term k="html">HTML</Term>: a sentence, and on Apache or LiteSpeed a small <Term k="form">form</Term> with one button.
 

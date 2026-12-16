@@ -99,6 +99,8 @@ Gives a page's address only when it has a page, and an empty string otherwise. E
   - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 
 ## `cic_pp_settle`
 

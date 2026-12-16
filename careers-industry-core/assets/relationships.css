@@ -179,7 +179,7 @@ html.cic-rel-locked { overflow: hidden; }
 .cic-rel__go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cic-rel__exports { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* My tasks */
+/* Tasks */
 .cic-rel__tasks { max-width: 1000px; }
 .cic-rel-t__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0; }
 .cic-rel-t__bar p { margin: 0; }
@@ -266,9 +266,8 @@ html.cic-rel-locked { overflow: hidden; }
    (.cic-rel__row above); every control in it is at least 24 px. */
 .cic-rel__saved { max-width: 1000px; }
 .cic-rel-sj__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; }
-.cic-rel-sj__segs { display: flex; flex-wrap: wrap; gap: 4px; }
 .cic-rel-sj__feed { margin: 8px 0; padding: 8px 12px; background: var(--cic-card); border-left: 4px solid var(--cic-mark); }
-.cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden] { display: none; }
+.cic-rel-sj__feed[hidden] { display: none; }
 .cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, .cic-rel-sj__said .cic-rel__link { min-height: 24px; min-width: 24px; }
 .cic-rel .cic-rel-sj__toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; min-width: 24px; margin-top: 4px; padding: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .cic-rel-sj__toggle:focus { box-shadow: 0 0 0 2px var(--cic-focus); outline: 2px solid transparent; border-radius: 2px; }

@@ -31,7 +31,7 @@ The file runs past 800 lines, so its explanation is split into one page per part
 |---|---|
 | [Basics, the bot check and password rules](/codebase/careers-industry-core/inc/accounts/external/basics/) | Whether an account is external, the Join page's address, system emails, the check that a form wasn't sent by a robot, and the password rules. |
 | [Two-step verification](/codebase/careers-industry-core/inc/accounts/external/two-step/) | Locking away an authenticator app's key, making and checking the app's codes, and codes sent by email. |
-| [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/) | Links that work once, making a new account, joining the review queue, and the two links that open a page on the site. |
+| [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/) | Links that work once, making a new account, joining Needs review, and the two links that open a page on the site. |
 | [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/) | Keeping partners and alumni off WordPress's own sign-in, the half-finished sign-in between password and code, counting wrong tries, and finishing a sign-in. |
 | [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) | The emails the routes send, every address the Join and Sign in pages call, and the daily clean-up of sign-ups that were never confirmed. |
 
@@ -66,7 +66,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 **Constants.** `CIC_EXT_ROLES` names the three kinds of account (`employer`, `community`, `alumni`). `CIC_TS_SITEKEY` is the bot check's public key. `CIC_2FA_NO_SEAL`, `CIC_PW_LINK_TTL`, `CIC_FREE_DOMAINS` and `CIC_LC_COOKIE` sit beside the functions that use them, and their pages explain them.
 
-**Emails.** Ten calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add this file's emails to the list staff can edit under Settings › Email: the sign-in code, confirming an email, a new account to approve, the reset of two-step verification, and six more near the routes. Each has a subject, a body with places for words like `{code}`, and sample words for the preview.
+**Emails.** Ten calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add this file's emails to the list staff can edit under Settings › Emails: the sign-in code, confirming an email, a new account to approve, the reset of two-step verification, and six more near the routes. Each has a subject, a body with places for words like `{code}`, and sample words for the preview.
 
 **Hooks.** Each of these waits for WordPress:
 

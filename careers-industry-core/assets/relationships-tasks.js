@@ -1,4 +1,4 @@
-/*! Careers & Industry Core: the Relationships page's My tasks tab. It lists staff tasks from ci/v1/rel/tasks and adds, changes,
+/*! Careers & Industry Core: the Relationships page's Tasks tab (Partners › Tasks). It lists staff tasks from ci/v1/rel/tasks and adds, changes,
     finishes, reopens and deletes them through ci/v1/rel/tasks/{id} (inc/relationships/rest.php, tasks.php). It runs after
     relationships.js and relationships-panel.js and uses relEsc, relDays, relDate, relDueLine, relTaskForm, relTaskBody,
     relTaskRepeat, relShowErrors, relClearErrors, relFormValues, cicRel.api, cicRel.feed and cicRel.refresh; relationships.js calls cicRel.tasks.show() when the tab opens. */
@@ -86,7 +86,7 @@ function relTaskDetail(t) {
     var opts = [['me', 'Me'], ['all', 'Everyone']].concat(staff.map(function (s) { return [String(s.id), s.name]; })).concat([['none', 'Needs a new owner']]);
     var html = opts.map(function (o) { return '<option value="' + relEsc(o[0]) + '">' + relEsc(o[1]) + '</option>'; }).join('');
     main.innerHTML =
-      '<h2 class="cic-rel__h2" id="cic-rel-t-h">My tasks</h2>' +
+      '<h2 class="cic-rel__h2" id="cic-rel-t-h">Tasks</h2>' +
       '<div class="cic-rel-t__bar"><p class="cic-rel-t__who"><label for="cic-rel-t-who">Assigned to</label> <select id="cic-rel-t-who">' + html + '</select></p>' +
       '<p class="cic-rel-t__add"><button type="button" class="button button-primary" id="cic-rel-t-add" data-t="add" aria-expanded="false">Add task</button></p></div>' +
       '<p class="cic-rel-t__event" id="cic-rel-t-event" hidden></p>' +
@@ -192,7 +192,7 @@ function relTaskDetail(t) {
   }
 
   /**
-   * The calendar section under My tasks, only while "Assigned to" is Me: the person's private link (read once from
+   * The calendar section under Tasks, only while "Assigned to" is Me: the person's private link (read once from
    * rel/tasks/feed, then kept), a Copy link button and a Reset the link button. Anyone with the link can read the tasks, so it
    * is a field to copy from, never shown in a list or a message.
    */

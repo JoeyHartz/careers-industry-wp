@@ -280,7 +280,7 @@ function cic_contact_column( $col, $post_id ): void {
 add_action( 'manage_ci_contact_posts_custom_column', 'cic_contact_column', 10, 2 );
 
 /**
- * On the Contacts list (Organizations › Contacts, or the WordPress table behind it): the Contacts connected by matching
+ * On the Contacts list (Partners › Contacts, or the WordPress table behind it): the Contacts connected by matching
  * email that staff haven't seen yet, and the button to say so.
  */
 function cic_contact_told_notice(): void {

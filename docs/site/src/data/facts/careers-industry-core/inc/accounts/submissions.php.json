@@ -355,7 +355,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/40-job-pay.spec.js",
-    "note": "approves jobs through the review queue, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`"
+    "note": "approves jobs through Accounts › Needs review, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`"
    }
   ],
   "calls": [

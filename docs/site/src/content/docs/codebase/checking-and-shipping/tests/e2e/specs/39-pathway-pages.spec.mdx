@@ -92,7 +92,7 @@ The tests here read a student's ticks with [`ticked`](#fn-ticked).
 ### The sitemap, and staff's links
 
 1. **The sitemap lists the pages that are on, and only those.** With Production & print switched on, more than two pages are on. The sitemap index (`/wp-sitemap.xml`) names `wp-sitemap-pathways-1.xml`, and that file lists exactly the links of the pages that are on, each with a date it last changed. Switched off, Production & print leaves the file and Brand & identity stays. The list comes from a sitemap provider `pathway-pages.php` adds at `init`.
-2. **Staff have a link to the page, or to its preview, on the edit screen and in the list.** Brand & identity's edit screen shows its address as a link. Production & print, off but with an address, has "Preview the page", which opens the preview with the staff bar. Illustration & information, which never had a page, has neither. In the list, the row actions are "View page", "Preview page", and nothing for the third. These come from [`cic_pp_staff_link`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_staff_link).
+2. **Staff have a link to the page, or to its preview, on the edit screen and in the list.** Brand & identity's edit screen shows its address as a link. Production & print, off but with an address, has "Preview the page", which opens the preview with the staff bar. Illustration & information, which never had a page, has neither. In the Pathways list, opened sorted by name (with only the post type in its address it would open Site Content › Pathways instead), the row actions are "View page", "Preview page", and nothing for the third. These come from [`cic_pp_staff_link`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_staff_link).
 
 ### From the final review
 

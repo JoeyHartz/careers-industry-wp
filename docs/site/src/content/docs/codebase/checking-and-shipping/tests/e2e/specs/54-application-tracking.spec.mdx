@@ -1,0 +1,166 @@
+---
+title: 54-application-tracking.spec.js
+description: The end-to-end tests of Jobs › Application tracking. Two students and an alum with trackers; By job with board labels, stage counts and each job's students; typed roles grouped; a job that closes; the search, program and stage filters; By student; never the notes; Administrators only; WCAG 2 AA in light and dark mode.
+source: tests/e2e/specs/54-application-tracking.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Jobs › Application tracking, added on 15 December 2026 (phase 5a of the admin's new menus). The screen puts together what students put in the application tracker on their account page. Its first comment says so, and names the helper <Term k="route">routes</Term> it uses. It has eight tests: six, and one accessibility test run twice, in light and dark mode.
+
+## Where it fits
+
+- The screen is [`jobs-tracking.php`](/codebase/careers-industry-core/inc/jobs-tracking/), and its tab is listed by [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs).
+- The helper routes `sj-reset`, `sj-seed` and `jobs-import` are on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). `sj-seed` makes accounts named "E2E SJ …" and gives each the tracker entries the test sends; `sj-reset` deletes them and puts the job feed back as a new site has it. The feed's postings are the <Term k="fixture">fixture</Term> `tests/e2e/fixtures/postings.json`.
+- `admin` and `editor` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes. `admin` is an Administrator without Manage relationships; `editor` has WordPress's Editor role, without `manage_options`.
+- [`48-saved-jobs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/) and [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) check the Jobs menu's full list of tabs, and [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks the tab with the other Careers & Industry screens.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+It loads Node's `fs` and `path`, <Term k="playwright">Playwright</Term>'s `test` and `expect`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`openTab`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab) from the helpers. It keeps `R`, the helper routes' address; `TRACK`, the screen's address; `AXE`, the axe-core accessibility checker's code, read from its file; `FIXTURE`, the fixture's postings, with `FIRST` and `SECOND`, its first two; `NOTE`, a note every seeded entry carries; `STUDIO`, a company that two students type in; and `ANA`, `BEN` and `CAL`, the three people's names. It defines [`key`](#fn-key), [`entry`](#fn-entry), [`typed`](#fn-typed), [`rows`](#fn-rows), [`row`](#fn-row), [`sum`](#fn-sum) and [`go`](#fn-go).
+
+- **The tests run in order** (`mode: 'serial'`), sharing the seeded accounts.
+- **Before them**, `sj-reset` must succeed, then `sj-seed` makes three accounts. Ana, an Industrial Design student of 2027, tracks the first fixture job at Interviewing and has typed "UX Intern" at `STUDIO`, Applied. Ben, a Graphic Design student of 2026, tracks the first job at Applied, has typed the same role as "ux  INTERN" at " e2e sj track studio " (another case and spacing), at Offer, and tracks the second job at Closed. Cal, an alum in Graphic Design of 2024, tracks the second job at Saved. **After them**, `sj-reset` deletes them.
+
+## The tests
+
+**The Jobs menu lists Application tracking before Trends and Settings, for every Administrator.** As `admin`, the Jobs menu's items are Active, Closed, Application tracking, Trends and Settings. Its tab opens under the title "Jobs", with its menu item marked.
+
+**By job.** The headings are Job, Company, Board, Saved, Applied, Interviewing, Offer, Closed and Students. The summary reads "3 students tracking", "1 Saved", "2 Applied", "1 Interviewing", "1 Offer", "1 Closed". The first fixture job is the first row, with two students: Board reads Active, and the stage cells show a dash that reads 0, then 1, 1, and two more dashes. Its title links to the posting. Its students' list is closed until its "2 students" button is pressed, then reads Ana's and Ben's lines with program, class, stage and date, and Ana's name links to Ana's user screen. The typed role is one row, "Added by students", with no link and "2 students". Cal's line under the second job carries the Alum label. Nowhere on the screen is `NOTE`.
+
+**A tracked job that leaves the feed shows as Closed; back in the feed it is Active again.** Importing the fixture without its first posting makes that row's Board read Closed. Importing the whole fixture again, even if the test fails, makes it Active.
+
+**The search, program and stage filters narrow the jobs and the summary.** Searching "TRACK STUDIO" leaves one row, and the summary counts 2 students, 1 Applied and 1 Offer. The stage Offer leaves one row with "1 student". The program Industrial Design (from the address) is chosen in the Program list, and the summary counts Ana alone. A search for nothing gives "No applications match."
+
+**By student.** With a search in the address, the By student link opens that view keeping the search, marked as the current view, with Ana and Ben. Without it, the headings are Student, Program, Graduation year, Applications, Furthest stage, and the rows are Ana (2, Interviewing), Ben (3, Offer) and Cal with the Alum label (1, Saved), by name.
+
+**Application tracking is for Administrators only.** As `editor`, the screen answers 403, shows no table and no seeded name.
+
+**Application tracking meets WCAG 2 AA, with its lists open (light and dark mode).** In each mode, By job and By student are opened, every student list is opened, and axe-core finds no WCAG 2 A or AA problem.
+
+## Functions
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="key" hash="0dd5e7d376">
+<Summary>Builds a posting's saved key, the way the job board and `cic_sj_key` do.</Summary>
+
+**When it runs.** From [`entry`](#fn-entry), for each tracked board job.
+
+**What goes in / what comes out.** `p`, a fixture posting. It hands back its link, title, company and location joined with `|`.
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="key">
+  <Step lines="1">An <Term k="arrow-function">arrow function</Term> that joins the four fields with bars.</Step>
+</Walkthrough>
+
+**If you changed this.** A key that doesn't match the stored job's would show the job as "Not on the board" and fail the By job test.
+
+**Related.** Matches [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key). Used by [`entry`](#fn-entry).
+</Function>
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="entry" hash="1cde16fe29">
+<Summary>Makes a tracker entry for a board job, as "Track application" saves one.</Summary>
+
+**When it runs.** In the `beforeAll` seed.
+
+**What goes in / what comes out.** `p`, a fixture posting; `stage`; `date`. It hands back an entry with a random id, the posting's [`key`](#fn-key), title, company and link, the stage, the date, and `NOTE` as its notes.
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="entry">
+  <Step lines="1">An arrow function that hands back the entry. The id is "a" and six random letters and digits.</Step>
+</Walkthrough>
+
+**If you changed this.** Every entry carries `NOTE`, so the test that the notes never show checks every entry.
+
+**Related.** Uses [`key`](#fn-key).
+</Function>
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="typed" hash="48c1e78dab">
+<Summary>Makes a tracker entry for a role typed in by hand: no saved key and no link.</Summary>
+
+**When it runs.** In the `beforeAll` seed.
+
+**What goes in / what comes out.** `title`, `company`, `stage`, `date`. It hands back an entry with a random id, an empty key and link, and `NOTE` as its notes.
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="typed">
+  <Step lines="1">An arrow function that hands back the entry.</Step>
+</Walkthrough>
+
+**If you changed this.** Giving it a key would make the screen treat it as a board job, and the "Added by students" row would go.
+
+**Related.** [`cic_track_by_job`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_by_job) groups these by company and role.
+</Function>
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="rows" hash="876d7c61a8">
+<Summary>Finds the rows of the screen's table.</Summary>
+
+**When it runs.** Whenever a test counts rows or reads them.
+
+**What goes in / what comes out.** `page`. It hands back a Playwright locator for the rows of `.cic-track-table`'s body.
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="rows">
+  <Step lines="1">An arrow function that hands back the locator. A locator finds the elements each time it is used, so it follows the page as it changes.</Step>
+</Walkthrough>
+
+**If you changed this.** A renamed table class on the screen would leave every test with no rows.
+
+**Related.** Used by [`row`](#fn-row).
+</Function>
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="row" hash="543b3bdaa4">
+<Summary>Finds the table row whose first cell holds a title.</Summary>
+
+**When it runs.** Whenever a test reads one job's row.
+
+**What goes in / what comes out.** `page` and `title`. It hands back a locator for the rows from [`rows`](#fn-rows) whose first cell contains `title`.
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="row">
+  <Step lines="1">An arrow function: `filter` with `has` keeps the rows that contain a first cell with that text.</Step>
+</Walkthrough>
+
+**If you changed this.** Matching the whole row instead of its first cell could match a student's name or a company.
+
+**Related.** Uses [`rows`](#fn-rows).
+</Function>
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="sum" hash="2b5bfd3628">
+<Summary>Reads the summary's items as plain text, one string each.</Summary>
+
+**When it runs.** In the By job and filter tests.
+
+**What goes in / what comes out.** `page`. It hands back a <Term k="promise">promise</Term> of the summary's items, each with its line break and spaces turned into one space ("3 students tracking").
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="sum">
+  <Step lines="1">An <Term k="async-function">async</Term> arrow function: it reads every `.cic-track-sum` item's text, then, with a <Term k="regular-expression">regular expression</Term>, turns each run of spaces and line breaks into one space.</Step>
+</Walkthrough>
+
+**If you changed this.** The number sits on its own line on the screen; without the clean-up the strings would hold a line break.
+
+**Related.** Reads what [`cic_jobs_tracking_page`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page) prints.
+</Function>
+
+<Function file="tests/e2e/specs/54-application-tracking.spec.js" name="go" hash="5b2a8db81e">
+<Summary>Opens the screen, with anything added to its address, and waits for its tab.</Summary>
+
+**When it runs.** At the start of most tests, and between their steps.
+
+**What goes in / what comes out.** `page`, and `q`, more of the address (`&view=student`, `&s=…`), empty by default. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/54-application-tracking.spec.js" name="go">
+  <Step lines="1">An async arrow function with its two arguments.</Step>
+  <Step lines="2">Opens the screen's address with `q` added.</Step>
+  <Step lines="3">Waits until the open tab reads Application tracking.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that opens the screen goes through here.
+
+**Related.** Opens [`cic_jobs_tracking_page`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page).
+</Function>

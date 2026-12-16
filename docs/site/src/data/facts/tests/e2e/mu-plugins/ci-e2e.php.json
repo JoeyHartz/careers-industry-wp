@@ -84,6 +84,35 @@
    "One busy event (UID `busy1@e2e`) tomorrow from 9:00 to 11:00 Chicago, marked `X-MICROSOFT-CDO-BUSYSTATUS:BUSY`; every other time is free."
   ]
  },
+ "ci_e2e_jobs_clear": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/sj-reset"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/sj-feed"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "every record, in any status, deleted for good with its meta"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_import",
+    "note": "deleted"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobs_active",
+    "note": "deleted"
+   }
+  ]
+ },
  "ci_e2e_mail_list": {
   "triggers": [
    {

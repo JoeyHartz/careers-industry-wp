@@ -1,6 +1,6 @@
 ---
 title: relationships-saved.js
-description: Organizations › Saved jobs, a tab of the Relationships app. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
+description: Jobs › Saved and Jobs › New prospects, the Relationships app's saved tab. Saved shows, for each Organization, how many students saved its postings, opening to the postings and then the students, and Export CSV downloads it; New prospects lists the job feed's employers that aren't Organizations, each with Add as prospect.
 source: careers-industry-core/assets/relationships-saved.js
 ---
 
@@ -12,23 +12,23 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an [Organization](/domain-words/#organization) whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the <Term k="server">server</Term> ([`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/)). This <Term k="file">file</Term> shows it in the <Term k="browser">browser</Term>, as Organizations › Saved jobs, a tab only staff with Manage relationships see, in two segments:
+Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an [Organization](/domain-words/#organization) whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the <Term k="server">server</Term> ([`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/)). This <Term k="file">file</Term> shows it in the <Term k="browser">browser</Term>, on two pages of the Jobs menu that only staff with Manage relationships see. Each page shows one part of the report:
 
-- **Report.** A count line, "3 students saved 7 postings.", then one row per Organization, the one with the most students first. Each row has the Organization's name (a button that opens its side panel), "\{n\} students · \{m\} postings", and a button, "Postings and students", that opens its postings. Each posting is a line, "\{title\} · \{n\} students", with " (no longer in the job feed)" after the title when it isn't in today's feed, and is itself a button that opens its students, one per line: the name as a link to their account, then their program and class year. The last row, when saved postings match no Organization, is "Not an Organization yet", the companies' names, and "Add them from Not yet Organizations.", whose button opens the other segment. "Export CSV" downloads the report as a spreadsheet file.
-- **Not yet Organizations.** The employers in today's job feed that aren't Organizations, each with "\{n\} open postings · \{n\} saves" and its web domain, and a button, "Add as prospect". After Add, the row says "Added \{name\} as a Prospect." with an "Open" button for the new Prospect's panel, and the <Term k="focus">focus</Term> moves to that line. A line over the list says when the job feed is old ("From the job feed as of Dec 11, 2026, 8:05 am.") or couldn't be read.
+- **Saved** (`&tab=saved`; the Jobs menu itself opens on Active, which the app doesn't draw). A count line, "3 students saved 7 postings.", then one row per Organization, the one with the most students first. Each row has the Organization's name (a button that opens its side panel), "\{n\} students · \{m\} postings", and a button, "Postings and students", that opens its postings. Each posting is a line, "\{title\} · \{n\} students", with " (no longer in the job feed)" after the title when it isn't in today's feed, and is itself a button that opens its students, one per line: the name as a link to their account, then their program and class year. The last row, when saved postings match no Organization, is "Not an Organization yet", the companies' names, and "Add them from New prospects.", whose link opens Jobs › New prospects. "Export CSV" downloads the report as a spreadsheet file.
+- **New prospects** (`&tab=prospects`). The employers in today's job feed that aren't Organizations, each with "\{n\} open postings · \{n\} saves" and its web domain, and a button, "Add as prospect". After Add, the row says "Added \{name\} as a Prospect." with an "Open" button for the new Prospect's panel, and the <Term k="focus">focus</Term> moves to that line. A line over the list says when the job feed is old ("From the job feed as of Dec 11, 2026, 8:05 am.") or couldn't be read.
 
-The segment's button "Not yet Organizations" shows how many employers there are. Both lists show 25 rows, then "Show \{n\} more". The report is loaded again each time staff open the tab, and after each Add. It is staff-only: only someone with Manage relationships has the page, and every <Term k="route">route</Term> it reads checks that too.
+Both lists show 25 rows, then "Show \{n\} more". The report is loaded each time staff open one of the pages, and again after each Add. It is staff-only: only someone with Manage relationships has the page, and every <Term k="route">route</Term> it reads checks that too.
 
 Every value from the report (titles, companies, places, names) is text students or the job feed wrote, since a student's saved key can hold any text. Each goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) before it is put in the page, so a title like `<img src=x onerror=…>` shows as those characters.
 
 ## Where it fits
 
 - [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab's empty panel, `#cic-rel-saved`, and loads this file, as `cic-relationships-saved`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/).
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) shows the tab. The tabs are links in the admin menu and in the row above the page, so each one loads a new page; as a page opened on `&tab=saved` starts, its [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) shows the panel and calls this file's [`show`](#fn-show). It reads `&seg=employers` from the address and keeps it as `R.savedSeg`. Its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name and "Open" work here.
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) shows the tab. Saved and New prospects are links in the admin menu and in the row above the page, so each one loads a new page. On a page of the Jobs menu (`page=cic-jobs`) it opens the app's `saved` tab, whatever else the address says, and keeps which part to show as `R.savedSeg`: `employers` for New prospects (`&tab=prospects`), `report` for anything else. Its [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) shows the panel and calls this file's [`show`](#fn-show). Its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name and "Open" work here.
 - The report comes from `GET ci/v1/rel/saved` ([`cic_rel_rest_saved`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved)), the file from `GET ci/v1/rel/saved/export` ([`cic_rel_rest_saved_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export)), and Add as prospect posts to `POST ci/v1/rel/saved/prospect` ([`cic_rel_rest_saved_prospect`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect)).
-- [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Saved jobs fold with [`relSjPostings`](#fn-relSjPostings), so the fold and the Report look the same; this file opens and closes the postings in both.
+- [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Saved jobs fold with [`relSjPostings`](#fn-relSjPostings), so the fold and Saved look the same; this file opens and closes the postings in both.
 - Its styles are the `cic-rel-sj__` rules in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
-- `dev/checks.php` runs its helpers at the top, checks the file with `node --check`, checks its words, and looks for any value joined into its markup without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). Spec 48 opens the tab and the fold on a desktop and at 320 pixels wide.
+- `dev/checks.php` runs its helpers at the top, checks the file with `node --check`, checks its words, and looks for any value joined into its markup without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). Spec 48 opens both pages and the fold on a desktop and at 320 pixels wide.
 
 ## Before reading this
 
@@ -42,18 +42,18 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 1. `R` is `window.cicRel`, the page's settings and shared functions.
 2. It looks for `#cic-rel-saved`, the tab's panel, and `#cic-rel`, the page, and stops if either isn't there.
-3. It keeps the page size `PAGE` (25), the words `LOADING` ("Loading…"), `FAIL` ("Couldn’t load saved jobs. Reload the page to try again."), `NOEXPORT` ("Couldn’t export. Try again.") and `SOMETHING` ("Something went wrong. Reload the page and try again."), and the state `S`: the report, the open segment (Not yet Organizations when `R.savedSeg` says `employers`, else Report), how many rows show in each segment, the employers as drawn, and, by each employer's key ([`relSjKey`](#fn-relSjKey)), the Adds waiting for an answer (`busy`) and each Add's result (`said`: kept until the page reloads, so every redraw shows it), then the latest load's number, and whether an export is out. It declares the functions below.
+3. It keeps the page size `PAGE` (25), the words `LOADING` ("Loading…"), `FAIL` ("Couldn’t load saved jobs. Reload the page to try again."), `NOEXPORT` ("Couldn’t export. Try again.") and `SOMETHING` ("Something went wrong. Reload the page and try again."), New prospects' address `PROSPECTS` (`admin.php?page=cic-jobs&tab=prospects`, relative, since every admin page is in `wp-admin`), and the state `S`: the report, the part this page shows (`employers`, New prospects, when `R.savedSeg` says so, else `report`, Saved), how many rows show in each part, the employers as drawn, and, by each employer's key ([`relSjKey`](#fn-relSjKey)), the Adds waiting for an answer (`busy`) and each Add's result (`said`: kept until the page reloads, so every redraw shows it), then the latest load's number, and whether an export is out. It declares the functions below.
 4. It adds two listeners:
    - **A click anywhere on the page** on an opener (`data-sj-toggle`), in the tab or in the side panel, calls [`toggle`](#fn-toggle).
-   - **A click in the tab.** Export CSV calls [`exportCsv`](#fn-exportCsv), Add as prospect [`add`](#fn-add). "Show … more" shows 25 rows more, draws again ([`draw`](#fn-draw)) and puts the focus on the first new row's name, or on Not yet Organizations its Add button (its status line when the Add worked), so someone using the keyboard carries on from there. A segment button, or the "Not yet Organizations" button in the last row, sets the segment, keeps it in the address ([`remember`](#fn-remember)) and draws again; when the button pressed was in the list, now gone, the focus goes to the segment it chose.
-5. It adds [`show`](#fn-show) to `R` as `cicRel.saved.show`. When the panel is already showing, because the address said `&tab=saved` and `relationships.js` ran first, it calls `show` itself.
+   - **A click in the tab.** Export CSV calls [`exportCsv`](#fn-exportCsv), Add as prospect [`add`](#fn-add). The one other button it looks for is "Show … more": it shows 25 rows more, draws again ([`draw`](#fn-draw)) and puts the focus on the first new row's name, or on New prospects its Add button (its status line when the Add worked), so someone using the keyboard carries on from there.
+5. It adds [`show`](#fn-show) to `R` as `cicRel.saved.show`. When the panel is already showing, because `relationships.js` ran first and opened the saved tab, it calls `show` itself.
 
 ## Functions
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="relSjCount" hash="d45c59102b">
-<Summary>Writes the Report's count line: "1 student saved 2 postings.", "3 students saved 7 postings.", or "No saved jobs yet."</Summary>
+<Summary>Writes Saved's count line: "1 student saved 2 postings.", "3 students saved 7 postings.", or "No saved jobs yet."</Summary>
 
-**When it runs.** When the Report is drawn ([`draw`](#fn-draw)) and when the report loads again after an Add ([`load`](#fn-load)).
+**When it runs.** When Saved is drawn ([`draw`](#fn-draw)) and when the report loads again with the rows kept ([`load`](#fn-load)).
 
 **What goes in / what comes out.** `data`, the report from `GET rel/saved`; only its `total` is read. It hands back the line.
 
@@ -64,17 +64,17 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The count line over the Report would read differently. `dev/checks.php` runs it on 1 and 2, 3 and 1, zeros, and nothing.
+**If you changed this.** The count line over Saved would read differently. `dev/checks.php` runs it on 1 and 2, 3 and 1, zeros, and nothing.
 
 **Related.** Used by [`draw`](#fn-draw) and [`load`](#fn-load).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount" hash="b107d13537">
-<Summary>Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization.", and nothing when the job feed couldn't be read.</Summary>
+<Summary>Writes New prospects' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization.", and nothing when the job feed couldn't be read.</Summary>
 
-**When it runs.** When Not yet Organizations is drawn ([`draw`](#fn-draw)) and when the report loads again after an Add ([`load`](#fn-load)).
+**When it runs.** When New prospects is drawn ([`draw`](#fn-draw)) and when the report loads again after an Add ([`load`](#fn-load)).
 
-**What goes in / what comes out.** `data`, the report; its `employers` are counted, and its `feed.state` is read. It hands back the line, or `''` when the feed `failed`: then the list is empty because the feed couldn't be read, not because every employer is an Organization, and the feed line over the list ([`relSjFeedLine`](#fn-relSjFeedLine)) says so. [`draw`](#fn-draw) and [`load`](#fn-load) both write this line, so neither says the false line; the segment's own count, set in [`bars`](#fn-bars), is already empty with no employers.
+**What goes in / what comes out.** `data`, the report; its `employers` are counted, and its `feed.state` is read. It hands back the line, or `''` when the feed `failed`: then the list is empty because the feed couldn't be read, not because every employer is an Organization, and the feed line over the list ([`relSjFeedLine`](#fn-relSjFeedLine)) says so. [`draw`](#fn-draw) and [`load`](#fn-load) both write this line, so neither says the false line.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount">
   <Step lines="1-2">The name. How many employers.</Step>
@@ -90,9 +90,9 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="relSjFeedLine" hash="a24720bd65">
-<Summary>Writes the line about the job feed over Not yet Organizations: "From the job feed as of \{date\}." when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.</Summary>
+<Summary>Writes the line about the job feed over New prospects: "From the job feed as of \{date\}." when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.</Summary>
 
-**When it runs.** In [`bars`](#fn-bars), each time the tab's bar is set.
+**When it runs.** In [`bars`](#fn-bars), each time the feed line is set.
 
 **What goes in / what comes out.** `feed`, the report's `{ state, asOf }`: `state` is `ok`, `stale` or `failed`, and `asOf` the date of the copy, such as "Dec 11, 2026, 8:05 am". It hands back the line, or `''`.
 
@@ -109,7 +109,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="relSjKey" hash="700be67770">
-<Summary>An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.</Summary>
+<Summary>An employer's key on New prospects: its name lowercased, spaces at either end dropped and each run of spaces made one.</Summary>
 
 **When it runs.** Wherever the tab finds an employer's state or row: [`empRow`](#fn-empRow), [`employers`](#fn-employers), [`redrawRow`](#fn-redrawRow) and [`add`](#fn-add).
 
@@ -147,7 +147,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 **When it runs.** In [`orgRow`](#fn-orgRow), under "Postings and students", and in the side panel's Saved jobs fold ([`saved`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2)).
 
-**What goes in / what comes out.** `postings`, an Organization's postings from the report (`{ title, company, location, live, students }`), and `id`, the start of the lists' IDs, which must be unique on the page: `cic-rel-sj-o-12` in the Report, `cic-rel-p-sj` in the panel. It hands back a `<ul>`.
+**What goes in / what comes out.** `postings`, an Organization's postings from the report (`{ title, company, location, live, students }`), and `id`, the start of the lists' IDs, which must be unique on the page: `cic-rel-sj-o-12` on Saved, `cic-rel-p-sj` in the panel. It hands back a `<ul>`.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="relSjPostings">
   <Step lines="1-2">The name. For each posting:</Step>
@@ -158,7 +158,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="9-11">The end of the posting, and all of them in one list. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The Report and every Organization panel's fold would change together. `dev/checks.php` checks the button, the "no longer" words, the escaped title and a student's list; spec 48 opens postings in both places.
+**If you changed this.** Saved and every Organization panel's fold would change together. `dev/checks.php` checks the button, the "no longer" words, the escaped title and a student's list; spec 48 opens postings in both places.
 
 **Related.** Uses [`relSjStudent`](#fn-relSjStudent). Used by [`orgRow`](#fn-orgRow) and the panel's [`saved`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2). [`toggle`](#fn-toggle) opens and closes the buttons.
 </Function>
@@ -182,7 +182,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Function file="careers-industry-core/assets/relationships-saved.js" name="$$" hash="ec40f09ca5">
 <Summary>Finds every element matching a selector, as a list.</Summary>
 
-**When it runs.** In [`bars`](#fn-bars) and after "Show … more".
+**When it runs.** In [`rowOf`](#fn-rowOf) and after "Show … more".
 
 **What goes in / what comes out.** `s`, a selector, and `r`, where to look (the tab when left out). It hands back a plain list, which has `forEach` and can be indexed.
 
@@ -190,7 +190,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="1">`querySelectorAll`, turned into a list.</Step>
 </Walkthrough>
 
-**If you changed this.** The walks over buttons would follow.
+**If you changed this.** The lookups of rows would follow.
 
 **Related.** [`$`](#fn-$) finds one.
 </Function>
@@ -211,29 +211,27 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`orgRow`](#fn-orgRow) and [`empRow`](#fn-empRow).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="frame" hash="a8fc36905b">
-<Summary>Draws the tab's frame once: the two segments, Export CSV, the feed line, the count line and an empty list.</Summary>
+<Function file="careers-industry-core/assets/relationships-saved.js" name="frame" hash="6a69e43e86">
+<Summary>Draws the page's frame once: Export CSV (on Saved only), the feed line, the count line and an empty list.</Summary>
 
 **When it runs.** In [`show`](#fn-show), the first time the tab opens.
 
-**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#cic-rel-saved`.
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `S.seg` and fills `#cic-rel-saved`.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="frame">
-  <Step lines="1-2">The name. The bar, and in it the segments, a `role="group"` named "Saved jobs" so a screen reader says what they choose.</Step>
-  <Step lines="3-4">"Report" and "Not yet Organizations", WordPress buttons with `aria-pressed`, the second with an empty place for its count (`cic-rel__n`).</Step>
-  <Step lines="5">"Export CSV".</Step>
-  <Step lines="6">The feed line, hidden until it has something to say.</Step>
-  <Step lines="7">The count line, `#cic-rel-sj-count`, `role="status"`: the tab's one live region, so a screen reader says each new count, and the failures, without reading the list.</Step>
-  <Step lines="8-9">The list's place, `#cic-rel-sj-list`. The end of the function.</Step>
+  <Step lines="1-2">The name. On Saved (`S.seg` is `report`), a bar with "Export CSV", a WordPress button. New prospects has nothing to export, so it gets no bar.</Step>
+  <Step lines="3">The feed line, hidden until it has something to say.</Step>
+  <Step lines="4">The count line, `#cic-rel-sj-count`, `role="status"`: the page's one live region, so a screen reader says each new count, and the failures, without reading the list.</Step>
+  <Step lines="5-6">The list's place, `#cic-rel-sj-list`. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The frame is drawn once and kept, so a click on a segment keeps the focus on it. Spec 48 finds the segments, the count line and the list by these classes and IDs.
+**If you changed this.** The frame is drawn once and kept. `S.seg` doesn't change while the page is open, since Saved and New prospects are pages of their own, so the frame never needs Export CSV added or taken away. Spec 48 finds Export CSV, the count line and the list by these classes and IDs, and checks there is no Export CSV on New prospects.
 
-**Related.** Called by [`show`](#fn-show). [`bars`](#fn-bars) sets its buttons.
+**Related.** Called by [`show`](#fn-show). [`bars`](#fn-bars) sets its feed line.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="orgRow" hash="bb2da6443d">
-<Summary>Builds one Organization's row in the Report: its name, which opens its panel, "\{n\} students · \{m\} postings", and "Postings and students", which opens its postings.</Summary>
+<Summary>Builds one Organization's row on Saved: its name, which opens its panel, "\{n\} students · \{m\} postings", and "Postings and students", which opens its postings.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), for each Organization shown.
 
@@ -254,8 +252,8 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`count`](#fn-count) and [`relSjPostings`](#fn-relSjPostings). Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="noneRow" hash="6a7bfb1265">
-<Summary>Builds the Report's last row, for saved postings that match no Organization: "Not an Organization yet", the companies' names, and "Add them from Not yet Organizations."</Summary>
+<Function file="careers-industry-core/assets/relationships-saved.js" name="noneRow" hash="60870d753f">
+<Summary>Builds Saved's last row, for saved postings that match no Organization: "Not an Organization yet", the companies' names, and "Add them from New prospects.", a link to Jobs › New prospects.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), once every Organization's row shows, when some saved postings match no Organization.
 
@@ -265,17 +263,17 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="1-2">The name. The companies' names joined with ", ".</Step>
   <Step lines="3-4">The row, its first line "Not an Organization yet" in bold.</Step>
   <Step lines="5">The names, when there are any (a posting saved under an old key has no company).</Step>
-  <Step lines="6">"Add them from" and a link-style button, "Not yet Organizations", with `data-sj-seg="employers"`, which opens that segment. The end of the row.</Step>
+  <Step lines="6">"Add them from" and a link, "New prospects" (`.cic-rel__link`, so the 24-pixel rule for the list's controls covers it), to `PROSPECTS`, the address through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). It loads Jobs › New prospects as a new page. The end of the row.</Step>
   <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The single row was the owner's pick in the design: unmatched postings are counted, not listed, and staff add their employers from the other segment. Spec 48 checks the row and that its button opens the segment.
+**If you changed this.** The single row was the owner's pick in the design: unmatched postings are counted, not listed, and staff add their employers from New prospects. Spec 48 checks the row, and that its link opens Jobs › New prospects with its count line.
 
 **Related.** Used by [`draw`](#fn-draw).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="empRow" hash="4b3161733c">
-<Summary>Builds one employer's row in Not yet Organizations from the tab's state alone: its name, "\{n\} open postings · \{n\} saves" and its domain, its status line with the result of an Add, and "Add as prospect" unless the Add worked, off while its request is out.</Summary>
+<Summary>Builds one employer's row on New prospects from the tab's state alone: its name, "\{n\} open postings · \{n\} saves" and its domain, its status line with the result of an Add, and "Add as prospect" unless the Add worked, off while its request is out.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), for each employer shown, and in [`redrawRow`](#fn-redrawRow) when an Add is answered.
 
@@ -287,20 +285,20 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="4-5">The status line's text: the result's message through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), and after a good Add an "Open" button with `data-open="org"` and the new ID, which opens its panel, the name following in screen-reader text.</Step>
   <Step lines="6">The row, `aria-busy="true"` while its Add is out, which fades its button.</Step>
   <Step lines="7-8">The name in bold and the counts.</Step>
-  <Step lines="9">The status line, red (`is-bad`) after a refusal, `tabindex="-1"` so it can take the focus. It isn't a live region: the tab has one, its count line, and the focus moving there makes a screen reader read it.</Step>
+  <Step lines="9">The status line, red (`is-bad`) after a refusal, `tabindex="-1"` so it can take the focus. It isn't a live region: the page has one, its count line, and the focus moving there makes a screen reader read it.</Step>
   <Step lines="10">"Add as prospect", unless the Add worked, with the key as `data-sj-add` and `disabled` while its request is out. The employer's name follows in text only screen readers get (`screen-reader-text`), so each button's name, "Add as prospect E2E SJ Corvid", starts with the words shown and is different on every row.</Step>
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every redraw, from a segment switched, "Show … more" or a tab opened again, draws each row from the state, so an Add's answer is never lost and a busy row stays off. Spec 48 checks the line, the domain, the button's name, and a row kept through two segment switches while its Add was out.
+**If you changed this.** Every redraw, after "Show … more" or when an Add is answered, draws the row from the state, so an Add's answer is never lost and a busy row stays off. Spec 48 checks the line, the domain, the button's name, and that a row whose Add is out stays off and busy while another row's Add is answered.
 
 **Related.** Uses [`relSjKey`](#fn-relSjKey) and [`count`](#fn-count). Used by [`draw`](#fn-draw) and [`redrawRow`](#fn-redrawRow); its button calls [`add`](#fn-add).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="employers" hash="c99ffa170e">
-<Summary>The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.</Summary>
+<Summary>The employers New prospects draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.</Summary>
 
-**When it runs.** In [`draw`](#fn-draw), for Not yet Organizations.
+**When it runs.** In [`draw`](#fn-draw), for New prospects.
 
 **What goes in / what comes out.** `d`, the report. It hands back the list of employers.
 
@@ -310,7 +308,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="7-8">The list. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without it, the row of an employer just added would vanish at the next redraw, taking its Open button with it; it goes only when the page reloads. Spec 48 switches segments after an Add and finds the row.
+**If you changed this.** Without it, the row of an employer just added would vanish at the next full draw (after "Show … more"), taking its Open button with it; as it is, the row goes only when the page reloads.
 
 **Related.** Uses [`relSjKey`](#fn-relSjKey). Used by [`draw`](#fn-draw).
 </Function>
@@ -320,7 +318,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 **When it runs.** In [`redrawRow`](#fn-redrawRow).
 
-**What goes in / what comes out.** `key`, an employer's key. It hands back the row, or `null` when Not yet Organizations isn't showing or the row isn't drawn.
+**What goes in / what comes out.** `key`, an employer's key. It hands back the row, or `null` when the row isn't drawn (Saved has no employers' rows at all).
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="rowOf">
   <Step lines="1-3">The rows in the list, the first whose `data-sj-row` is the key, compared as text rather than in a selector, since a name can hold any character. The end of the function.</Step>
@@ -339,12 +337,12 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **What goes in / what comes out.** `e`, the employer, and `focus`, whether its status line takes the focus. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="redrawRow">
-  <Step lines="1-3">The name. Its row ([`rowOf`](#fn-rowOf)); when it isn't on screen (staff are on the Report, say), nothing more: the next [`draw`](#fn-draw) shows the result from the state.</Step>
+  <Step lines="1-3">The name. Its row ([`rowOf`](#fn-rowOf)); when it isn't on screen, nothing more: the next [`draw`](#fn-draw) shows the result from the state.</Step>
   <Step lines="4">The row, drawn again ([`empRow`](#fn-empRow)).</Step>
   <Step lines="5-7">The new row, and with `focus`, its status line takes the focus, so a screen reader reads it. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 48 checks that the answer of an Add made before two segment switches lands in the row on screen with the focus.
+**If you changed this.** Spec 48 checks that the answer of an Add that comes after another row's Add lands in its own row with the focus.
 
 **Related.** Uses [`rowOf`](#fn-rowOf), [`relSjKey`](#fn-relSjKey) and [`empRow`](#fn-empRow). Used by [`add`](#fn-add).
 </Function>
@@ -361,73 +359,53 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Both segments' paging would follow.
+**If you changed this.** Both pages' paging would follow.
 
 **Related.** Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="bars" hash="7c5daddf4f">
-<Summary>Sets the tab's bar: which segment is pressed, the employers' count on "Not yet Organizations", Export CSV (on the Report only) and the feed line (on Not yet Organizations only).</Summary>
+<Function file="careers-industry-core/assets/relationships-saved.js" name="bars" hash="7401905ff2">
+<Summary>Sets the feed line over the list: its words on New prospects once the report has loaded, none on Saved, and hidden while it is empty.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), [`show`](#fn-show), and [`load`](#fn-load) after an Add.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="bars">
-  <Step lines="1-2">The name. The report (or nothing while it loads), how many employers, the feed line's element and its words ([`relSjFeedLine`](#fn-relSjFeedLine)).</Step>
-  <Step lines="3-7">For each segment button: `aria-pressed` and WordPress's `button-primary` on the open one.</Step>
-  <Step lines="8">The count after "Not yet Organizations", or nothing when there are none or the report hasn't loaded.</Step>
-  <Step lines="9">Export CSV is `hidden` on Not yet Organizations, which has nothing to export.</Step>
-  <Step lines="10-11">The feed line's words on Not yet Organizations, none on the Report, and the line hidden while it is empty.</Step>
-  <Step lines="12">The end of the function.</Step>
+  <Step lines="1-2">The name. The report (or nothing while it loads), the feed line's element and its words ([`relSjFeedLine`](#fn-relSjFeedLine)).</Step>
+  <Step lines="3-4">The words on New prospects, once the report has loaded; none on Saved. The line is hidden while it is empty.</Step>
+  <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 48 checks the pressed segment, the count ("2", then "1" after an Add, none on an empty site), Export CSV hidden on Not yet Organizations, and the feed line.
+**If you changed this.** Spec 48 checks there is no feed line on New prospects when the feed is fine, the stale and failed lines there, and no feed line on Saved with the feed failed.
 
-**Related.** Uses [`relSjFeedLine`](#fn-relSjFeedLine), [`$`](#fn-$) and [`$$`](#fn-$$).
+**Related.** Uses [`relSjFeedLine`](#fn-relSjFeedLine) and [`$`](#fn-$).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="draw" hash="5b7b7726fc">
-<Summary>Draws the open segment from the report: its count line, its first rows, and "Show \{n\} more" when there are more.</Summary>
+<Summary>Draws the page's part from the report: its count line, its first rows, and "Show \{n\} more" when there are more.</Summary>
 
-**When it runs.** When the report loads ([`load`](#fn-load)), when staff choose a segment, and after "Show … more".
+**When it runs.** When the report loads ([`load`](#fn-load)), and after "Show … more".
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces the list and the count line.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="draw">
   <Step lines="1-4">The name. Sets the bar ([`bars`](#fn-bars)), and stops while the report hasn't loaded.</Step>
-  <Step lines="5-7">Not yet Organizations: the employers to draw ([`employers`](#fn-employers)) are kept in `S.emp`, where [`add`](#fn-add) finds one by its key, and how many won't show.</Step>
+  <Step lines="5-7">New prospects: the employers to draw ([`employers`](#fn-employers)) are kept in `S.emp`, where [`add`](#fn-add) finds one by its key, and how many won't show.</Step>
   <Step lines="8-9">The rows shown ([`empRow`](#fn-empRow)) in the page's own list, then [`more`](#fn-more). No employers, no list.</Step>
   <Step lines="10">The count line ([`relSjEmpCount`](#fn-relSjEmpCount)).</Step>
-  <Step lines="11-14">The Report: the Organizations shown ([`orgRow`](#fn-orgRow)), then, once all of them show and some postings matched none, the last row ([`noneRow`](#fn-noneRow)).</Step>
+  <Step lines="11-14">Saved: the Organizations shown ([`orgRow`](#fn-orgRow)), then, once all of them show and some postings matched none, the last row ([`noneRow`](#fn-noneRow)).</Step>
   <Step lines="15-16">In the page's own list, then [`more`](#fn-more); nothing at all for an empty site. The count line ([`relSjCount`](#fn-relSjCount)).</Step>
   <Step lines="17-19">The end of the two cases. Puts the list in the page. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 48 checks both segments' rows and count lines, and the empty site's.
+**If you changed this.** Spec 48 checks both pages' rows and count lines, and the empty site's.
 
 **Related.** Uses [`bars`](#fn-bars), [`employers`](#fn-employers), [`empRow`](#fn-empRow), [`orgRow`](#fn-orgRow), [`noneRow`](#fn-noneRow), [`more`](#fn-more), [`relSjCount`](#fn-relSjCount) and [`relSjEmpCount`](#fn-relSjEmpCount).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="remember" hash="c0019ac876">
-<Summary>Keeps the open segment in the page's address, `&seg=employers` for Not yet Organizations, so a reload stays there.</Summary>
-
-**When it runs.** When staff choose a segment.
-
-**What goes in / what comes out.** Nothing goes in, and nothing comes back.
-
-<Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="remember">
-  <Step lines="1-5">The name. Sets `seg=employers`, or takes `seg` out for the Report, with `history.replaceState`, which changes the address without loading the page or adding to the Back list.</Step>
-  <Step lines="6-7">A browser that can't is left as it is. The end of the function.</Step>
-</Walkthrough>
-
-**If you changed this.** Spec 48 checks the address after the last row's button, and a reload that stays on Not yet Organizations.
-
-**Related.** [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) reads the address when the page opens.
-</Function>
-
 <Function file="careers-industry-core/assets/relationships-saved.js" name="load" hash="66d8b4207d">
-<Summary>Fetches the report and draws the open segment, or, after an Add, sets only the counts and keeps the rows on screen.</Summary>
+<Summary>Fetches the report and draws the page's part, or, after an Add, sets only the counts and keeps the rows on screen.</Summary>
 
 **When it runs.** In [`show`](#fn-show), each time the tab opens, and in [`add`](#fn-add) after an employer is added.
 
@@ -442,26 +420,26 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="13-14">The end of the request and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Drawing again after an Add would move the focus away from the status line. Spec 48 checks that the status line keeps the focus and that the segment's count drops.
+**If you changed this.** Drawing again after an Add would move the focus away from the status line. Spec 48 checks that the status line keeps the focus while the count line drops to "1 employer in the job feed isn’t an Organization yet.".
 
 **Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`draw`](#fn-draw), [`bars`](#fn-bars), [`relSjCount`](#fn-relSjCount) and [`relSjEmpCount`](#fn-relSjEmpCount).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="show" hash="85c2a03b4f">
-<Summary>Shows the tab: draws its frame the first time, then shows "Loading…" and loads the report again.</Summary>
+<Summary>Shows the page's part: draws its frame the first time, then shows "Loading…" and loads the report again.</Summary>
 
-**When it runs.** From [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) in `relationships.js`, as `cicRel.saved.show`, as a page opened on this tab starts, and when the file loads with the tab already open.
+**When it runs.** From [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) in `relationships.js`, as `cicRel.saved.show`, as a page of the Jobs menu starts, and when the file loads with the tab already open.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="show">
   <Step lines="1-2">The name. The frame ([`frame`](#fn-frame)), only when it isn't there.</Step>
-  <Step lines="3-5">Forgets the last report, goes back to 25 rows in each segment, and sets the bar for no report ([`bars`](#fn-bars)).</Step>
+  <Step lines="3-5">Forgets the last report, goes back to 25 rows in each part, and sets the bar for no report ([`bars`](#fn-bars)).</Step>
   <Step lines="6-7">Empties the count line and puts the page's "Loading…" line in the list.</Step>
   <Step lines="8-9">Loads the report ([`load`](#fn-load)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The report is worked out on each request, with no cache, so opening the tab again shows saves made since. Spec 48 opens the tab from the tab row and from the address.
+**If you changed this.** The report is worked out on each request, with no cache, so opening the page again shows saves made since. Spec 48 opens both pages from the tab row and from the address.
 
 **Related.** Uses [`frame`](#fn-frame), [`bars`](#fn-bars) and [`load`](#fn-load). Called by [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab).
 </Function>
@@ -539,7 +517,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="19-20">The end of the request and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 48 double-clicks the button and checks one request went and one Corvid was made, the line and its focus, Open, that a reload drops the row and a refusal; and, with the answer held back while staff switch segments twice, that the row stays off and Bluebird's on, that the answer lands in the row with the focus, and that it is still there after another redraw.
+**If you changed this.** Spec 48 double-clicks the button and checks one request went and one Corvid was made, the line and its focus, the count line counted again with the row kept, Open, that a reload drops the row, and a refusal. With Corvid's answer held back, it checks that Corvid's row stays off and busy while Bluebird's Add works, and that the late answer lands in Corvid's row with the focus and Open, Bluebird's result kept.
 
 **Related.** Uses [`relSjKey`](#fn-relSjKey), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`redrawRow`](#fn-redrawRow), [`load`](#fn-load) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh). The site's side is [`cic_rel_rest_saved_prospect`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect) and [`cic_sj_add_prospect`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_add_prospect).
 </Function>

@@ -30,7 +30,7 @@ Here is what happens when a Member asks for their organization to be Listed. Cho
 <Flow title="A Member asks for their organization to be Listed">
   <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends `ask: list` to the address `me/org/listing`.</Stage>
   <Stage label="Wait" who="plugin">[`cic_org_list_ask`](#fn-cic_org_list_ask) saves the request on the organization, writes a line in the log and <Term k="email">emails</Term> Industry Relations.</Stage>
-  <Stage label="Queue" who="wordpress">The request waits in People › Review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
+  <Stage label="Queue" who="wordpress">The request waits in Accounts › Needs review ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
   <Stage label="Decide" who="plugin">Staff approve or decline it. [`cic_org_list_decide`](#fn-cic_org_list_decide) marks the organization Listed, or not, and emails the Member.</Stage>
   <Stage label="Show" who="browser">The next time the public data is built, [`cic_org_public_lists`](#fn-cic_org_public_lists) puts the organization on the Employers or Community page.</Stage>
 </Flow>
@@ -55,7 +55,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **It names two lists**, as <Term k="constant">constants</Term>. `CIC_ORG_LEVELS` holds the Partnership levels in rank order: Program Partner, Studio Partner, Supporter. `CIC_ORG_TICKS` holds the two Ways engaged ticks staff set by hand, `studio` and `trip`, with the words each shows: Sponsored studio and Field trip. `accounts/orgs.php` and `accounts/org-move.php` use both.
 
-**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/):
+**It adds four emails** to the list staff can edit under Settings › Emails, with `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/):
 
 | Email | Sent when |
 |---|---|
@@ -439,7 +439,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_requests" hash="3759b0cb50">
 <Summary>Lists the organizations with a request to be Listed waiting, oldest request first, with who asked and when.</Summary>
 
-**When it runs.** Wherever staff see what waits: People › Review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's To review card and the account page's staff dashboard (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
+**When it runs.** Wherever staff see what waits: Accounts › Needs review ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's To review card and the account page's staff dashboard (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID, each with `by`, the account that asked, and `at`, when.
 
@@ -533,7 +533,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses `cic_org_get` in `accounts/orgs.php`. Called by [`cic_org_list_decide`](#fn-cic_org_list_decide) and `cic_pp_view` in `pathway-pages.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_ask" hash="b8206f6712">
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_ask" hash="31258e4e21">
 <Summary>A Member asks for their organization to be Listed. The request is saved under a <Term k="lock">lock</Term>, and Industry Relations is told.</Summary>
 
 **When it runs.** When a Member sends `ask: list` to `me/org/listing`.
@@ -546,11 +546,11 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="3-5">`cic_lock` in `helpers.php` waits up to 5 seconds for the lock. If another request still holds it: 503, "Lots of requests right now. Please try again in a moment."</Step>
   <Step lines="6-10">Inside the lock, [`cic_org_list_ask_locked`](#fn-cic_org_list_ask_locked) checks and saves. `finally` lets the lock go whatever happens, even if something fails.</Step>
   <Step lines="11-13">When it was saved, outside the lock: a line `org_list_asked` in the log, with the organization's name, from `cic_log` in `core.php`.</Step>
-  <Step lines="14-22">Then the email `org_listing_request` goes at once to the Industry Relations address for new accounts (`cic_notify_to( 'accounts' )` in `emails.php`), with the organization's name, the Member's name and a link to the Accounts review queue.</Step>
+  <Step lines="14-22">Then the email `org_listing_request` goes at once to the Industry Relations address for new accounts (`cic_notify_to( 'accounts' )` in `emails.php`), with the organization's name, the Member's name and a link to Accounts › Needs review (`tab=pending`).</Step>
   <Step lines="23-25">It hands back what the check said.</Step>
 </Walkthrough>
 
-**If you changed this.** Members' requests would follow your new rules. The lock stops two clicks at once from saving two requests and sending two emails. The end-to-end test "asking to be listed waits in the Review queue; approving lists it and emails the Member" checks it, with a second ask answered 409.
+**If you changed this.** Members' requests would follow your new rules. The lock stops two clicks at once from saving two requests and sending two emails. The end-to-end test "asking to be listed waits in Needs review; approving lists it and emails the Member" checks it, with a second ask answered 409.
 
 **Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_list_ask_locked`](#fn-cic_org_list_ask_locked), `cic_log` and `cic_ptitle` in `core.php`, and `cic_email` and `cic_notify_to` in `emails.php`. Called by the `me/org/listing` address.
 </Function>
@@ -622,7 +622,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="38-39">It hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff decisions and the emails Members get would change. Approving an organization that is Listed already still sends "is now listed". The end-to-end tests "asking to be listed waits in the Review queue; approving lists it and emails the Member", "declining a listing request clears it and emails the Member the note", "ticking Listed on the edit screen while a request waits approves it and emails the Member" and "Enter in the note never approves a request to be listed" check it.
+**If you changed this.** Staff decisions and the emails Members get would change. Approving an organization that is Listed already still sends "is now listed". The end-to-end tests "asking to be listed waits in Needs review; approving lists it and emails the Member", "declining a listing request clears it and emails the Member the note", "ticking Listed on the edit screen while a request waits approves it and emails the Member" and "Enter in the note never approves a request to be listed" check it.
 
 **Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_list_blocked`](#fn-cic_org_list_blocked), `cic_bust_site_data` in `site-data.php`, `cic_ptitle` and `cic_log` in `core.php`, `cic_email` and `cic_email_note` in `emails.php`, [`cic_org_page_url`](#fn-cic_org_page_url) and `cic_account_url` in `signin.php`. Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) and `cic_org_save_public_fields` in `accounts/orgs.php`.
 </Function>

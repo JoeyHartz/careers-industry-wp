@@ -109,7 +109,7 @@
    {
     "kind": "other",
     "name": "the current screen",
-    "note": "`get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations"
+    "note": "`get_current_screen()`: a Pathway's, Role Title's or Industry's screen highlights Pathways, the Contact Tags and Contact screens Contacts, an Organization's screen Organizations"
    }
   ],
   "assumes": [
@@ -158,7 +158,7 @@
   "sends": [
    {
     "kind": "redirect",
-    "name": "Organizations › Contacts",
+    "name": "Partners › Contacts",
     "note": "only for Manage relationships"
    }
   ],
@@ -288,7 +288,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-    "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs"
+    "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them"
    }
   ],
   "calls": [
@@ -315,19 +315,125 @@
   ],
   "assumes": [
    "The tab names are the old Relationships screen's, so its old addresses keep their tab.",
-   "Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`."
+   "Proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`.",
+   "Knowledge is not a Partners tab: it has its own menu, drawn by `cic_knowledge_hub`."
   ]
  },
  "cic_orgs_hub": {
   "triggers": [
    {
     "kind": "admin",
-    "name": "Organizations"
+    "name": "Partners"
    }
   ],
   "calls": [
    "cic_hub",
    "cic_orgs_tabs"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ]
+ },
+ "cic_knowledge_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Knowledge"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_hub",
+   "careers-industry-core/inc/relationships/page.php#cic_rel_shell"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "Manage relationships, through `cic_rel_can`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   },
+   {
+    "kind": "response",
+    "name": "403 \"Sorry, you are not allowed to access this page.\"",
+    "note": "`wp_die`, for anyone without Manage relationships"
+   }
+  ],
+  "assumes": [
+   "The `admin_menu` code adds the Knowledge menu only for people with Manage relationships; this check covers a typed address."
+  ]
+ },
+ "cic_jobs_tabs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings; and the `trends` check that Trends is after Application tracking and before Settings"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+    "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Trends, Settings), and Active, Closed, Application tracking, Trends and Settings without it"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking, Trends and Settings, opening on Active"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js",
+    "note": "the Application tracking tab, before Trends and Settings"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "the Trends tab, after Application tracking"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+   "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page",
+   "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page",
+   "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
+   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "Manage relationships, through `cic_rel_can`"
+   }
+  ],
+  "assumes": [
+   "It names the screen functions without calling them; the tab that opens is run by `cic_hub`.",
+   "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`.",
+   "Active is first, so the Jobs menu opens on it."
+  ]
+ },
+ "cic_jobs_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Jobs"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "cic_jobs_tabs"
   ],
   "sends": [
    {
@@ -381,7 +487,6 @@
    "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
    "cic_settings_team",
    "careers-industry-core/inc/emails.php#cic_email_settings_page",
-   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
    "careers-industry-core/inc/privacy.php#cic_privacy_settings",
    "careers-industry/inc/guide-layout.php#ci_guide_settings_form"
@@ -395,7 +500,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Settings › Team and access"
+    "name": "Settings › Administration"
    }
   ],
   "calls": [
@@ -542,7 +647,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "at most 6 tasks with a due pill, and a link to Organizations › My tasks"
+    "note": "at most 6 tasks with a due pill, and a link to Partners › Tasks"
    }
   ],
   "assumes": [
@@ -558,6 +663,7 @@
   ],
   "calls": [
    "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending",
+   "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
    "cic_admin_url",
    "cic_content_edit",
    "cic_content_recent"
@@ -664,7 +770,8 @@
  },
  "cic_dashboard_health": {
   "calls": [
-   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_state",
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_active",
    "careers-industry-core/inc/advising.php#cic_adv_fetch",
    "careers-industry-core/inc/helpers.php#cic_status_line",
    "careers-industry-core/inc/admin.php#cic_smtp_ready",
@@ -674,7 +781,18 @@
   "reads": [
    {
     "kind": "option",
-    "name": "cic_jobs_last_error"
+    "name": "cic_jobs_last_error",
+    "note": "through `cic_jobs_state`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_import",
+    "note": "through `cic_jobs_state`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "the Active records not hidden, through `cic_jobs_active`"
    },
    {
     "kind": "option",
@@ -690,7 +808,7 @@
    {
     "kind": "http",
     "name": "job board feed, advising calendar, GitHub releases",
-    "note": "through the functions it calls: the job feed and the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
+    "note": "through the functions it calls: the job feed only on a site with no import yet (the first import), the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
    }
   ],
   "assumes": [

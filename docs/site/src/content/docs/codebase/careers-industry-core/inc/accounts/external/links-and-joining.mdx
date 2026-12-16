@@ -1,6 +1,6 @@
 ---
 title: One-time links and joining
-description: The third part of external.php. Links that work once, making a partner's or alum's account, moving it into the review queue, and the two links that open a page on the site.
+description: The third part of external.php. Links that work once, making a partner's or alum's account, moving it into Accounts › Needs review, and the two links that open a page on the site.
 source: careers-industry-core/inc/accounts/external.php
 sidebar:
   label: One-time links and joining
@@ -19,7 +19,7 @@ This is the third part of [`external.php`](/codebase/careers-industry-core/inc/a
 
 **Links that work once.** Confirming an email, resetting a password and resetting two-step verification all happen through a link in an email. Each link carries a <Term k="token">token</Term>, a long random code. The site keeps only a <Term k="hash">hash</Term> of it, with the time it stops working, in the <Term k="user-meta">user meta</Term> `cic_link_` and the link's purpose (`cic_link_verify`, `cic_link_pw`, `cic_link_2fa`). Someone who reads the <Term k="database">database</Term> sees the hash, which can't be turned back into a working link.
 
-**Joining.** [`cic_ext_create`](#fn-cic_ext_create) makes the account from the Join form, and [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review) moves it into the review queue once its email is confirmed and two-step verification is set up.
+**Joining.** [`cic_ext_create`](#fn-cic_ext_create) makes the account from the Join form, and [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review) moves it into Accounts › Needs review once its email is confirmed and two-step verification is set up.
 
 **Two links that open a page**: the email confirmation link and the two-step reset link. Their code waits at <Term k="wordpress">WordPress</Term>'s `template_redirect` <Term k="action">action</Term>, which runs before WordPress draws any page of the site.
 
@@ -46,10 +46,10 @@ Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/
 
 ## The emails in this part
 
-Three calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add these emails to the list staff can edit under Settings › Email:
+Three calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), add these emails to the list staff can edit under Settings › Emails:
 
 - `signin_confirm_email`, "Confirm email (new account)": "Confirm your email", with a button and the line that the link works once, for 24 hours.
-- `partner_new_request`, "New partner or alum account to approve (to you)": to Industry Relations, with the person's name, email, the kind of account they asked for, their organization, and a button to the Accounts review queue.
+- `partner_new_request`, "New partner or alum account to approve (to you)": to Industry Relations, with the person's name, email, the kind of account they asked for, their organization, and a button to Accounts › Needs review.
 - `signin_2fa_was_reset`, "Two-step verification was reset": to the account's owner after they use a reset link. It asks them to contact Industry Relations if it wasn't them.
 
 ## The email confirmation link
@@ -214,13 +214,13 @@ The comment above it explains the queue: the resend route answers the same wheth
   <Step lines="48-49">The new ID, and the end.</Step>
 </Walkthrough>
 
-**If you changed this.** Every new partner and alum account would start differently, and staff would see different details in the review queue. Accounts made before keep what they were given. The end-to-end test `08-security`, "a partner signs up…", checks that the new account is Pending with `requestedRole` `employer` until staff approve it, and [`50-analytics`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks that a new partner sends one `account_created` with `via` `email` and `requested_role` `partner`, and that joining again with the same address sends none.
+**If you changed this.** Every new partner and alum account would start differently, and staff would see different details in Needs review. Accounts made before keep what they were given. The end-to-end test `08-security`, "a partner signs up…", checks that the new account is Pending with `requestedRole` `employer` until staff approve it, and [`50-analytics`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks that a new partner sends one `account_created` with `via` `email` and `requested_role` `partner`, and that joining again with the same address sends none.
 
 **Related.** Uses [`cic_is_free_email`](#fn-cic_is_free_email), [`cic_send_verify_email`](#fn-cic_send_verify_email), [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), `cic_record_agreement` in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/) and `cic_invite_attach` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_ready_for_review" hash="8cf418c666">
-<Summary>Once a new account's email is confirmed and two-step verification is set up, moves it into the review queue and emails Industry Relations.</Summary>
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_ready_for_review" hash="5cf1049790">
+<Summary>Once a new account's email is confirmed and two-step verification is set up, moves it into Accounts › Needs review and emails Industry Relations.</Summary>
 
 **When it runs.** In the email confirmation link (above), and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) whenever an `unverified` account finishes signing in. Usually the second is the one that does the work, because people confirm their email before they set up two-step verification.
 
@@ -231,13 +231,13 @@ The comment above it explains the queue: the resend route answers the same wheth
   <Step lines="2-4">It stops unless all three hold: the status is `unverified`, the user meta `cic_email_ok` is set, and [`cic_2fa_method`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_2fa_method) names a method. So it can be called any number of times, and acts once.</Step>
   <Step lines="5-6">The status becomes `pending`, and `cic_onboarded` keeps the time.</Step>
   <Step lines="7-9">The account, the kind it asked for (written out, like "Employer Partner", or "Partner" if unknown), and its organization's name.</Step>
-  <Step lines="10-22">`cic_email` in `emails.php` sends `partner_new_request` to the address `cic_notify_to( 'accounts' )` gives: the one set under Notifications › New accounts, or Industry Relations' usual one. If the partner used a personal email, a line from [`cic_mail_p`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_p) asks staff to link them to an organization. This email isn't marked `system`, so it goes through `cic_mail` in `helpers.php`, with the sender staff set for personal emails.</Step>
+  <Step lines="10-22">`cic_email` in `emails.php` sends `partner_new_request` to the address `cic_notify_to( 'accounts' )` gives: the one set for New accounts to review under Settings › Emails › Who gets notified, or Industry Relations' usual one. Its button, `review_url`, goes to Accounts › Needs review (`tab=pending`). If the partner used a personal email, a line from [`cic_mail_p`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_p) asks staff to link them to an organization. This email isn't marked `system`, so it goes through `cic_mail` in `helpers.php`, with the sender staff set for personal emails.</Step>
   <Step lines="23-25">`cic_invite_event` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/) marks their invitation, if any, as accepted, emails "Invitation accepted" to the person who sent it, and writes "invite_accepted" to the log.</Step>
   <Step lines="26">The log gets "ready_for_review".</Step>
   <Step lines="27">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** New accounts would reach the review queue at a different moment, and Industry Relations would be told differently. The end-to-end test `10-emails`, "alerts about new partner accounts go to the address set for them", sets a notification address, signs a partner up and checks that the email reaches it.
+**If you changed this.** New accounts would reach Needs review at a different moment, and Industry Relations would be told differently. The end-to-end test `10-emails`, "alerts about new partner accounts go to the address set for them", sets a notification address, signs a partner up and checks that the email reaches it.
 
 **Related.** Uses [`cic_2fa_method`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_2fa_method), [`cic_mail_p`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_p), `cic_email`, `cic_notify_to` and `cic_email_block` in `emails.php`, `cic_invite_event` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), and `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/). Called by [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
 </Function>

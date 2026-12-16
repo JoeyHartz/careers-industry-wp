@@ -1,8 +1,8 @@
 # careers-industry-core/inc/accounts/perms.php
 
-What each group of accounts may do, set by staff in Settings › Team and access, with changes for one person, around safeguards that stay fixed in code.
+What each group of accounts may do, set by staff in Settings › Administration, with changes for one person, around safeguards that stay fixed in code.
 
-Each account on the site belongs to a group: Faculty, Employer Partners, Community Partners, Alumni or Students. This file decides what each group may do, such as sign up for Events, post jobs, see the student directory or invite others. Staff change those choices on a screen, Settings › Team and access, and can give one person more or less than their group on that person's own page.
+Each account on the site belongs to a group: Faculty, Employer Partners, Community Partners, Alumni or Students. This file decides what each group may do, such as sign up for Events, post jobs, see the student directory or invite others. Staff change those choices on a screen, Settings › Administration, and can give one person more or less than their group on that person's own page.
 
 Page: `/codebase/careers-industry-core/inc/accounts/perms/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/perms.mdx`)
 
@@ -195,10 +195,10 @@ Handles the two permissions forms: saving or resetting the group permissions, an
 - Id: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
 - Page: `/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/perms.mdx`)
 
-Draws Settings › Team and access: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.
+Draws Settings › Administration: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.
 
 - Runs when:
-  - admin `Settings › Team and access`: the Permissions part of Settings › Team and access, drawn by `cic_settings_team` in admin-menu.php
+  - admin `Settings › Administration`: the Permissions part of Settings › Administration, drawn by `cic_settings_team` in admin-menu.php
   - test `tests/e2e/specs/06-admin.spec.js`: opens every Settings tab
 - Calls:
   - `careers-industry-core/inc/accounts/perms.php#cic_perms`

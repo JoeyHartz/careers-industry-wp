@@ -35,7 +35,7 @@ Both post types are registered (in [`contact.php`](/codebase/careers-industry-co
 
 ### A Contributor can't store a javascript: link through the API
 
-A link that starts `javascript:` runs a script when someone clicks it. Student Portfolios entries (`ci_portfolio`) have a Portfolio link field, kept as the <Term k="post-meta">post meta</Term> `ci_url`, whose help text says it opens in a new tab.
+A link that starts `javascript:` runs a script when someone clicks it. Featured portfolios entries (`ci_portfolio`) have a Portfolio link field, kept as the <Term k="post-meta">post meta</Term> `ci_url`, whose help text says it opens in a new tab.
 
 1. Signed in as the Contributor, the test runs a few lines inside the browser tab. They ask for a <Term k="nonce">nonce</Term>, then send `POST /wp-json/wp/v2/ci_portfolio`: a Draft entry called "Evil Student" whose `ci_url` is `javascript:alert(document.domain)`.
 2. The answer must be `201`: the Contributor may make a Draft entry. The test checks what was stored, not whether it was refused.

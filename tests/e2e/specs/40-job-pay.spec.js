@@ -1,6 +1,6 @@
 // Pay on partner-submitted jobs: POST me/jobs requires the pay, its period and the benefits, stores them, and the job
 // feed (GET /jobs) gives an approved job's figures beside its pay line. A job made before pay was required keeps its old
-// pay line; the external feed's jobs are as they were. In the review queue (Accounts › Review queue) staff edit a pending
+// pay line; the external feed's jobs are as they were. In the review queue (Accounts › Needs review) staff edit a pending
 // job's pay, period and benefits, checked by the same rules when they approve it. Serial; afterAll deletes the jobs this
 // file made.
 const { test, expect } = require('@playwright/test');
@@ -90,7 +90,7 @@ test('a job from before pay was required keeps its old pay line, and the externa
   }
 });
 
-const QUEUE = '/wp-admin/admin.php?page=cic-accounts';
+const QUEUE = '/wp-admin/admin.php?page=cic-accounts&tab=pending';
 /** The review queue's form for the pending job titled title. */
 const queued = (page, title) => page.locator('form.cic-sub').filter({ has: page.locator(`input[name=e_title][value="${title}"]`) });
 

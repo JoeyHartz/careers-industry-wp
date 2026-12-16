@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-tasks.js
 
-Organizations › My tasks, a tab of the Relationships app. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
+Partners › Tasks, a tab of the Relationships app. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
 
-Under Organizations, the "My tasks" tab, third after the Organizations list and Contacts, is where staff with Manage relationships keep up with their staff tasks: private to-dos about an Event, an Organization or a Contact. This file draws that tab and talks to the task routes behind it. The tab, top to bottom:
+Under Partners, the "Tasks" tab, third after the Organizations list and Contacts, is where staff with Manage relationships keep up with their staff tasks: private to-dos about an Event, an Organization or a Contact. This file draws that tab and talks to the task routes behind it. The tab, top to bottom:
 
 Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
@@ -103,7 +103,7 @@ Finds an Expo in the page's list of Expos by its ID.
 Draws the tab's frame once: the heading, the Assigned to select, the Add task button and the places the form, the status and the list go.
 
 - Runs when:
-  - js-event `the My tasks tab opening for the first time`: through show
+  - js-event `the Tasks tab opening for the first time`: through show
 - Called by:
   - `careers-industry-core/assets/relationships-tasks.js#show`
 - Reads:
@@ -221,7 +221,7 @@ Says a line in the calendar section's live region, for a screen reader.
 Shows or hides the calendar section for the chosen person, and the first time it shows, draws it and fetches the link.
 
 - Runs when:
-  - js-event `the My tasks tab opening, or the Assigned to select changing`: through show
+  - js-event `the Tasks tab opening, or the Assigned to select changing`: through show
 - Calls:
   - `careers-industry-core/assets/relationships-tasks.js#feedUrl`
   - `careers-industry-core/assets/relationships-tasks.js#feedSay`
@@ -506,7 +506,7 @@ Opens the tab: draws its frame the first time, reads the Event and Expo the addr
 
 - Runs when:
   - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.tasks.show, as a page opened on this tab starts
-  - page-load `Organizations › My tasks (admin.php?page=cic-orgs&tab=tasks)`
+  - page-load `Partners › Tasks (admin.php?page=cic-orgs&tab=tasks)`
 - Calls:
   - `careers-industry-core/assets/relationships-tasks.js#frame`
   - `careers-industry-core/assets/relationships-tasks.js#drawControls`

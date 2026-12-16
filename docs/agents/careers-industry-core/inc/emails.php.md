@@ -1,6 +1,6 @@
 # careers-industry-core/inc/emails.php
 
-Every automatic email the site sends. How each email's wording is registered, saved when staff edit it, turned into a finished email and sent, who gets staff alerts, and the Settings › Email screens where staff edit, preview and test the wording.
+Every automatic email the site sends. How each email's wording is registered, saved when staff edit it, turned into a finished email and sent, who gets staff alerts, and the Settings › Emails screens where staff edit, preview and test the wording.
 
 The site sends many automatic emails: a sign-in code, a booking confirmation, a reminder the day before, an alert to staff. Staff want to change their wording without asking a developer. This file makes that possible.
 
@@ -48,7 +48,7 @@ Hands back every registered email, by id.
 
 - Runs when:
   - call `careers-industry-core/inc/advising.php`: top-level code reads the `adv_` emails to define the matching `mtg_` ones
-  - hook `admin_init`: the Settings › Email edit form's handler checks that the posted `cic_email_id` is registered
+  - hook `admin_init`: the Settings › Emails edit form's handler checks that the posted `cic_email_id` is registered
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
@@ -221,7 +221,7 @@ Turns a piece of wording with no links into HTML: fills its placeholders, escape
 Turns a subject and wording into a finished subject line and the HTML of the email's body, paragraph by paragraph.
 
 - Runs when:
-  - hook `admin_init`: the Settings › Email edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`
+  - hook `admin_init`: the Settings › Emails edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_fill`
   - `careers-industry-core/inc/emails.php#cic_email_inline`
@@ -398,7 +398,7 @@ Gives Industry Relations' address for one kind of staff alert, as set under "Who
 
 Known quirks:
 
-- **comment-mismatch, open** (`notify-to-docblock-omits-expo`, found batch 2 (Expo)): `cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Email has an Illinois Design Expo field for it.
+- **comment-mismatch, open** (`notify-to-docblock-omits-expo`, found batch 2 (Expo)): `cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Emails has an Illinois Design Expo field for it.
 
   Found while checking review.php and notify.php. The code works, and only the comment is out of date.
 
@@ -412,7 +412,7 @@ Known quirks:
 Cleans staff's wording for an email the way WordPress cleans a form's text, but keeps every `%`, so a link with an encoded character stays as it was typed.
 
 - Runs when:
-  - hook `admin_init`: the Settings › Email edit form: its subject and wording
+  - hook `admin_init`: the Settings › Emails edit form: its subject and wording
   - test `dev/checks.php`
 - Called by:
   - `careers-industry-core/inc/emails.php#cic_email_save`
@@ -427,7 +427,7 @@ Cleans staff's wording for an email the way WordPress cleans a form's text, but 
 Checks an edit before it is saved or tried: every placeholder the email needs is still there.
 
 - Runs when:
-  - hook `admin_init`: the Settings › Email edit form, for every action except `reset`
+  - hook `admin_init`: the Settings › Emails edit form, for every action except `reset`
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_defs`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
@@ -450,7 +450,7 @@ Known quirks:
 Saves staff's wording for one email, or removes the edit when the wording is back to the default.
 
 - Runs when:
-  - hook `admin_init`: the Settings › Email edit form: `save`, and `reset` (with empty subject and body)
+  - hook `admin_init`: the Settings › Emails edit form: `save`, and `reset` (with empty subject and body)
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_saved`
   - `careers-industry-core/inc/emails.php#cic_email_defs`
@@ -474,7 +474,7 @@ Saves staff's wording for one email, or removes the edit when the wording is bac
 Makes the example values for an email's preview and test, from the samples its registration gives.
 
 - Runs when:
-  - hook `admin_init`: Send me a test on the Settings › Email edit form
+  - hook `admin_init`: Send me a test on the Settings › Emails edit form
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_defs`
   - `careers-industry-core/inc/emails.php#cic_email_block`
@@ -492,7 +492,7 @@ Makes the example values for an email's preview and test, from the samples its r
 - Id: `careers-industry-core/inc/emails.php#cic_email_settings_page`
 - Page: `/codebase/careers-industry-core/inc/emails/#fn-cic_email_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/emails.mdx`)
 
-Draws Settings › Email: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.
+Draws Settings › Emails: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.
 
 - Runs when:
   - test `tests/e2e/specs/10-emails.spec.js`

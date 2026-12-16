@@ -62,9 +62,9 @@ From the top:
 The order matters in two ways. A file's top-level code can use only what earlier lines have loaded: `updater.php` must come before the `register` line that uses it. And when two files add code to the same hook, WordPress runs it in the order it was added, unless a priority number says otherwise. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks two orders that matter: `inc/events/lifecycle.php` comes after `routes.php` and before `admin.php`, and `inc/events/calendar.php` comes after `series.php`.
 
 1. `inc/helpers.php`: small tools many files share, like fetching from the web, the Chicago <Term k="time-zone">time zone</Term> and signed links.
-2. `inc/emails.php`: every automatic <Term k="email">email</Term>, and Settings › Email, where staff edit their wording.
+2. `inc/emails.php`: every automatic <Term k="email">email</Term>, and Settings › Emails, where staff edit their wording.
 3. `inc/ics.php`: reads a <Term k="calendar-file">calendar file</Term>, for the advising calendar.
-4. `inc/collections.php`: the content staff edit, like Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), and the list of majors.
+4. `inc/collections.php`: the content staff edit, like Featured portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), and the list of majors.
 5. `inc/pathways.php` and `inc/pathway-pages.php`: Pathways, and the pages a Pathway or Industry can have.
 6. `inc/jobs.php`: the job board feed.
 7. The [Events](/domain-words/#event) files: `inc/events/rules.php`, then `inc/events.php`, then `inc/events/` [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/), [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), [`series.php`](/codebase/careers-industry-core/inc/events/series/), [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) and [`admin.php`](/codebase/careers-industry-core/inc/events/admin/). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) explains them.
@@ -72,7 +72,7 @@ The order matters in two ways. A file's top-level code can use only what earlier
 9. `inc/contact.php` and `inc/inquiries-admin.php`: the inquiry <Term k="form">form</Term>, and the inquiries staff see in the dashboard.
 10. `inc/site-data.php`: everything the <Term k="theme">theme</Term> needs from the collections, shaped and stored.
 11. [`inc/seed.php`](/codebase/careers-industry-core/inc/seed/): the starter content made on activation.
-12. `inc/admin.php`, `inc/admin-menu.php` and `inc/admin-help.php`: the plugin's screens, menus and Help tabs in the dashboard.
+12. `inc/admin.php`, `inc/admin-menu.php`, [`inc/pathways-admin.php`](/codebase/careers-industry-core/inc/pathways-admin/) and `inc/admin-help.php`: the plugin's screens, menus (Site Content › Pathways among them) and Help tabs in the dashboard.
 13. [`inc/updater.php`](/codebase/careers-industry-core/inc/updater/): updates from GitHub.
 14. `inc/security.php`: security settings for the whole site.
 15. [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/): personal data, and Settings › Personal data.
@@ -113,7 +113,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 **Related.** Calls [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all), [`cic_schedule_cron`](#fn-cic_schedule_cron) and the functions named in the steps. [`cic_deactivate`](#fn-cic_deactivate) is its opposite.
 </Function>
 
-<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="9a925ed798">
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="9d5360e8d1">
 <Summary>Stops the plugin's background tasks when staff turn it off.</Summary>
 
 **When it runs.** When staff press Deactivate for the plugin on the Plugins screen. `register_deactivation_hook( __FILE__, 'cic_deactivate' )` arranges it.
@@ -122,7 +122,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 
 <Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_deactivate">
   <Step lines="1">The function's name. It needs nothing.</Step>
-  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, the one-off send of the analytics queue (`cic_analytics_flush`), and the one-off send of the deletions from PostHog (`cic_analytics_erase`).</Step>
+  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, the one-off read of Jobs › Trends (`cic_trends_read`), the one-off send of the analytics queue (`cic_analytics_flush`), and the one-off send of the deletions from PostHog (`cic_analytics_erase`).</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 

@@ -38,7 +38,7 @@ function cic_task_feed_parse( string $q ): array {
 /**
  * Pure. Task rows (cic_task_list() rows) as entries for cic_event_cal_entry(): one per open task with a due date, all day on
  * that day in the site's zone (noon, so a clock change can't move it), UID task-{id}@{$site host}, the task's title, its last change (the row's modified time, Unix), the
- * description "{about line}\n\n{notes}" trimmed (the entry adds the link after it) and the task's address in My tasks.
+ * description "{about line}\n\n{notes}" trimmed (the entry adds the link after it) and the task's address in Partners › Tasks.
  */
 function cic_task_feed_entries( array $rows, string $site ): array {
 	$tz  = cic_ev_tz();

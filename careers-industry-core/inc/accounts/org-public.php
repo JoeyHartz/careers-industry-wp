@@ -495,12 +495,12 @@ cic_email_def(
 		'vars'    => [
 			'org'        => 'The organization’s name',
 			'name'       => 'The Member who asked',
-			'review_url' => 'The Accounts review queue',
+			'review_url' => 'Accounts › Needs review',
 		],
 		'sample'  => [
 			'org'        => 'Acme Labs',
 			'name'       => 'Sam Rivera',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		],
 	]
 );
@@ -589,7 +589,7 @@ function cic_org_list_ask( int $oid, int $uid ) {
 			[
 				'org'        => cic_ptitle( $oid ),
 				'name'       => $u ? $u->display_name : '',
-				'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+				'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 			]
 		);
 	}

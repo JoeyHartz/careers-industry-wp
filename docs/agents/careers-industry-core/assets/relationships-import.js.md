@@ -1,6 +1,6 @@
 # careers-industry-core/assets/relationships-import.js
 
-Organizations › Import and export, a tab of the Relationships app. It previews and imports a CSV file of Organizations, Contacts, touchpoints, staff tasks or plan template steps, shows each kind's columns and a template, and downloads exports.
+Partners › Import and export, a tab of the Relationships app. It previews and imports a CSV file of Organizations, Contacts, touchpoints, staff tasks or plan template steps, shows each kind's columns and a template, and downloads exports.
 
 Under Organizations, the "Import and export" tab, the last before Settings, lets staff with Manage relationships bring Organizations, Contacts and touchpoints in from a CSV file, and take them out as one. This file draws that tab and talks to the three routes behind it. The tab, top to bottom:
 
@@ -372,7 +372,7 @@ Draws the tab the first time it is shown.
 
 - Runs when:
   - call `careers-industry-core/assets/relationships.js`: showTab calls cicRel.io.show() as a page opened on this tab starts
-  - page-load `Organizations › Import and export (admin.php?page=cic-orgs&tab=io)`
+  - page-load `Partners › Import and export (admin.php?page=cic-orgs&tab=io)`
 - Calls:
   - `careers-industry-core/assets/relationships-import.js#draw`
 - Called by:

@@ -1,6 +1,6 @@
 ---
 title: admin.php
-description: The Relationships module's staff screens, the switch on Organizations › Settings, the Manage relationships section on Settings › Team and access, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
+description: The Relationships module's staff screens, the switch on Partners › Settings, the Manage relationships section on Settings › Administration, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
 source: careers-industry-core/inc/relationships/admin.php
 ---
 
@@ -16,10 +16,10 @@ import Stage from '../../../../../../components/Stage.astro';
 
 This <Term k="file">file</Term> draws and saves the places staff control Relationships:
 
-- **Organizations › Settings**, one checkbox, "Turn on relationships", that switches the module's screens on or off.
-- **Settings › Team and access › Manage relationships**, a section at the bottom of that tab's Permissions part, with a checkbox for each Administrator. Only the Administrators ticked there have the permission; being an Administrator isn't enough.
-- **The Relationship box** on each Organization's edit screen (and on Add organization), for people with the permission only: a select of Prospect, Engaged and Dormant, or the line "Partner, because it has a Partnership level." when the Organization has a level. The Organizations list, in the Organizations menu, shows each Organization's Relationship too, for people with the permission, from [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data).
-- **The Plan box** on each Event's edit screen (and on Add event), for people with the permission only. With no [Event plan](/domain-words/#event-plan) yet, it has the select "Start a plan from a template": the steps are added when the Event is saved. With a plan, it lists "Plan from \{template\}" and the steps, then the Event's other tasks under "Other tasks", and links to My tasks, where both are changed.
+- **Partners › Settings**, one checkbox, "Turn on relationships", that switches the module's screens on or off.
+- **Settings › Administration › Manage relationships**, a section at the bottom of that tab's Permissions part, with a checkbox for each Administrator. Only the Administrators ticked there have the permission; being an Administrator isn't enough.
+- **The Relationship box** on each Organization's edit screen (and on Add organization), for people with the permission only: a select of Prospect, Engaged and Dormant, or the line "Partner, because it has a Partnership level." when the Organization has a level. The Organizations list, in the Partners menu, shows each Organization's Relationship too, for people with the permission, from [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data).
+- **The Plan box** on each Event's edit screen (and on Add event), for people with the permission only. With no [Event plan](/domain-words/#event-plan) yet, it has the select "Start a plan from a template": the steps are added when the Event is saved. With a plan, it lists "Plan from \{template\}" and the steps, then the Event's other tasks under "Other tasks", and links to Partners › Tasks, where both are changed.
 - **The Plan section** of each Expo's screen, right after Details, the same for an Expo, with a "Start plan" button, and the **Plan template** select on the new Expo form. Both are for people with the permission only.
 
 Each form has its own <Term k="nonce">nonce</Term> and its own save function, run on every dashboard request before the screen is drawn, which then sends staff back to the page they came from with a one-time "Saved." notice.
@@ -33,14 +33,14 @@ Choose Next to follow staff giving someone Manage relationships.
   <Stage label="Send" who="browser">Staff tick a box and press Save. The <Term k="browser">browser</Term> sends the <Term k="form">form</Term> with the `cic_rel_perm` nonce and the IDs of the ticked people.</Stage>
   <Stage label="Check" who="plugin">On `admin_init`, [`cic_rel_perm_save`](#fn-cic_rel_perm_save) sees its marker field, checks the person is an Administrator and the nonce, and that the module is on.</Stage>
   <Stage label="Write" who="database">For every Administrator, [`cic_rel_set_permission`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_set_permission) in `core.php` sets or deletes the <Term k="user-meta">user meta</Term> `cic_rel_manage` and, when it changed, logs "Manage relationships changed".</Stage>
-  <Stage label="Back" who="plugin">[`cic_flash_back`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash_back) sends the browser back to Settings › Team and access, where "Saved." shows once.</Stage>
+  <Stage label="Back" who="plugin">[`cic_flash_back`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash_back) sends the browser back to Settings › Administration, where "Saved." shows once.</Stage>
 </Flow>
 
-The Settings tab of the Organizations menu is listed by [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) in `admin-menu.php`, after Organizations and Jobs and proposals. Every Administrator sees it. The questions the screens ask, [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on) and the permission, are in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/). The end-to-end test [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/) follows both forms.
+The Settings tab of the Partners menu is listed by [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) in `admin-menu.php`, after Organizations and Proposals. Every Administrator sees it. The questions the screens ask, [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on) and the permission, are in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/). The end-to-end test [`41-relationships.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/) follows both forms.
 
 ## Before reading this
 
-[`accounts/perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) explains the Permissions part of Settings › Team and access, which this section ends. `cic_flash` and `cic_flash_back` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) keep a notice for the next page and send the browser back. Their other Settings tabs follow the same pattern: save first, on `admin_init`, then redirect, so refreshing the page can't send the form again.
+[`accounts/perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) explains the Permissions part of Settings › Administration, which this section ends. `cic_flash` and `cic_flash_back` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) keep a notice for the next page and send the browser back. Their other Settings tabs follow the same pattern: save first, on `admin_init`, then redirect, so refreshing the page can't send the form again.
 
 ## What runs when the file loads
 
@@ -49,7 +49,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 ## Functions
 
 <Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_save" hash="bf18ffb25e">
-<Summary>Saves the switch on Organizations › Settings, logs a change, and sends staff back with "Saved."</Summary>
+<Summary>Saves the switch on Partners › Settings, logs a change, and sends staff back with "Saved."</Summary>
 
 **When it runs.** On every dashboard request, from `admin_init`. It does something only when the posted form has `cic_rel_settings_do`.
 
@@ -71,7 +71,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_perm_save" hash="9aa4108915">
-<Summary>Saves the Manage relationships boxes on Settings › Team and access: gives it to every Administrator who is ticked and takes it from every one who isn't.</Summary>
+<Summary>Saves the Manage relationships boxes on Settings › Administration: gives it to every Administrator who is ticked and takes it from every one who isn't.</Summary>
 
 **When it runs.** On every dashboard request, from `admin_init`. It does something only when the posted form has `cic_rel_perm_do`.
 
@@ -111,10 +111,10 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Called by [`cic_rel_perm_save`](#fn-cic_rel_perm_save) and [`cic_rel_perm_section`](#fn-cic_rel_perm_section).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_page" hash="a3c90a9b9c">
-<Summary>Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint and a Save button.</Summary>
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_settings_page" hash="602dd801f9">
+<Summary>Draws Partners › Settings: the "Turn on relationships" checkbox, its hint and a Save button.</Summary>
 
-**When it runs.** When an Administrator opens Organizations › Settings. [`cic_orgs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub) lists it as that menu's `settings` tab.
+**When it runs.** When an Administrator opens Partners › Settings. [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs) lists it as that menu's `settings` tab, its last.
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 
@@ -123,7 +123,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="2">Opens the <Term k="form">form</Term> and a one-row table headed "Relationships".</Step>
   <Step lines="3-4">The `cic_rel_settings` nonce, and the hidden marker field `cic_rel_settings_do` that [`cic_rel_settings_save`](#fn-cic_rel_settings_save) looks for.</Step>
   <Step lines="5">The checkbox `cic_rel_on`, "Turn on relationships", ticked when the module is on.</Step>
-  <Step lines="6">The hint: "Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Settings › Team and access see it."</Step>
+  <Step lines="6">The hint: "Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Settings › Administration see it."</Step>
   <Step lines="7-9">Closes the table, adds a Save button and closes the form.</Step>
   <Step lines="10">The end of the function.</Step>
 </Walkthrough>
@@ -134,9 +134,9 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_perm_section" hash="b65b65263f">
-<Summary>Draws the Manage relationships section at the end of Settings › Team and access: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.</Summary>
+<Summary>Draws the Manage relationships section at the end of Settings › Administration: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.</Summary>
 
-**When it runs.** At the end of [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms), each time an Administrator opens Settings › Team and access ([`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team)).
+**When it runs.** At the end of [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms), each time an Administrator opens Settings › Administration ([`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team)).
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 
@@ -192,12 +192,12 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** [`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of) runs the same query for one task.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines" hash="3f40da9475">
-<Summary>Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to My tasks.</Summary>
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines" hash="8423459e10">
+<Summary>Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to Partners › Tasks.</Summary>
 
 **When it runs.** At the end of [`cic_plan_box`](#fn-cic_plan_box) and [`cic_plan_expo_section`](#fn-cic_plan_expo_section).
 
-**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`. It prints <Term k="html">HTML</Term> and hands back nothing. It only lists: steps and tasks are changed in My tasks.
+**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`. It prints <Term k="html">HTML</Term> and hands back nothing. It only lists: steps and tasks are changed in Partners › Tasks.
 
 <Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines">
   <Step lines="1-3">The name; today's date as the site keeps it, and "Event" or "Expo" for the line about dates.</Step>
@@ -207,11 +207,11 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="14-18">With a plan: "Plan from \{template\}" in bold, the template's name as the first step's row has it ("a deleted template" when it's gone), then the steps.</Step>
   <Step lines="19-23">With other tasks: "Other tasks" and their lines. Without any, nothing.</Step>
   <Step lines="24-26">With a plan and no event day ([`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day)): "Due dates are set when the Event has a date." (or "Expo").</Step>
-  <Step lines="27">The link to `admin.php?page=cic-orgs&tab=tasks&event={id}` (or `&expo={id}`), Organizations › My tasks: "Change the plan in My tasks" with a plan, else "Add and change tasks in My tasks". The address is escaped with `esc_url`.</Step>
+  <Step lines="27">The link to `admin.php?page=cic-orgs&tab=tasks&event={id}` (or `&expo={id}`), Partners › Tasks: "Change the plan in Tasks" with a plan, else "Add and change tasks in Tasks". The address is escaped with `esc_url`.</Step>
   <Step lines="28">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `46-event-plans` reads the plan's three steps and their due lines in the Plan box and the Expo's Plan section, a task added about the Event under Other tasks, and the line about due dates on an Event with no date; spec 45 follows the My tasks link. My tasks doesn't read `&expo=` yet (a later part of this phase adds it), so the Expo's link opens My tasks unfiltered for now.
+**If you changed this.** Spec `46-event-plans` reads the plan's three steps and their due lines in the Plan box and the Expo's Plan section, a task added about the Event under Other tasks, and the line about due dates on an Event with no date; spec 46 checks both links' text and addresses, and spec 45 follows the Event's link. Tasks reads `&expo=` as it reads `&event=`, so the Expo's link opens Tasks filtered to that Expo.
 
 **Related.** Uses [`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of), [`cic_plan_step_rows`](#fn-cic_plan_step_rows), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day). The tab it links to is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/).
 </Function>
@@ -254,7 +254,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="26-27">The plan and the other tasks, from [`cic_plan_lines`](#fn-cic_plan_lines).</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; it then duplicates the Event and finds the copy's select on the original's template, saves the copy with "No plan", and finds "No plan" after a reload and no tasks after a second save. Then it gives the Series an earlier Event with a plan from another template, and finds a second copy of the original still on the original's template, and a copy of the earlier Event on the other. Spec 45 reads the box with no plan and a task added from My tasks.
+**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; it then duplicates the Event and finds the copy's select on the original's template, saves the copy with "No plan", and finds "No plan" after a reload and no tasks after a second save. Then it gives the Series an earlier Event with a plan from another template, and finds a second copy of the original still on the original's template, and a copy of the earlier Event on the other. Spec 45 reads the box with no plan and a task added from Tasks.
 
 **Related.** Added by [`cic_task_event_box_add`](#fn-cic_task_event_box_add); saved by [`cic_plan_box_save`](#fn-cic_plan_box_save).
 </Function>
@@ -377,7 +377,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_rel_box`](#fn-cic_rel_box); the form it adds is saved by [`cic_rel_box_save`](#fn-cic_rel_box_save).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="40dd99bb6c">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="999d5624cd">
 <Summary>Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.</Summary>
 
 **When it runs.** When [`cic_people_expo_section`](#fn-cic_people_expo_section) or [`cic_people_rev_section`](#fn-cic_people_rev_section) draws the screen.
@@ -389,7 +389,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="5">The heading "People who took part" (`#people-h`) and the section `#people`.</Step>
   <Step lines="6-9">Before the event is over: "Once this event is over, the people who took part are linked to Contacts and logged as touchpoints." and nothing more, so no button.</Step>
   <Step lines="10-11">The number held for this event ([`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count), by [`cic_people_event_key`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_event_key)): "\{n\} people to link.", "1 person to link." or "Everyone who took part is linked."</Step>
-  <Step lines="12-14">When someone waits, the link "Link them in Organizations › Contacts", to `admin.php?page=cic-orgs&tab=contacts&seg=tolink`, the Contacts tab with its "To link" list open.</Step>
+  <Step lines="12-14">When someone waits, the link "Link them in Partners › Contacts", to `admin.php?page=cic-orgs&tab=contacts&seg=tolink`, the Contacts tab with its "To link" list open.</Step>
   <Step lines="15-18">A form to `admin-post.php` with the nonce `cic_people_run`, the action `cic_people_run`, the kind and the ID, and the button "Log who took part now". [`cic_people_run_post`](#fn-cic_people_run_post) takes it.</Step>
   <Step lines="19">The end of the function.</Step>
 </Walkthrough>

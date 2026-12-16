@@ -8,7 +8,7 @@ const { USERS, login, formLogin, restNonce, mail, clearMail, waitForMail, linkIn
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const LIST = '/wp-admin/edit.php?post_type=ci_contact'; // the WordPress table's address: Organizations › Contacts now
+const LIST = '/wp-admin/edit.php?post_type=ci_contact'; // the WordPress table's address: Partners › Contacts now
 const CONTACTS = '/wp-admin/admin.php?page=cic-orgs&tab=contacts';
 const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 const SETTINGS = '/wp-admin/admin.php?page=cic-orgs&tab=settings';
@@ -22,7 +22,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'contact-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 41 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 41 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -30,7 +30,7 @@ async function givePermission(page) {
   await expect(page.locator('.notice-success')).toContainText('Saved.');
 }
 
-/** Opens Organizations › Contacts and waits for its list. */
+/** Opens Partners › Contacts and waits for its list. */
 async function openContacts(page, url = CONTACTS) {
   await page.goto(url);
   await expect(page).toHaveURL(/page=cic-orgs&tab=contacts$/);

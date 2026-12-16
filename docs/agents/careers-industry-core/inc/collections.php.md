@@ -1,8 +1,8 @@
 # careers-industry-core/inc/collections.php
 
-The four collections staff keep in the dashboard (Student Portfolios, Pathways, Role Titles and Industries), their Details fields, the Major list, and the code that clears the saved site data when one changes.
+The four collections staff keep in the dashboard (Featured portfolios, Pathways, Role Titles and Industries), their Details fields, the Major list, and the code that clears the saved site data when one changes.
 
-Staff keep four lists in the dashboard: Student Portfolios, Pathways, Role Titles and Industries. The plugin calls them collections. Each one is a post type of its own, so each entry is a WordPress post.
+Staff keep four lists in the dashboard: Featured portfolios, Pathways, Role Titles and Industries. The plugin calls them collections. Each one is a post type of its own, so each entry is a WordPress post.
 
 Page: `/codebase/careers-industry-core/inc/collections/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/collections.mdx`)
 
@@ -67,13 +67,14 @@ Known quirks:
 Draws one row of the Details box: the field's label, the right kind of box or list for its type, filled with what is stored, and its help text.
 
 - Runs when:
-  - admin `Details meta box (`cic_fields`)`: on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field
+  - admin `Details meta box (`cic_fields`)`: on the edit screen of a Featured portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field
 - Calls:
   - `careers-industry-core/inc/collections.php#cic_pick_options`
   - `careers-industry-core/inc/pathways.php#cic_pathway_name`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - post-meta `ci_<field key>`: the field's stored value
+  - request `$_GET[cic_<field key>]`: a new entry's `pick` field only: its starting value (`absint`), from Site Content › Pathways' "+ Add a Role Title here"
   - post `ci_industry`: a `relation` field: every published and draft entry of its post type, by title
   - post `ci_pathway`: a `pick` field: through `cic_pick_options`
 - Sends:
@@ -86,9 +87,9 @@ Known quirks:
 
 - **dead-code, open** (`collections-checks-type-and-default-unused`, found batch 4 (rest of the plugin)): The `checks` field type and the `default` key are handled but never used: no field in `cic_fields` has type `checks` or a `default`, and the type list in `cic_fields`'s docblock leaves out `note`, which is used.
 
-  `cic_render_field` has a `default` branch for new entries (lines 277-279) and a `checks` case (294-301); `cic_clean_field` (367) and `cic_register_collections` (204) handle `checks` too. `cic_fields` (16-138) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`.
+  `cic_render_field` has a `default` branch for new entries (lines 278-280) and a `checks` case (299-306); `cic_clean_field` (371) and `cic_register_collections` (205) handle `checks` too. `cic_fields` (16-139) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`. (The starting value from the address that IA phase 3 added beside the `default` branch, lines 281-284, is for `pick` fields and is used.)
 
-  Evidence: careers-industry-core/inc/collections.php:15, 16-138, 204, 277-279, 294-301, 367
+  Evidence: careers-industry-core/inc/collections.php:15, 16-139, 205, 278-284, 299-306, 371
 
 ## `cic_pick_options`
 

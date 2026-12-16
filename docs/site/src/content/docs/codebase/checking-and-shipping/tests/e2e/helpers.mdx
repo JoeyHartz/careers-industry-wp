@@ -510,9 +510,9 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 <Function file="tests/e2e/helpers.js" name="openTab" hash="2a7c6e7077">
 <Summary>Opens another tab of an admin page from the row of tabs above it, waits for the new page, and checks the row marks that tab as the current one.</Summary>
 
-**When it runs.** In specs 44 and 48: Organizations › Contacts and Import and export after an import, and Organizations › Saved jobs. Spec 49 has its own `openTab`, for the Knowledge tab only.
+**When it runs.** In specs 44 and 48: Partners › Contacts and Import and export after an import, and Jobs › New prospects and Saved. Spec 49 has its own `openTab`, for the Knowledge screen only.
 
-**What goes in / what comes out.** A Playwright `page` on an admin page with a tab row, and `label`, the tab's name exactly, such as "Saved jobs". It hands back nothing.
+**What goes in / what comes out.** A Playwright `page` on an admin page with a tab row, and `label`, the tab's name exactly, such as "New prospects". It hands back nothing.
 
 <Walkthrough file="tests/e2e/helpers.js" name="openTab">
   <Step lines="1">The name and its arguments.</Step>

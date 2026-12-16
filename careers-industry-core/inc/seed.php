@@ -2,7 +2,7 @@
 /**
  * One-time starter content, run on activation. Each part runs once and never overwrites edits:
  * Majors, the Pathways with their Role Titles and the Industries (from the site prototype), the five current partners as Partner
- * Organizations (Listed and In the Strip, with no Members), and clearly labelled sample Student Portfolio drafts.
+ * Organizations (Listed and In the Strip, with no Members), and clearly labeled sample Featured portfolio drafts.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
