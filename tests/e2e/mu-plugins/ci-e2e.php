@@ -3261,7 +3261,7 @@ add_action(
 				},
 			]
 		);
-		// Coming Soon mode (Accounts › Settings › Coming soon): POST { on: 1 } turns it on, { on: 0 } off (the test site's
+		// Coming Soon mode (Settings › Accounts › Coming soon): POST { on: 1 } turns it on, { on: 0 } off (the test site's
 		// own state; spec 56 always turns it off after). { soon }.
 		register_rest_route(
 			'ci-e2e/v1',

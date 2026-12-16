@@ -1,4 +1,4 @@
-// Coming Soon mode (phase 1, the page gate). While it is on (Accounts › Settings › Coming soon), only Approved accounts,
+// Coming Soon mode (phase 1, the page gate). While it is on (Settings › Accounts › Coming soon), only Approved accounts,
 // Administrators and Editors use the site; everyone else gets the coming-soon page, except the Sign In, Create an
 // Account, Privacy and Terms pages, their own account page when signed in, and a private link that checks out on its own
 // kind of page. The mode is turned on through the test helper (POST ci-e2e/v1/soon) and always turned off after.
@@ -47,6 +47,18 @@ async function isSoonPage(page, what) {
   await expect(page.locator('meta[name=robots][content=noindex]'), what).toHaveCount(1);
   await expect(page.locator('script'), what).toHaveCount(0);
   expect(await page.evaluate(() => typeof window.CI), what).toBe('undefined');
+}
+
+/** The site's data a page's window.CI carries that the open pages and the account page drop while the mode is on. */
+const SITE_DATA = ['expo', 'expoMenu', 'site', 'events', 'calendar', 'revs', 'revEvent', 'palPages', 'advisingBackup', 'feedRaw'];
+
+/** The page's window.CI keys. */
+const ciKeys = (page) => page.evaluate(() => Object.keys(window.CI || {}));
+
+/** The page's window.CI carries none of the site's data. */
+async function noSiteData(page, what) {
+  const keys = await ciKeys(page);
+  for (const k of SITE_DATA) expect(keys, what + ': window.CI.' + k).not.toContain(k);
 }
 
 /** The Sign in button's to= (null when it has none). */
@@ -145,6 +157,10 @@ test('mode off: the home page is the site, with no noindex header; the site-acco
   await page.goto('/events/');
   EVENTS_H1 = ((await page.locator('h1').first().textContent()) || '').trim();
   expect(EVENTS_H1).not.toBe('');
+  // Sign In's window.CI carries the site's data as before: the Expo, the site's data and the menu's pages
+  await page.goto('/sign-in/');
+  const offKeys = await ciKeys(page);
+  for (const k of ['expo', 'site', 'palPages', 'feedRaw']) expect(offKeys, 'mode off: window.CI.' + k).toContain(k);
   // the site-account link is ACCT.local as it always was, to= or not
   const events = new URL('/events/', page.url()).href;
   for (const path of ['/sign-in/', '/sign-in/?to=' + encodeURIComponent(events)]) {
@@ -185,14 +201,24 @@ test('mode on, signed out: Sign In, Create an Account, the Privacy notice and Te
   const privacy = await page.evaluate(() => window.CI.acct.privacy);
   const terms = await page.evaluate(() => window.CI.acct.terms);
   await expect(page.locator('h1')).toHaveText('Sign in');
+  await noSiteData(page, '/sign-in/');
   for (const path of ['/join/', new URL(privacy, page.url()).pathname, new URL(terms, page.url()).pathname]) {
     const r = await page.goto(path);
     expect(r.status(), path).toBe(200);
     await expect(page.locator('h1').first(), path).not.toHaveText(H1);
     expect(await page.evaluate(() => typeof window.CI), path).toBe('object');
+    await noSiteData(page, path);
   }
+  // Create an Account still draws its form
+  await page.goto('/join/');
+  await expect(page.locator('#ax-join')).toBeVisible();
+  await expect(page.locator('#ax-join input[type=email]')).toBeVisible();
   // an open page drawn as a Review Event (ci_rev set) is not open
   await isSoonResponse(await request.get('/sign-in/?ci_rev=x'), '/sign-in/?ci_rev=x');
+  // an open page whose query asks for other content is not open, and never redirects to that content's address
+  for (const q of ['p=1', 'page_id=1', 'name=hello-world', 'attachment_id=1', 'pagename=jobs', 'post_type=page', 'subpost_id=1', 'author=1']) {
+    await isSoonResponse(await request.get('/sign-in/?' + q, { maxRedirects: 0 }), '/sign-in/?' + q);
+  }
 });
 
 test('mode on: the coming-soon page meets WCAG 2 AA at 1280px and 320px, light and dark, with no sideways scroll at 320px', async ({ browser, request }) => {
@@ -252,6 +278,10 @@ test('mode on: a new account waiting for approval sets up on its account page, a
   await expect(page).toHaveURL(/\/account\//);
   const f = page.locator('#ac-setup');
   await expect(f).toBeVisible();
+  // the account page carries none of the site's data, and its own query can't ask for other content
+  await noSiteData(page, '/account/');
+  expect(await page.evaluate(() => !!(window.CI.me && window.CI.acct && window.CI.rest && window.CI.nonce)), '/account/ keeps me, acct, rest and nonce').toBe(true);
+  await isSoonResponse(await page.request.get('/account/?p=1', { maxRedirects: 0 }), '/account/?p=1');
   await f.locator('input[name=role][value=student]').check();
   await f.locator('#f-major').selectOption('gd');
   const year = String(new Date().getFullYear() + 2);

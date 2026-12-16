@@ -7473,6 +7473,30 @@ check( 'coming soon sign-in: the two-step landing goes to the account page when 
 $csLocal = block( $csAj, 'function localUrl(to) {' );
 check( 'coming soon sign-in: the site-account link is ACCT.local with redirect_to set to signinTo() while the mode is on, and ACCT.local as today when off', false !== strpos( $csLocal, "var base = ACCT.local || '';" ) && false !== strpos( $csLocal, 'if (!ACCT.soon || !to || !base) return base;' ) && false !== strpos( $csLocal, "u.searchParams.set('redirect_to', to); return u.href;" ) && false !== strpos( $csAj, 'Site administrators and test accounts: <a class="link" href="\' + esc(localUrl(to)) + \'">sign in with a site account</a>' ) && false === strpos( $csAj, 'esc(ACCT.local)' ) );
 
+/* Coming Soon mode: the open pages carry none of the site's data, and pass only as themselves. */
+foreach ( [ 'cic_soon_front_keys', 'cic_soon_other_query' ] as $csFn ) {
+	try { lift( $csF, $csFn ); } catch ( Throwable $e ) { check( "coming soon: $csFn exists in coming-soon.php (" . $e->getMessage() . ')', false ); }
+}
+if ( function_exists( 'cic_soon_front_keys' ) ) {
+	$csKeys = cic_soon_front_keys();
+	$csWant = [ 'routes', 'rest', 'home', 'nonce', 'page', 'acct', 'me', 'view', 'version', 'text', 'blocks' ];
+	check( 'coming soon front data: the keys kept are exactly the ones Sign In, Create an Account, the policy pages and the account page read', [] === array_diff( $csKeys, $csWant ) && [] === array_diff( $csWant, $csKeys ) && count( $csKeys ) === count( $csWant ) );
+	foreach ( [ 'expo', 'expoMenu', 'site', 'events', 'calendar', 'revs', 'rev', 'revEvent', 'palPages', 'advisingBackup', 'feedRaw', 'pgLayout', 'pgWords', 'snapshot' ] as $csDrop ) check( "coming soon front data: $csDrop is not kept", ! in_array( $csDrop, $csKeys, true ) );
+	$csTrim = array_intersect_key( [ 'routes' => [], 'expo' => [ 'exhibitors' => [] ], 'acct' => [], 'site' => (object) [], 'advisingBackup' => 'https://b.test/' ], array_flip( $csKeys ) );
+	check( 'coming soon front data: a payload trimmed to the keys keeps routes and acct and loses expo, site and advisingBackup', [ 'routes', 'acct' ] === array_keys( $csTrim ) );
+}
+$csFd = fn_body( $csF, 'cic_soon_front_data' );
+check( 'coming soon front data: cic_soon_front_data( array $data ): array exists', (bool) preg_match( '/^function cic_soon_front_data\( array \$data \): array \{/', $csFd ) );
+check( 'coming soon front data: unchanged while the mode is off, for someone let in, or on a private link that checks out', (bool) preg_match( '/if \( ! cic_soon_on\(\) \|\| cic_soon_lets_in\( get_current_user_id\(\) \) \|\| cic_soon_link_ok\(\) \) \{\s*return \$data;\s*\}/', $csFd ) );
+check( 'coming soon front data: otherwise only the keys cic_soon_front_keys() names', false !== strpos( $csFd, 'return array_intersect_key( $data, array_flip( cic_soon_front_keys() ) );' ) );
+check( 'coming soon front data: runs on ci_front_data at 100, after the snapshot filter at 99', false !== strpos( $csSrc, "add_filter( 'ci_front_data', 'cic_soon_front_data', 100 );" ) );
+if ( function_exists( 'cic_soon_other_query' ) ) {
+	foreach ( [ 'p', 'page_id', 'name', 'pagename', 'post_type', 'attachment', 'attachment_id', 'subpost', 'subpost_id', 'author', 'author_name' ] as $csQv ) check( "coming soon other query: $csQv asks for other content", true === cic_soon_other_query( [ $csQv => '1' ] ) );
+	check( 'coming soon other query: an empty value still counts', true === cic_soon_other_query( [ 'p' => '' ] ) );
+	check( 'coming soon other query: no query, to=, m= and ci_rev alone do not', false === cic_soon_other_query( [] ) && false === cic_soon_other_query( [ 'to' => 'https://x.test/events/', 'm' => 'link-expired', 'invite' => 'abc' ] ) );
+}
+check( 'coming soon gate: the open pages and the account page pass only when the query asks for no other content', false !== strpos( $csGate, '$page  = ! cic_soon_other_query( $_GET ) && $id > 0 &&' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

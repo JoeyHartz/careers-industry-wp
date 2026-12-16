@@ -1,11 +1,12 @@
 <?php
 /**
- * Coming Soon mode: while it is on (Accounts › Settings › Coming soon, option cic_acct['soon']), only Approved accounts,
+ * Coming Soon mode: while it is on (Settings › Accounts › Coming soon, option cic_acct['soon']), only Approved accounts,
  * Administrators and Editors can use the site. Everyone else sees a coming-soon page with a link to sign in.
  *
  * This file holds the setting's reader, the rule for who is let in, and the rules for the addresses that carry a token
- * (which to strip before an address is passed on, and which link kind a request is), the coming-soon page, and the page
- * gate that sends it (cic_soon_gate(), first on template_redirect).
+ * (which to strip before an address is passed on, and which link kind a request is), the coming-soon page, the page
+ * gate that sends it (cic_soon_gate(), first on template_redirect), and the trim of window.CI on the pages it lets
+ * through (cic_soon_front_data()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -132,6 +133,45 @@ function cic_soon_link_kind( array $get ): string {
 	}
 	return '';
 }
+
+/**
+ * PURE. Whether the query $get ($_GET) asks for other content than the page at its address: p, page_id, name, pagename,
+ * post_type, attachment, attachment_id, subpost, subpost_id, author or author_name, with any value. On an open page
+ * WordPress keeps that page but redirect_canonical sends the visitor on to the other post's address, so the gate treats
+ * such a request as any other page.
+ */
+function cic_soon_other_query( array $get ): bool {
+	foreach ( [ 'p', 'page_id', 'name', 'pagename', 'post_type', 'attachment', 'attachment_id', 'subpost', 'subpost_id', 'author', 'author_name' ] as $k ) {
+		if ( isset( $get[ $k ] ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * PURE. The window.CI keys (ci_front_data()) kept on a page the gate lets through to someone not let in: the page
+ * addresses and REST base (routes, rest, home), the REST nonce of a signed-in account (nonce), the page's own title,
+ * view, blocks and wording (page, view, version, blocks, text), and the account settings and the signed-in person
+ * (acct, me), which Sign In, Create an Account and the account page read. Nothing else: no Expo, site data, Events,
+ * menu, advising or Review Event data.
+ */
+function cic_soon_front_keys(): array {
+	return [ 'routes', 'rest', 'home', 'nonce', 'page', 'acct', 'me', 'view', 'version', 'text', 'blocks' ];
+}
+
+/**
+ * ci_front_data (at 100, after the snapshot filter at 99): while Coming Soon mode is on, a page drawn for someone not let
+ * in (an open page, or their own account page) keeps only cic_soon_front_keys(). Unchanged while the mode is off, for
+ * someone let in, and on a private link that checks out (cic_soon_link_ok()), whose page needs its own data.
+ */
+function cic_soon_front_data( array $data ): array {
+	if ( ! cic_soon_on() || cic_soon_lets_in( get_current_user_id() ) || cic_soon_link_ok() ) {
+		return $data;
+	}
+	return array_intersect_key( $data, array_flip( cic_soon_front_keys() ) );
+}
+add_filter( 'ci_front_data', 'cic_soon_front_data', 100 );
 
 /** The Industry Relations email address on the coming-soon page: Advising's notify address, else the site's admin email. */
 function cic_soon_ir_email(): string {
@@ -308,7 +348,8 @@ function cic_soon_link_ok(): bool {
 /**
  * The page gate: while Coming Soon mode is on, anyone not let in (cic_soon_lets_in()) gets the coming-soon page, except
  * for robots.txt and the favicon, a snapshot capture, the Sign In, Create an Account, Privacy and Terms pages, their
- * own account page when signed in (none of them drawing a Review Event), and a private link that checks out
+ * own account page when signed in (none of them drawing a Review Event or asked for with a query that selects other
+ * content, cic_soon_other_query()), and a private link that checks out
  * (cic_soon_link_ok(), never stored). A link the emails build on the home page (cic_soon_handler_link()) goes on to its
  * own handler, which checks its token and stops; one that falls through gets the coming-soon page last. The home page
  * is its path, queried as the home page or a search (a link signed in s reads to WordPress as a search), never a post
@@ -340,7 +381,7 @@ function cic_soon_gate(): void {
 	}
 	$id    = (int) get_queried_object_id();
 	$obj   = get_queried_object();
-	$page  = $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status && '' === (string) get_query_var( 'ci_rev' );
+	$page  = ! cic_soon_other_query( $_GET ) && $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status && '' === (string) get_query_var( 'ci_rev' );  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only which names are present
 	$pages = (array) get_option( 'ci_pages', [] );
 	$pol   = (array) get_option( 'cic_policy_pages', [] );
 	$open  = array_map( 'intval', [ $pages['signin'] ?? 0, $pages['join'] ?? 0, $pol['privacy'] ?? 0, $pol['terms'] ?? 0 ] );
