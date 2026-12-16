@@ -357,3 +357,32 @@ function cic_soon_gate(): void {
 	cic_soon_render();
 }
 add_action( 'template_redirect', 'cic_soon_gate', 0 );
+
+/**
+ * Where sign-in lands while Coming Soon mode is on (after the accounts filter at 20): an Administrator keeps WordPress's
+ * choice, anyone not let in goes to their account page, and anyone let in goes to the address they asked for, or the
+ * home page when there is none or it's a /wp-admin address. Off: unchanged.
+ */
+add_filter(
+	'login_redirect',
+	function ( $to, $requested, $user ) {
+		if ( ! cic_soon_on() ) {
+			return $to;
+		}
+		if ( ! $user || is_wp_error( $user ) ) {
+			return $to;
+		}
+		if ( cic_is_admin_user( $user ) ) {
+			return $to;
+		}
+		if ( ! cic_soon_lets_in( $user ) ) {
+			return cic_account_url();
+		}
+		if ( ! $requested || false !== strpos( $requested, '/wp-admin' ) ) {
+			return home_url( '/' );
+		}
+		return wp_validate_redirect( $requested, home_url( '/' ) );
+	},
+	30,
+	3
+);

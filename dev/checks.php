@@ -7454,6 +7454,25 @@ check( 'coming soon link ok: never calls cic_rev_claim (opening a page claims no
 check( 'coming soon link ok: every cic_rev_reviewer_can call passes 0 as the uid', 1 <= preg_match_all( '/cic_rev_reviewer_can\(/', $csLink ) && preg_match_all( '/cic_rev_reviewer_can\(/', $csLink ) === preg_match_all( '/cic_rev_reviewer_can\( \$rid, 0, /', $csLink ) );
 check( 'coming soon link ok: a signed-in Reviewer whose sign-up this account owns gets in by the row\'s user_id', false !== strpos( $csLink, 'cic_rev_reviewer( $rid )' ) && false !== strpos( $csLink, "(int) \$r['user_id'] === \$uid" ) && false !== strpos( $csLink, '$uid > 0' ) );
 
+/* Coming Soon mode: where sign-in lands. */
+$csLr = block( $csSrc, "add_filter(\n\t'login_redirect',", '(' );
+check( 'coming soon sign-in: coming-soon.php adds a login_redirect filter at priority 30 with 3 arguments', (bool) preg_match( '/\},\s*30,\s*3\s*\)$/', $csLr ) );
+check( 'coming soon sign-in: the filter tests cic_soon_on() first and returns $to unchanged when the mode is off', (bool) preg_match( '/function \( \$to, \$requested, \$user \) \{\s*if \( ! cic_soon_on\(\) \) \{\s*return \$to;\s*\}/', $csLr ) );
+check( 'coming soon sign-in: an Administrator keeps $to (WordPress\'s choice)', (bool) preg_match( '/if \( cic_is_admin_user\( \$user \) \) \{\s*return \$to;\s*\}/', $csLr ) );
+check( 'coming soon sign-in: someone not let in lands on their account page', (bool) preg_match( '/if \( ! cic_soon_lets_in\( \$user \) \) \{\s*return cic_account_url\(\);\s*\}/', $csLr ) );
+check( 'coming soon sign-in: someone let in lands on the requested address, validated with the home page as the fallback; none, or a /wp-admin address, is the home page', (bool) preg_match( "/if \\( ! \\\$requested \\|\\| false !== strpos\\( \\\$requested, '\\/wp-admin' \\) \\) \\{\\s*return home_url\\( '\\/' \\);\\s*\\}\\s*return wp_validate_redirect\\( \\\$requested, home_url\\( '\\/' \\) \\);/", $csLr ) );
+check( 'coming soon sign-in: the tests run in order: mode, Administrator, not let in, let in', in_order( strpos( $csLr, 'cic_soon_on()' ), strpos( $csLr, 'cic_is_admin_user(' ), strpos( $csLr, 'cic_soon_lets_in(' ), strpos( $csLr, 'wp_validate_redirect(' ) ) );
+check( 'coming soon sign-in: CI.acct.soon is cic_soon_on()', false !== strpos( fn_body( "$core/accounts/signin.php", 'cic_acct_front' ), "'soon'     => function_exists( 'cic_soon_on' ) && cic_soon_on()," ) );
+$csDone = fn_body( "$core/accounts/external.php", 'cic_ext_signin_done' );
+check( 'coming soon sign-in: cic_ext_signin_done still answers ok and the account page', (bool) preg_match( "/'ok' => true,\\s*'to' => cic_account_url\\(\\),/", $csDone ) );
+check( 'coming soon sign-in: cic_ext_signin_done adds account => true only while the mode is on and the person is not let in', (bool) preg_match( "/if \\( function_exists\\( 'cic_soon_on' \\) && cic_soon_on\\(\\) && ! cic_soon_lets_in\\( \\\$uid \\) \\) \\{\\s*\\\$out\\['account'\\] = true;\\s*\\}/", $csDone ) && 1 === substr_count( $csDone, "'account'" ) );
+$csAj = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
+$csTo = block( $csAj, 'function signinTo() {' );
+check( 'coming soon sign-in: signinTo() with no same-origin to is the home page while the mode is on, else the account page as today', (bool) preg_match( "/return ACCT\\.soon \\? \\(CI\\.home \\|\\| '\\/'\\) : \\(ACCT\\.account \\|\\| ''\\);\\s*\\}$/", $csTo ) && false !== strpos( $csTo, 'if (u.origin === location.origin) return u.href;' ) );
+check( 'coming soon sign-in: the two-step landing goes to the account page when the answer says account, else to signinTo()', false !== strpos( $csAj, 'location.href = d.account ? d.to : (signinTo() || d.to);' ) && false === strpos( $csAj, 'location.href = signinTo() || d.to;' ) );
+$csLocal = block( $csAj, 'function localUrl(to) {' );
+check( 'coming soon sign-in: the site-account link is ACCT.local with redirect_to set to signinTo() while the mode is on, and ACCT.local as today when off', false !== strpos( $csLocal, "var base = ACCT.local || '';" ) && false !== strpos( $csLocal, 'if (!ACCT.soon || !to || !base) return base;' ) && false !== strpos( $csLocal, "u.searchParams.set('redirect_to', to); return u.href;" ) && false !== strpos( $csAj, 'Site administrators and test accounts: <a class="link" href="\' + esc(localUrl(to)) + \'">sign in with a site account</a>' ) && false === strpos( $csAj, 'esc(ACCT.local)' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
