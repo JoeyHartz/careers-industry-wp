@@ -23,7 +23,7 @@ If this spec fails, something a visitor would notice is broken: a page that is b
 
 - It loads `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors), which collects the errors a page's own scripts throw.
 - It makes an [Event](/domain-words/#event) through the test site's route `POST /wp-json/ci-e2e/v1/event`, which [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/) of `ci-e2e.php` explains.
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 3.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1.
 
 ## Before reading this
 

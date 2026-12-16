@@ -23,7 +23,7 @@ Tests 1 to 6 send jobs straight to the route, the way the account page's script 
 - Staff approve jobs on the Accounts screen's Needs review, `/wp-admin/admin.php?page=cic-accounts&tab=pending`. [`cic_queue_jobs`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs) draws each waiting job's form, [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) reads it, and [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) checks the pay and approves.
 - It uses the test site's helper routes `limits` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), and `job-pay-old`, `job-pay-approve` and `job-pay-reset` ([Pay on partners' jobs](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pay-on-partners-jobs)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) and `uniq` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) doesn't name it, so it runs in shard 4, with every spec the first three shards don't list.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 3.
 
 ## Before reading this
 

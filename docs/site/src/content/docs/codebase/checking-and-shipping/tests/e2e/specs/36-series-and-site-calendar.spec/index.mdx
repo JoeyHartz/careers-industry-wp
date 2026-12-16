@@ -46,7 +46,7 @@ What it borrows:
 - From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `ourPhpErrors`, `watchErrors`, `restNonce`, `day` and `uniq`.
 - From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `event`, `event-duplicate`, `event-signups`, `event-rev`, `event-rev-seed`, `post-exists`, `event-cancel`, `event-restore`, `rev-reviewer` and `nonce` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); and `expo-seed` and `expo-review` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)).
 - The product code it reaches: [`series.php`](/codebase/careers-industry-core/inc/events/series/) (Duplicate and the Series), [`rules.php`](/codebase/careers-industry-core/inc/events/rules/) (how a Series folds on a list), [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) (the calendar and the download), [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) and [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) in `careers-industry-core/inc/events/`. In the <Term k="theme">theme</Term>, [`event-page.php`](/codebase/careers-industry/inc/event-page/) draws an Event's page, `site.js` the lists, [`events.js`](/codebase/careers-industry/assets/js/sections/events/) the Subscribe line, and [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) a Reviewer's times.
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 2, after `34-event-sign-ups`.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 5.
 
 ## Before reading this
 

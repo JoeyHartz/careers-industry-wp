@@ -19,7 +19,7 @@ All its code is inside the tests, which are <Term k="function">functions</Term> 
 
 - It loads `login`, `clearMail`, `waitForMail`, `linkIn`, `runCron` and `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 - Saving the profile goes to the route `POST /ci/v1/me/profile` in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), which calls [`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request) for a new address. The link is handled in [`accounts/convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 3.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 5.
 
 ## Before reading this
 

@@ -22,7 +22,7 @@ A student's [Career Interests](/domain-words/#career-interests) are the [Pathway
 - What a directory viewer is given is [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card), which adds the ticks only when the student shares `career_interests`.
 - The tests set people up through the test site's helper routes `ci-person`, `ci-reset` and `ci-live` ([Career Interests and account states](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#career-interests-and-account-states)), `dir-terms` ([the accounts routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)), and `pathways-old`, `pathways-convert` and `pathways-state` ([the Pathways routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathways)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it last in shard 3.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 4.
 
 ## Before reading this
 
@@ -83,7 +83,7 @@ The tests here find a box by its name with [`tick`](#fn-tick).
 
 ### The directory
 
-1. **The directory shows shared Career Interests and filters by Pathway and Industry.** After `ci-reset`, `student` ticks Brand & identity and one Industry and shares them; `student2` ticks Brand & identity and doesn't share it; `student3` shares with nothing ticked. As `faculty2`, who has agreed to the student information terms (`dir-terms`), the students directory ([`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab)) shows:
+1. **The directory shows shared Career Interests and filters by Pathway and Industry.** After `ci-reset`, `student` ticks Brand & identity and one Industry and shares them; `student2` ticks Brand & identity and doesn't share it; `student3` shares with nothing ticked. As `faculty2`, who agrees to the student information terms (`dir-terms`) before signing in, so the account page reads the agreement when it loads, the students directory ([`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab)) shows:
    - "Ada Student" with "Pathways: Brand & identity" and "Industries:" and the Industry's name. The inner function [`item`](#fn-item) finds a student's card by name.
    - "Sam student2" with no Pathways line, and "Sam student3" with neither line.
    - The note "Pathway and Industry find only students who share their interests.", and a Pathway filter with 21 choices, Any and the twenty.

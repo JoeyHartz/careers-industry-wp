@@ -27,7 +27,7 @@ The tests run as anonymous visitors and as the test accounts: the student, the C
 
 - It loads `USERS`, `login`, `formLogin`, `clearMail`, `waitForMail`, `linkIn` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), and the test site's address from [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/).
 - It uses these routes of the test site's plugin, `ci-e2e.php`: `DELETE /limits` and `GET /latest/<type>` and `/user/<login>` ([the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), and `POST /event` ([the Events routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)).
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 4.
 
 ## Before reading this
 

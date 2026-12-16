@@ -129,9 +129,14 @@ add_action(
 		}
 		// Jobs: its first item, Active, opens the page (cic-jobs)
 		add_menu_page( 'Jobs', 'Jobs', 'manage_options', 'cic-jobs', 'cic_jobs_hub', 'dashicons-portfolio', 3 );
-		foreach ( array_keys( $jobs = cic_jobs_tabs() ) as $i => $k ) {
-			$label = $jobs[ $k ][0];
-			add_submenu_page( 'cic-jobs', $label, $label, 'manage_options', $i ? cic_menu_tab( 'cic-jobs', $k ) : 'cic-jobs', 'cic_jobs_hub' );
+		$jobs  = cic_jobs_tabs();
+		$first = array_key_first( $jobs );
+		// the tabs are links into cic-jobs, with no page of their own: a callback would make each slug a page name
+		add_submenu_page( 'cic-jobs', $jobs[ $first ][0], $jobs[ $first ][0], 'manage_options', 'cic-jobs', 'cic_jobs_hub' );
+		foreach ( $jobs as $k => $t ) {
+			if ( $first !== $k ) {
+				add_submenu_page( 'cic-jobs', $t[0], $t[0], 'manage_options', cic_menu_tab( 'cic-jobs', $k ) );
+			}
 		}
 
 		add_menu_page( 'Events', 'Events', 'manage_options', 'cic-events', 'cic_events_hub', 'dashicons-calendar-alt', 3 );

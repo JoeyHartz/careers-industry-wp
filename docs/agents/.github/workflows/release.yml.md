@@ -35,7 +35,7 @@ Known quirks:
 
 - **performance, open** (`release-plan-no-version-format-check`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): plan does not check VERSION's shape, so a malformed VERSION runs the checks and the whole end-to-end suite before jobs.release rejects it.
 
-  A VERSION such as `1.6` is never released, so `plan` says publish and about half an hour of end-to-end runner time (tests/e2e/shard.sh: about 1,840 seconds across the four shards) is spent before the release job stops with "VERSION must look like 1.2.3". Moving the same check into `plan` would fail in seconds.
+  A VERSION such as `1.6` is never released, so `plan` says publish and about an hour of end-to-end runner time (tests/e2e/shard.sh: about 3,030 seconds of tests across the six shards, plus each job's start) is spent before the release job stops with "VERSION must look like 1.2.3". Moving the same check into `plan` would fail in seconds.
 
   Evidence: .github/workflows/release.yml:33 `V="$(tr -d ' \n\r' < VERSION)"` then :36 `gh release view "v$V"` with no format check; the check `^[0-9]+\.[0-9]+\.[0-9]+$` is only at :83, in `jobs.release`, after `checks` and `e2e`.
 

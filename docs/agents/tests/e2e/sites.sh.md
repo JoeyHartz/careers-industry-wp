@@ -86,7 +86,7 @@ Runs one shard's specs with Playwright, against that shard's site.
 - Sends:
   - output `Specs: <names>`: then Playwright's own report
 - Assumes:
-  - When `tests/e2e/shard.sh` fails (an unknown spec name, or nothing left for shard 4), the script's `set -e` and `pipefail` stop `specs` before Playwright starts, so it never runs the whole suite by mistake.
+  - When `tests/e2e/shard.sh` fails (an unknown spec name, or nothing left for shard 6), the script's `set -e` and `pipefail` stop `specs` before Playwright starts, so it never runs the whole suite by mistake.
 
 ## `logs`
 

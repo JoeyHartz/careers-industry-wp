@@ -402,8 +402,8 @@ test('My interests and the directory link names that have a page', async ({ page
   await expect(chips).toHaveCount(2);
   await expect(chips.getByRole('link', { name: 'Brand & identity' })).toHaveAttribute('href', p.url);
   await expect(chips.filter({ hasText: 'Advertising & marketing' }).locator('a')).toHaveCount(0);
+  await request.post(R + 'dir-terms?login=faculty2&on=1'); // before signing in: login() lands on /account/, and going to #students from there doesn't reload it
   await login(page, 'faculty2');
-  await request.post(R + 'dir-terms?login=faculty2&on=1');
   await page.goto('/account/#students');
   const card = page.locator('#ax-dir .ac-item', { has: page.getByRole('heading', { name: 'Ada Student' }) });
   await expect(card.getByRole('link', { name: 'Brand & identity' })).toHaveAttribute('href', p.url);

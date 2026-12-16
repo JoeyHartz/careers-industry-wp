@@ -1,6 +1,6 @@
 ---
 title: shard.sh
-description: Prints the spec files of one of the four end-to-end shards. Shards 1 to 3 are fixed lists balanced by time; shard 4 is every other spec, so a new spec is always run.
+description: Prints the spec files of one of the six end-to-end shards. Shards 1 to 5 are fixed lists balanced by time; shard 6 is every other spec, so a new spec is always run.
 source: tests/e2e/shard.sh
 ---
 
@@ -13,9 +13,9 @@ import Code from '../../../../../../components/Code.astro';
 
 ## What this file is for
 
-Run one after another, the <Term k="end-to-end-test">end-to-end</Term> specs take about half an hour. So the suite is cut into four shards: four groups of spec files, each run at the same time on a test site of its own. This <Term k="shell">shell</Term> script says which specs are in which shard. Given a shard's number, it prints that shard's spec names, one per line.
+Run one after another, the <Term k="end-to-end-test">end-to-end</Term> specs take about an hour on a <Term k="ci">CI</Term> <Term k="runner">runner</Term>. So the suite is cut into six shards: six groups of spec files, each run at the same time on a test site of its own. This <Term k="shell">shell</Term> script says which specs are in which shard. Given a shard's number, it prints that shard's spec names, one per line.
 
-The <Term k="comment">comment</Term> at the top says how the lists were made. Each spec's tests were timed on a <Term k="ci">CI</Term> <Term k="runner">runner</Term>, and the specs were shared out so each shard takes about the same time. It names the slow specs, and one rule: spec 35 must run on the same site after spec 22, because 22 expects its [Review Events](/domain-words/#review-event) to have no [Reviewers](/domain-words/#reviewer) yet. Both are in shard 4, and <Term k="playwright">Playwright</Term> runs a shard's files in name order.
+The <Term k="comment">comment</Term> at the top says how the lists were made. Each spec's tests were timed on a CI runner, and the specs were shared out so each shard takes about the same time. It names the slow specs, and one rule: spec 35 must run on the same site after spec 22, because 22 expects its [Review Events](/domain-words/#review-event) to have no [Reviewers](/domain-words/#reviewer) yet. Both are in shard 6, and <Term k="playwright">Playwright</Term> runs a shard's files in name order.
 
 ## Where it fits
 
@@ -35,11 +35,11 @@ After the comment:
 
 1. `set -euo pipefail` makes the script stop at the first command that fails, at a <Term k="variable">variable</Term> that was never set, and when any part of a chain of commands joined with `|` fails.
 2. It moves into `tests/e2e/specs/`, wherever it was started from.
-3. `ONE`, `TWO` and `THREE` are the lists of shards 1, 2 and 3: spec names without `.spec.js`, separated by spaces.
+3. `ONE` to `FIVE` are the lists of shards 1 to 5: spec names without `.spec.js`, separated by spaces.
 4. It defines the two functions below.
 5. The `case` picks what to do from the first word after the script's name:
-   - `1`, `2` or `3`: [`pick`](#fn-pick) prints that list, checking each spec exists.
-   - `4`: [`all`](#fn-all) prints every spec, and `grep -vxF -f` takes out each line that is exactly a name in the three lists. `<(printf '%s\n' $ONE $TWO $THREE)` hands `grep` those names, one per line, as if they were a file.
+   - `1` to `5`: [`pick`](#fn-pick) prints that list, checking each spec exists.
+   - `6`: [`all`](#fn-all) prints every spec, and `grep -vxF -f` takes out each line that is exactly a name in the five lists. `<(printf '%s\n' $ONE $TWO $THREE $FOUR $FIVE)` hands `grep` those names, one per line, as if they were a file.
    - Anything else: it prints how to use it and ends with <Term k="exit-code">exit code</Term> 2.
 
 ## Functions
@@ -47,7 +47,7 @@ After the comment:
 <Function file="tests/e2e/shard.sh" name="all" hash="b4087f2325">
 <Summary>Prints the name of every spec file in the folder, without `.spec.js`.</Summary>
 
-**When it runs.** For shard 4 only, from the `case` at the bottom of the script.
+**When it runs.** For shard 6 only, from the `case` at the bottom of the script.
 
 **What goes in / what comes out.** Nothing goes in. It prints one name per line, in the order the shell lists the files, which is name order.
 
@@ -55,7 +55,7 @@ After the comment:
   <Step lines="1">For each file ending `.spec.js`, it prints the name with `.spec.js` cut off the end. `${f%.spec.js}` is the shell's way to remove an ending from a variable's value.</Step>
 </Walkthrough>
 
-**If you changed this.** Shard 4 is "everything not listed", so a new spec runs in shard 4 until someone moves it, and a spec never goes untested because nobody listed it. If no spec is left over, `grep` finds nothing and ends with exit code 1, and the script ends with that code. So an empty shard 4 fails rather than running nothing, or everything.
+**If you changed this.** Shard 6 is "everything not listed", so a new spec runs in shard 6 until someone moves it, and a spec never goes untested because nobody listed it. If no spec is left over, `grep` finds nothing and ends with exit code 1, and the script ends with that code. So an empty shard 6 fails rather than running nothing, or everything.
 
 **Related.** Used by the script's top-level `case`.
 </Function>
@@ -63,7 +63,7 @@ After the comment:
 <Function file="tests/e2e/shard.sh" name="pick" hash="ab5d193cd2">
 <Summary>Prints each spec name in a list, after checking its file exists. A name with no file stops the script with an error.</Summary>
 
-**When it runs.** For shards 1, 2 and 3, from the `case` at the bottom of the script, with `ONE`, `TWO` or `THREE`.
+**When it runs.** For shards 1 to 5, from the `case` at the bottom of the script, with `ONE`, `TWO`, `THREE`, `FOUR` or `FIVE`.
 
 **What goes in / what comes out.** One list of names separated by spaces. It prints the names one per line, in the list's order.
 
@@ -78,6 +78,6 @@ After the comment:
 
 ## If you changed the lists
 
-- **Moving a spec between lists** changes only which job runs it. Keep the four about even: the slowest shard decides how long the whole suite takes.
-- **Spec 35** must stay in the same shard as spec 22 and after it in name order, which shard 4 gives today.
-- **A spec named in two lists** would run twice, in two shards, and `all` would still leave it out of shard 4.
+- **Moving a spec between lists** changes only which job runs it. Keep the six about even: the slowest shard decides how long the whole suite takes.
+- **Spec 35** must stay in the same shard as spec 22 and after it in name order, which shard 6 gives today.
+- **A spec named in two lists** would run twice, in two shards, and `all` would still leave it out of shard 6.

@@ -1,6 +1,6 @@
 ---
 title: The end-to-end tests folder
-description: What an end-to-end test is, how the suite starts a real WordPress site in Docker and sets it up, how it is cut into four shards, what the test site's helper plugin does, and what each file in tests/e2e/ is for.
+description: What an end-to-end test is, how the suite starts a real WordPress site in Docker and sets it up, how it is cut into six shards, what the test site's helper plugin does, and what each file in tests/e2e/ is for.
 sidebar:
   label: About this folder
   order: 0
@@ -34,15 +34,15 @@ The tests need a site they can change freely, with known accounts, that sends no
 
 On your computer, `npm run e2e:start` does the first two stages and `npm run e2e` the rest. `npm run e2e:stop` removes the site. In <Term k="ci">CI</Term>, [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) does the same, once per shard.
 
-## Shards: four quarters of the suite at once
+## Shards: six shares of the suite at once
 
-Run one after another, the specs take about half an hour. So the suite is cut into four shards, four groups of spec files that each take about the same time. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) says which specs are in which shard: three fixed lists, and a fourth that takes every spec not listed, so a new spec is always run.
+Run one after another on a CI runner, the specs take about an hour. So the suite is cut into six shards, six groups of spec files that each take about the same time. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) says which specs are in which shard: five fixed lists, and a sixth that takes every spec not listed, so a new spec is always run.
 
-The End-to-end suite <Term k="workflow">workflow</Term>, [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), runs the four shards in four jobs at the same time, each on its own <Term k="runner">runner</Term> with a test site of its own. Each job runs `sites.sh start <n>`, then `sites.sh test <n>`.
+The End-to-end suite <Term k="workflow">workflow</Term>, [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), runs the six shards in six jobs at the same time, each on its own <Term k="runner">runner</Term> with a test site of its own. Each job runs `sites.sh start <n>`, then `sites.sh test <n>`.
 
 `sites.sh` can also run several shards side by side on one computer, each on its own site. The first gets the usual site at <Term k="port">port</Term> 8888, the second one at 8889, and so on. [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) turns the port into the tests' address and their own results folders, so the runs don't overwrite each other.
 
-The shards share nothing, so every spec must pass on a fresh site of its own. The README names two exceptions, both about order. Spec 35 must run after spec 22 on the same site, and `shard.sh` keeps both in shard 4. And in spec 04, the second test reads the email the first one left, so a retry of that test alone fails.
+The shards share nothing, so every spec must pass on a fresh site of its own. The README names two exceptions, both about order. Spec 35 must run after spec 22 on the same site, and `shard.sh` keeps both in shard 6. And in spec 04, the second test reads the email the first one left, so a retry of that test alone fails.
 
 ## The test site's helper plugin
 

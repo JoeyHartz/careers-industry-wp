@@ -22,7 +22,7 @@ The plugin sends many automatic <Term k="email">emails</Term>, and staff can cha
 - It loads `login`, `clearMail`, `waitForMail` and `linkIn` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 - The screen is drawn by [`cic_email_settings_page`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_settings_page) and, for one email, [`cic_email_edit_page`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_edit_page), both in [`emails.php`](/codebase/careers-industry-core/inc/emails/). That file also handles the edit form's buttons.
 - Before every test it clears the rate limits with `DELETE /wp-json/ci-e2e/v1/limits` ([the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) leaves it out of the first three lists, so it runs in shard 4.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 2.
 
 ## Before reading this
 
@@ -48,7 +48,7 @@ It works on "Request received (to the student)", the email a student gets after 
 4. As an anonymous visitor, it books an open advising time through `POST /ci/v1/advising/request` for "Edie Check". The email to her address must have the subject "Thanks Edie, your request is in", say "Hello Edie", and hold a cancel link. So the saved wording is the one real emails use, with `{first}` filled in.
 5. It opens the email again and presses **Back to the original**, accepting the browser's confirm box. The screen must mention "original" and the subject box must show the original subject, "We got your advising request".
 
-The last step is the only clean-up. It isn't in a `finally`, so if the test fails before it, the edited wording stays on the test site for the rest of the shard. No later spec in shard 4 reads that email today: a meeting request in spec 23 gets its own email, "We got your meeting request".
+The last step is the only clean-up. It isn't in a `finally`, so if the test fails before it, the edited wording stays on the test site for the rest of the shard. No later spec in shard 2 reads that email today: [spec 50](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) books advising but checks only the analytics events it sends, and a meeting request in spec 23 gets its own email, "We got your meeting request".
 
 ### An email can't be saved without the code or link it needs
 

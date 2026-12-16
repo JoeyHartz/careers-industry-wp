@@ -83,11 +83,11 @@ The email may land a moment after the page answers, so the test can't look once 
   <Step lines="12-13">Time ran out. It throws an error listing the recipient and subject of every email in the mailbox, so you see what did arrive.</Step>
 </Walkthrough>
 
-## Shards: four sites at once
+## Shards: six sites at once
 
-Run one after another, the specs take about half an hour, by the timings in [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/)'s comment. So the suite is cut into four shards: shares of the tests, each run on its own test site at the same time.
+Run one after another on a CI runner, the specs take about an hour, by the timings in [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/)'s comment. So the suite is cut into six shards: shares of the tests, each run on its own test site at the same time.
 
-`shard.sh` names the specs of shards 1 to 3, chosen so each takes about as long. Shard 4 takes every spec not named, so a new spec always runs. Inside a shard, specs run in name order, which matters once: spec 35 must follow spec 22 on the same site, so both stay in shard 4. On GitHub, the [End-to-end suite](/codebase/checking-and-shipping/github/workflows/e2e-suite/) gives each shard a computer of its own, and [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) starts its site and runs its specs.
+`shard.sh` names the specs of shards 1 to 5, chosen so each takes about as long. Shard 6 takes every spec not named, so a new spec always runs. Inside a shard, specs run in name order, which matters once: spec 35 must follow spec 22 on the same site, so both stay in shard 6. On GitHub, the [End-to-end suite](/codebase/checking-and-shipping/github/workflows/e2e-suite/) gives each shard a computer of its own, and [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) starts its site and runs its specs.
 
 ## Check your understanding
 
@@ -98,9 +98,9 @@ Run one after another, the specs take about half an hour, by the timings in [`sh
 </Quiz>
 
 <Quiz question="You add a new spec, 40-badges.spec.js, and don't touch shard.sh. What happens to it?">
-  <Choice>It never runs until you add it to a list<span slot="why">That would be true if every shard listed its specs. Shard 4 lists none.</span></Choice>
-  <Choice correct>It runs in shard 4<span slot="why">Yes. Shard 4 is every spec the first three don't name. If it grows much slower than the rest, shard.sh's comment asks you to move a spec so the four stay about even.</span></Choice>
-  <Choice>It runs in all four shards<span slot="why">Each spec runs in one shard only: shard 4 leaves out every spec the first three name.</span></Choice>
+  <Choice>It never runs until you add it to a list<span slot="why">That would be true if every shard listed its specs. Shard 6 lists none.</span></Choice>
+  <Choice correct>It runs in shard 6<span slot="why">Yes. Shard 6 is every spec the first five don't name. If it grows much slower than the rest, shard.sh's comment asks you to move a spec so the six stay about even.</span></Choice>
+  <Choice>It runs in all six shards<span slot="why">Each spec runs in one shard only: shard 6 leaves out every spec the first five name.</span></Choice>
 </Quiz>
 
 <Quiz question="Someone copies ci-e2e.php into a real site's mu-plugins folder. The site's settings define CI_E2E and say it is local, but its home address is a real domain. What do the helper routes do?">

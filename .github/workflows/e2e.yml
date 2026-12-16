@@ -9,7 +9,7 @@ name: End-to-end
 #
 # The suite runs on the newest WordPress only: the one site this theme and plugin run on is kept on it. (e2e-suite.yml
 # can still run the oldest they say they support, "Requires at least" in style.css; nothing calls it for that now.)
-# The suite is e2e-suite.yml: four shards, a job and a test site each. The "e2e (passed)" job after them always
+# The suite is e2e-suite.yml: six shards, a job and a test site each. The "e2e (passed)" job after them always
 # reports, because the ruleset on main requires it: it passes when every shard passed, fails when any didn't, and
 # passes without testing when a pull request changes only words for people (docs/** and *.md), which nothing the
 # tests could catch. It records the result only when every shard passed.
@@ -87,10 +87,10 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: wp-shard-${{ env.TREE }}-newest-*
-      - name: Check all four shards passed, on the same WordPress
+      - name: Check all six shards passed, on the same WordPress
         if: steps.r.outputs.record == 'true'
         run: |
-          for j in 1 2 3 4; do f="wp-shard-$TREE-newest-$j/wp-version.txt"; [ -f "$f" ] || { echo "::error::Shard $j has no result"; exit 1; }; done
+          for j in 1 2 3 4 5 6; do f="wp-shard-$TREE-newest-$j/wp-version.txt"; [ -f "$f" ] || { echo "::error::Shard $j has no result"; exit 1; }; done
           vs="$(cat wp-shard-"$TREE"-newest-*/wp-version.txt | tr -d ' \r' | sort -u)"
           if [ "$(echo "$vs" | wc -l)" != 1 ]; then echo "::error::The shards ran on different WordPress versions: $vs"; exit 1; fi
           echo "$vs" > wp-version.txt

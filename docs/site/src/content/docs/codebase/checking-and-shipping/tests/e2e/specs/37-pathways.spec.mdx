@@ -24,7 +24,7 @@ Its first comment says what it covers: a Pathway is its own record, the labels a
 - [`cic_pathway_in_use`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_in_use) stops a Pathway with Role Titles from being trashed or deleted, and [`cic_pathway_role_count`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_role_count) counts them for the list.
 - The helper <Term k="route">routes</Term> `pathways-old`, `pathways-convert` and `pathways-state` are on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathways).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 1, last.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) leaves it out of the first five lists, so it runs in shard 6.
 
 ## Before reading this
 

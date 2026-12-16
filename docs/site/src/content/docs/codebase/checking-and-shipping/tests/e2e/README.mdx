@@ -23,7 +23,7 @@ Read the [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) fir
 They say when the suite runs and how:
 
 - The End-to-end <Term k="workflow">workflow</Term>, [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/), runs it for each new <Term k="commit">commit</Term> of a <Term k="pull-request">pull request</Term>, except one that changes only Markdown files or the `docs/` folder (its required check, "e2e (passed)", passes without testing), and from **Run workflow**. The Release workflow publishes only code that passed.
-- The suite is four shards, a job each, each on its own test site: [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) and [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) do this.
+- The suite is six shards, a job each, each on its own test site: [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) and [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) do this.
 - Every spec should pass on a fresh site on its own, with two exceptions it names: spec 35 must run after spec 22 on the same site, and in spec 04 the second test reads the <Term k="email">email</Term> the first one left.
 - The suite runs on the newest WordPress and <Term k="php">PHP</Term> 8.3 only. The oldest WordPress the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> claim to support, and PHP 8.0, are never tested in a real WordPress.
 
