@@ -46,7 +46,7 @@ Six copies of one job, one per shard. Each starts a test WordPress site in Docke
   - http `the npm registry and Playwright's download`: `npm ci`, and Chromium when not cached
   - log `Testing on WordPress <version>`: and `Shard: <n>`, on the run's summary page
 - Assumes:
-  - Four copies (`matrix.job` 1 to 4), one shard each, `fail-fast: false`, each stopped after 20 minutes.
+  - Six copies (`matrix.job` 1 to 6), one shard each, `fail-fast: false`, each stopped after 20 minutes.
   - Runs `bash tests/e2e/sites.sh start|test|logs $SHARDS`; `sites.sh`'s `specs` runs `tests/e2e/shard.sh` and Playwright.
   - With `wp: newest`, docker-compose.yml's default image (`wordpress:php8.3-apache`) is the newest WordPress; any other word than `newest` or `oldest` fails the job.
 

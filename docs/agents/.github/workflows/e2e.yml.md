@@ -57,7 +57,7 @@ The required check "e2e (passed)". Passes when there was nothing to test, fails 
 - Called by:
   - `.github/workflows/release.yml#jobs.e2e`
 - Reads:
-  - other `artifacts wp-shard-<tree>-newest-*`: from this run; fails unless all four exist and name one WordPress version
+  - other `artifacts wp-shard-<tree>-newest-*`: from this run; fails unless all six exist and name one WordPress version
 - Writes:
   - env `TREE`: the commit's tree hash, through `$GITHUB_ENV`; only when the suite passed
   - file `wp-version.txt`: the one WordPress version
