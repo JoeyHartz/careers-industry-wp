@@ -47,7 +47,8 @@ function cic_soon_lets_in( $user ): bool {
  * PURE. $url without its fragment and without any parameter that carries a token or a private link's identity (r, t,
  * survey, w, sig, rep, panel, optout, do, rs, rv, s, e, slot, ci_snapshot, and every name starting cic_), so the
  * address can be passed on through sign-in (S21). Every other parameter is kept as written. A parameter's name is read
- * as PHP reads it into $_GET (spaces and dots become _, and t[] is t), so no spelling of a token parameter survives.
+ * as PHP reads it into $_GET (by parse_str: t[] is t, cic.x and cic[x are cic_x, a NUL ends it), so no spelling of a
+ * token parameter survives.
  * $url comes back unchanged when it can't be parsed.
  */
 function cic_soon_back( string $url ): string {
@@ -73,8 +74,8 @@ function cic_soon_back( string $url ): string {
 		if ( '' === $pair ) {
 			continue;
 		}
-		$name = urldecode( explode( '=', $pair, 2 )[0] );
-		$name = strtr( ltrim( explode( '[', $name, 2 )[0], ' ' ), ' .', '__' );
+		parse_str( $pair, $one ); // the name PHP gives this pair in $_GET (t[], t%00, cic.x and cic[x all count)
+		$name = (string) array_key_first( $one );
 		if ( in_array( $name, $drop, true ) || 0 === strpos( $name, 'cic_' ) ) {
 			continue;
 		}

@@ -7354,6 +7354,8 @@ if ( function_exists( 'cic_soon_back' ) ) {
 	check( 'coming soon back: an address with no query is unchanged', 'https://x.test/jobs/' === cic_soon_back( 'https://x.test/jobs/' ) );
 	check( 'coming soon back: drops the fragment, keeps the port and other parameters as written', 'http://x.test:8099/jobs/?q=a+b&tag[]=1' === cic_soon_back( 'http://x.test:8099/jobs/?q=a+b&t=1&tag[]=1#top' ) );
 	check( 'coming soon back: drops a token parameter however PHP would read its name (t[], cic.file, %74)', 'https://x.test/a/?page=2' === cic_soon_back( 'https://x.test/a/?t[]=x&cic.file=4&%74=y&page=2' ) );
+	check( 'coming soon back: drops a token name with an unclosed bracket (PHP reads cic[verify as cic_verify)', 'https://x.test/' === cic_soon_back( 'https://x.test/?cic[verify=abc' ) );
+	check( 'coming soon back: drops a token name cut short by an encoded NUL (PHP reads t%00 as t)', 'https://x.test/a/?page=2' === cic_soon_back( 'https://x.test/a/?t%00=tok&page=2' ) );
 	check( 'coming soon back: an address it can\'t parse comes back unchanged', 'http:///x?t=1' === cic_soon_back( 'http:///x?t=1' ) );
 }
 if ( function_exists( 'cic_soon_handler_link' ) ) {
