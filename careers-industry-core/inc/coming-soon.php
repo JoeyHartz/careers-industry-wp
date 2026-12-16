@@ -269,7 +269,10 @@ function cic_soon_link_ok(): bool {
 		$v[ $k ] = sanitize_text_field( wp_unslash( $_GET[ $k ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 	if ( 'reviewer' === $kind || 'rev-survey' === $kind ) {
-		if ( ! is_singular( 'ci_event' ) && '' === (string) get_query_var( 'ci_rev' ) ) {
+		// an Event's page, or a Review Event's own page: a live Review Event (cic_rev_requested()) on the Reviews page
+		$rp = function_exists( 'cic_rev_page' ) ? cic_rev_page() : null;
+		$on = is_singular( 'ci_event' ) || ( $rp && function_exists( 'cic_rev_requested' ) && null !== cic_rev_requested() && (int) get_queried_object_id() === (int) $rp[0] );
+		if ( ! $on ) {
 			return false;
 		}
 		if ( 'reviewer' === $kind ) {
@@ -305,9 +308,11 @@ function cic_soon_link_ok(): bool {
 /**
  * The page gate: while Coming Soon mode is on, anyone not let in (cic_soon_lets_in()) gets the coming-soon page, except
  * for robots.txt and the favicon, a snapshot capture, the Sign In, Create an Account, Privacy and Terms pages, their
- * own account page when signed in, and a private link that checks out (cic_soon_link_ok(), never stored). A link the
- * emails build on the home page (cic_soon_handler_link()) goes on to its own handler, which checks its token and
- * stops; one that falls through gets the coming-soon page last. Runs first on template_redirect.
+ * own account page when signed in (none of them drawing a Review Event), and a private link that checks out
+ * (cic_soon_link_ok(), never stored). A link the emails build on the home page (cic_soon_handler_link()) goes on to its
+ * own handler, which checks its token and stops; one that falls through gets the coming-soon page last. The home page
+ * is told by its path, since a link signed in s reads to WordPress as a search. A handler link anywhere else gets the
+ * coming-soon page. Runs first on template_redirect.
  */
 function cic_soon_gate(): void {
 	if ( ! cic_soon_on() ) {
@@ -322,9 +327,18 @@ function cic_soon_gate(): void {
 	if ( function_exists( 'ci_snapshot_request' ) && ci_snapshot_request() ) {
 		return;
 	}
+	$path = (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
+	$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) === untrailingslashit( $path );
+	if ( cic_soon_handler_link( $_GET ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- each handler checks its own token
+		if ( $home ) {
+			add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX );
+			return;
+		}
+		cic_soon_render();
+	}
 	$id    = (int) get_queried_object_id();
 	$obj   = get_queried_object();
-	$page  = $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status;
+	$page  = $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status && '' === (string) get_query_var( 'ci_rev' );
 	$pages = (array) get_option( 'ci_pages', [] );
 	$pol   = (array) get_option( 'cic_policy_pages', [] );
 	$open  = array_map( 'intval', [ $pages['signin'] ?? 0, $pages['join'] ?? 0, $pol['privacy'] ?? 0, $pol['terms'] ?? 0 ] );
@@ -336,12 +350,6 @@ function cic_soon_gate(): void {
 	}
 	if ( cic_soon_link_ok() ) {
 		cic_no_store();
-		return;
-	}
-	$path = (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
-	$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) === untrailingslashit( $path );
-	if ( cic_soon_handler_link( $_GET ) && ( is_front_page() || ( is_home() && $home ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- each handler checks its own token
-		add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX );
 		return;
 	}
 	cic_soon_render();
