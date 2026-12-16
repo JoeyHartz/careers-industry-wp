@@ -24880,11 +24880,60 @@
     "careers-industry-core/inc/coming-soon.php#cic_soon_render"
    ]
   },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_front_data": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_front_data",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_front_data",
+   "pageHash": "7726b4a863",
+   "summary": "Trims a page's `window.CI` to the keys in `cic_soon_front_keys` for someone who isn't let in while Coming Soon mode is on.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "ci_front_data",
+     "note": "priority 100, after `inc/snapshot.php`'s at 99"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_front_keys"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the signed-in account",
+     "note": "`get_current_user_id()`, through `cic_soon_lets_in`"
+    }
+   ],
+   "assumes": [
+    "Runs while `ci_front_data()` builds `window.CI`, on `wp_enqueue_scripts`, after the gate has let the page through: so for someone not let in it is an open page, their account page, or a private link that checks out."
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_front_keys": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_front_keys",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_front_keys",
+   "pageHash": "cb226e6578",
+   "summary": "The list of `window.CI` keys a page keeps when the gate lets it through to someone who isn't let in.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon front data` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_front_data"
+   ]
+  },
   "careers-industry-core/inc/coming-soon.php#cic_soon_gate": {
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_gate",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_gate",
-   "pageHash": "6027db7c4b",
+   "pageHash": "001d73d77a",
    "summary": "The page gate. While Coming Soon mode is on, it sends the coming-soon page to anyone not let in, except on the few pages and links that stay open.",
    "hasFacts": true,
    "triggers": [
@@ -24898,6 +24947,7 @@
     "careers-industry-core/inc/coming-soon.php#cic_soon_on",
     "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
     "careers-industry-core/inc/coming-soon.php#cic_soon_handler_link",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_other_query",
     "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/coming-soon.php#cic_soon_render",
     "careers-industry-core/inc/helpers.php#cic_no_store",
@@ -24923,6 +24973,11 @@
      "kind": "request",
      "name": "ci_rev",
      "note": "an open page drawing a Review Event isn't open"
+    },
+    {
+     "kind": "request",
+     "name": "p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name",
+     "note": "any of them makes an open page or the account page count as any other page (`cic_soon_other_query`)"
     }
    ],
    "writes": [
@@ -25030,6 +25085,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/external.php#cic_ext_signin_done",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_front_data",
     "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
    ]
   },
@@ -25082,6 +25138,7 @@
     "Runs on `template_redirect`, after WordPress has worked out the page asked for."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_front_data",
     "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
    ]
   },
@@ -25106,6 +25163,28 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/external.php#cic_ext_signin_done",
     "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_front_data",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_other_query": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_other_query",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_other_query",
+   "pageHash": "f74765af1a",
+   "summary": "Says whether a request's query asks WordPress for other content than the page at its address.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon other query` checks"
+    }
+   ],
+   "assumes": [
+    "`$get` is the request's query (`$_GET`); only which names are present counts, not their values."
+   ],
+   "calledBy": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
    ]
   },
@@ -105664,7 +105743,7 @@
     {
      "kind": "event",
      "name": "ci_front_data",
-     "note": "a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it"
+     "note": "a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it, and the plugin's `coming-soon.php` (priority 100) trims it for someone not let in while Coming Soon mode is on"
     }
    ],
    "assumes": [
@@ -126472,6 +126551,30 @@
     }
    ]
   },
+  "tests/e2e/specs/56-coming-soon.spec.js#ciKeys": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "ciKeys",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-ciKeys",
+   "pageHash": "6c014d62d6",
+   "summary": "Lists the keys of the open page's `window.CI`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.CI",
+     "note": "its keys"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/56-coming-soon.spec.js#noSiteData"
+   ]
+  },
   "tests/e2e/specs/56-coming-soon.spec.js#esc": {
    "file": "tests/e2e/specs/56-coming-soon.spec.js",
    "name": "esc",
@@ -126529,6 +126632,30 @@
     {
      "kind": "other",
      "name": "the answer's status, headers and body"
+    }
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#noSiteData": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "noSiteData",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-noSiteData",
+   "pageHash": "63364d740f",
+   "summary": "Checks that the open page's `window.CI` carries none of the site's data.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/56-coming-soon.spec.js#ciKeys"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.CI",
+     "note": "none of `SITE_DATA`'s keys may be there"
     }
    ]
   },

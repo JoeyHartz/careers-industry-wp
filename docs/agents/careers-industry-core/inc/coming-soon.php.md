@@ -6,7 +6,7 @@ Coming Soon mode lets Industry Relations & Careers try the site with a small gro
 
 Page: `/codebase/careers-industry-core/inc/coming-soon/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
 
-Documented: 12. With facts: 12.
+Documented: 15. With facts: 15.
 
 ## `cic_soon_is_on`
 
@@ -35,6 +35,7 @@ Says whether Coming Soon mode is on now, from the saved account settings.
 - Called by:
   - `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
 - Reads:
   - option `cic_acct`: `soon`
@@ -63,6 +64,7 @@ Says whether one person is let in while Coming Soon mode is on. No one, a visito
   - `careers-industry-core/inc/coming-soon.php#cic_soon_admits`
 - Called by:
   - `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
 - Reads:
   - user-meta `cic_status`: through `cic_user_status`
@@ -111,6 +113,52 @@ Says which kind of private link a request is, by the names in its query, for the
   - test `dev/checks.php`: the `coming soon` checks
 - Called by:
   - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
+
+## `cic_soon_other_query`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_other_query`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_other_query` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+Says whether a request's query asks WordPress for other content than the page at its address.
+
+- Runs when:
+  - test `dev/checks.php`: the `coming soon other query` checks
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+- Assumes:
+  - `$get` is the request's query (`$_GET`); only which names are present counts, not their values.
+
+## `cic_soon_front_keys`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_front_keys`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_front_keys` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+The list of `window.CI` keys a page keeps when the gate lets it through to someone who isn't let in.
+
+- Runs when:
+  - test `dev/checks.php`: the `coming soon front data` checks
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
+
+## `cic_soon_front_data`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_front_data` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+Trims a page's `window.CI` to the keys in `cic_soon_front_keys` for someone who isn't let in while Coming Soon mode is on.
+
+- Runs when:
+  - filter `ci_front_data`: priority 100, after `inc/snapshot.php`'s at 99
+- Calls:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_front_keys`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `the signed-in account`: `get_current_user_id()`, through `cic_soon_lets_in`
+- Assumes:
+  - Runs while `ci_front_data()` builds `window.CI`, on `wp_enqueue_scripts`, after the gate has let the page through: so for someone not let in it is an open page, their account page, or a private link that checks out.
 
 ## `cic_soon_ir_email`
 
@@ -190,6 +238,7 @@ Says whether the request is a private link that checks out, on its own kind of p
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_optout_find`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
 - Reads:
   - request `r, t, survey, w, sig, rep, panel, do, optout`: the names `cic_soon_link_kind` asks for; a value that isn't a string fails the link
@@ -217,6 +266,7 @@ The page gate. While Coming Soon mode is on, it sends the coming-soon page to an
   - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_handler_link`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_other_query`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
   - `careers-industry-core/inc/helpers.php#cic_no_store`
@@ -227,6 +277,7 @@ The page gate. While Coming Soon mode is on, it sends the coming-soon page to an
   - option `cic_policy_pages`: `privacy` and `terms`
   - request `REQUEST_URI`: its path, to tell the home page
   - request `ci_rev`: an open page drawing a Review Event isn't open
+  - request `p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name`: any of them makes an open page or the account page count as any other page (`cic_soon_other_query`)
 - Writes:
   - other `the template_redirect backstop`: `add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX )` for an email link on the home page
 - Sends:

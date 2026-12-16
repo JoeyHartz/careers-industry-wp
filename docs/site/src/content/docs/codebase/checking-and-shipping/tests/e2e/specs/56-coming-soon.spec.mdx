@@ -28,7 +28,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `fs`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron), [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail), [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn), [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce), `USERS`, [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day) and [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq) from the helpers. It keeps `AXE`, the axe-core accessibility checker's code; `E2E`, the helper routes' address; `H1` and `WAITING`, the page's heading and the line an account waiting for approval reads; `PEND`, `soonpend`'s login and password; and `MY_EXPO`, My Expo's address. It defines [`soon`](#fn-soon), [`withQuery`](#fn-withQuery), [`isSoonResponse`](#fn-isSoonResponse), [`isSoonPage`](#fn-isSoonPage), [`signinTo`](#fn-signinTo) and [`sendLoginForm`](#fn-sendLoginForm).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `fs`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron), [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail), [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn), [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce), `USERS`, [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day) and [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq) from the helpers. It keeps `AXE`, the axe-core accessibility checker's code; `E2E`, the helper routes' address; `H1` and `WAITING`, the page's heading and the line an account waiting for approval reads; `PEND`, `soonpend`'s login and password; and `MY_EXPO`, My Expo's address. It defines [`soon`](#fn-soon), [`withQuery`](#fn-withQuery), [`isSoonResponse`](#fn-isSoonResponse), [`isSoonPage`](#fn-isSoonPage), `SITE_DATA` (the `window.CI` keys that hold the site's data: `expo`, `expoMenu`, `site`, `events`, `calendar`, `revs`, `revEvent`, `palPages`, `advisingBackup` and `feedRaw`), [`ciKeys`](#fn-ciKeys), [`noSiteData`](#fn-noSiteData), [`signinTo`](#fn-signinTo) and [`sendLoginForm`](#fn-sendLoginForm).
 
 - **The tests run in order** (`mode: 'serial'`). Each turns the mode on itself, and later tests use what the setup made.
 - **Before them**, with the mode off: the rate limits are cleared; `soon-pending` makes `soonpend`; `event` makes an Event of the test's own, five days ahead. Then a Reviewer's link is made the way spec 22 makes one: `rev-seed` and the hourly task seed Portfolio Review Night, a Reviewer without an account signs up for it, `rev-approve` approves them, the email queue is sent, and the `?r=…&t=…` link is read from the "you're reviewing" email. Last, `expo-seed` makes a fresh Expo and `expo-surveys` a survey row for a student, whose signature is kept.
@@ -36,17 +36,17 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
 
 ## The tests
 
-**Mode off: the home page is the site, with no noindex header; the site-account link goes to the account page.** The home page answers 200 with no `X-Robots-Tag`, its first heading isn't the coming-soon one, and `window.CI` is there. The home page's and Fairs & Events' headings are kept for later. On `/sign-in/`, with and without `?to=`, the "sign in with a site account" link is `CI.acct.local` as it was before the mode existed, coming back to the account page.
+**Mode off: the home page is the site, with no noindex header; the site-account link goes to the account page.** The home page answers 200 with no `X-Robots-Tag`, its first heading isn't the coming-soon one, and `window.CI` is there. The home page's and Fairs & Events' headings are kept for later. Sign In's `window.CI` still has `expo`, `site`, `palPages` and `feedRaw`, as it did before the mode existed, so the later test's check that they are gone means something. On `/sign-in/`, with and without `?to=`, the "sign in with a site account" link is `CI.acct.local` as it was before the mode existed, coming back to the account page.
 
 **Mode on, signed out: the home page, Fairs & Events, an Event and the Job board get the coming-soon page.** Each of `/`, `/events/`, the test Event and `/jobs/` passes [`isSoonResponse`](#fn-isSoonResponse) and [`isSoonPage`](#fn-isSoonPage). Neither the Event's title nor Fairs & Events' heading is in the answer, written plainly or with `&` as `&amp;`. The home page's Sign in has no `to=`; Fairs & Events' has `to=` with `/events/`. The contact line has one `mailto:` link.
 
-**Mode on, signed out: Sign In, Create an Account, the Privacy notice and Terms of use open as themselves.** Sign In shows its own heading; Create an Account and the two policy pages (their addresses read from `CI.acct`) answer 200 with their own headings and `window.CI`. `/sign-in/?ci_rev=x`, Sign In drawn as a Review Event, gets the coming-soon page.
+**Mode on, signed out: Sign In, Create an Account, the Privacy notice and Terms of use open as themselves.** Sign In shows its own heading; Create an Account and the two policy pages (their addresses read from `CI.acct`) answer 200 with their own headings and `window.CI`. On all four, [`noSiteData`](#fn-noSiteData) finds none of the site's data in `window.CI`, and Create an Account still draws its form with its email field. `/sign-in/?ci_rev=x`, Sign In drawn as a Review Event, gets the coming-soon page. So does `/sign-in/` with `p=1`, `page_id=1`, `name=hello-world`, `attachment_id=1`, `pagename=jobs`, `post_type=page`, `subpost_id=1` or `author=1`, asked for without following redirects: each answers 200 with the coming-soon page, not a 301 to another page's address.
 
 **Mode on: the coming-soon page meets WCAG 2 AA at 1280px and 320px, light and dark, with no sideways scroll at 320px.** For each color scheme and width, Fairs & Events is opened in a new browser context and checked with [`isSoonPage`](#fn-isSoonPage); at 320 pixels the page is no wider than the window; and axe-core finds no WCAG 2 A or AA problem.
 
 **Mode on: Sign in, then a site account, takes the student and the editor back to the home page with the full site.** For `student` and `editor`, each in a fresh browser: the home page is the coming-soon page; its Sign in opens Sign In; the "sign in with a site account" link opens `wp-login.php`, and [`sendLoginForm`](#fn-sendLoginForm) signs in. They land on the home page with no coming-soon card, the site's header, the hero heading read with the mode off, and `CI.me`. Then, signed out, from Fairs & Events: the site-account link's `redirect_to` is Fairs & Events.
 
-**Mode on: a new account waiting for approval sets up on its account page, and sees the waiting page elsewhere.** `soonpend` signs in at `wp-login.php` and lands on its account page with the setup form. It chooses Student, Graphic Design and a graduation year two years ahead, agrees if asked, and sends it for approval. The Career Interests question comes next and is still there after a reload; Skip shows the thanks, and Change my answers shows what was saved. On `/` and `/events/` it gets the coming-soon page with the waiting line and a Sign out button that goes to `wp-login.php?action=logout`.
+**Mode on: a new account waiting for approval sets up on its account page, and sees the waiting page elsewhere.** `soonpend` signs in at `wp-login.php` and lands on its account page with the setup form. That page's `window.CI` has none of the site's data ([`noSiteData`](#fn-noSiteData)) but keeps `me`, `acct`, `rest` and `nonce`, and `/account/?p=1` gets the coming-soon page. It chooses Student, Graphic Design and a graduation year two years ahead, agrees if asked, and sends it for approval. The Career Interests question comes next and is still there after a reload; Skip shows the thanks, and Change my answers shows what was saved. On `/` and `/events/` it gets the coming-soon page with the waiting line and a Sign out button that goes to `wp-login.php?action=logout`.
 
 **Mode on: a Reviewer's link opens only on its Review Event page and with its token; an Expo survey link only with its signature.** The Reviewer's link answers 200 with `no-store`, without the coming-soon heading, and the page shows "You're reviewing". A wrong token of the same length, the right token on `/jobs/`, and the right token on `/jobs/` with a `ci_rev` naming the Review Event each get the coming-soon page. On My Expo, the survey link with its signature opens the survey; with one character of the signature changed, it gets the coming-soon page.
 
@@ -130,6 +130,41 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
 **If you changed this.** A page that drew the coming-soon card over the real site would still fail here, on its scripts.
 
 **Related.** Used throughout the tests, beside [`isSoonResponse`](#fn-isSoonResponse).
+</Function>
+
+<Function file="tests/e2e/specs/56-coming-soon.spec.js" name="ciKeys" hash="6c014d62d6">
+<Summary>Lists the keys of the open page's `window.CI`.</Summary>
+
+**When it runs.** In the mode-off test on Sign In, and in [`noSiteData`](#fn-noSiteData).
+
+**What goes in / what comes out.** `page`. It hands back the key names as a list, or an empty list when the page has no `window.CI`.
+
+<Walkthrough file="tests/e2e/specs/56-coming-soon.spec.js" name="ciKeys">
+  <Step lines="1">An arrow function that runs `Object.keys` on `window.CI` inside the page and hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** Both the check that Sign In has the site's data with the mode off and the check that it hasn't with the mode on read from this.
+
+**Related.** Used by [`noSiteData`](#fn-noSiteData) and the mode-off test.
+</Function>
+
+<Function file="tests/e2e/specs/56-coming-soon.spec.js" name="noSiteData" hash="63364d740f">
+<Summary>Checks that the open page's `window.CI` carries none of the site's data.</Summary>
+
+**When it runs.** In the signed-out test on Sign In, Create an Account and the two policy pages, and in the waiting account's test on its account page.
+
+**What goes in / what comes out.** `page`, and `what`, a label for the failure message. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/56-coming-soon.spec.js" name="noSiteData">
+  <Step lines="1">An async function with its two arguments.</Step>
+  <Step lines="2">The page's `window.CI` keys, from [`ciKeys`](#fn-ciKeys).</Step>
+  <Step lines="3">None of the `SITE_DATA` keys is among them; a failure names the page and the key.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is what holds [`cic_soon_front_data`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_front_data) to its job: a key the plugin let back through would fail here, as long as it is in `SITE_DATA`.
+
+**Related.** Calls [`ciKeys`](#fn-ciKeys).
 </Function>
 
 <Function file="tests/e2e/specs/56-coming-soon.spec.js" name="signinTo" hash="71a9978d7b">

@@ -36,6 +36,7 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 ## What runs when the file loads
 
 - **The gate.** `add_action( 'template_redirect', 'cic_soon_gate', 0 )` runs [`cic_soon_gate`](#fn-cic_soon_gate) on every page of the site, at <Term k="priority">priority</Term> 0, before anything else on that hook. Old Event addresses are sent on at priority 1 (`events/routes.php`) and an Event's `?ics=1` download is sent at priority 2 (`events/calendar.php`), so the gate decides first.
+- **What the open pages carry.** `add_filter( 'ci_front_data', 'cic_soon_front_data', 100 )` runs [`cic_soon_front_data`](#fn-cic_soon_front_data) on every page's `window.CI`, after the theme's own filters and the snapshot one at 99. While the mode is on, it leaves the pages it lets through to someone not let in only what they need to draw themselves.
 - **Where sign-in lands.** A <Term k="filter">filter</Term> on `login_redirect` at priority 30, with three <Term k="argument">arguments</Term>, runs after the accounts one at 20 in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/#what-runs-when-the-file-loads). WordPress asks it where to go after someone signs in with `wp-login.php`. With the mode off, it changes nothing. With it on: an Administrator keeps WordPress's own choice; anyone not let in goes to their account page (`cic_account_url`); anyone let in goes to the address they asked for (`redirect_to`), checked with `wp_validate_redirect`, or to the home page when there is none or it is a `/wp-admin` address. `dev/checks.php` reads its code and checks these four tests run in that order.
 
 ## Functions
@@ -61,7 +62,7 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 <Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_on" hash="3cdf357cf8">
 <Summary>Says whether Coming Soon mode is on now, from the saved account settings.</Summary>
 
-**When it runs.** At the start of [`cic_soon_gate`](#fn-cic_soon_gate) on every page, at the start of the `login_redirect` filter, in [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) for `window.CI.acct.soon`, and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
+**When it runs.** At the start of [`cic_soon_gate`](#fn-cic_soon_gate) on every page, at the start of the `login_redirect` filter, in [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) for `window.CI.acct.soon`, in [`cic_soon_front_data`](#fn-cic_soon_front_data), and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` while the mode is on.
 
@@ -95,7 +96,7 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 <Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_lets_in" hash="2d625f9eae">
 <Summary>Says whether one person is let in while Coming Soon mode is on. No one, a visitor who isn't signed in, is never let in.</Summary>
 
-**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate) for the person asking for a page, in the `login_redirect` filter for the person signing in, and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate) for the person asking for a page, in the `login_redirect` filter for the person signing in, in [`cic_soon_front_data`](#fn-cic_soon_front_data) for the person a page is drawn for, and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
 
 **What goes in / what comes out.** `$user`: a `WP_User`, a user's ID, or `null` or `0` for no one. It hands back `true` when [`cic_soon_admits`](#fn-cic_soon_admits) lets that account in.
 
@@ -176,6 +177,65 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 **Related.** Called by [`cic_soon_link_ok`](#fn-cic_soon_link_ok).
 </Function>
 
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_other_query" hash="f74765af1a">
+<Summary>Says whether a request's query asks WordPress for other content than the page at its address.</Summary>
+
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate), with the request's query, and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$get`, the query (`$_GET`). It hands back `true` when any of `p`, `page_id`, `name`, `pagename`, `post_type`, `attachment`, `attachment_id`, `subpost`, `subpost_id`, `author` or `author_name` is there, whatever its value (an empty one counts too), else `false`.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_other_query">
+  <Step lines="1">The function's name, the query it takes, and `: bool`.</Step>
+  <Step lines="2-6">Goes through the eleven names. The first one in the query hands back true. `isset` is used rather than `empty`, so `?p=` with no value counts as well.</Step>
+  <Step lines="7-8">None of them: false, and the end of the function.</Step>
+</Walkthrough>
+
+**Why it exists.** On `/sign-in/?p=7`, WordPress still treats the Sign In page as the page asked for, so without this test the gate would let the request through. WordPress's `redirect_canonical` would then send the visitor on, with a 301, to post 7's own address, and anyone could learn the site's page addresses by trying ids one by one. With one of these names in the query, an open page or the account page is treated like any other page and gets the coming-soon page.
+
+**If you changed this.** A name taken out would let that kind of query reach the open pages again; one added would close the open pages to a query that uses it. `dev/checks.php` checks each name, and `56-coming-soon` asks for `/sign-in/` with eight of them.
+
+**Related.** Called by [`cic_soon_gate`](#fn-cic_soon_gate).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_keys" hash="cb226e6578">
+<Summary>The list of `window.CI` keys a page keeps when the gate lets it through to someone who isn't let in.</Summary>
+
+**When it runs.** In [`cic_soon_front_data`](#fn-cic_soon_front_data), and in `dev/checks.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `routes`, `rest` and `home` (the page addresses and the REST base), `nonce` (the signed-in account's REST nonce), `page`, `view`, `version`, `blocks` and `text` (the page's own title, view, blocks and wording), and `acct` and `me` (the account settings and the signed-in person). These are what the Sign In, Create an Account, Privacy and Terms pages and the account page read from `window.CI` (in `account.js` and `site.js`) to draw themselves.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_keys">
+  <Step lines="1">The function's name, and `: array`.</Step>
+  <Step lines="2">The eleven keys.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A key added here reaches every visitor on the open pages while the mode is on, so add only what those pages need, never the site's data (the Expo, Events, the site data, the menu, advising). A key taken out that a page reads would break that page. `dev/checks.php` checks the exact list and that the site's data keys are not in it.
+
+**Related.** Called by [`cic_soon_front_data`](#fn-cic_soon_front_data).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_data" hash="7726b4a863">
+<Summary>Trims a page's `window.CI` to the keys in [`cic_soon_front_keys`](#fn-cic_soon_front_keys) for someone who isn't let in while Coming Soon mode is on.</Summary>
+
+**When it runs.** As a <Term k="filter">filter</Term> on `ci_front_data` at <Term k="priority">priority</Term> 100 (the file's own `add_filter` line), after the theme's own filters and the snapshot one at 99. [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) builds `window.CI` for every page the site draws.
+
+**What goes in / what comes out.** `$data`, the finished `window.CI` array. With the mode off, for someone let in, or on a private link that checks out ([`cic_soon_link_ok`](#fn-cic_soon_link_ok)), it hands `$data` back unchanged. Otherwise it hands back only the keys [`cic_soon_front_keys`](#fn-cic_soon_front_keys) names. The gate only lets such a person through to the open pages and their own account page, so those are the pages it trims.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_data">
+  <Step lines="1">The function's name, the array it takes, and `: array`.</Step>
+  <Step lines="2-4">With the mode off ([`cic_soon_on`](#fn-cic_soon_on)), for someone let in ([`cic_soon_lets_in`](#fn-cic_soon_lets_in)), or on a private link that checks out, the data goes back as it came: that link's page needs its own data, such as a Review Event's details.</Step>
+  <Step lines="5">`array_intersect_key` keeps only the keys named in the list (`array_flip` turns the list into keys).</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**Why it exists.** Without it, the Sign In page's source would still carry the Expo's Exhibitors, program people and prices, the advising booking link, the main menu and the site's other data, though the rest of the site is closed. That would break the program's rule that no one who isn't let in gets the site's data.
+
+**If you changed this.** Every open page's script reads what this leaves. `dev/checks.php` reads its code; `56-coming-soon` checks that Sign In, Create an Account, Privacy, Terms and a waiting account's own page carry none of `expo`, `site`, `events`, `palPages` or `advisingBackup`, and that signing in, making an account and a waiting account's setup still work.
+
+**Related.** Calls [`cic_soon_on`](#fn-cic_soon_on), [`cic_soon_lets_in`](#fn-cic_soon_lets_in), [`cic_soon_link_ok`](#fn-cic_soon_link_ok) and [`cic_soon_front_keys`](#fn-cic_soon_front_keys). Filters what [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) builds.
+</Function>
+
 <Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_ir_email" hash="f1c584366b">
 <Summary>The email address the coming-soon page gives for Industry Relations.</Summary>
 
@@ -247,7 +307,7 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 <Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_link_ok" hash="62c2058a1f">
 <Summary>Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.</Summary>
 
-**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate), after the open pages, for someone not let in.
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate), after the open pages, for someone not let in; and again in [`cic_soon_front_data`](#fn-cic_soon_front_data), so a link's page that checks out keeps its own `window.CI`.
 
 **What goes in / what comes out.** Nothing goes in. It reads the query and the page asked for, and hands back `true` only when the link's own check passes. It only checks: nothing is answered, saved or claimed. A missing check function, a value sent as a list (`t[]=…`) and a link on another kind of page all fail.
 
@@ -266,10 +326,10 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 
 **If you changed this.** A weaker check here would let anyone with a made-up link see a page that should be closed. `56-coming-soon` opens a Reviewer's link with its token (and gets the page), with a wrong token, and with the right token on `/jobs/` (and gets the coming-soon page); and an Expo Survey link with its signature and with a changed one.
 
-**Related.** Calls [`cic_soon_link_kind`](#fn-cic_soon_link_kind) and the check functions above. Called by [`cic_soon_gate`](#fn-cic_soon_gate).
+**Related.** Calls [`cic_soon_link_kind`](#fn-cic_soon_link_kind) and the check functions above. Called by [`cic_soon_gate`](#fn-cic_soon_gate) and [`cic_soon_front_data`](#fn-cic_soon_front_data).
 </Function>
 
-<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_gate" hash="6027db7c4b">
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_gate" hash="001d73d77a">
 <Summary>The page gate. While Coming Soon mode is on, it sends the coming-soon page to anyone not let in, except on the few pages and links that stay open.</Summary>
 
 **When it runs.** On every page of the site, on `template_redirect` at priority 0 (the file's own `add_action` line). It doesn't run for `wp-login.php`, `wp-admin`, `admin-ajax.php`, the REST API or cron, which never reach `template_redirect`, or for the Site calendar and the staff task feed, which are answered earlier, on `parse_request`.
@@ -285,7 +345,7 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
   <Step lines="16-18">An email link a handler answers ([`cic_soon_handler_link`](#fn-cic_soon_handler_link)). The comment says why the home page is judged by its path as well as by WordPress's query: `/?p=1` or `/?page_id=2` asks for another page.</Step>
   <Step lines="19-22">On the home page, asked for as the home page or as a search (an advising link signs itself in `s`, which WordPress reads as a search), the link goes on to its handler. Each handler runs at priority 10, checks its own token and stops the request. In case one doesn't, [`cic_soon_render`](#fn-cic_soon_render) is added at the last priority, so a link that falls through gets the coming-soon page.</Step>
   <Step lines="23-24">The same link anywhere else gets the coming-soon page.</Step>
-  <Step lines="25-27">What was asked for: its ID, and whether it is a Published page that isn't drawing a Review Event (`ci_rev` empty).</Step>
+  <Step lines="25-27">What was asked for: its ID, and whether it is a Published page that isn't drawing a Review Event (`ci_rev` empty) and whose query asks for no other content ([`cic_soon_other_query`](#fn-cic_soon_other_query): `/sign-in/?p=7` would otherwise be let through and sent on to post 7's address).</Step>
   <Step lines="28-33">The Sign In and Create an Account pages (from the option `ci_pages`) and the Privacy and Terms pages (from `cic_policy_pages`) stay open.</Step>
   <Step lines="34-36">A signed-in person's account page stays open, so a new account can set up and others see their own status.</Step>
   <Step lines="37-40">A private link that checks out on its own page ([`cic_soon_link_ok`](#fn-cic_soon_link_ok)) goes on, with [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) so no cache keeps it.</Step>
@@ -294,5 +354,5 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 
 **If you changed this.** Every page of the site goes through here while the mode is on. With the mode off, it returns on its first test, and the site is as it was. `dev/checks.php` reads its code and checks the order of its tests; `56-coming-soon` checks the pages, links and pages that stay open.
 
-**Related.** Calls [`cic_soon_on`](#fn-cic_soon_on), [`cic_soon_lets_in`](#fn-cic_soon_lets_in), [`cic_soon_handler_link`](#fn-cic_soon_handler_link), [`cic_soon_link_ok`](#fn-cic_soon_link_ok), [`cic_soon_render`](#fn-cic_soon_render), [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) and `ci_snapshot_request`.
+**Related.** Calls [`cic_soon_on`](#fn-cic_soon_on), [`cic_soon_lets_in`](#fn-cic_soon_lets_in), [`cic_soon_handler_link`](#fn-cic_soon_handler_link), [`cic_soon_other_query`](#fn-cic_soon_other_query), [`cic_soon_link_ok`](#fn-cic_soon_link_ok), [`cic_soon_render`](#fn-cic_soon_render), [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) and `ci_snapshot_request`.
 </Function>

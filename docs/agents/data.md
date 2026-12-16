@@ -4558,7 +4558,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `window.CI`
 
-- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`, `tests/e2e/specs/56-coming-soon.spec.js#isSoonPage`
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`, `tests/e2e/specs/56-coming-soon.spec.js#ciKeys`, `tests/e2e/specs/56-coming-soon.spec.js#isSoonPage`, `tests/e2e/specs/56-coming-soon.spec.js#noSiteData`
 
 ### `window.CI.site.pathwayPick.pathways`
 
@@ -6014,6 +6014,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the sending account`
 
 - Read by: `careers-industry-core/inc/accounts/submissions.php#cic_job_data`, `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+
+### `the signed-in account`
+
+- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
 
 ### `the signed-in user`
 
@@ -7695,6 +7699,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `overwrite`
 
 - Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
+
+### `p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name`
+
+- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
 
 ### `package_id, looking, disciplines, website, reps`
 

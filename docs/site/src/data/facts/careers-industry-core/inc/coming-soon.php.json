@@ -78,6 +78,52 @@
    }
   ]
  },
+ "cic_soon_other_query": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon other query` checks"
+   }
+  ],
+  "assumes": [
+   "`$get` is the request's query (`$_GET`); only which names are present counts, not their values."
+  ]
+ },
+ "cic_soon_front_keys": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon front data` checks"
+   }
+  ]
+ },
+ "cic_soon_front_data": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "priority 100, after `inc/snapshot.php`'s at 99"
+   }
+  ],
+  "calls": [
+   "cic_soon_on",
+   "cic_soon_lets_in",
+   "cic_soon_link_ok",
+   "cic_soon_front_keys"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the signed-in account",
+    "note": "`get_current_user_id()`, through `cic_soon_lets_in`"
+   }
+  ],
+  "assumes": [
+   "Runs while `ci_front_data()` builds `window.CI`, on `wp_enqueue_scripts`, after the gate has let the page through: so for someone not let in it is an open page, their account page, or a private link that checks out."
+  ]
+ },
  "cic_soon_ir_email": {
   "calls": [
    "careers-industry-core/inc/advising.php#cic_adv_opts"
@@ -189,6 +235,7 @@
    "cic_soon_on",
    "cic_soon_lets_in",
    "cic_soon_handler_link",
+   "cic_soon_other_query",
    "cic_soon_link_ok",
    "cic_soon_render",
    "careers-industry-core/inc/helpers.php#cic_no_store",
@@ -214,6 +261,11 @@
     "kind": "request",
     "name": "ci_rev",
     "note": "an open page drawing a Review Event isn't open"
+   },
+   {
+    "kind": "request",
+    "name": "p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name",
+    "note": "any of them makes an open page or the account page count as any other page (`cic_soon_other_query`)"
    }
   ],
   "writes": [

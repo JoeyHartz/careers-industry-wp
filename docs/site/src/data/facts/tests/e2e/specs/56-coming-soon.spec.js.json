@@ -58,6 +58,39 @@
    }
   ]
  },
+ "ciKeys": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI",
+    "note": "its keys"
+   }
+  ]
+ },
+ "noSiteData": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "calls": [
+   "ciKeys"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI",
+    "note": "none of `SITE_DATA`'s keys may be there"
+   }
+  ]
+ },
  "signinTo": {
   "triggers": [
    {

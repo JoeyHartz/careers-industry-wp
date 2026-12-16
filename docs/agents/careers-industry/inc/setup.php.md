@@ -152,7 +152,7 @@ Gathers everything the site's script needs to draw a page: every page's address,
   - option `ci_pages`: to load every page's record in one query before their addresses are asked for
   - post `page`: the queried page's title, excerpt and blocks
 - Sends:
-  - event `ci_front_data`: a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it
+  - event `ci_front_data`: a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it, and the plugin's `coming-soon.php` (priority 100) trims it for someone not let in while Coming Soon mode is on
 - Assumes:
   - Its answer is printed into the page's HTML, so any page cache keeps it: the REST nonce is added only for someone signed in, and `me` (from `cic_me_front`) is the signed-in person's own data.
   - `routes` has every view in `ci_page_defs()`, plus `outcomes` as another name for `pathways`.

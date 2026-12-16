@@ -6,7 +6,7 @@ This file holds the end-to-end tests of Coming Soon mode's first phase, the page
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soon.spec.mdx`)
 
-Documented: 7. With facts: 7.
+Documented: 9. With facts: 9.
 
 ## `soon`
 
@@ -60,6 +60,35 @@ Checks that the page open in the browser is the coming-soon page.
 - Reads:
   - dom `h1, meta[name=robots], script`
   - global `window.CI`: must be undefined
+
+## `ciKeys`
+
+- Id: `tests/e2e/specs/56-coming-soon.spec.js#ciKeys`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-ciKeys` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soon.spec.mdx`)
+
+Lists the keys of the open page's `window.CI`.
+
+- Runs when:
+  - test `tests/e2e/specs/56-coming-soon.spec.js`
+- Called by:
+  - `tests/e2e/specs/56-coming-soon.spec.js#noSiteData`
+- Reads:
+  - global `window.CI`: its keys
+
+## `noSiteData`
+
+- Id: `tests/e2e/specs/56-coming-soon.spec.js#noSiteData`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-noSiteData` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soon.spec.mdx`)
+
+Checks that the open page's `window.CI` carries none of the site's data.
+
+- Runs when:
+  - test `tests/e2e/specs/56-coming-soon.spec.js`
+- Calls:
+  - `tests/e2e/specs/56-coming-soon.spec.js#ciKeys`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `window.CI`: none of `SITE_DATA`'s keys may be there
 
 ## `signinTo`
 
