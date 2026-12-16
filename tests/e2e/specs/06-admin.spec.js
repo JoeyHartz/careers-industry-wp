@@ -101,6 +101,13 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   await expect(page.locator('#wpbody-content h1')).toHaveText('Jobs');
   await expect(page.locator('.nav-tab-active')).toHaveText('Active');
   await expect(page.locator('.cic-jobs-table')).toBeVisible();
+  // a tab's item links to its tab: no menu item is a page named after another address (admin.php?page=admin.php?…)
+  for (const h of await page.locator('#adminmenu .wp-submenu a').evaluateAll((as) => as.map((x) => x.getAttribute('href')))) expect(h).not.toMatch(/page=admin\.php/);
+  for (const tab of ['Closed', 'Application tracking', 'Trends', 'Settings']) {
+    await page.locator('#toplevel_page_cic-jobs .wp-submenu a', { hasText: tab }).click();
+    await expect(page.locator('.nav-tab-active')).toHaveText(tab);
+    await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu li.current a')).toHaveText(tab);
+  }
 });
 
 test('a tab’s own menu item is the current one, and one account opens under Accounts', async ({ page }) => {
