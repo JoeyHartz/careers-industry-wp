@@ -39,5 +39,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Task 2: complete (875abc3..875abc3, review clean)
 - Task 3: complete (d286b76..9f3dbfe, review clean)
 - Task 4: complete (0d5e3af..0d5e3af, review clean)
-- Checked at 0d5e3af: `php dev/checks.php` — 4080 passed
-- Next: Task 5
+- Task 5: complete (214cdd6..e18e4f1, review clean)
+- Checked at e18e4f1: `npx playwright test --config tests/e2e/playwright.config.js 56-coming-soon --trace off` — 9 passed
+- Next: Task 6
