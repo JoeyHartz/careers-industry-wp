@@ -69,7 +69,7 @@
    {
     "kind": "other",
     "name": "artifacts wp-shard-<tree>-newest-*",
-    "note": "from this run; fails unless all four exist and name one WordPress version"
+    "note": "from this run; fails unless all six exist and name one WordPress version"
    }
   ],
   "writes": [
