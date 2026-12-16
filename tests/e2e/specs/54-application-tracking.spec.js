@@ -48,10 +48,10 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'sj-reset');
 });
 
-test('the Jobs menu lists Application tracking before Settings, for every Administrator', async ({ page }) => {
+test('the Jobs menu lists Application tracking before Trends and Settings, for every Administrator', async ({ page }) => {
   await login(page, 'admin'); // an Administrator without Manage relationships
   await page.goto('/wp-admin/admin.php?page=cic-jobs');
-  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Application tracking', 'Settings']);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Application tracking', 'Trends', 'Settings']);
   await openTab(page, 'Application tracking');
   await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu li.current a')).toHaveText('Application tracking');
   await expect(page.locator('#wpbody-content h1')).toHaveText('Jobs');

@@ -299,6 +299,28 @@ add_filter(
 		if ( 'outlook.e2e.test' === $host ) {
 			return $ok( ci_e2e_outlook_ics(), 'text/calendar' );
 		}
+		// Jobs › Trends' report files (spec 55), from fixtures/trends/: the feed's own files of 2026-12-15. With
+		// ci_e2e_trends set to 'down' every read fails as an unreachable host would; with 'missing', Timing and Pay
+		// answer 404, as before the feed published them.
+		if ( 'raw.githubusercontent.com' === $host && preg_match( '#/reports/(skills-dashboard|timing|pay)\.json$#', $url, $tm ) ) {
+			$mode = (string) get_option( 'ci_e2e_trends', '' );
+			if ( 'down' === $mode ) {
+				return new WP_Error( 'ci_e2e_trends_down', 'GitHub is down (test switch).' );
+			}
+			if ( 'missing' === $mode && 'skills-dashboard' !== $tm[1] ) {
+				return [
+					'headers'  => [ 'content-type' => 'text/plain' ],
+					'body'     => '404: Not Found',
+					'response' => [
+						'code'    => 404,
+						'message' => 'Not Found',
+					],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			}
+			return $ok( (string) file_get_contents( CI_E2E_FIX . 'trends/' . $tm[1] . '.json' ), 'application/json' );
+		}
 		if ( 'raw.githubusercontent.com' === $host && preg_match( '#postings\.json#', $url ) ) {
 			return $ok( (string) file_get_contents( CI_E2E_FIX . 'postings.json' ), 'application/json' );
 		}
@@ -6393,6 +6415,36 @@ add_action(
 							cic_jobs_records()
 						)
 					);
+				},
+			]
+		);
+		// Spec 55 (Jobs › Trends). trends-read POST { mode: '' | 'down' | 'missing', force (default true) }: sets the GitHub
+		// stub's switch (ci_e2e_trends), then cic_trends_read( force ); answers the read's note. trends-reset POST: the
+		// kept copies, the last read and the switch deleted, and the feed setting back to its default.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/trends-read',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_option( 'ci_e2e_trends', sanitize_key( (string) $r['mode'] ), false );
+					return new WP_REST_Response( cic_trends_read( false !== $r['force'] ) );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/trends-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					foreach ( [ 'cic_trends_read', 'cic_trends_skills', 'cic_trends_timing', 'cic_trends_pay', 'ci_e2e_trends', 'cic_jobs' ] as $o ) {
+						delete_option( $o );
+					}
+					wp_clear_scheduled_hook( 'cic_trends_read' );
+					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
 		);

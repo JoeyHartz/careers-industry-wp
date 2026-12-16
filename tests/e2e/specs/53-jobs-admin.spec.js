@@ -133,7 +133,8 @@ test('Jobs › Settings shows the last import, and Refresh feed now says what it
   await page.goto(JOBS + '&tab=settings');
   await expect(page.locator('#cic-jobs-import')).toContainText(`${FIXTURE.length} active:`);
   await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Refresh feed now' }).click()]);
-  await expect(page.locator('.notice-success').first()).toContainText(`Feed refreshed: ${FIXTURE.length} postings loaded. ${FIXTURE.length} active: 0 added, 0 updated, 0 closed, 0 back.`);
+  await expect(page.locator('.notice-success').first()).toContainText(`Feed refreshed: ${FIXTURE.length} postings loaded. ${FIXTURE.length} active: 0 added, 0 updated, 0 closed, 0 back. Trends read.`);
+  await expect(page).toHaveURL(/page=cic-jobs&tab=settings/); // back on Jobs › Settings, not the Dashboard
 });
 
 test('the stored jobs are for Administrators only: no screen, form or route for anyone else', async ({ page, request }) => {

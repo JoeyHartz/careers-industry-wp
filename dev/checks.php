@@ -7276,6 +7276,54 @@ check( 'application tracking: the screen needs the Administrator role', false !=
 check( 'application tracking: it is a Jobs tab for every Administrator, before Settings', before( fn_body( "$core/admin-menu.php", 'cic_jobs_tabs' ), "if ( cic_rel_can() ) {", "\$tabs['tracking'] = [\n\t\t'Application tracking',\n\t\t'cic_jobs_tracking_page'," ) && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_jobs_tabs' ), "\$tabs['tracking'] = [" ) );
 check( 'application tracking: it has a help tab, and the plugin loads it', false !== strpos( (string) file_get_contents( "$core/admin-help.php" ), "'Application tracking' => '<p>" ) && false !== strpos( (string) file_get_contents( "$core/../careers-industry-core.php" ), "require_once CIC_DIR . 'inc/jobs-tracking.php';" ) );
 
+/* ---------- Jobs › Trends (IA phase 5b, 2026-12-16): the feed's report files, counted as its own pages count them ---------- */
+foreach ( [ 'cic_trends_base', 'cic_trends_valid', 'cic_trends_median', 'cic_trends_rows', 'cic_trends_choice', 'cic_trends_stat', 'cic_trends_skills', 'cic_trends_typical', 'cic_trends_timing', 'cic_trends_pay', 'cic_trends_money', 'cic_trends_days', 'cic_trends_month' ] as $tf ) {
+	lift( "$core/jobs-trends.php", $tf );
+}
+check( 'trends: the report files sit beside the feed in its repository and branch', 'https://raw.githubusercontent.com/o/r/dev/' === cic_trends_base( [ 'repo' => 'https://github.com/o/r.git', 'branch' => 'dev' ] ) && 'https://raw.githubusercontent.com/o/r/main/' === cic_trends_base( [ 'repo' => 'https://github.com/o/r', 'branch' => '' ] ) );
+check( 'trends: a link to the feed file on GitHub, or its raw address, names its own branch', 'https://raw.githubusercontent.com/o/r/b2/' === cic_trends_base( [ 'repo' => 'https://github.com/o/r/blob/b2/data/postings.json', 'branch' => 'main' ] ) && 'https://raw.githubusercontent.com/o/r/b3/' === cic_trends_base( [ 'repo' => 'https://raw.githubusercontent.com/o/r/b3/postings.json', 'branch' => 'main' ] ) );
+check( 'trends: a direct link to some other JSON file has no reports', '' === cic_trends_base( [ 'repo' => 'https://example.com/feed.json', 'branch' => 'main' ] ) && '' === cic_trends_base( [ 'repo' => '', 'branch' => 'main' ] ) );
+$trFix = dirname( __DIR__ ) . '/tests/e2e/fixtures/trends/';
+$trS   = json_decode( (string) file_get_contents( $trFix . 'skills-dashboard.json' ), true );
+$trT   = json_decode( (string) file_get_contents( $trFix . 'timing.json' ), true );
+$trP   = json_decode( (string) file_get_contents( $trFix . 'pay.json' ), true );
+check( 'trends: the feed\'s three files read as their kinds, and not as each other', cic_trends_valid( 'skills', $trS ) && cic_trends_valid( 'timing', $trT ) && cic_trends_valid( 'pay', $trP ) && ! cic_trends_valid( 'timing', $trP ) && ! cic_trends_valid( 'pay', $trS ) && ! cic_trends_valid( 'skills', [ 'date' => 'x', 'rows' => 'no' ] ) && ! cic_trends_valid( 'other', $trS ) );
+check( 'trends: a short row is not a report row', ! cic_trends_valid( 'pay', array_merge( $trP, [ 'rows' => [ [ 1, 2, 3 ] ] ] ) ) );
+check( 'trends: the median, as the feed works it out', [ null, 4, 1.5, 2, 3 ] === array_map( 'cic_trends_median', [ [], [ 4 ], [ 1, 2 ], [ 3, 1, 2 ], [ 1, 2, 4, 9 ] ] ) );
+check( 'trends: money per hour to the cent and per year to the hundred; days to a tenth', '$25.13/hr' === cic_trends_money( 25.125, 0 ) && '$25/hr' === cic_trends_money( 25, 0 ) && '$35.50/hr' === cic_trends_money( 35.5, 0 ) && '$70,000' === cic_trends_money( 70049, 1 ) && '$120,300' === cic_trends_money( 120250, 1 ) && '18 days' === cic_trends_days( 18 ) && '16.5 days' === cic_trends_days( 16.5 ) && '1 day' === cic_trends_days( 1 ) && 'Nov 2026' === cic_trends_month( '2026-11' ) );
+// The figures the feed's public Trends pages showed for these files on 2026-12-15, for all programs and industries
+$trSk = cic_trends_skills( $trS, '', '', '' );
+check( 'trends skills: the tiles match the feed\'s page (579 postings; 62%, 57% and 74%)', 579 === $trSk['n'] && 62 === $trSk['req']['pct'] && 358 === $trSk['req']['count'] && 57 === $trSk['tagged']['pct'] && 74 === $trSk['any']['pct'] );
+check( 'trends skills: the most asked-for skills match the feed\'s page', [ 'Photoshop', 146, 25 ] === [ $trSk['top'][0][0], $trSk['top'][0][2]['count'], $trSk['top'][0][2]['pct'] ] && 15 === count( $trSk['top'] ) && 'Color/CMF' === $trSk['top'][14][0] );
+check( 'trends skills: kinds of skill count each posting once per kind', [ 'Software', 309, 53 ] === [ $trSk['kinds'][0][0], $trSk['kinds'][0][2]['count'], $trSk['kinds'][0][2]['pct'] ] );
+check( 'trends skills: month by month shows the months with 20 or more postings, the top five skills', [ '2026-10', '2026-11', '2026-12' ] === array_column( $trSk['months'], 0 ) && 5 === count( $trSk['trend'] ) && 'Photoshop' === $trSk['trend'][0][0] );
+$trSkUx = cic_trends_skills( $trS, 'UX', '', 'Software' );
+check( 'trends skills: a program and a kind of skill narrow the counts; kinds of skill ignore the kind chosen', count( array_filter( $trS['rows'], fn( $r ) => ( $r[0] >> 2 ) & 1 ) ) === $trSkUx['n'] && $trSkUx['n'] < $trSk['n'] && ! array_diff( array_column( $trSkUx['top'], 1 ), [ 'Software' ] ) && 5 === count( $trSkUx['kinds'] ) );
+$trSkSmall = cic_trends_skills( $trS, 'UX', 'other', '' );
+check( 'trends skills: under 20 postings there are counts but no percentages', $trSkSmall['n'] < 20 && null === $trSkSmall['req']['pct'] );
+$trTi = cic_trends_timing( $trT, '', '' );
+check( 'trends timing: the tiles match the feed\'s page (355 dated, 96 by the employer; 18 days from 93; 295 open of 579)', 355 === $trTi['timed'] && 96 === $trTi['byEmployer'] && 18 === cic_trends_median( $trTi['upDays'] ) && 93 === count( $trTi['upDays'] ) && 295 === $trTi['open'] && 579 === $trTi['n'] );
+check( 'trends timing: the hiring cycles grid and the days-up spread match the feed\'s page', [ 'Winter 2027', 'Spring 2027', 'Summer 2027', 'Fall 2027', 'Full-time', 'Rolling', 'Not stated' ] === array_column( $trTi['cycles'], 0 ) && 124 === array_sum( $trTi['cycles'][2][1] ) && [ 17, 17, 32, 12, 15 ] === array_column( $trTi['hist'], 1 ) );
+check( 'trends timing: typical days up by type, with too few Co-ops to say', [ [ 'Internship', 51, 17 ], [ 'Co-op', 4, null ], [ 'Entry-level', 38, 16.5 ] ] === $trTi['byType'] );
+check( 'trends timing: open now by industry and type, biggest first', [ 'Design studios and agencies', 47, [ 38, 1, 8 ] ] === $trTi['openBy'][0] && 'Corporate and institutions' === end( $trTi['openBy'] )[0] );
+check( 'trends timing: employers with 3 or more dated jobs, most first', 31 === count( $trTi['employers'] ) && 'SharkNinja' === $trTi['employers'][0][0] && 7 === array_sum( $trTi['employers'][0][1] ) );
+$trPa = cic_trends_pay( $trP, '', '' );
+check( 'trends pay: the tiles match the feed\'s page ($25.13/hr from 168; $70,000 from 78; 337 of 579 say)', '$25.13/hr' === cic_trends_money( $trPa['hourly']['typical'], 0 ) && 168 === $trPa['hourly']['n'] && '$70,000' === cic_trends_money( $trPa['yearly']['typical'], 1 ) && 78 === $trPa['yearly']['n'] && 337 === $trPa['says'] && 579 === $trPa['n'] );
+check( 'trends pay: the hourly spread and the yearly typical by program match the feed\'s page', [ 4, 20, 68, 10, 53, 13 ] === array_column( $trPa['hourly']['hist'], 2 ) && [ [ 'Industrial Design', 39, '$70,000' ], [ 'Graphic Design', 28, '$63,000' ], [ 'UI/UX & Digital Product', 11, '$100,000' ] ] === array_map( fn( $g ) => [ $g[0], $g[1], cic_trends_money( $g[2], 1 ) ], $trPa['yearly']['byProgram'] ) );
+check( 'trends pay: by type, hourly pay is only for internships and co-ops', [ 'Internship', 'Co-op' ] === array_column( $trPa['hourly']['byType'], 0 ) && [] === $trPa['yearly']['byType'] );
+check( 'trends pay: how often pay is stated, by type', [ [ 'Internship', 238, 380 ], [ 'Co-op', 14, 33 ], [ 'Entry-level', 85, 166 ] ] === $trPa['stated'] );
+$trPaGd = cic_trends_pay( $trP, 'GD', 'transportation' );
+check( 'trends pay: a program and an industry narrow every figure', $trPaGd['n'] < $trPa['n'] && $trPaGd['n'] === count( array_filter( $trP['rows'], fn( $r ) => ( $r[0] >> 1 ) & 1 && 2 === $r[1] ) ) );
+check( 'trends: an unknown program or industry counts as all', cic_trends_pay( $trP, 'nope', 'nope' )['n'] === $trPa['n'] );
+$trSrc = (string) file_get_contents( "$core/jobs-trends.php" );
+check( 'trends: the screen needs the Administrator role', false !== strpos( fn_body( "$core/jobs-trends.php", 'cic_jobs_trends_page' ), "if ( ! current_user_can( 'manage_options' ) ) {\n\t\treturn;" ) );
+check( 'trends: it is a Jobs tab after Application tracking and before Settings', before( fn_body( "$core/admin-menu.php", 'cic_jobs_tabs' ), "\$tabs['tracking'] = [", "\$tabs['trends']   = [\n\t\t'Trends',\n\t\t'cic_jobs_trends_page'," ) );
+check( 'trends: a read keeps a file only when it is good, and reads at most hourly unless forced', before( fn_body( "$core/jobs-trends.php", 'cic_trends_read' ), "if ( ! \$force && is_array( \$last )", "cic_http_get( \$base . \$path" ) && before( fn_body( "$core/jobs-trends.php", 'cic_trends_read' ), "} elseif ( ! cic_trends_valid( \$kind, \$d ) ) {", "update_option(\n\t\t\t\t\t'cic_trends_' . \$kind," ) );
+check( 'trends: the job import schedules the read in the background; Refresh feed now reads at once', false !== strpos( fn_body( "$core/jobs.php", 'cic_jobs_fetch' ), "cic_jobs_import( \$data ); // the records follow the feed; an empty feed changes nothing\n\tcic_trends_due();" ) && false !== strpos( (string) file_get_contents( "$core/jobs.php" ), "cic_trends_read( true ); // first" ) && false !== strpos( fn_body( "$core/jobs-trends.php", 'cic_trends_due' ), "wp_schedule_single_event( time(), 'cic_trends_read' );" ) );
+check( 'trends: deleting the plugin\'s data clears its read event (the options are cic_ options)', false !== strpos( (string) file_get_contents( "$core/uninstall-wipe.php" ), "'cic_trends_read'" ) );
+check( 'trends: it has a help tab and a Settings line, and the plugin loads it', false !== strpos( (string) file_get_contents( "$core/admin-help.php" ), "'Trends'               => '<p>" ) && false !== strpos( (string) file_get_contents( "$core/jobs.php" ), '<td id="cic-jobs-trends"><?php echo cic_trends_line();' ) && false !== strpos( (string) file_get_contents( "$core/../careers-industry-core.php" ), "require_once CIC_DIR . 'inc/jobs-trends.php';" ) );
+check( 'trends: nothing on the screen is loaded from outside', false === strpos( $trSrc, '<script' ) && false === strpos( $trSrc, 'wp_enqueue' ) && false === strpos( $trSrc, '<link' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

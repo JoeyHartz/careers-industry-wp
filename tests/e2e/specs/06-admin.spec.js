@@ -95,7 +95,7 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   expect(await sub('toplevel_page_cic-orgs')).toEqual(['Organizations', 'Proposals', 'Settings']); // without Manage relationships
   expect(names).not.toContain('Knowledge'); // Knowledge is for Manage relationships only
   // without Manage relationships Jobs is Active, Closed, Application tracking and Settings, and the menu opens Active
-  expect(await sub('toplevel_page_cic-jobs')).toEqual(['Active', 'Closed', 'Application tracking', 'Settings']);
+  expect(await sub('toplevel_page_cic-jobs')).toEqual(['Active', 'Closed', 'Application tracking', 'Trends', 'Settings']);
   await page.locator('#toplevel_page_cic-jobs > a').click();
   await expect(page).toHaveURL(/admin\.php\?page=cic-jobs$/);
   await expect(page.locator('#wpbody-content h1')).toHaveText('Jobs');

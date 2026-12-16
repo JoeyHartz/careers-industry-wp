@@ -141,6 +141,7 @@ function cic_jobs_fetch( $force = false ) {
 	update_option( 'cic_jobs_last_ok', time(), false );
 	delete_option( 'cic_jobs_last_error' );
 	cic_jobs_import( $data ); // the records follow the feed; an empty feed changes nothing
+	cic_trends_due(); // and Jobs › Trends reads the feed's report files, at most hourly, in the background
 	return $data;
 }
 
@@ -220,9 +221,14 @@ add_action(
 	'admin_init',
 	function () {
 		if ( isset( $_POST['cic_jobs_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_jobs_refresh' ) ) {
-			$t = cic_jobs_fetch( true );
-			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Feed refreshed: ' . count( $t ) . ' postings loaded. ' . cic_jobs_import_line( get_option( 'cic_jobs_import' ) ) );
-			cic_flash_back();
+			$tr     = cic_trends_read( true ); // first, so the feed read's own hourly check finds it done
+			$t      = cic_jobs_fetch( true );
+			$trends = '' === $tr['base'] ? '' : ( $tr['failed'] ? ' Trends couldn’t be read: ' . reset( $tr['failed'] ) : ' Trends read.' );
+			cic_flash( ! is_wp_error( $t ), ( is_wp_error( $t ) ? $t->get_error_message() : 'Feed refreshed: ' . count( $t ) . ' postings loaded. ' . cic_jobs_import_line( get_option( 'cic_jobs_import' ) ) ) . $trends );
+			// back to Jobs › Settings: the form posts to its own address, which wp_get_referer() doesn't count, so
+			// cic_flash_back() would land on the Dashboard
+			wp_safe_redirect( cic_admin_url( 'cic-jobs', 'settings' ) );
+			exit;
 		}
 	}
 );
@@ -273,6 +279,9 @@ function cic_jobs_settings_page() {
 				<tr><th scope="row">Last import</th>
 					<td id="cic-jobs-import"><?php echo esc_html( is_array( $imp ) ? wp_date( 'M j, g:i a', (int) $imp['time'] ) . ': ' . cic_jobs_import_line( $imp ) : 'None yet. The job board shows postings once the feed has been read.' ); ?>
 					<p class="description">Each read of the feed updates the jobs stored on this site. A job that leaves the feed moves to Jobs › Closed; one that comes back is Active again. A failed or empty feed changes nothing.</p></td></tr>
+				<tr><th scope="row">Trends</th>
+					<td id="cic-jobs-trends"><?php echo cic_trends_line(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped ?>
+					<p class="description">Jobs › Trends reads the feed repository’s report files (<code>reports/skills-dashboard.json</code>, <code>timing.json</code> and <code>pay.json</code>) from the same repository and branch, at most once an hour after a job import, and keeps the last good copy of each. <b>Refresh feed now</b> reads them at once.</p></td></tr>
 			</table>
 			<?php submit_button( 'Save settings' ); ?>
 		</form>
