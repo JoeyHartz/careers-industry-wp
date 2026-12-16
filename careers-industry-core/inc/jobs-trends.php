@@ -68,7 +68,7 @@ function cic_trends_base( array $o ): string {
 
 /**
  * PURE. Whether $d is a report file of this kind that the screen can draw: its rows, and the lists their numbers point
- * to, are there and are lists.
+ * to, are there and are lists, and each program, industry and skill has the names the screen prints.
  */
 function cic_trends_valid( string $kind, $d ): bool {
 	if ( ! is_array( $d ) || ! is_string( $d['date'] ?? null ) ) {
@@ -85,6 +85,21 @@ function cic_trends_valid( string $kind, $d ): bool {
 	foreach ( $lists[ $kind ] as $k ) {
 		if ( ! is_array( $d[ $k ] ?? null ) || array_values( $d[ $k ] ) !== $d[ $k ] ) {
 			return false;
+		}
+	}
+	// the named lists the screen prints from: each item has its names as text
+	$named = [
+		'programs'   => [ 'id', 'label' ],
+		'industries' => [ 'id', 'name' ],
+		'skills'     => [ 'name', 'category' ],
+	];
+	foreach ( $named as $k => $fields ) {
+		foreach ( (array) ( $d[ $k ] ?? [] ) as $item ) {
+			foreach ( $fields as $f ) {
+				if ( ! is_array( $item ) || ! is_string( $item[ $f ] ?? null ) ) {
+					return false;
+				}
+			}
 		}
 	}
 	foreach ( $d['rows'] as $r ) {
@@ -493,7 +508,7 @@ function cic_trends_bars( array $items, string $empty ): string {
 	$out = '<dl class="cic-trends-bars">';
 	foreach ( $items as [ $label, $value, $figure, $rest ] ) {
 		$out .= '<dt>' . esc_html( $label ) . '</dt><dd>';
-		$out .= null === $value ? '' : '<i aria-hidden="true" style="width:' . esc_attr( (string) max( 1, round( (float) $value / $max * 60, 1 ) ) ) . '%"></i>';
+		$out .= null === $value ? '' : '<i aria-hidden="true" style="width:' . esc_attr( (string) ( $value > 0 ? max( 1, round( (float) $value / $max * 60, 1 ) ) : 0 ) ) . '%"></i>';
 		$out .= ( null === $value ? '<em>' . esc_html( $figure ) . '</em>' : '<b>' . esc_html( $figure ) . '</b>' ) . ( '' !== $rest ? ' <span>' . esc_html( $rest ) . '</span>' : '' ) . '</dd>';
 	}
 	return $out . '</dl>';
@@ -552,9 +567,15 @@ function cic_trends_n( int $n, string $noun ): string {
 	return $n . ' ' . $noun . ( 1 === $n ? '' : 's' );
 }
 
+/** How the last read went ({ time, base, ok, missing, failed }), or null: none yet, or it was of a repository no longer set. */
+function cic_trends_last(): ?array {
+	$last = get_option( 'cic_trends_read' );
+	return is_array( $last ) && ( $last['base'] ?? null ) === cic_trends_base( cic_jobs_opts() ) ? $last : null;
+}
+
 /** How the last read went, as one line for Jobs › Settings. */
 function cic_trends_line(): string {
-	$last = get_option( 'cic_trends_read' );
+	$last = cic_trends_last();
 	if ( '' === cic_trends_base( cic_jobs_opts() ) ) {
 		return cic_status_line( false, 'Trends needs a GitHub repository: set one above.' );
 	}
@@ -615,7 +636,7 @@ function cic_jobs_trends_page() {
 		'strlen'
 	);
 	$base       = cic_admin_url( 'cic-jobs', 'trends' );
-	$last       = get_option( 'cic_trends_read' );
+	$last       = cic_trends_last();
 
 	// the views, carrying the choice
 	echo '<nav class="cic-track-views cic-trends-views" aria-label="Trends">';
@@ -635,7 +656,7 @@ function cic_jobs_trends_page() {
 		echo '<div class="notice notice-' . esc_attr( $kind_of ) . ' inline cic-trends-note"><p><b>' . esc_html( $strong ) . '</b> ' . esc_html( $rest ) . ( $link ? ' ' . $settings : '' ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	};
 	if ( '' === cic_trends_base( cic_jobs_opts() ) ) {
-		$note( 'warning', 'Trends needs a GitHub repository.', 'Jobs › Settings points at a direct link to a JSON file, which has no reports. Set a repository and branch there to see Trends.' );
+		$note( 'warning', 'Trends needs a GitHub repository.', 'Jobs › Settings points at a direct link to a file, not a GitHub repository, so there are no reports to read. Set a repository and branch there to see Trends.' );
 		return;
 	}
 	if ( is_array( $last ) && isset( $last['failed'][ $view ] ) ) {
@@ -652,7 +673,7 @@ function cic_jobs_trends_page() {
 			$label = implode( ' and ', array_map( fn( $k ) => $names[ $k ], $missing ) );
 			$fine  = array_map( fn( $k ) => $names[ $k ], array_keys( array_filter( $copies ) ) );
 			$note( 'info', $label . ( 1 === count( $missing ) ? ' isn’t' : ' aren’t' ) . ' available yet.', 'The job board’s feed doesn’t publish ' . ( 1 === count( $missing ) ? 'it' : 'them' ) . '.' . ( $fine ? ' ' . implode( ' and ', $fine ) . ( 1 === count( $fine ) ? ' is' : ' are' ) . ' up to date.' : '' ) );
-		} elseif ( ! is_array( $last ) ) {
+		} elseif ( ! isset( $last['failed'][ $view ] ) ) {
 			$note( 'info', 'No figures yet.', 'Trends is read after the next job import.' );
 		}
 		return;
@@ -827,7 +848,7 @@ function cic_jobs_trends_page() {
 			[
 				[ 'Typical internship or co-op', $typ( $P['hourly'], 0 ), cic_trends_n( $P['hourly']['n'], 'job' ) . ' with comparable pay', null ],
 				[ 'Typical entry-level job', $typ( $P['yearly'], 1 ), cic_trends_n( $P['yearly']['n'], 'job' ) . ' with comparable pay', null ],
-				[ 'Jobs that say what they pay', $P['n'] >= $small ? (int) round( $P['says'] / $P['n'] * 100 ) . '%' : (string) $P['says'], $P['says'] . ' of ' . $P['n'] . ' jobs; ' . ( $P['hourly']['n'] + $P['yearly']['n'] ) . ' give a figure that can be compared', null ],
+				[ 'Jobs that say what they pay', $P['n'] >= $small && $P['n'] > 0 ? (int) round( $P['says'] / $P['n'] * 100 ) . '%' : (string) $P['says'], $P['says'] . ' of ' . $P['n'] . ' jobs; ' . ( $P['hourly']['n'] + $P['yearly']['n'] ) . ' give a figure that can be compared', null ],
 			]
 		);
 		$none = 'No jobs with comparable pay for this choice yet.';

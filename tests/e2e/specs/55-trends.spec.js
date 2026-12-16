@@ -206,8 +206,28 @@ test('a feed set as a direct link to a JSON file has no Trends, and the screen s
     await expect(page.locator('#cic-repo')).toHaveValue('https://example.com/e2e-feed.json');
     await expect(page.locator('#cic-jobs-trends .cic-is-bad')).toHaveText('✕ Trends needs a GitHub repository: set one above.');
     await go(page);
-    await expect(page.locator('.cic-trends-note')).toHaveText('Trends needs a GitHub repository. Jobs › Settings points at a direct link to a JSON file, which has no reports. Set a repository and branch there to see Trends.');
+    await expect(page.locator('.cic-trends-note')).toHaveText('Trends needs a GitHub repository. Jobs › Settings points at a direct link to a file, not a GitHub repository, so there are no reports to read. Set a repository and branch there to see Trends.');
     await expect(page.locator('.cic-trends-tiles')).toHaveCount(0);
+  } finally {
+    await request.post(R + 'trends-reset'); // the feed setting back to its default
+  }
+});
+
+test('after the repository or branch changes, the last read and its figures no longer show', async ({ page, request }) => {
+  await request.post(R + 'trends-reset');
+  await read(request, 'down'); // a failed read of the default repository
+  await login(page, 'admin');
+  await page.goto(SETTINGS);
+  try {
+    await page.fill('#cic-branch', 'e2e-other');
+    await page.locator('input[type="submit"][value="Save settings"]').click();
+    await expect(page.locator('#cic-branch')).toHaveValue('e2e-other');
+    await expect(page.locator('#cic-jobs-trends')).toHaveText(/^Not read yet\./);
+    for (const v of ['skills', 'timing', 'pay']) {
+      await go(page, '&view=' + v);
+      await expect(page.locator('.cic-trends-note')).toHaveText('No figures yet. Trends is read after the next job import.');
+      await expect(page.locator('.cic-trends-tiles')).toHaveCount(0);
+    }
   } finally {
     await request.post(R + 'trends-reset'); // the feed setting back to its default
   }
