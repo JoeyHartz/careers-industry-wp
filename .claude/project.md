@@ -6,6 +6,7 @@
 
 - Name: Careers & Industry website
 - Kind: site
+- Public site: none
 - Languages and frameworks: PHP 8.0–8.3 with WordPress (block theme `careers-industry/` and plugin `careers-industry-core/`), JavaScript, CSS, a little Python in `tools/`; an Astro (Starlight) docs site, the Learn site, in `docs/site/`
 - Who reads the docs: the owner, a UX designer who is not a developer, plus coding agents
 - Default branch: main
@@ -18,7 +19,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 | Layer | Command | Proves | Enough for | Time |
 | --- | --- | --- | --- | --- |
 | Static | `find careers-industry careers-industry-core -name '*.php' -print0 \| xargs -0 -n1 php -l` and `vendor/bin/phpcs` | PHP syntax; WordPress coding and security standards | comments, copy in PHP, formatting | seconds |
-| Static (site) | the `site` job in `.github/workflows/ci.yml`: `node --check` on the theme, plugin and tools JS, then `node tools/prune-sections.js --check`, `node tools/site-text.js --check`, `node tools/copy-migration.js --check`, `node tools/guide-capture.js --validate`, `python3 tools/patterns.py --check`, `bash tools/build-assets.sh` | JS syntax; the updaters match; generated sections, site text, the copy migration map, guides and patterns match their sources; assets build | JS, CSS, site text, patterns | seconds |
+| Static (site) | the `site` job in `.github/workflows/ci.yml`: the theme, plugin and updater agree on the oldest WordPress supported, `node --check` on the theme, plugin and tools JS, then `node tools/prune-sections.js --check`, `node tools/site-text.js --check`, `node tools/copy-migration.js --check`, `node tools/guide-capture.js --validate`, `python3 tools/patterns.py --check`, `bash tools/build-assets.sh` | JS syntax; the updaters match; generated sections, site text, the copy migration map, guides and patterns match their sources; assets build | JS, CSS, site text, patterns | seconds |
 | Unit | `php dev/checks.php` | pure rules and source checks, without WordPress, including the voice check | logic inside pure functions | seconds |
 | Docs | `cd docs/site && npm run index && npm run coverage && npm run agents -- --check` | every file and function has a current entry; `docs/agents/` is up to date | every code change (AGENTS.md) | seconds |
 | Feature | `npx playwright test --config tests/e2e/playwright.config.js {specs}` | a feature works in a real WordPress site | changes inside one feature | minutes |
@@ -79,6 +80,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 - Scheme: size
 - Release version lives in: VERSION. The release workflow stamps it into the theme and plugin headers inside the release zip only, so the headers in the repo stay behind; leave them alone.
 - Release trigger: a change to VERSION on main (`.github/workflows/release.yml`)
+- Deploys: a release publishes a GitHub release that WordPress sites pick up through the updater within an hour (one click, or auto-updates). Every push to main also publishes the Learn site to Cloudflare Pages (`.github/workflows/docs.yml`), and each pull request from this repo gets a preview.
 - Size rules (scheme: size):
   - Major: substantial changes that significantly touch every aspect of the release.
   - Minor: substantial changes to a feature; new features; substantial changes to the user interface or backend; substantial security or bug fixes. Triggers: a new screen, new stored data, a new email or notification, a new route or endpoint, any security fix.
@@ -95,8 +97,8 @@ Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
 | Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.4 |
 | Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.4 |
 | Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages | 1.4.0 |
-| Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php, careers-industry-core/data/pathways.json | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
-| Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.1 |
+| Pathways | careers-industry-core/inc/{pathways,pathway-pages,pathways-admin}.php, careers-industry/inc/pathway-page.php, careers-industry-core/data/pathways.json | 37-pathways, 38-career-interests, 39-pathway-pages, 52-pathways-admin | 1.0.0 |
+| Jobs | careers-industry-core/inc/jobs*.php | 40-job-pay, 53-jobs-admin, 54-application-tracking, 55-trends | 1.0.1 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.2 |
 | Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php, careers-industry/inc/copy-migration.json | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.6 |
 | Analytics | careers-industry-core/inc/analytics.php | 50-analytics | 1.0.1 |
