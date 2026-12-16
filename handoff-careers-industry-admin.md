@@ -258,13 +258,13 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Known flaky | open | `15-convert.spec.js:168` | failed in full runs (phase 1, phase 5b's stopped run), passed alone |
 
 ## 11. Next steps
-1. **Next action:** PR #102 is open (VERSION 1.64.0, one release for all phases). Ask whether to watch it. No IA phase is left. Phases 1-5b are built and pushed; the Convert pages removal was dropped by the user (the screen stays). Ask the user what's next: the pull request (rule 12: only when the user asks), version bumps (phases 1-5b would be 1.64.0-1.69.0, only when asked), or anything else.
+1. **Next action:** nothing is pending. PR #102 (all IA phases) merged 2026-12-16 and v1.64.0 is released. PR #104 (the e2e suite as six shards, the Jobs menu tab links fixed, specs 38/39 agreeing to the student terms before signing in) merged the same day, and its fixes ship as 1.64.1. Ask the user what's next.
 2. Any work the user asks for: code → the affected specs plus smoke (rule 13) → docs routine (rule 1) → commit/push → report with exact numbers, then hand off (rule 11) if more work remains.
 
 ## 12. Open questions ⚠️
 - Phase 5b: the owner merges the feed repo's change (`claude/zealous-volta-p5p9v8`, `1779350`) so Trends has figures; then the next Build feed run writes the three files. Only the owner merges.
 - Smoke specs: the repo has no `.claude/project.md`; the user may want to name the smoke specs there (`/dev-skills:setup-project`).
-- Pull request [JoeyHartz/careers-industry-wp#102](https://github.com/JoeyHartz/careers-industry-wp/pull/102) is open (all phases, VERSION 1.64.0 in `a222106`). Watching it, merging it and the feed repo's change are the user's call; never approve or merge.
+- Pull requests [JoeyHartz/careers-industry-wp#102](https://github.com/JoeyHartz/careers-industry-wp/pull/102) (v1.64.0) and [JoeyHartz/careers-industry-wp#104](https://github.com/JoeyHartz/careers-industry-wp/pull/104) are merged; 1.64.1 releases #104's fixes. The feed repo's change is still the user's call; never approve or merge.
 - PRs: none until all phases are done (rule 12).
 
 ## 13. Re-attach checklist
