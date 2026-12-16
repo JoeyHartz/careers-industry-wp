@@ -7331,6 +7331,59 @@ check( 'trends: deleting the plugin\'s data clears its read event (the options a
 check( 'trends: it has a help tab and a Settings line, and the plugin loads it', false !== strpos( (string) file_get_contents( "$core/admin-help.php" ), "'Trends'               => '<p>" ) && false !== strpos( (string) file_get_contents( "$core/jobs.php" ), '<td id="cic-jobs-trends"><?php echo cic_trends_line();' ) && false !== strpos( (string) file_get_contents( "$core/../careers-industry-core.php" ), "require_once CIC_DIR . 'inc/jobs-trends.php';" ) );
 check( 'trends: nothing on the screen is loaded from outside', false === strpos( $trSrc, '<script' ) && false === strpos( $trSrc, 'wp_enqueue' ) && false === strpos( $trSrc, '<link' ) );
 
+/* Coming Soon mode: the setting, who is let in, and which addresses carry a token. */
+$csF = "$core/coming-soon.php";
+foreach ( [ 'cic_soon_is_on', 'cic_soon_admits', 'cic_soon_back', 'cic_soon_handler_link', 'cic_soon_link_kind' ] as $csFn ) {
+	try { lift( $csF, $csFn ); } catch ( Throwable $e ) { check( "coming soon: $csFn exists in coming-soon.php (" . $e->getMessage() . ')', false ); }
+}
+if ( function_exists( 'cic_soon_is_on' ) ) {
+	check( 'coming soon: off by default', false === cic_soon_is_on( [] ) );
+	check( 'coming soon: on when soon is 1', true === cic_soon_is_on( [ 'soon' => 1 ] ) );
+	check( 'coming soon: off when soon is 0', false === cic_soon_is_on( [ 'soon' => 0 ] ) );
+}
+if ( function_exists( 'cic_soon_admits' ) ) {
+	check( 'coming soon: an Approved account is let in', true === cic_soon_admits( 'approved', false ) );
+	check( 'coming soon: someone who can edit posts is let in whatever the status', true === cic_soon_admits( 'pending', true ) );
+	foreach ( [ 'pending', 'declined', 'unverified', 'suspended', 'removed', '' ] as $csS ) check( 'coming soon: ' . json_encode( $csS ) . ' without edit_posts is not let in', false === cic_soon_admits( $csS, false ) );
+}
+if ( function_exists( 'cic_soon_back' ) ) {
+	check( 'coming soon back: drops survey and sig, keeps page', 'https://x.test/events/a/?page=2' === cic_soon_back( 'https://x.test/events/a/?survey=3&sig=ab&page=2' ) );
+	check( 'coming soon back: drops cic_ names, slot, e, s, rs and rv', 'https://x.test/' === cic_soon_back( 'https://x.test/?cic_file=4&slot=portfolio&e=9&s=zz&rs=1&rv=q' ) );
+	check( 'coming soon back: drops r and t', 'https://x.test/reviews/x/' === cic_soon_back( 'https://x.test/reviews/x/?r=5&t=tok' ) );
+	check( 'coming soon back: drops panel, do, sig, rep and optout', 'https://x.test/my-expo/' === cic_soon_back( 'https://x.test/my-expo/?panel=7&do=accept&sig=s&rep=2&optout=3' ) );
+	check( 'coming soon back: an address with no query is unchanged', 'https://x.test/jobs/' === cic_soon_back( 'https://x.test/jobs/' ) );
+	check( 'coming soon back: drops the fragment, keeps the port and other parameters as written', 'http://x.test:8099/jobs/?q=a+b&tag[]=1' === cic_soon_back( 'http://x.test:8099/jobs/?q=a+b&t=1&tag[]=1#top' ) );
+	check( 'coming soon back: drops a token parameter however PHP would read its name (t[], cic.file, %74)', 'https://x.test/a/?page=2' === cic_soon_back( 'https://x.test/a/?t[]=x&cic.file=4&%74=y&page=2' ) );
+	check( 'coming soon back: an address it can\'t parse comes back unchanged', 'http:///x?t=1' === cic_soon_back( 'http:///x?t=1' ) );
+}
+if ( function_exists( 'cic_soon_handler_link' ) ) {
+	check( 'coming soon handler link: cic_adv', true === cic_soon_handler_link( [ 'cic_adv' => 'confirm' ] ) );
+	check( 'coming soon handler link: an empty value is not one', false === cic_soon_handler_link( [ 'cic_verify' => '' ] ) );
+	check( 'coming soon handler link: page is not one', false === cic_soon_handler_link( [ 'page' => '2' ] ) );
+	foreach ( [ 'cic_verify', 'cic_pemail', 'cic_empmail', 'cic_2fa_reset', 'cic_adv', 'cic_file' ] as $csH ) check( "coming soon handler link: $csH", true === cic_soon_handler_link( [ $csH => '1' ] ) );
+}
+if ( function_exists( 'cic_soon_link_kind' ) ) {
+	foreach ( [
+		[ [ 'r' => '1', 't' => 'x' ], 'reviewer' ],
+		[ [ 'survey' => '1', 'w' => 'student', 't' => 'x' ], 'rev-survey' ],
+		[ [ 'survey' => '1', 'sig' => 'x' ], 'expo-survey' ],
+		[ [ 'rep' => '1', 't' => 'x' ], 'rep' ],
+		[ [ 'panel' => '1', 'do' => 'accept', 'sig' => 'x' ], 'panel' ],
+		[ [ 'optout' => '1', 'sig' => 'x' ], 'optout' ],
+		[ [ 'r' => '1' ], '' ],
+		[ [], '' ],
+	] as [ $csG, $csK ] ) check( 'coming soon link kind: ' . json_encode( $csG ) . ' is ' . json_encode( $csK ), $csK === cic_soon_link_kind( $csG ) );
+}
+$csCore = (string) file_get_contents( "$core/accounts/core.php" );
+check( 'coming soon: CIC_ACCT_DEFAULTS holds soon => 0', (bool) preg_match( "/'soon'\s+=>\s*0,/", block( $csCore, 'const CIC_ACCT_DEFAULTS', '[' ) ) );
+$csAdm = (string) file_get_contents( "$core/accounts/admin.php" );
+check( 'coming soon: the settings sanitize callback keeps soon as 0 or 1', (bool) preg_match( "/'soon'\s+=>\s*empty\( \\\$v\['soon'\] \) \? 0 : 1,/", block( block( $csAdm, "'sanitize_callback' => function ( \$v )" ), '$out = [', '[' ) ) );
+$csSet = fn_body( "$core/accounts/admin.php", 'cic_accounts_settings' );
+check( 'coming soon: the Coming soon row comes after Accounts and before Partner and alumni sign-up', in_order( strpos( $csSet, 'name="cic_acct[live]"' ), strpos( $csSet, 'name="cic_acct[soon]"' ), strpos( $csSet, 'name="cic_acct[external]"' ) ) );
+check( 'coming soon: the row has its label, checkbox, On and description', false !== strpos( $csSet, '<tr><th scope="row">Coming soon</th><td><label><input type="checkbox" name="cic_acct[soon]" value="1"\' . checked( ! empty( $o[\'soon\'] ), true, false ) . \'> On</label><p class="description">On: only Approved accounts, Administrators and Editors can use the site. Everyone else sees a coming-soon page with a link to sign in. Turn it off to open the site to everyone.</p></td></tr>' ) );
+$csMain = (string) file_get_contents( "$core/../careers-industry-core.php" );
+check( 'coming soon: the plugin loads coming-soon.php after the accounts files', in_order( strpos( $csMain, "require_once CIC_DIR . 'inc/accounts/' . \$cic_part . '.php';" ), strpos( $csMain, "require_once CIC_DIR . 'inc/coming-soon.php';" ) ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

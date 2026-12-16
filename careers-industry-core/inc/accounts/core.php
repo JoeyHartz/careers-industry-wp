@@ -214,6 +214,7 @@ const CIC_ACCT_DEFAULTS = [
 	'convert'     => 1,   // June Student to Alumni conversion runs automatically
 	'convert_day' => 1, // on or after this day in June
 	'external'    => 0,   // partner and alumni sign-up open to anyone (otherwise invitation only)
+	'soon'        => 0,   // Coming Soon mode: only Approved accounts, Administrators and Editors can use the site
 ];
 /** A user meta value that should be an array (get_user_meta returns '' when it's missing, and (array) '' is [''] ). */
 function cic_umeta_arr( $uid, $key ) {

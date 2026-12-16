@@ -103,6 +103,7 @@ add_action(
 						'test_cap'    => max( 0, min( 10000, (int) ( $v['test_cap'] ?? 1 ) ) ),
 						'test_off'    => empty( $v['test_off'] ) ? 0 : 1,
 						'external'    => empty( $v['external'] ) ? 0 : 1,
+						'soon'        => empty( $v['soon'] ) ? 0 : 1,
 						'convert'     => empty( $v['convert'] ) ? 0 : 1,
 						'convert_day' => max( 1, min( 28, (int) ( $v['convert_day'] ?? 1 ) ) ),
 					];
@@ -988,6 +989,7 @@ function cic_accounts_settings() {
 	settings_fields( 'cic_acct' );
 	echo '<table class="form-table" role="presentation">';
 	echo '<tr><th scope="row">Accounts</th><td><label><input type="checkbox" name="cic_acct[live]" value="1"' . checked( ! empty( $o['live'] ), true, false ) . '> On for everyone</label><p class="description">Off (preview): visitors don’t see Sign in, the account page or event sign-up buttons. Signed-in people and Administrators see everything, so you can test first.</p></td></tr>';
+	echo '<tr><th scope="row">Coming soon</th><td><label><input type="checkbox" name="cic_acct[soon]" value="1"' . checked( ! empty( $o['soon'] ), true, false ) . '> On</label><p class="description">On: only Approved accounts, Administrators and Editors can use the site. Everyone else sees a coming-soon page with a link to sign in. Turn it off to open the site to everyone.</p></td></tr>';
 	echo '<tr><th scope="row">Partner and alumni sign-up</th><td><label><input type="checkbox" name="cic_acct[external]" value="1"' . checked( ! empty( $o['external'] ), true, false ) . '> Open to anyone</label><p class="description">Off: the Join page works only from an invitation link, so you can run a pilot. Every account still needs your approval either way.</p></td></tr>';
 	echo '<tr><th scope="row">June alumni conversion</th><td><label><input type="checkbox" name="cic_acct[convert]" value="1"' . checked( ! empty( $o['convert'] ), true, false ) . '> Convert graduating seniors with a personal email to Alumni accounts</label> on June <input type="number" min="1" max="28" name="cic_acct[convert_day]" aria-label="Day in June" value="' . (int) $o['convert_day'] . '" style="width:60px"><p class="description">Preview who will convert on the Graduating tab.</p></td></tr>';
 	echo '<tr><th scope="row">Event reminders</th><td><label><input type="checkbox" name="cic_acct[reminders]" value="1"' . checked( ! empty( $o['reminders'] ), true, false ) . '> Email people the day before an event they signed up for</label></td></tr>';
