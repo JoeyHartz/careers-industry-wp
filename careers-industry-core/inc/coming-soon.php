@@ -311,8 +311,8 @@ function cic_soon_link_ok(): bool {
  * own account page when signed in (none of them drawing a Review Event), and a private link that checks out
  * (cic_soon_link_ok(), never stored). A link the emails build on the home page (cic_soon_handler_link()) goes on to its
  * own handler, which checks its token and stops; one that falls through gets the coming-soon page last. The home page
- * is told by its path, since a link signed in s reads to WordPress as a search. A handler link anywhere else gets the
- * coming-soon page. Runs first on template_redirect.
+ * is its path, queried as the home page or a search (a link signed in s reads to WordPress as a search), never a post
+ * or page asked for by id. A handler link anywhere else gets the coming-soon page. Runs first on template_redirect.
  */
 function cic_soon_gate(): void {
 	if ( ! cic_soon_on() ) {
@@ -330,7 +330,9 @@ function cic_soon_gate(): void {
 	$path = (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
 	$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) === untrailingslashit( $path );
 	if ( cic_soon_handler_link( $_GET ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- each handler checks its own token
-		if ( $home ) {
+		// the home page itself: by its path, and queried as the home page or a search (a link signed in s), never as a post
+		// or page asked for by id (?p=, ?page_id=), which would redirect to that page's address or draw it
+		if ( $home && ( is_front_page() || is_home() || is_search() ) ) {
 			add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX );
 			return;
 		}
