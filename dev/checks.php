@@ -7386,6 +7386,42 @@ check( 'coming soon: the row has its label, checkbox, On and description', false
 $csMain = (string) file_get_contents( "$core/../careers-industry-core.php" );
 check( 'coming soon: the plugin loads coming-soon.php after the accounts files', in_order( strpos( $csMain, "require_once CIC_DIR . 'inc/accounts/' . \$cic_part . '.php';" ), strpos( $csMain, "require_once CIC_DIR . 'inc/coming-soon.php';" ) ) );
 
+
+/* Coming Soon mode: the coming-soon page. */
+try { lift( $csF, 'cic_soon_page_html' ); } catch ( Throwable $e ) { check( 'coming soon page: cic_soon_page_html exists in coming-soon.php (' . $e->getMessage() . ')', false ); }
+if ( function_exists( 'cic_soon_page_html' ) ) {
+	$csOut = cic_soon_page_html( [ 'signed_in' => false, 'signin_url' => 'https://x.test/sign-in/?to=https%3A%2F%2Fx.test%2Fevents%2F', 'logout_url' => '', 'ir_email' => 'ir@x.test', 'head' => '', 'logo' => '' ] );
+	check( 'coming soon page: <html lang="en">', false !== strpos( $csOut, '<html lang="en"' ) );
+	check( 'coming soon page: its title', false !== strpos( $csOut, '<title>Coming soon · Careers &amp; Industry</title>' ) );
+	check( 'coming soon page: robots noindex meta', false !== strpos( $csOut, '<meta name="robots" content="noindex">' ) );
+	check( 'coming soon page: viewport meta', false !== strpos( $csOut, '<meta name="viewport" content="width=device-width, initial-scale=1">' ) );
+	check( 'coming soon page: exactly one h1, with the heading', 1 === substr_count( $csOut, '<h1' ) && (bool) preg_match( '#<h1[^>]*>The new Careers &amp; Industry site is coming soon</h1>#', $csOut ) );
+	check( 'coming soon page: the signed-out body', false !== strpos( $csOut, 'Industry Relations &amp; Careers is testing the site with a small group first. If you’re part of the pilot, sign in to continue.' ) );
+	check( 'coming soon page: a btn solid Sign in link to the sign-in address', (bool) preg_match( '#<a class="btn solid" href="https://x\.test/sign-in/\?to=https%3A%2F%2Fx\.test%2Fevents%2F">Sign in</a>#', $csOut ) );
+	check( 'coming soon page: the contact line', false !== strpos( $csOut, 'Questions? Email Industry Relations at <a href="mailto:ir@x.test">ir@x.test</a>.' ) );
+	check( 'coming soon page: the contact line is in cs-contact, the body in cs-body, the card in cs-page', (bool) preg_match( '#class="cs-page".*<main class="cs-card".*class="cs-body".*class="cs-contact"#s', $csOut ) );
+	check( 'coming soon page: signed out, no script', false === stripos( $csOut, '<script' ) );
+	check( 'coming soon page: signed out, not the waiting body', false === strpos( $csOut, 'waiting for approval' ) );
+	$csIn = cic_soon_page_html( [ 'signed_in' => true, 'signin_url' => 'https://x.test/sign-in/', 'logout_url' => 'https://x.test/wp-login.php?action=logout&_wpnonce=n', 'ir_email' => 'ir@x.test', 'head' => '', 'logo' => '' ] );
+	check( 'coming soon page: signed in, the waiting body', false !== strpos( $csIn, 'Your account is waiting for approval. Once Industry Relations approves it, you can use the site.' ) );
+	check( 'coming soon page: signed in, a btn solid Sign out link to the logout address, escaped', false !== strpos( $csIn, '<a class="btn solid" href="https://x.test/wp-login.php?action=logout&#038;_wpnonce=n">Sign out</a>' ) );
+	check( 'coming soon page: signed in, no Sign in and no signed-out body', false === strpos( $csIn, 'Sign in' ) && false === strpos( $csIn, 'sign in to continue' ) );
+	check( 'coming soon page: signed in, the same h1 and contact line', 1 === substr_count( $csIn, '<h1' ) && false !== strpos( $csIn, 'The new Careers &amp; Industry site is coming soon' ) && false !== strpos( $csIn, 'Questions? Email Industry Relations at <a href="mailto:ir@x.test">ir@x.test</a>.' ) );
+	check( 'coming soon page: signed in, no script', false === stripos( $csIn, '<script' ) );
+	$csBad = cic_soon_page_html( [ 'signed_in' => false, 'signin_url' => 'https://x.test/sign-in/?to="><script>alert(1)</script>', 'logout_url' => '', 'ir_email' => '"><script>x</script>@x.test', 'head' => '', 'logo' => '' ] );
+	check( 'coming soon page: a sign-in address or email carrying markup comes out escaped', false === stripos( $csBad, '<script' ) );
+	$csHead = cic_soon_page_html( [ 'signed_in' => false, 'signin_url' => 'https://x.test/sign-in/', 'logout_url' => '', 'ir_email' => 'ir@x.test', 'head' => '<link rel="stylesheet" href="https://x.test/site.css">', 'logo' => '<svg class="lockup" aria-hidden="true"></svg>' ] );
+	check( 'coming soon page: the head markup goes in the head, the logo in cs-logo', (bool) preg_match( '#<head>.*<link rel="stylesheet" href="https://x\.test/site\.css">.*</head>#s', $csHead ) && (bool) preg_match( '#class="cs-logo"[^>]*><svg class="lockup" aria-hidden="true"></svg>#', $csHead ) );
+}
+$csRender = fn_body( $csF, 'cic_soon_render' );
+check( 'coming soon render: sends no-store (cic_no_store)', false !== strpos( $csRender, 'cic_no_store()' ) );
+check( 'coming soon render: sends X-Robots-Tag noindex, nofollow', false !== strpos( $csRender, "'X-Robots-Tag: noindex, nofollow'" ) );
+check( 'coming soon render: status 200 and an HTML content type', false !== strpos( $csRender, 'status_header( 200 )' ) && false !== strpos( $csRender, "'Content-Type: text/html; charset=UTF-8'" ) );
+check( 'coming soon render: prints the page and exits', false !== strpos( $csRender, 'cic_soon_page_html(' ) && (bool) preg_match( '/\bexit\b/', $csRender ) );
+check( 'coming soon render: the Sign in address passes the requested address through cic_soon_back and wp_validate_redirect', false !== strpos( $csRender, "wp_validate_redirect( cic_soon_back( " ) );
+$csSrc = (string) file_get_contents( $csF );
+check( 'coming soon: coming-soon.php never prints the theme head or footer or enqueues a script', false === strpos( $csSrc, 'wp_head(' ) && false === strpos( $csSrc, 'wp_footer(' ) && false === strpos( $csSrc, 'wp_enqueue_script(' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

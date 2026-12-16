@@ -142,3 +142,100 @@ function cic_soon_ir_email(): string {
 	}
 	return (string) get_option( 'admin_email' );
 }
+
+/**
+ * PURE. The whole coming-soon document: one centered card with the lockup, the heading, a line for the person, one
+ * button and the Industry Relations contact line. No script, no page content and no window.CI.
+ * $v: signed_in (bool: the Sign out version, for a signed-in account that isn't let in, else the Sign in version),
+ * signin_url, logout_url, ir_email (strings), head (trusted <link>/<style> markup for the theme's CSS, may be '') and
+ * logo (trusted lockup SVG markup, may be '').
+ */
+function cic_soon_page_html( array $v ): string {
+	$signed_in = ! empty( $v['signed_in'] );
+	$email     = (string) ( $v['ir_email'] ?? '' );
+	$body      = $signed_in
+		? 'Your account is waiting for approval. Once Industry Relations approves it, you can use the site.'
+		: 'Industry Relations &amp; Careers is testing the site with a small group first. If you’re part of the pilot, sign in to continue.';
+	$button    = $signed_in
+		? '<a class="btn solid" href="' . esc_url( (string) ( $v['logout_url'] ?? '' ) ) . '">Sign out</a>'
+		: '<a class="btn solid" href="' . esc_url( (string) ( $v['signin_url'] ?? '' ) ) . '">Sign in</a>';
+	$css       = 'body{margin:0}'
+		. '.cs-page{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:var(--space-5,24px) var(--space-4,16px);background:var(--paper,#f8f6f2);color:var(--ink,#13294b);font-family:var(--font-sans,"Helvetica Neue",Arial,sans-serif)}'
+		. '.cs-card{box-sizing:border-box;width:100%;max-width:560px;padding:var(--space-6,32px) var(--space-5,24px);background:var(--card,#fff);border:var(--rule-hair,1px) solid var(--rule,#cdd2da);border-radius:var(--radius-md,16px);text-align:center;overflow-wrap:anywhere}'
+		. '.cs-logo{display:flex;justify-content:center;margin:0 0 var(--space-5,24px);color:var(--ink,#13294b)}'
+		. '.cs-logo .lockup{max-width:100%;height:auto}'
+		. '.cs-card h1{margin:0 0 var(--space-4,16px);font:600 clamp(26px,6vw,36px)/1.15 var(--font-display,Georgia,serif);color:var(--ink,#13294b)}'
+		. '.cs-body{margin:0 0 var(--space-5,24px);font-size:17px;line-height:1.55;color:var(--slate,#34476a)}'
+		. '.cs-contact{margin:var(--space-5,24px) 0 0;font-size:15px;line-height:1.5;color:var(--slate,#34476a)}'
+		. '.cs-contact a{color:var(--orange-ink,#c84500);text-decoration:underline}'
+		. '.cs-card a:focus-visible{outline:var(--focus-width,3px) solid var(--focus,#c84500);outline-offset:3px}';
+	return '<!DOCTYPE html>' . "\n"
+		. '<html lang="en"><head><meta charset="UTF-8">'
+		. '<meta name="viewport" content="width=device-width, initial-scale=1">'
+		. '<meta name="robots" content="noindex">'
+		. '<title>Coming soon · Careers &amp; Industry</title>'
+		. (string) ( $v['head'] ?? '' )
+		. '<style>' . $css . '</style>'
+		. '</head><body><div class="cs-page"><main class="cs-card">'
+		. '<div class="cs-logo">' . (string) ( $v['logo'] ?? '' ) . '</div>'
+		. '<h1>The new Careers &amp; Industry site is coming soon</h1>'
+		. '<p class="cs-body">' . $body . '</p>'
+		. $button
+		. '<p class="cs-contact">Questions? Email Industry Relations at <a href="' . esc_url( 'mailto:' . $email ) . '">' . esc_html( $email ) . '</a>.</p>'
+		. '</main></div></body></html>' . "\n";
+}
+
+/**
+ * Sends the coming-soon page and stops: status 200, no-store (cic_no_store()), noindex. The theme's fonts, site CSS,
+ * tokens and lockup are used when the theme is active. The Sign in button carries the requested address as to= with
+ * every token parameter removed (cic_soon_back()) and only when it is one of this site's addresses
+ * (wp_validate_redirect()); the home page with no query left carries no to=.
+ */
+function cic_soon_render(): void {
+	$head = '';
+	if ( function_exists( 'ci_has_local_inter' ) && ! ci_has_local_inter() ) {
+		$head .= '<link rel="stylesheet" href="' . esc_url( 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap' ) . '">';
+	}
+	if ( function_exists( 'ci_asset' ) ) {
+		$a     = ci_asset( 'assets/css/fonts.css' );
+		$head .= '<link rel="stylesheet" href="' . esc_url( add_query_arg( 'ver', $a[1], $a[0] ) ) . '">';
+	}
+	$inline = '';
+	if ( function_exists( 'ci_has_local_inter' ) && function_exists( 'ci_local_inter_css' ) && ci_has_local_inter() ) {
+		$inline .= ci_local_inter_css();
+	}
+	if ( function_exists( 'ci_tokens_css' ) ) {
+		$inline .= ci_tokens_css();
+	}
+	if ( '' !== $inline ) {
+		$head .= '<style>' . $inline . '</style>';
+	}
+	if ( function_exists( 'ci_asset' ) ) {
+		$a     = ci_asset( 'assets/css/site.css' );
+		$head .= '<link rel="stylesheet" href="' . esc_url( add_query_arg( 'ver', $a[1], $a[0] ) ) . '">';
+	}
+	$logo = function_exists( 'ci_lockup' ) ? ci_lockup( 'lockup', 36 ) : '';
+
+	$here   = ( is_ssl() ? 'https://' : 'http://' ) . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) );
+	$back   = (string) wp_validate_redirect( cic_soon_back( $here ), '' );
+	$signin = cic_signin_url();
+	if ( '' !== $back && trailingslashit( $back ) !== trailingslashit( home_url( '/' ) ) ) {
+		$signin = add_query_arg( 'to', rawurlencode( $back ), $signin );
+	}
+
+	status_header( 200 );
+	header( 'Content-Type: text/html; charset=UTF-8' );
+	cic_no_store();
+	header( 'X-Robots-Tag: noindex, nofollow' );
+	echo cic_soon_page_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every value from outside is escaped inside; head and logo are the theme's own markup
+		[
+			'signed_in'  => is_user_logged_in(),
+			'signin_url' => $signin,
+			'logout_url' => wp_logout_url( home_url( '/' ) ),
+			'ir_email'   => cic_soon_ir_email(),
+			'head'       => $head,
+			'logo'       => $logo,
+		]
+	);
+	exit;
+}
