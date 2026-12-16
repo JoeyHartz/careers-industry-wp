@@ -264,6 +264,10 @@ _Avoid_: interests (on its own; that is the topic a visitor picks on the contact
 A portfolio staff choose to show students on the Portfolio page as an example to learn from: a past student's, or anyone else's staff want students to look at. Staff add it under Site Content › Featured portfolios and publish it only once whoever made it has agreed by email.
 _Avoid_: student portfolio (for every one; not all are students'), sample portfolio
 
+**Coming Soon mode**:
+A setting an Administrator turns on and off in the Accounts settings. While it is on, the site shows a coming-soon page in place of every page to everyone except Approved accounts, Administrators and Editors: signed-out visitors, and accounts not yet Approved, see only that page. Sign In, Create an Account, the Privacy and Terms pages and one-person email links (email confirmation, two-step reset, invitations, Reviewer links, Session and Expo survey links) still open, and the site's data is not served to anyone signed out. Used to run a pilot with a small group before the site opens to everyone.
+_Avoid_: maintenance mode, private mode, pilot mode, preview (that is Accounts with "On for everyone" off)
+
 ## Advising and inquiries
 
 **Adviser**:
