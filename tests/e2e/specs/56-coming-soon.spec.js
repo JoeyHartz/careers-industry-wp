@@ -1,0 +1,304 @@
+// Coming Soon mode (phase 1, the page gate). While it is on (Accounts › Settings › Coming soon), only Approved accounts,
+// Administrators and Editors use the site; everyone else gets the coming-soon page, except the Sign In, Create an
+// Account, Privacy and Terms pages, their own account page when signed in, and a private link that checks out on its own
+// kind of page. The mode is turned on through the test helper (POST ci-e2e/v1/soon) and always turned off after.
+// Serial: the tests turn the mode on and off in order, and later ones use what beforeAll seeded.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const { login, runCron, waitForMail, linkIn, restNonce, USERS, day, uniq } = require('../helpers');
+
+test.describe.configure({ mode: 'serial' });
+
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const E2E = '/wp-json/ci-e2e/v1/';
+const H1 = 'The new Careers & Industry site is coming soon';
+const WAITING = 'Your account is waiting for approval. Once Industry Relations approves it, you can use the site.';
+const PEND = { login: 'soonpend', pass: 'soonpend-e2e-Pass1!' };
+const MY_EXPO = '/events/illinois-design-expo/my-expo/';
+
+/** Turn Coming Soon mode on or off; checks the helper's answer. */
+async function soon(request, on) {
+  const r = await request.post(E2E + 'soon', { data: { on: on ? 1 : 0 } });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  expect(await r.json()).toEqual({ soon: on ? 1 : 0 });
+}
+
+/** A page address with these query values added. */
+const withQuery = (link, q) => link + (link.includes('?') ? '&' : '?') + new URLSearchParams(q).toString();
+
+/** The response's headers and body check out as the coming-soon page (rule 5). */
+async function isSoonResponse(r, what) {
+  expect(r.status(), what).toBe(200);
+  const h = r.headers();
+  expect(h['content-type'], what).toMatch(/^text\/html; charset=UTF-8/i);
+  expect(h['cache-control'], what).toContain('no-store');
+  expect(h['x-robots-tag'], what).toBe('noindex, nofollow');
+  const html = await r.text();
+  expect(html, what).toContain('<h1>The new Careers &amp; Industry site is coming soon</h1>');
+  expect(html, what).not.toContain('<script');
+  expect(html, what).not.toContain('window.CI');
+  return html;
+}
+
+/** The page in the browser is the coming-soon page: its one h1, the robots meta, no script and no window.CI. */
+async function isSoonPage(page, what) {
+  await expect(page.locator('h1'), what).toHaveText(H1);
+  await expect(page.locator('h1'), what).toHaveCount(1);
+  await expect(page.locator('meta[name=robots][content=noindex]'), what).toHaveCount(1);
+  await expect(page.locator('script'), what).toHaveCount(0);
+  expect(await page.evaluate(() => typeof window.CI), what).toBe('undefined');
+}
+
+/** The Sign in button's to= (null when it has none). */
+async function signinTo(page) {
+  const href = await page.locator('.cs-card a.btn.solid', { hasText: 'Sign in' }).getAttribute('href');
+  return new URL(href, page.url()).searchParams.get('to');
+}
+
+/** Fill in and send the wp-login.php form the page is on (keeping its redirect_to). */
+async function sendLoginForm(page, user, pass) {
+  await expect(page).toHaveURL(/wp-login\.php/);
+  let filled = false;
+  for (let i = 0; i < 3 && !filled; i++) {
+    await page.fill('#user_login', user);
+    await page.fill('#user_pass', pass);
+    filled = (await page.inputValue('#user_login')) === user && (await page.inputValue('#user_pass')) === pass;
+  }
+  expect(filled).toBe(true);
+  await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
+  await expect(page.locator('#login_error')).toHaveCount(0);
+}
+
+let EV = null; // the test Event: { id, url }
+let REV = null; // the Reviewer link: { url (the Review Event page), r, t }
+let SURVEY = null; // the Expo survey link: { id, sig }
+let PEND_ID = 0;
+
+test.beforeAll(async ({ request, browser }) => {
+  test.setTimeout(120000);
+  await soon(request, false);
+  await request.delete(E2E + 'limits');
+  const p = await request.post(E2E + 'soon-pending');
+  expect(p.ok(), await p.text()).toBeTruthy();
+  PEND_ID = (await p.json()).id;
+  expect(PEND_ID).toBeGreaterThan(0);
+  // an Event of our own (deleted after)
+  const e = await request.post(E2E + 'event', { data: { title: 'Coming soon test ' + uniq(), date: day(5), from: '16:00', to: '17:00', loc: 'Art & Design Building, Room 145', type: 'workshops' } });
+  expect(e.ok(), await e.text()).toBeTruthy();
+  EV = await e.json();
+  expect(EV.error).toBe('');
+  // a Reviewer's link to Portfolio Review Night, as spec 22 makes one: a sign-up with no account, approved, and its email
+  await request.post(E2E + 'rev-seed');
+  await runCron(request, 'cic_rev_hourly');
+  const page = await browser.newPage();
+  await page.goto('/events/portfolio-reviews/');
+  const href = await page.locator('#view a[href*="/events/portfolio-reviews/"][href*="-20"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /portfolio-review-night/.test(h)));
+  await page.close();
+  expect(href).toBeTruthy();
+  const slug = href.replace(/\/$/, '').split('/').pop();
+  const pub = await (await request.get('/wp-json/ci/v1/reviews/' + slug)).json();
+  const email = 'soon.reviewer.' + Date.now() + '@example.com';
+  expect((await request.post('/wp-json/ci/v1/reviews/' + pub.id + '/reviewers', { data: { name: 'Sunny Soon', email, areas: ['Motion'] } })).status()).toBe(201);
+  const rid = (await (await request.get(E2E + 'rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + pub.id)).json()).id;
+  expect(rid).toBeGreaterThan(0);
+  expect((await request.post(E2E + 'rev-approve/' + rid)).ok()).toBeTruthy();
+  await runCron(request, 'cic_acct_mailq');
+  const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+  const link = new URL(linkIn(m, /\?r=\d+&t=/));
+  REV = { url: link.pathname, r: link.searchParams.get('r'), t: link.searchParams.get('t') };
+  expect(REV.url).toContain(slug);
+  // an Expo survey link: a fresh Expo and a survey row for a student (as spec 30 makes one; nothing is emailed)
+  const x = await request.post(E2E + 'expo-seed');
+  expect(x.ok(), await x.text()).toBeTruthy();
+  const expo = (await x.json()).id;
+  const made = await request.post(E2E + 'expo-surveys?' + new URLSearchParams({ expo: String(expo), make: 'soon.rater@illinois.edu', items: '' }));
+  expect(made.ok(), await made.text()).toBeTruthy();
+  const sid = (await made.json()).id;
+  const row = (await (await request.get(E2E + 'expo-surveys?expo=' + expo)).json()).rows.find((rw) => rw.id === sid);
+  SURVEY = { id: sid, sig: row.sig };
+});
+
+test.afterAll(async ({ request, browser }) => {
+  await soon(request, false); // always: every other spec expects the site open
+  if (REV) await request.post(E2E + 'rev-status/' + REV.r + '?status=withdrawn');
+  if (PEND_ID) await request.post(E2E + 'contact-delete-user', { data: { id: PEND_ID } });
+  if (EV) {
+    const page = await browser.newPage();
+    await login(page, 'admin');
+    await page.request.delete('/wp-json/wp/v2/ci_event/' + EV.id + '?force=true', { headers: { 'X-WP-Nonce': await restNonce(page) } });
+    await page.close();
+  }
+});
+
+test('mode off: the home page is the site, with no noindex header; the site-account link goes to the account page', async ({ page, request }) => {
+  const r = await request.get('/');
+  expect(r.status()).toBe(200);
+  expect(r.headers()['x-robots-tag']).toBeUndefined();
+  await page.goto('/');
+  await expect(page.locator('h1').first()).not.toHaveText(H1);
+  expect(await page.evaluate(() => typeof window.CI)).toBe('object');
+  await page.goto('/sign-in/');
+  const local = await page.getByRole('link', { name: 'sign in with a site account' }).getAttribute('href');
+  const account = await page.evaluate(() => window.CI.acct.account);
+  expect(new URL(local, page.url()).searchParams.get('redirect_to')).toBe(account);
+});
+
+test('mode on, signed out: the home page, Fairs & Events, an Event and the Job board get the coming-soon page', async ({ page, request }) => {
+  await soon(request, true);
+  for (const path of ['/', '/events/', new URL(EV.url).pathname, '/jobs/']) {
+    await isSoonResponse(await request.get(path), path);
+    await page.goto(path);
+    await isSoonPage(page, path);
+  }
+  // the home page's Sign in carries no to=; Fairs & Events' carries its own address
+  await page.goto('/');
+  expect(await signinTo(page)).toBeNull();
+  await page.goto('/events/');
+  expect(new URL(await signinTo(page)).pathname).toBe('/events/');
+  await expect(page.locator('.cs-contact a[href^="mailto:"]')).toHaveCount(1);
+});
+
+test('mode on, signed out: Sign In, Create an Account, the Privacy notice and Terms of use open as themselves', async ({ page, request }) => {
+  await soon(request, true);
+  await page.goto('/sign-in/');
+  const privacy = await page.evaluate(() => window.CI.acct.privacy);
+  const terms = await page.evaluate(() => window.CI.acct.terms);
+  await expect(page.locator('h1')).toHaveText('Sign in');
+  for (const path of ['/join/', new URL(privacy, page.url()).pathname, new URL(terms, page.url()).pathname]) {
+    const r = await page.goto(path);
+    expect(r.status(), path).toBe(200);
+    await expect(page.locator('h1').first(), path).not.toHaveText(H1);
+    expect(await page.evaluate(() => typeof window.CI), path).toBe('object');
+  }
+  // an open page drawn as a Review Event (ci_rev set) is not open
+  await isSoonResponse(await request.get('/sign-in/?ci_rev=x'), '/sign-in/?ci_rev=x');
+});
+
+test('mode on: the coming-soon page meets WCAG 2 AA at 1280px and 320px, light and dark, with no sideways scroll at 320px', async ({ browser, request }) => {
+  await soon(request, true);
+  for (const colorScheme of ['light', 'dark']) {
+    for (const width of [1280, 320]) {
+      const ctx = await browser.newContext({ colorScheme, viewport: { width, height: 800 } });
+      const page = await ctx.newPage();
+      await page.goto('/events/');
+      await isSoonPage(page, colorScheme + ' ' + width);
+      if (width === 320) {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 320px (' + colorScheme + ')').toBe(true);
+      }
+      await page.addScriptTag({ content: AXE });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+        .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+      expect(v, colorScheme + ' ' + width + '\n' + v.join('\n')).toEqual([]);
+      await ctx.close();
+    }
+  }
+});
+
+test('mode on: Sign in, then a site account, takes the student and the editor back to the home page with the full site', async ({ browser, request }) => {
+  await soon(request, true);
+  for (const who of ['student', 'editor']) {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await isSoonPage(page, who);
+    await Promise.all([page.waitForURL(/\/sign-in\//), page.locator('.cs-card a', { hasText: 'Sign in' }).click()]);
+    await expect(page.locator('h1')).toHaveText('Sign in');
+    await page.getByRole('link', { name: 'sign in with a site account' }).click();
+    await sendLoginForm(page, USERS[who][0], USERS[who][1]);
+    await expect(page).toHaveURL(new URL('/', page.url()).href);
+    // the home page's own content: the site's header and its hero, not the coming-soon card
+    await expect(page.locator('.cs-card')).toHaveCount(0);
+    await expect(page.locator('header .find-btn')).toBeVisible();
+    await expect(page.locator('h1').first()).not.toHaveText(H1);
+    expect(await page.evaluate(() => !!(window.CI && window.CI.me)), who).toBe(true);
+    await ctx.close();
+  }
+  // from Fairs & Events, the site-account link comes back to Fairs & Events
+  const page = await browser.newPage();
+  await page.goto('/events/');
+  await page.locator('.cs-card a', { hasText: 'Sign in' }).click();
+  const local = await page.getByRole('link', { name: 'sign in with a site account' }).getAttribute('href');
+  expect(new URL(new URL(local, page.url()).searchParams.get('redirect_to')).pathname).toBe('/events/');
+  await page.close();
+});
+
+test('mode on: a new account waiting for approval sets up on its account page, and sees the waiting page elsewhere', async ({ browser, request }) => {
+  await soon(request, true);
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto('/wp-login.php');
+  await sendLoginForm(page, PEND.login, PEND.pass);
+  await expect(page).toHaveURL(/\/account\//);
+  const f = page.locator('#ac-setup');
+  await expect(f).toBeVisible();
+  await f.locator('input[name=role][value=student]').check();
+  await f.locator('#f-major').selectOption('gd');
+  const year = String(new Date().getFullYear() + 2);
+  await f.locator('#f-gradYear').selectOption(year);
+  if (await f.locator('#f-agree').count()) await f.locator('#f-agree').check();
+  await f.getByRole('button', { name: /Send for approval/ }).click();
+  // set up: a student waiting for approval is asked about their interests next
+  await expect(page.locator('h1')).toHaveText('What are you interested in?');
+  // what was saved comes back from the site: skip the question, then Change my answers
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('What are you interested in?');
+  await page.locator('#ac-ci-ask').getByRole('button', { name: 'Skip' }).click();
+  await expect(page.locator('h1')).toContainText('Thanks');
+  await page.getByRole('button', { name: 'Change my answers' }).click();
+  await expect(page.locator('#ac-setup input[name=role][value=student]')).toBeChecked();
+  await expect(page.locator('#f-major')).toHaveValue('gd');
+  await expect(page.locator('#f-gradYear')).toHaveValue(year);
+  for (const path of ['/', '/events/']) {
+    await page.goto(path);
+    await isSoonPage(page, path);
+    await expect(page.locator('.cs-body')).toHaveText(WAITING);
+    await expect(page.locator('.cs-card a.btn.solid')).toHaveText('Sign out');
+    await expect(page.locator('.cs-card a.btn.solid')).toHaveAttribute('href', /wp-login\.php\?action=logout/);
+  }
+  await ctx.close();
+});
+
+test('mode on: a Reviewer’s link opens only on its Review Event page and with its token; an Expo survey link only with its signature', async ({ page, request }) => {
+  await soon(request, true);
+  // the Reviewer's own link: their sign-up, never cached
+  const good = withQuery(REV.url, { r: REV.r, t: REV.t });
+  const r = await request.get(good);
+  expect(r.status()).toBe(200);
+  expect(r.headers()['cache-control']).toContain('no-store');
+  expect(await r.text()).not.toContain(H1.replace('&', '&amp;'));
+  await page.goto(good);
+  await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
+  // a wrong token, or the right one on another page: the coming-soon page
+  await isSoonResponse(await request.get(withQuery(REV.url, { r: REV.r, t: 'a'.repeat(REV.t.length) })), 'wrong t');
+  await isSoonResponse(await request.get(withQuery('/jobs/', { r: REV.r, t: REV.t })), 'on /jobs/');
+  await isSoonResponse(await request.get(withQuery('/jobs/', { ci_rev: REV.url.replace(/\/$/, '').split('/').pop(), r: REV.r, t: REV.t })), 'on /jobs/ with ci_rev');
+  // the Expo survey link on My Expo opens the survey; a changed signature gets the coming-soon page
+  await page.goto(withQuery(MY_EXPO, { survey: String(SURVEY.id), sig: SURVEY.sig }));
+  await expect(page.locator('[data-ci-sec="expo.survey"] .expo-sv-hi')).toContainText('a few questions about');
+  const bad = SURVEY.sig.replace(/^./, (c) => (c === 'a' ? 'b' : 'a'));
+  await isSoonResponse(await request.get(withQuery(MY_EXPO, { survey: String(SURVEY.id), sig: bad })), 'wrong sig');
+});
+
+test('mode on: a Review Event’s page, where Reviewers sign up, gets the coming-soon page', async ({ page, request }) => {
+  await soon(request, true);
+  await isSoonResponse(await request.get(REV.url), REV.url);
+  await page.goto(REV.url);
+  await isSoonPage(page, REV.url);
+  await expect(page.locator('#rev-form, .rev-volunteer')).toHaveCount(0);
+});
+
+test('mode on: an email link with a bad token gets its handler’s own answer on the home page, and the coming-soon page anywhere else', async ({ page, request }) => {
+  await soon(request, true);
+  // on the home page the link reaches its handler, which turns a bad token away to Sign In
+  const r = await request.get('/?cic_verify=1&t=bad', { maxRedirects: 0 });
+  expect(r.status()).toBe(302);
+  const to = new URL(r.headers().location);
+  expect(to.pathname).toBe('/sign-in/');
+  expect(to.searchParams.get('m')).toBe('link-expired');
+  await page.goto('/?cic_verify=1&t=bad');
+  await expect(page).toHaveURL(/\/sign-in\/\?m=link-expired/);
+  await expect(page.locator('h1')).toHaveText('Sign in');
+  // the home page asked for by id, or another page: the coming-soon page, and no handler runs
+  await isSoonResponse(await request.get('/?p=1&cic_verify=1&t=x', { maxRedirects: 0 }), '/?p=1&cic_verify=1&t=x');
+  await isSoonResponse(await request.get('/sign-in/?cic_verify=1&t=bad', { maxRedirects: 0 }), '/sign-in/?cic_verify=1&t=bad');
+});
