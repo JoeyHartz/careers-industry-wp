@@ -450,8 +450,8 @@ test('the directory shows shared Career Interests and filters by Pathway and Ind
   await setPerson(request, { who: 'student', as: 'student', picks: { pathways: ['Brand & identity'], industries: [ind] }, share: ['profile', 'career_interests'] });
   await setPerson(request, { who: 'student2', as: 'student', picks: { pathways: ['Brand & identity'], industries: [] }, share: ['profile'] }); // ticked, not shared
   await setPerson(request, { who: 'student3', as: 'student', share: ['profile', 'career_interests'] }); // shared, nothing ticked
+  await request.post(R + 'dir-terms?login=faculty2&on=1'); // before signing in: login() lands on /account/, and going to #students from there doesn't reload it
   await login(page, 'faculty2');
-  await request.post(R + 'dir-terms?login=faculty2&on=1');
   await page.goto('/account/#students');
   const item = (name) => page.locator('#ax-dir .ac-item', { has: page.getByRole('heading', { name }) });
   await expect(item('Ada Student')).toContainText('Pathways: Brand & identity');

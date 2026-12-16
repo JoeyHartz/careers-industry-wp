@@ -83,7 +83,7 @@ The tests here find a box by its name with [`tick`](#fn-tick).
 
 ### The directory
 
-1. **The directory shows shared Career Interests and filters by Pathway and Industry.** After `ci-reset`, `student` ticks Brand & identity and one Industry and shares them; `student2` ticks Brand & identity and doesn't share it; `student3` shares with nothing ticked. As `faculty2`, who has agreed to the student information terms (`dir-terms`), the students directory ([`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab)) shows:
+1. **The directory shows shared Career Interests and filters by Pathway and Industry.** After `ci-reset`, `student` ticks Brand & identity and one Industry and shares them; `student2` ticks Brand & identity and doesn't share it; `student3` shares with nothing ticked. As `faculty2`, who agrees to the student information terms (`dir-terms`) before signing in, so the account page reads the agreement when it loads, the students directory ([`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab)) shows:
    - "Ada Student" with "Pathways: Brand & identity" and "Industries:" and the Industry's name. The inner function [`item`](#fn-item) finds a student's card by name.
    - "Sam student2" with no Pathways line, and "Sam student3" with neither line.
    - The note "Pathway and Industry find only students who share their interests.", and a Pathway filter with 21 choices, Any and the twenty.
