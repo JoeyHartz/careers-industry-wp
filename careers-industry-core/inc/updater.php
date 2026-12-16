@@ -1,11 +1,12 @@
 <?php
 /**
- * Updates from a private GitHub repository's releases, through WordPress's normal update screens
+ * Updates from a GitHub repository's releases, through WordPress's normal update screens
  * (Dashboard › Updates, one-click update, optional auto-updates).
  *
- * Setup, once, in wp-config.php (a fine-grained GitHub token with read-only "Contents" access to the one repository):
- *   define( 'CI_GITHUB_TOKEN', 'github_pat_…' );
- * Optional: define( 'CI_GITHUB_REPO', 'owner/repo' ); (default JoeyHartz/careers-industry-wp)
+ * The repository is public, so no setup is needed. Optional, in wp-config.php:
+ *   define( 'CI_GITHUB_TOKEN', 'github_pat_…' ); a fine-grained token with read-only "Contents" access to the one
+ *     repository. Needed only if the repository is private; it also lifts GitHub's limit of 60 checks an hour without one.
+ *   define( 'CI_GITHUB_REPO', 'owner/repo' ); (default JoeyHartz/careers-industry-wp)
  *
  * Each release (tag v1.2.3) carries two assets, careers-industry.zip (theme) and careers-industry-core.zip (plugin),
  * built by the repository's GitHub Action. The same file ships in the theme and the plugin; whichever loads first
@@ -51,38 +52,41 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			return defined( 'CI_GITHUB_REPO' ) ? CI_GITHUB_REPO : self::DEFAULT_REPO; }
 		public static function token() {
 			return defined( 'CI_GITHUB_TOKEN' ) ? (string) CI_GITHUB_TOKEN : ''; }
+		/** The request headers, with the token only when there is one. */
+		private static function headers( $accept ) {
+			$h = [
+				'Accept'     => $accept,
+				'User-Agent' => 'CareersIndustry-Updater',
+			];
+			if ( self::token() ) {
+				$h['Authorization'] = 'Bearer ' . self::token();
+			}
+			return $h;
+		}
 
 		/** Latest release (cached 1 hour; "Check again" on Dashboard › Updates clears it). Returns array or WP_Error. */
 		public static function release( $force = false ) {
 			if ( ! $force && ( $c = get_site_transient( 'ci_gh_release' ) ) !== false ) {
 				return $c;
 			}
-			if ( ! self::token() ) {
-				return new WP_Error( 'ci_gh_token', 'Add CI_GITHUB_TOKEN to wp-config.php to turn on updates.' );
-			}
 			$r = wp_remote_get(
 				'https://api.github.com/repos/' . self::repo() . '/releases/latest',
 				[
 					'timeout'     => 12,
 					'redirection' => 0, // the token goes to api.github.com only, never on to wherever a redirect points
-					'headers'     => [
-						'Authorization'        => 'Bearer ' . self::token(),
-						'Accept'               => 'application/vnd.github+json',
-						'X-GitHub-Api-Version' => '2022-11-28',
-						'User-Agent'           => 'CareersIndustry-Updater',
-					],
+					'headers'     => self::headers( 'application/vnd.github+json' ) + [ 'X-GitHub-Api-Version' => '2022-11-28' ],
 				]
 			);
 			if ( is_wp_error( $r ) ) {
 				$out = $r;
 			} elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) {
-				$out = new WP_Error( 'ci_gh_http', $code === 404 ? 'No release found, or the token can\'t read ' . self::repo() . '.' : 'GitHub returned HTTP ' . $code . '.' );
+				$out = new WP_Error( 'ci_gh_http', self::http_error( $code ) );
 			} else {
 				$d       = json_decode( wp_remote_retrieve_body( $r ), true );
 				$assets  = [];
 				$digests = [];
 				foreach ( (array) ( $d['assets'] ?? [] ) as $a ) {
-					$assets[ $a['name'] ] = $a['url']; // API url (works for private repos)
+					$assets[ $a['name'] ] = $a['url']; // API url (works with or without a token, and for a private repository with one)
 					// GitHub records each asset's SHA-256 ("sha256:…"); the download is checked against it before installing
 					if ( preg_match( '/^sha256:([0-9a-f]{64})$/i', (string) ( $a['digest'] ?? '' ), $m ) ) {
 						$digests[ $a['url'] ] = strtolower( $m[1] );
@@ -102,6 +106,17 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			}
 			set_site_transient( 'ci_gh_release', $out, is_wp_error( $out ) ? 15 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS );
 			return $out;
+		}
+
+		/** What the status line says when the release check gets an answer other than 200. */
+		private static function http_error( $code ) {
+			if ( 404 === $code ) {
+				return self::token() ? 'No release found, or the token can\'t read ' . self::repo() . '.' : 'No release found in ' . self::repo() . '. If the repository is private, add CI_GITHUB_TOKEN to wp-config.php.';
+			}
+			if ( ! self::token() && in_array( $code, [ 403, 429 ], true ) ) {
+				return 'GitHub limits checks without a token to 60 an hour, and this server reached it. Try again later, or add CI_GITHUB_TOKEN to wp-config.php.';
+			}
+			return 'GitHub returned HTTP ' . $code . '.';
 		}
 
 		private static function update_for( $c ) {
@@ -178,7 +193,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			return $t;
 		}
 
-		/** Private release assets need the token; GitHub then redirects to a signed download URL (fetched without it). */
+		/** Fetches the asset through the API (with the token, if there is one); GitHub then redirects to a signed download URL (fetched without it). */
 		public static function download( $reply, $package, $upgrader ) {
 			if ( $reply !== false || strpos( (string) $package, 'https://api.github.com/repos/' . self::repo() . '/releases/assets/' ) !== 0 ) {
 				return $reply;
@@ -188,11 +203,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 				[
 					'timeout'     => 30,
 					'redirection' => 0,
-					'headers'     => [
-						'Authorization' => 'Bearer ' . self::token(),
-						'Accept'        => 'application/octet-stream',
-						'User-Agent'    => 'CareersIndustry-Updater',
-					],
+					'headers'     => self::headers( 'application/octet-stream' ),
 				]
 			);
 			if ( is_wp_error( $r ) ) {

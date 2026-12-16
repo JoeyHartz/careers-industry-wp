@@ -6,7 +6,7 @@ This file is a copy. It is the same, byte for byte, as the plugin's `updater.php
 
 Page: `/codebase/careers-industry/inc/updater/` (`docs/site/src/content/docs/codebase/careers-industry/inc/updater.mdx`)
 
-Documented: 11. With facts: 11.
+Documented: 13. With facts: 13.
 
 ## `CI_GitHub_Updater::register`
 
@@ -38,6 +38,7 @@ Says which GitHub repository the releases come from.
 
 - Called by:
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::status`
 - Reads:
@@ -51,10 +52,25 @@ Says which GitHub repository the releases come from.
 Hands back the GitHub key from `wp-config.php`, or empty text when there isn't one.
 
 - Called by:
-  - `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
-  - `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::headers`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
 - Reads:
   - other `CI_GITHUB_TOKEN`: a constant in `wp-config.php`; an empty string when it is not defined
+
+## `CI_GitHub_Updater::headers`
+
+- Id: `careers-industry/inc/updater.php#CI_GitHub_Updater::headers`
+- Page: `/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--headers` (`docs/site/src/content/docs/codebase/careers-industry/inc/updater.mdx`)
+
+Builds the headers for a request to GitHub, with the key only when there is one.
+
+- Calls:
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
+- Called by:
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+- Assumes:
+  - Gives `Accept` (the argument) and `User-Agent: CareersIndustry-Updater`, plus `Authorization: Bearer <token>` only when `token()` is not empty: the only place the token is put in a request.
 
 ## `CI_GitHub_Updater::release`
 
@@ -64,8 +80,9 @@ Hands back the GitHub key from `wp-config.php`, or empty text when there isn't o
 Finds the latest release on GitHub: its version, notes, zips and their checksums. It keeps the answer for an hour.
 
 - Calls:
-  - `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::repo`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::headers`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
 - Called by:
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::plugin_info`
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::status`
@@ -74,9 +91,9 @@ Finds the latest release on GitHub: its version, notes, zips and their checksums
 - Reads:
   - transient `ci_gh_release`: a site transient; used as it is unless `$force` (no caller passes it)
 - Writes:
-  - transient `ci_gh_release`: a site transient: the release for an hour, or the error for 15 minutes; nothing is kept when there is no token
+  - transient `ci_gh_release`: a site transient: the release for an hour, or the error for 15 minutes
 - Sends:
-  - http `GET https://api.github.com/repos/<repo>/releases/latest`: with the token, following no redirect, 12-second timeout
+  - http `GET https://api.github.com/repos/<repo>/releases/latest`: with the token only if `CI_GITHUB_TOKEN` is defined (the repository is public), following no redirect, 12-second timeout
 - Assumes:
   - Gives an array (`version`, `tested`, `notes`, `url`, `date`, `assets` by file name, `digests` by asset address) or a `WP_Error`.
   - A 200 answer that isn't the expected JSON is kept for an hour with an empty `version`.
@@ -88,7 +105,24 @@ Known quirks:
 
   Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').
 
-  Evidence: careers-industry/inc/updater.php:56-57; calls are self::release() at :108, :230, :252, :273 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:479; grep finds no release( true.
+  Evidence: careers-industry/inc/updater.php:68-69; calls are self::release() at :123, :241, :263, :284 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:955; grep finds no release( true.
+
+## `CI_GitHub_Updater::http_error`
+
+- Id: `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
+- Page: `/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--http_error` (`docs/site/src/content/docs/codebase/careers-industry/inc/updater.mdx`)
+
+Words the error when GitHub answers the release check with something other than 200.
+
+- Calls:
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::repo`
+- Called by:
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+- Assumes:
+  - 404: with a token, "No release found, or the token can't read <repo>."; without one, "No release found in <repo>." and to add CI_GITHUB_TOKEN if the repository is private.
+  - 403 or 429 without a token: GitHub's limit of 60 checks an hour was reached; try again later or add CI_GITHUB_TOKEN.
+  - Any other code: "GitHub returned HTTP <code>."
 
 ## `CI_GitHub_Updater::update_for`
 
@@ -146,19 +180,19 @@ Adds the theme to WordPress's list of theme updates: as an update when there is 
 - Id: `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
 - Page: `/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--download` (`docs/site/src/content/docs/codebase/careers-industry/inc/updater.mdx`)
 
-Downloads an update's zip from the private repository with the key, then hands it to `verified` to check before WordPress installs it.
+Downloads an update's zip from the repository's release, with the key if there is one, then hands it to `verified` to check before WordPress installs it.
 
 - Runs when:
   - filter `upgrader_pre_download`: before WordPress downloads any update package
 - Calls:
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::repo`
-  - `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
+  - `careers-industry/inc/updater.php#CI_GitHub_Updater::headers`
   - `careers-industry/inc/updater.php#CI_GitHub_Updater::verified`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
   - file `a temporary zip`: from `download_url` after a redirect, or `wp_tempnam` when GitHub answers 200
 - Sends:
-  - http `GET https://api.github.com/repos/<repo>/releases/assets/<id>`: with the token, following no redirect, 30-second timeout
+  - http `GET https://api.github.com/repos/<repo>/releases/assets/<id>`: with the token only if `CI_GITHUB_TOKEN` is defined, following no redirect, 30-second timeout
   - http `GET the signed download address`: without the token, only over https and only to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`
 - Assumes:
   - Leaves every other package alone: one that isn't an asset address of `repo()`, or one another filter already answered.

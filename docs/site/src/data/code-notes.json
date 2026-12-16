@@ -2402,11 +2402,11 @@
  {
   "id": "updater-release-force-unused",
   "unit": "careers-industry-core/inc/updater.php#CI_GitHub_Updater::release",
-  "hash": "c58190a8aa",
+  "hash": "1f2768e79a",
   "kind": "dead-code",
   "status": "open",
   "summary": "`release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead.",
-  "detail": "Evidence: careers-industry-core/inc/updater.php:56-57; every call is `self::release()` (:108, :230, :252, :273) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:479); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.",
+  "detail": "Evidence: careers-industry-core/inc/updater.php:68-69; every call is `self::release()` (:123, :241, :263, :284) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:955); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -3262,11 +3262,11 @@
  {
   "id": "theme-updater-release-force-unused",
   "unit": "careers-industry/inc/updater.php#CI_GitHub_Updater::release",
-  "hash": "c58190a8aa",
+  "hash": "1f2768e79a",
   "kind": "dead-code",
   "status": "open",
   "summary": "`release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead. This is the theme's copy of the plugin's note `updater-release-force-unused`, so it shows on the theme's page.",
-  "detail": "Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').\n\nEvidence: careers-industry/inc/updater.php:56-57; calls are self::release() at :108, :230, :252, :273 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:479; grep finds no release( true.",
+  "detail": "Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').\n\nEvidence: careers-industry/inc/updater.php:68-69; calls are self::release() at :123, :241, :263, :284 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:955; grep finds no release( true.",
   "found": "batch 5 (theme PHP)"
  },
  {

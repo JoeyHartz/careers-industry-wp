@@ -1099,7 +1099,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `CI_GitHub_Updater::release`, **dead-code, open** (`updater-release-force-unused`, found batch 4 (rest of the plugin)): `release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead.
 
-  Evidence: careers-industry-core/inc/updater.php:56-57; every call is `self::release()` (:108, :230, :252, :273) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:479); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.
+  Evidence: careers-industry-core/inc/updater.php:68-69; every call is `self::release()` (:123, :241, :263, :284) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:955); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.
 
 ### careers-industry/assets/js/account.js
 
@@ -1664,7 +1664,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').
 
-  Evidence: careers-industry/inc/updater.php:56-57; calls are self::release() at :108, :230, :252, :273 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:479; grep finds no release( true.
+  Evidence: careers-industry/inc/updater.php:68-69; calls are self::release() at :123, :241, :263, :284 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:955; grep finds no release( true.
 
 ### dev/checks.php
 

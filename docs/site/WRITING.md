@@ -41,7 +41,7 @@ When you finish a page, read it as the reader: someone who knows only the earlie
 
 Links are checked when the site is built (`starlight-links-validator`), and a broken one stops the build. Link only to pages that are in `src/content/docs/` now. If a later lesson or a Codebase page isn't written yet, name it in words ("Part 3 covers PHP"), with no link, and leave the linking to whoever writes that page. `<Code>` and `<Walkthrough>` link a file name to its Codebase page by themselves, and only once that page exists.
 
-Never link to `CONTEXT.md` itself (on GitHub or anywhere else): the repository is private, so a reader would get an error page. Link a careers office word to its heading on the Domain words page instead (section 4). The links checker checks the part after `#` too, so a word that isn't in `CONTEXT.md` stops the build.
+Never link to `CONTEXT.md` itself (on GitHub or anywhere else): a reader would leave the Learn site for a raw file, and the links checker can't check a heading there. Link a careers office word to its heading on the Domain words page instead (section 4). The links checker checks the part after `#` too, so a word that isn't in `CONTEXT.md` stops the build.
 
 ## 4. Technical words: `<Term>`
 

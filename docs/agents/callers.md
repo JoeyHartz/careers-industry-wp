@@ -9996,6 +9996,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/privacy.php#cic_privacy_settings`
 
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::headers`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
+
+## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error`
+
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
+
 ## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
 
 - `careers-industry-core/inc/updater.php#CI_GitHub_Updater::plugin_info`
@@ -10006,6 +10015,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::repo`
 
 - `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error`
 - `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
 - `careers-industry-core/inc/updater.php#CI_GitHub_Updater::status`
 
@@ -10015,8 +10025,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::token`
 
-- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download`
-- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::headers`
+- `careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error`
 
 ## `careers-industry-core/inc/updater.php#CI_GitHub_Updater::update_for`
 
@@ -15429,6 +15439,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
 
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::headers`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+
+## `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
+
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+
 ## `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
 
 - `careers-industry/inc/updater.php#CI_GitHub_Updater::plugin_info`
@@ -15439,13 +15458,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/inc/updater.php#CI_GitHub_Updater::repo`
 
 - `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
 - `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
 - `careers-industry/inc/updater.php#CI_GitHub_Updater::status`
 
 ## `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
 
-- `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
-- `careers-industry/inc/updater.php#CI_GitHub_Updater::release`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::headers`
+- `careers-industry/inc/updater.php#CI_GitHub_Updater::http_error`
 
 ## `careers-industry/inc/updater.php#CI_GitHub_Updater::update_for`
 
