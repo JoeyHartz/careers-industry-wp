@@ -3,3 +3,35 @@
 Brief: docs/superpowers/specs/2026-12-16-coming-soon-mode-design.md
 
 Read the whole log before planning a phase. Entries are oldest first. Each phase reads the last entry's "For the next phase" before anything else, and the code as built before trusting any plan written earlier.
+
+## Phase 1: The page gate, the setting and the coming-soon page
+
+- Date: 2026-12-16
+- Pull request: pending
+- Status: IN PROGRESS
+
+### Shipped
+
+- The "Coming soon" setting in the Accounts settings (off by default) and the helpers that decide who is let in.
+
+### Rulings
+
+- Ruling: Rulings 1–11 in docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-1-page-gate.md stand.
+
+### Parked or left over
+
+- none yet
+
+### For the next phase
+
+- (written when the phase finishes)
+
+### Resume
+
+- Branch: claude/coming-soon-phase-1
+- Plan: docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-1-page-gate.md
+- Base: 1da554c3eca4c76839497434cab9edca520c8915
+- Pull request: none
+- Task 1: complete (d6093f3..464677e, review clean)
+- Checked at 464677e: `php dev/checks.php` — 4006 passed
+- Next: Task 2
