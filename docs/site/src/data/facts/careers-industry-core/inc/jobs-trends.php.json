@@ -1,0 +1,509 @@
+{
+ "cic_trends_views": {
+  "assumes": [
+   "PURE.",
+   "The keys are the kinds in `CIC_TRENDS_FILES`: `skills`, `timing`, `pay`."
+  ]
+ },
+ "cic_trends_base": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` checks, which lift it and run it on repository, file, raw and direct JSON addresses"
+   }
+  ],
+  "assumes": [
+   "PURE. `$o` is `cic_jobs_opts()`: its `repo` and `branch`.",
+   "A raw GitHub address or a `github.com/…/blob/…` link names its own branch; a `github.com/owner/repo` link uses the Branch setting, or `main`; a trailing `.git` is dropped.",
+   "Any other `.json` address, an empty setting, or an address without `http://` or `https://` gives `''`: no Trends."
+  ]
+ },
+ "cic_trends_valid": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` checks: each of the feed's three files reads as its own kind and not as the others; a three-number row is refused"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "Checks only that `date` is a string, that each list the kind needs is a plain list, and that every row has at least 5 (Skills), 9 (Timing) or 7 (Pay) values; the items inside the lists (a skill's `name` and `category`, a program's `id` and `label`, an industry's `id` and `name`) are not checked."
+  ]
+ },
+ "cic_trends_read": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_trends_read",
+    "note": "a single event scheduled by `cic_trends_due`; the anonymous function this file adds to the hook calls it without `$force`"
+   },
+   {
+    "kind": "admin",
+    "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
+    "note": "in `jobs.php`, with `$force = true`, before `cic_jobs_fetch( true )`; the flashed message adds \" Trends read.\" or \" Trends couldn’t be read:\" and the first failure"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test route `POST /ci-e2e/v1/trends-read`, which sets the GitHub stand-in's mode (`ci_e2e_trends`) first; forced unless `force` is false"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` checks that the hourly test comes before the request and a file is kept only after `cic_trends_valid` (they read the code; they don't run it)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "good, failing (`down`) and partly missing (`missing`) reads, and Refresh feed now"
+   }
+  ],
+  "calls": [
+   "cic_trends_base",
+   "cic_trends_valid",
+   "careers-industry-core/inc/jobs.php#cic_jobs_opts",
+   "careers-industry-core/inc/helpers.php#cic_http_get"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_trends_read",
+    "note": "the last read's record; unless `$force`, it goes back unchanged when it is from the same address and under `CIC_TRENDS_EVERY` (an hour) old"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "the feed's repository and branch, through `cic_jobs_opts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_trends_skills, cic_trends_timing, cic_trends_pay",
+    "note": "`{time, base, data}` for each file that answered 200 and passed `cic_trends_valid`, not autoloaded; a missing or failed file leaves its copy as it was"
+   },
+   {
+    "kind": "option",
+    "name": "cic_trends_read",
+    "note": "`{time, base, ok: [kinds], missing: [kinds], failed: {kind: message}}`, not autoloaded, written on every read that isn't skipped, even when the address is `''`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <base>reports/skills-dashboard.json, reports/timing.json, reports/pay.json",
+    "note": "through `cic_http_get`, `Accept: application/json`, 12-second timeout, one after another; none when the address is `''`"
+   }
+  ],
+  "assumes": [
+   "A 404 means the feed doesn't publish that file yet (`missing`); any other code but 200, no answer, or a file `cic_trends_valid` refuses is `failed`.",
+   "The time is recorded even when every file failed, so the next unforced read waits an hour."
+  ]
+ },
+ "cic_trends_due": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` check that `cic_jobs_fetch` calls it right after the import and that it schedules the event (they read the code)"
+   }
+  ],
+  "calls": [
+   "cic_trends_base",
+   "careers-industry-core/inc/jobs.php#cic_jobs_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_trends_read",
+    "note": "the last read's address and time"
+   },
+   {
+    "kind": "option",
+    "name": "cron",
+    "note": "`wp_next_scheduled( 'cic_trends_read' )`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cron",
+    "note": "a single `cic_trends_read` event for now, when a read is due and none is waiting"
+   }
+  ],
+  "assumes": [
+   "Only called after a successful feed fetch and import; a failed fetch doesn't schedule a read."
+  ]
+ },
+ "cic_trends_copy": {
+  "calls": [
+   "cic_trends_base",
+   "cic_trends_valid",
+   "careers-industry-core/inc/jobs.php#cic_jobs_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_trends_skills, cic_trends_timing, cic_trends_pay",
+    "note": "by `$kind`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "through `cic_jobs_opts`, to compare the copy's address with the current one"
+   }
+  ],
+  "assumes": [
+   "A copy read from another repository or branch than the one set now is never handed out."
+  ]
+ },
+ "cic_trends_median": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` checks: `[]` → `null`, `[4]` → 4, `[1, 2]` → 1.5, `[3, 1, 2]` → 2, `[1, 2, 4, 9]` → 3"
+   }
+  ],
+  "assumes": [
+   "PURE. The feed site's `median()`."
+  ]
+ },
+ "cic_trends_rows": {
+  "assumes": [
+   "PURE.",
+   "A row's first value holds its programs as bits, in the order of the file's `programs`; -1 for `$bit` or `$ind` matches every row."
+  ]
+ },
+ "cic_trends_choice": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "through `cic_trends_pay`: an unknown program and industry count as all"
+   }
+  ],
+  "assumes": [
+   "PURE. Matches the program's and industry's `id` exactly; an id the file doesn't have is -1, all."
+  ]
+ },
+ "cic_trends_stat": {
+  "assumes": [
+   "PURE. `pct` is a whole percent, or `null` when the group is empty or under `$small`."
+  ]
+ },
+ "cic_trends_skills": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends skills` checks, against the feed page's figures of 2026-12-15 (579 postings; 62%, 57% and 74%; Photoshop first)"
+   }
+  ],
+  "calls": [
+   "cic_trends_choice",
+   "cic_trends_rows",
+   "cic_trends_stat"
+  ],
+  "assumes": [
+   "PURE. Counts as the feed's `skills_dashboard.html` does.",
+   "`smallSampleBelow` defaults to 20; the industry is in column 2.",
+   "A posting counts once per skill and once per kind of skill; skills whose place isn't in the list are ignored.",
+   "The Kind of skill choice narrows `top`, `trend` and `table`, not `n`, the tiles or `kinds`.",
+   "Every skill in `skills` has a `name` and a `category` (read without a default in the line it builds)."
+  ]
+ },
+ "cic_trends_typical": {
+  "assumes": [
+   "PURE. Groups with no values are left out; a group under `$min` has a `null` median."
+  ]
+ },
+ "cic_trends_timing": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends timing` checks, against the feed page's figures of 2026-12-15 (355 dated, 96 by the employer; 18 days from 93; 295 open of 579)"
+   }
+  ],
+  "calls": [
+   "cic_trends_choice",
+   "cic_trends_rows",
+   "cic_trends_typical"
+  ],
+  "assumes": [
+   "PURE. Counts as the feed's `site_timing.html` does.",
+   "`minForMedian` defaults to 5 and `minForEmployerRow` to 3; the industry is in column 1.",
+   "A month of -1 leaves a job out of the timing counts; days up of -1 means not measured; a cycle of -1 or one not in the list is \"Not stated\".",
+   "Industries with the same number of measured jobs keep the file's order."
+  ]
+ },
+ "cic_trends_pay": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends pay` checks, against the feed page's figures of 2026-12-15 ($25.13/hr from 168; $70,000 from 78; 337 of 579 say)"
+   }
+  ],
+  "calls": [
+   "cic_trends_choice",
+   "cic_trends_rows",
+   "cic_trends_median",
+   "cic_trends_typical"
+  ],
+  "assumes": [
+   "PURE. Counts as the feed's `site_pay.html` does.",
+   "A job counts at the midpoint of its low and high ends; basis 0 is per hour, 1 per year, -1 not comparable.",
+   "Hourly spans start at 0, 18, 22, 26, 30 and 40; yearly ones at 0, 50,000, 60,000, 70,000, 85,000 and 100,000; the last has no end.",
+   "Only `hourlyTypes` get an hourly by-type list; yearly has none."
+  ]
+ },
+ "cic_trends_money": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "25.125 → \"$25.13/hr\", 25 → \"$25/hr\", 35.5 → \"$35.50/hr\", 70049 → \"$70,000\", 120250 → \"$120,300\""
+   }
+  ],
+  "assumes": [
+   "PURE. Basis 0 is per hour; anything else is per year."
+  ]
+ },
+ "cic_trends_days": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "18 → \"18 days\", 16.5 → \"16.5 days\", 1 → \"1 day\""
+   }
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "cic_trends_month": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "\"2026-11\" → \"Nov 2026\""
+   }
+  ],
+  "assumes": [
+   "PURE. Anything but a real `YYYY-MM` month comes back as it was."
+  ]
+ },
+ "cic_trends_bars": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "a `dl.cic-trends-bars` list, or `p.cic-trends-none` with `$empty`; handed back, not printed"
+   }
+  ],
+  "assumes": [
+   "Every item has four parts: label, value (or `null`), figure, rest.",
+   "The largest value fills 60%; any value, 0 included, gets at least a 1% bar."
+  ]
+ },
+ "cic_trends_typical_bars": {
+  "calls": [
+   "cic_trends_bars"
+  ],
+  "assumes": [
+   "`$groups` comes from `cic_trends_typical`; a `null` median shows \"too few to say\"."
+  ]
+ },
+ "cic_trends_grid": {
+  "calls": [
+   "cic_trends_month"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "a `table.cic-trends-grid` in a `.cic-trends-scroll` box, with a screen-reader caption, cells shaded `h1` to `h3`, and a Total column; handed back, not printed"
+   }
+  ]
+ },
+ "cic_trends_tiles": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "a `ul.cic-trends-tiles` list, with a `.cic-trends-meter` for a tile with a share; handed back, not printed"
+   }
+  ]
+ },
+ "cic_trends_panel": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "a `section.cic-trends-panel` with an `h2`; handed back, not printed"
+   }
+  ],
+  "assumes": [
+   "`$body` is already escaped: it goes in as it is."
+  ]
+ },
+ "cic_trends_n": {
+  "assumes": [
+   "PURE. Adds \"s\" unless the number is 1."
+  ]
+ },
+ "cic_trends_last": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` check that a read of a repository no longer set counts as no read, on the screen and in Settings"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "after the branch changes, the old failed read no longer shows"
+   }
+  ],
+  "calls": [
+   "cic_trends_base",
+   "careers-industry-core/inc/jobs.php#cic_jobs_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_trends_read",
+    "note": "the last read's note `{time, base, ok, missing, failed}`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "through `cic_jobs_opts`"
+   }
+  ],
+  "assumes": [
+   "A read counts only while its `base` is the address the settings make now, as `cic_trends_copy` does for the kept copies."
+  ]
+ },
+ "cic_trends_line": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "the `#cic-jobs-trends` row before a read, after a good, failed and partly missing read, after Refresh feed now, with a direct JSON link as the feed, and after the branch changes"
+   }
+  ],
+  "calls": [
+   "cic_trends_last",
+   "cic_trends_base",
+   "cic_trends_views",
+   "cic_trends_copy",
+   "careers-industry-core/inc/jobs.php#cic_jobs_opts",
+   "careers-industry-core/inc/helpers.php#cic_status_line"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_trends_read",
+    "note": "the last read's time, failures and missing files (through `cic_trends_last`: only a read of the repository and branch set now)"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs",
+    "note": "through `cic_jobs_opts`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "a `cic_status_line` (✓ Read or ✕ Couldn’t read / Trends needs a GitHub repository) or \"Not read yet\", the views with figures and the skills file's date, and a line for files not published yet; handed back, not printed"
+   }
+  ],
+  "assumes": [
+   "Shows only the first failure's message, after the names of every failed view."
+  ]
+ },
+ "cic_jobs_trends_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Jobs › Trends",
+    "note": "`admin.php?page=cic-jobs&tab=trends`, through `cic_jobs_tabs` and `cic_jobs_hub`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-admin-look.spec.js",
+    "note": "light and dark"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trends` checks that it needs `manage_options` and that the file loads nothing from outside (they read the code)"
+   }
+  ],
+  "calls": [
+   "cic_trends_last",
+   "cic_trends_views",
+   "cic_trends_copy",
+   "cic_trends_base",
+   "cic_trends_skills",
+   "cic_trends_timing",
+   "cic_trends_pay",
+   "cic_trends_median",
+   "cic_trends_tiles",
+   "cic_trends_bars",
+   "cic_trends_typical_bars",
+   "cic_trends_grid",
+   "cic_trends_panel",
+   "cic_trends_n",
+   "cic_trends_month",
+   "cic_trends_days",
+   "cic_trends_money",
+   "careers-industry-core/inc/jobs.php#cic_jobs_opts",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET['view'], $_GET['program'], $_GET['industry'], $_GET['kind']",
+    "note": "a view, program, industry or kind the file doesn't have is ignored; `industry` through `sanitize_key`, `program` and `kind` through `sanitize_text_field`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_trends_read",
+    "note": "for the failed and missing notes (through `cic_trends_last`: only a read of the repository and branch set now)"
+   },
+   {
+    "kind": "option",
+    "name": "cic_trends_skills, cic_trends_timing, cic_trends_pay",
+    "note": "through `cic_trends_copy`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the view links (`.cic-trends-views`), the source line, WordPress notices (`.cic-trends-note`), the Program links and Industry / Kind of skill form, then the chosen view's tiles and panels"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `manage_options`.",
+   "Counts the kept copy each time it opens; nothing is cached.",
+   "Without a GitHub repository, or without a file for the view, it stops after the notes."
+  ]
+ }
+}

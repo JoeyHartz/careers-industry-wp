@@ -1,6 +1,6 @@
 ---
 title: admin.css
-description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, Site Content › Pathways, the Jobs tables and Application tracking's summary, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, Site Content › Pathways, the Jobs tables, Application tracking's summary, Jobs › Trends' bars and tables, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 source: careers-industry-core/assets/admin.css
 ---
 
@@ -138,6 +138,19 @@ The comment names the parts: the major switch, each Pathway's row and its Role T
 - `.cic-track-sum` is Application tracking's summary: a wrapping row of boxes in the card color with the rule color for their edge, each number on its own line, larger.
 - `.cic-track-views` puts By job and By student side by side, each link at least 24 pixels tall; the open one (`aria-current="page"`) is bold, with a line under it in its own text color.
 - `.cic-track-who` is a job's list of students: its button at least 24 pixels tall. Its list takes the cell's text color (`color: inherit`), because WordPress gives a list in a `.widefat` table a fixed gray that is too dark to read in dark mode.
+
+### Jobs › Trends
+
+[`cic_jobs_trends_page`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_jobs_trends_page) and its drawing helpers print these. Every bar and shaded cell takes its color from the chart names in [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) (`--cic-bar`, `--cic-bar-2`, `--cic-bar-3`, `--cic-heat-1` to `-3`), so they follow the mode. The views (Skills, Timing, Pay) reuse `.cic-track-views`.
+
+- `.cic-trends-source` is the line saying where the figures came from: muted, wrapping. `.cic-trends-note` spaces the notices.
+- `.cic-trends-filters` is the filter bar, a box in the card color: the Program choice, `.cic-trends-seg`, is a row of joined links at least 32 pixels tall, the chosen one (`aria-current`) filled in the primary color; the Industry and Kind of skill form wraps beside it.
+- `.cic-trends-lede` and `.cic-trends-caveat` are the view's opening line and its muted caveat, kept to a readable width.
+- `.cic-trends-tiles` is the row of figures, a grid of boxes at least 200 pixels wide, the number large in the display face; `.cic-trends-meter` is a share's thin bar under it.
+- `.cic-trends-panel` is each section's box; its `h2` and `h3` are reset from the screens' small capitals. `.cic-trends-two` (3 to 2) and `.cic-trends-cols` (halves) put panels or lists side by side, one column at 960 pixels or less.
+- `.cic-trends-bars` is a bar list: a `dl` laid out as a grid, the label right-aligned, the bar (an `i` with its width set in the page) followed by its number and share. `.cic-trends-stack` and `.cic-trends-legend` are What's open now's bars in three parts, internship, co-op and entry-level (`.t1`, `.t2`), and the key to them.
+- `.cic-trends-grid` and `.cic-trends-months` are the tables: thin rules, right-aligned figures in even widths (`.num`), and in the grids a cell shaded `h1`, `h2` or `h3` by its count, the darkest bold. `.cic-trends-cell` puts a share's small bar beside it in the month table. `.cic-trends-scroll` lets a wide table scroll on its own.
+- `.cic-trends-proposed` lists the proposed skills in a wrapping row; `.cic-trends-none` is a muted, italic "None right now".
 
 ## If you changed this
 

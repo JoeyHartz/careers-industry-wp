@@ -43,7 +43,7 @@ It loads Node's `fs` and `path`, <Term k="playwright">Playwright</Term>'s `test`
 
 **Hide from the board keeps a job Active but off the board, until Show on the board.** On Active, the first job's "Hide … from the board" button leads back with "… is hidden from the job board." Its row has the label "Hidden from the board" and a Show button. The board leaves it out, and it is still Active and hidden. An import keeps it hidden. "Show … on the board" leads back with "… is on the job board again.", and the board equals the fixture.
 
-**Jobs › Settings shows the last import, and Refresh feed now says what it changed.** The Last import cell reads the fixture's number of postings, "active:". Refresh feed now leads back with "Feed refreshed: N postings loaded. N active: 0 added, 0 updated, 0 closed, 0 back."
+**Jobs › Settings shows the last import, and Refresh feed now says what it changed.** The Last import cell reads the fixture's number of postings, "active:". Refresh feed now leads back to Jobs › Settings (the address ends `page=cic-jobs&tab=settings`) with "Feed refreshed: N postings loaded. N active: 0 added, 0 updated, 0 closed, 0 back. Trends read."
 
 **The stored jobs are for Administrators only.** As `editor`, the Jobs screen answers 403, and Closed has no table. WordPress has no REST route for `ci_job` (404), and a stored job's `/?p=` address is 404. A Hide sent to `admin-post.php` with a made-up nonce is refused with 403, and the job isn't hidden.
 

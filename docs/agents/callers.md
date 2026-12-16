@@ -2846,6 +2846,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
 - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
 - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
 - `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
@@ -6622,6 +6623,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/helpers.php#cic_http_get`
 
 - `careers-industry-core/inc/advising.php#cic_adv_fetch`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 ## `careers-industry-core/inc/helpers.php#cic_list_pager`
@@ -6744,6 +6746,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
 - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_tz`
@@ -6943,6 +6946,119 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/jobs-tracking.php#cic_track_counts`
 - `careers-industry-core/inc/jobs-tracking.php#cic_track_entries`
 
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_bars`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_base`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_choice`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_days`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_grid`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
+- `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_median`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_money`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_month`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_grid`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_n`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_panel`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_rows`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_stat`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_skills`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_tiles`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_typical`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_pay`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_timing`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_valid`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
+
+## `careers-industry-core/inc/jobs-trends.php#cic_trends_views`
+
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+
 ## `careers-industry-core/inc/jobs.php#cic_jobs_clean`
 
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
@@ -6971,6 +7087,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/jobs.php#cic_jobs_opts`
 
+- `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+- `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
 - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 - `careers-industry-core/inc/jobs.php#cic_jobs_key`

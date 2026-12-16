@@ -104,7 +104,7 @@ Most postings on the Jobs & Internships page aren't written on this site at all.
 
 Since 15 December 2026 the board doesn't read the feed as it comes: each posting is stored in WordPress as a job, Active while it is in the feed and Closed once it leaves, and staff see them under Jobs › Active and Jobs › Closed. The reading is done by [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), in the background or when staff choose Refresh feed now. GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fetch` keeps two copies: a fresh one that lasts the Refresh every time (15 minutes to start with), and a last good copy, kept as an <Term k="option">option</Term>, that can stand in for up to a day. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="3d9793fc54">
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="faa264ec5e">
   <Step lines="1">It is given `$force`, which is `true` when the caller wants a new copy whatever happens. It hands back a list of postings, or an error.</Step>
   <Step lines="2-4">The settings, the feed's address from [`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url), and the name of the fresh copy, made from that address by [`cic_jobs_key`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_key).</Step>
   <Step lines="5">Unless forced, it tries the copies first.</Step>
@@ -121,7 +121,8 @@ Since 15 December 2026 the board doesn't read the feed as it comes: each posting
   <Step lines="54-62">It also saves them as the last good copy, with the address and the time.</Step>
   <Step lines="63-64">It records the time of this success and clears the last error.</Step>
   <Step lines="65">It imports the postings with [`cic_jobs_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import): a new posting becomes an Active job, a changed one is updated, one gone from the feed is Closed, and one back in it is Active again. Only a good read gets here, so a failure changes no stored job, and an empty list changes nothing either.</Step>
-  <Step lines="66-67">It hands back the postings.</Step>
+  <Step lines="66">It asks for Jobs › Trends' figures to be read again in the background with [`cic_trends_due`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_due), which does nothing if they were tried in the last hour.</Step>
+  <Step lines="67-68">It hands back the postings.</Step>
 </Walkthrough>
 
 Visitors don't start a fetch at all, except on a site that has never imported the feed. Every ten minutes, the cron job `cic_cron_feeds` fetches a new copy whenever [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh) says the fresh one has run out or the last try failed.

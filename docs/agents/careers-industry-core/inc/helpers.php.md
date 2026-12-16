@@ -31,6 +31,7 @@ Reads an address on another site, with safe settings: it refuses local addresses
 
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_fetch`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 - Sends:
   - http `GET $url`: with `wp_safe_remote_get`: no local or private addresses, at most 5 redirects, 8 MB at most, a CareersIndustry user agent and the given Accept header
@@ -126,6 +127,7 @@ Writes a short status line for a staff screen: a tick and the text in green, or 
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Sends:
   - output `<span class="cic-is-ok"> or <span class="cic-is-bad">`: returned, not printed; colored by `admin-ui.css`

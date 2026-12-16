@@ -113,7 +113,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 **Related.** Calls [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all), [`cic_schedule_cron`](#fn-cic_schedule_cron) and the functions named in the steps. [`cic_deactivate`](#fn-cic_deactivate) is its opposite.
 </Function>
 
-<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="9a925ed798">
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="9d5360e8d1">
 <Summary>Stops the plugin's background tasks when staff turn it off.</Summary>
 
 **When it runs.** When staff press Deactivate for the plugin on the Plugins screen. `register_deactivation_hook( __FILE__, 'cic_deactivate' )` arranges it.
@@ -122,7 +122,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 
 <Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_deactivate">
   <Step lines="1">The function's name. It needs nothing.</Step>
-  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, the one-off send of the analytics queue (`cic_analytics_flush`), and the one-off send of the deletions from PostHog (`cic_analytics_erase`).</Step>
+  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, the one-off read of Jobs › Trends (`cic_trends_read`), the one-off send of the analytics queue (`cic_analytics_flush`), and the one-off send of the deletions from PostHog (`cic_analytics_erase`).</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 

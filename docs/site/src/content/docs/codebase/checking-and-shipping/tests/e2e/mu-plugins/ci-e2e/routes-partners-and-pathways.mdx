@@ -200,6 +200,15 @@ Spec `53-jobs-admin` checks the jobs stored in WordPress ([`jobs-store.php`](/co
 | `/jobs-import` | POST | Imports `postings` (the items that are objects) with [`cic_jobs_import`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import), as a read of the feed would, without deleting the stored jobs first. Answers `{ note }`: the import's counts, or `null` when the list was empty and nothing was imported. |
 | `/jobs-list` | GET | Every stored job, Active and Closed, in the feed's order, from [`cic_jobs_records`](/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_records): a list of `{ id, title, state, hidden, closed }`, where `closed` is the time it closed (0 while Active). |
 
+### Jobs › Trends
+
+Spec `55-trends` checks Jobs › Trends ([`jobs-trends.php`](/codebase/careers-industry-core/inc/jobs-trends/)). Its report files come from the fixtures folder's `trends/`, through the outside-requests stub on [the outside requests and mail page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/). It starts and ends with `trends-reset`.
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/trends-read` | POST | Sets the stub's switch, the option `ci_e2e_trends`, to `mode` (`down`, `missing`, or empty for the good files; cleaned with `sanitize_key`), then reads the report files with [`cic_trends_read`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_read), forced unless `force` is sent as `false`. Answers the read's note: `{ time, base, ok, missing, failed }`. |
+| `/trends-reset` | POST | Deletes the kept copies (`cic_trends_skills`, `cic_trends_timing`, `cic_trends_pay`), the last read's note (`cic_trends_read`), the switch `ci_e2e_trends` and the job feed's setting `cic_jobs`, so the feed is the default repository again, and clears any planned `cic_trends_read` run. Answers `{ ok: true }`. |
+
 ### Knowledge pages
 
 Spec `49-knowledge-pages` checks the [knowledge pages](/codebase/careers-industry-core/inc/relationships/knowledge/) and their routes. Its pages are titled "E2E KP …" or marked with the meta `cic_e2e_kp`; its Events and Expos come from `plan-event` and `plan-expo`, and its Organizations from `relp-seed`.

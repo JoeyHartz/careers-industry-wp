@@ -2389,7 +2389,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:43) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists "the job feed" among Settings' tabs, and names Jobs › Settings among the features' own settings.
+  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:48) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists "the job feed" among Settings' tabs, and names Jobs › Settings among the features' own settings.
 
 ### careers-industry-core/inc/admin-menu.php
 

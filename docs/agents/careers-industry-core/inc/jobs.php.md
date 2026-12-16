@@ -16,6 +16,12 @@ Documented: 8. With facts: 8.
 Reads the job feed's settings, with the defaults filling any gap.
 
 - Called by:
+  - `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_copy`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_last`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_read`
   - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/jobs.php#cic_jobs_key`
@@ -117,7 +123,7 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - rest `GET /ci/v1/jobs`: public; the closure answers the stored Active jobs (`cic_jobs_active`), after the approved submitted jobs (`cic_jobsub_public`), and answers 502 with `{error}` only when `cic_jobs_state` is `failed` and there are none; it calls this function only through the first import
   - cron `cic_jobs_refresh`: a single event this function schedules; the closure calls it with `$force = true`
   - cron `cic_cron_feeds`: from the closure in `careers-industry-core.php`, with `$force = true`, when `cic_jobs_fresh()` is false
-  - admin `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`
+  - admin `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `manage_options` and the `cic_jobs_refresh` nonce; forced, after `cic_trends_read( true )`; the result, with whether Trends was read, is flashed with `cic_flash`, then `wp_safe_redirect` to Jobs › Settings
   - cli `tests/e2e/setup.sh`: `wp eval 'cic_jobs_fetch( true ); …'`
   - test `tests/e2e/specs/01-public.spec.js`: through `GET /wp-json/ci/v1/jobs`
 - Calls:
@@ -128,6 +134,7 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - `careers-industry-core/inc/helpers.php#cic_feed_copy`
   - `careers-industry-core/inc/helpers.php#cic_http_get`
   - `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_due`
 - Called by:
   - `careers-industry-core/careers-industry-core.php#cic_activate`
   - `careers-industry-core/inc/jobs-store.php#cic_jobs_first_import`
@@ -172,16 +179,18 @@ Writes what an import changed as one sentence, like "42 active: 3 added, 1 updat
 - Id: `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Draws Jobs › Settings: the four settings, which address is being read, whether it works, the last import, and a button to fetch now.
+Draws Jobs › Settings: the four settings, which address is being read, whether it works, the last import, when Jobs › Trends was last read, and a button to fetch now.
 
 - Runs when:
   - test `tests/e2e/specs/53-jobs-admin.spec.js`: the Last import row and the Refresh message
+  - test `tests/e2e/specs/55-trends.spec.js`: the Trends row (`#cic-jobs-trends`) after a good and a failed read, and Refresh feed now ending here with "Trends read."
 - Calls:
   - `careers-industry-core/inc/jobs.php#cic_jobs_opts`
   - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/helpers.php#cic_status_line`
   - `careers-industry-core/inc/jobs.php#cic_jobs_import_line`
+  - `careers-industry-core/inc/jobs-trends.php#cic_trends_line`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
 - Reads:
@@ -191,7 +200,7 @@ Draws Jobs › Settings: the four settings, which address is being read, whether
   - option `cic_jobs_import`: the last import's note, for the Last import row (`#cic-jobs-import`)
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce
+  - output `HTML`: the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, the last import, the Trends row from `cic_trends_line`, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce
 - Assumes:
   - Prints nothing for anyone without `manage_options`.
   - Calls `cic_jobs_fetch()` unforced, so it can wait up to 12 seconds on the feed when no copy is saved.

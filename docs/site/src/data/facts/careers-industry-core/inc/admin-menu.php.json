@@ -380,22 +380,27 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings"
+    "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings; and the `trends` check that Trends is after Application tracking and before Settings"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-    "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Settings), and Active, Closed, Application tracking and Settings without it"
+    "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Trends, Settings), and Active, Closed, Application tracking, Trends and Settings without it"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/06-admin.spec.js",
-    "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking and Settings, opening on Active"
+    "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking, Trends and Settings, opening on Active"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/54-application-tracking.spec.js",
-    "note": "the Application tracking tab, before Settings"
+    "note": "the Application tracking tab, before Trends and Settings"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "the Trends tab, after Application tracking"
    }
   ],
   "calls": [

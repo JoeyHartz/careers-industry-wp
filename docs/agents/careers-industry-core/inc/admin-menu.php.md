@@ -46,6 +46,7 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
+  - `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page`
   - `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
@@ -379,13 +380,14 @@ Draws Knowledge, the staff's Knowledge pages, for people with Manage relationshi
 - Id: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Application tracking and Settings, where the job board reads its postings, for every Administrator.
+Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Application tracking, Trends and Settings, where the job board reads its postings, for every Administrator.
 
 - Runs when:
-  - test `dev/checks.php`: the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Settings), and Active, Closed, Application tracking and Settings without it
-  - test `tests/e2e/specs/06-admin.spec.js`: the plain Administrator's Jobs menu: Active, Closed, Application tracking and Settings, opening on Active
-  - test `tests/e2e/specs/54-application-tracking.spec.js`: the Application tracking tab, before Settings
+  - test `dev/checks.php`: the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings; and the `trends` check that Trends is after Application tracking and before Settings
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Trends, Settings), and Active, Closed, Application tracking, Trends and Settings without it
+  - test `tests/e2e/specs/06-admin.spec.js`: the plain Administrator's Jobs menu: Active, Closed, Application tracking, Trends and Settings, opening on Active
+  - test `tests/e2e/specs/54-application-tracking.spec.js`: the Application tracking tab, before Trends and Settings
+  - test `tests/e2e/specs/55-trends.spec.js`: the Trends tab, after Application tracking
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
@@ -407,7 +409,7 @@ Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administr
 - Id: `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Jobs, with the tabs `cic_jobs_tabs` lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, and the job board's settings.
+Draws Jobs, with the tabs `cic_jobs_tabs` lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, what students are applying to, what the jobs ask for, when they're posted and what they pay, and the job board's settings.
 
 - Runs when:
   - admin `Jobs`

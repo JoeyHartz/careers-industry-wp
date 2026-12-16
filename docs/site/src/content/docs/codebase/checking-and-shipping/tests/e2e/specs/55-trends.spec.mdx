@@ -1,0 +1,149 @@
+---
+title: 55-trends.spec.js
+description: The end-to-end tests of Jobs › Trends. Skills, Timing and Pay from the job board feed's report files of 15 December 2026; the program and industry choice; a failed read that keeps the last good figures; Timing and Pay not published yet; Refresh feed now; a feed set as a direct link; Administrators only; WCAG 2 AA in light and dark mode.
+source: tests/e2e/specs/55-trends.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Jobs › Trends, added on 16 December 2026 (phase 5b of the admin's new menus). The screen shows Skills, Timing and Pay: the figures the job board feed's own public Trends pages show, worked out from three report files the feed <Term k="repository">repository</Term> publishes. On the test site those files are <Term k="fixture">fixtures</Term>, copies of the feed's files of 15 December 2026, so the figures the tests expect are the ones the feed's pages showed that day. The file's first comment says so, and names the two helper <Term k="route">routes</Term> it uses. It has thirteen tests: eleven, and one accessibility test run twice, in light and dark mode.
+
+## Where it fits
+
+- The screen is [`jobs-trends.php`](/codebase/careers-industry-core/inc/jobs-trends/) in the <Term k="plugin">plugin</Term>. Its tab is listed by [`cic_jobs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs).
+- The report files are [`fixtures/trends/skills-dashboard.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/skills-dashboard/), [`fixtures/trends/timing.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/timing/) and [`fixtures/trends/pay.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/pay/). The test site's helper plugin, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), answers the plugin's <Term k="request">requests</Term> for them. It has a switch, the <Term k="option">option</Term> `ci_e2e_trends`: empty, it answers with the files; `down`, every request fails as an unreachable host would; `missing`, Timing's and Pay's requests get a 404 answer, as before the feed published those files.
+- The helper plugin's route `trends-read` sets that switch to the `mode` the test sends, then calls `cic_trends_read` with `force` (true unless the test sends `force: false`, which this spec never does), and answers with how the read went: `{ time, base, ok, missing, failed }`. Its route `trends-reset` deletes the kept copies (`cic_trends_skills`, `cic_trends_timing`, `cic_trends_pay`), the last read (`cic_trends_read`), the switch, and the Jobs › Settings option `cic_jobs`, so the feed setting goes back to its default. It also takes `cic_trends_read` off the background task list.
+- `admin` and `editor` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes. `admin` is an Administrator without Manage relationships; `editor` has WordPress's Editor role, without `manage_options`.
+- [`54-application-tracking.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/) tests the tab before this one in the Jobs menu.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+It loads Node's `fs` and `path`, <Term k="playwright">Playwright</Term>'s `test` and `expect`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`openTab`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab) from the helpers. It keeps `R`, the helper routes' address; `TRENDS`, the screen's address; `SETTINGS`, Jobs › Settings' address; `AXE`, the axe-core accessibility checker's code, read from its file; and `SKILLS` and `PAY`, the Skills and Pay fixtures, read with [`FIX`](#fn-FIX). It defines [`FIX`](#fn-FIX), [`tiles`](#fn-tiles), [`bar`](#fn-bar), [`read`](#fn-read) and [`go`](#fn-go).
+
+- **The tests run in order** (`mode: 'serial'`). Later tests count on what earlier ones read.
+- **Before them**, `trends-reset` must succeed, so the site has never read Trends. **After them**, `trends-reset` runs, then [`read`](#fn-read), so the site is left with the figures in place, as a site that has read them would be.
+
+## The tests
+
+**The Jobs menu lists Trends after Application tracking, for every Administrator; before a read it says so.** As `admin`, the Jobs menu's items are Active, Closed, Application tracking, Trends and Settings. The Trends tab marks its menu item and offers Skills, Timing and Pay. Before any read it says "No figures yet. Trends is read after the next job import." with no tiles, and Jobs › Settings says "Not read yet."
+
+**Skills: the feed page's figures, with where they came from.** [`read`](#fn-read) answers that all three files read well, from `https://raw.githubusercontent.com/JoeyHartz/design-job-board-feed/main/`. Skills is the view that opens. Its source line names "Dec 15, 2026" and the Design Job Board's daily report, says it was read from GitHub, and links to Jobs › Settings. The tiles read 579, 62% (358 of 579), 57% and 74%. The four panels are Most asked-for skills (fifteen, Photoshop first at "146 25%"), Kinds of skill (Software first at "309 53%"), Month by month (October, November and December 2026, with five skills) and Proposed skills ("None right now."). Opening "All the numbers: all programs" shows Photoshop's whole row.
+
+**The program and industry choice narrows every figure and carries across the views.** Choosing UI/UX & Digital Product puts `program=UX` in the address, and the first tile becomes the number of Skills rows with that program's bit set, counted from `SKILLS` in the test itself. A kind of skill, Software, leaves five rows in Kinds of skill. An industry, Transportation, is added, then the Pay link keeps the program and the industry but drops the kind of skill, which Pay doesn't offer. The counts Pay states add up to the `PAY` rows of that program and industry. All goes back to every program and keeps the industry.
+
+**Timing: the feed page's figures.** The tiles read 355, 18 days and 295. The four panels are when each hiring cycle's jobs appear (seven rows, from Winter 2027 to Not stated), how long jobs stay up (Co-op "too few to say", Entry-level 16.5 days), what's open now (Design studios and agencies first, 47) and employers by month (31 rows, SharkNinja first).
+
+**Pay: the feed page's figures.** The tiles read $25.13/hr, $70,000 and 58% (337 of 579 jobs, 246 with a figure that can be compared). The panels are pay per hour for internships and co-ops, pay per year for entry-level jobs, and how often pay is stated.
+
+**A failed read keeps the last good figures and says so, here and in Jobs › Settings.** A read with the switch at `down` fails for all three files. The screen says Trends couldn't be read from GitHub and shows the figures read before, the same tiles as the Skills test. Jobs › Settings says it couldn't read Skills, Timing, Pay, and names the figures of Dec 15, 2026 it still has.
+
+**Until the feed publishes Timing and Pay, those views say so and Skills works.** After `trends-reset`, a read with the switch at `missing` reads Skills and finds Timing and Pay missing. Skills shows its tiles; Timing and Pay each say "Timing and Pay aren’t available yet." with no tiles, and Jobs › Settings says they aren't published by the feed yet.
+
+**Refresh feed now reads Trends at once.** After `trends-reset`, a read with an empty `mode` puts the switch back, and a second `trends-reset` forgets that read. Jobs › Settings says "Not read yet". Pressing Refresh feed now comes back to Jobs › Settings with "Trends read.", and Timing then shows its figures.
+
+**A feed set as a direct link to a JSON file has no Trends, and the screen says so.** Saving `https://example.com/e2e-feed.json` as the feed makes Jobs › Settings say Trends needs a GitHub repository, and the Trends screen says it points at a direct link to a file, not a GitHub repository, with no tiles. `trends-reset` puts the feed setting back, even if the test fails.
+
+**After the repository or branch changes, the last read and its figures no longer show.** After `trends-reset`, a read with the switch at `down` fails for the default repository. Saving the branch `e2e-other` in Jobs › Settings makes its Trends row read "Not read yet.", and each of Skills, Timing and Pay says "No figures yet. Trends is read after the next job import." with no tiles, not the old repository's failure. `trends-reset` puts the feed setting back, even if the test fails.
+
+**Trends is for Administrators only.** As `editor`, the screen answers 403 and shows no tiles.
+
+**Trends meets WCAG 2 AA in every view (light and dark mode).** In each mode, Skills, Timing and Pay are opened in turn, every disclosure is opened, and axe-core finds no WCAG 2 A or AA problem.
+
+## Functions
+
+<Function file="tests/e2e/specs/55-trends.spec.js" name="FIX" hash="18df4fc633">
+<Summary>Reads one of the Trends fixtures and turns it from JSON into data.</Summary>
+
+**When it runs.** When the file loads, twice: for `SKILLS` and `PAY`.
+
+**What goes in / what comes out.** `f`, a file name in `fixtures/trends/`. It hands back the file's contents, read as <Term k="json">JSON</Term>.
+
+<Walkthrough file="tests/e2e/specs/55-trends.spec.js" name="FIX">
+  <Step lines="1">An <Term k="arrow-function">arrow function</Term>: it builds the path from the spec's own <Term k="folder">folder</Term>, reads the file, and parses it.</Step>
+</Walkthrough>
+
+**If you changed this.** The test site answers the plugin from the same files, so the counts a test works out from them match what the screen counts.
+
+**Related.** Reads [`skills-dashboard.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/skills-dashboard/) and [`pay.json`](/codebase/checking-and-shipping/tests/e2e/fixtures/trends/pay/).
+</Function>
+
+<Function file="tests/e2e/specs/55-trends.spec.js" name="tiles" hash="9e99dcbff3">
+<Summary>Reads the big numbers on the view's tiles, in order.</Summary>
+
+**When it runs.** In the Skills, choice, Timing, Pay, failed read, missing files and Refresh feed now tests.
+
+**What goes in / what comes out.** `page`. It hands back a <Term k="promise">promise</Term> of the tiles' numbers as text, with spaces trimmed (`['579', '62%', '57%', '74%']`).
+
+<Walkthrough file="tests/e2e/specs/55-trends.spec.js" name="tiles">
+  <Step lines="1">An <Term k="async-function">async</Term> arrow function: it reads the text of every `b` in `.cic-trends-tiles`'s items, then trims each.</Step>
+</Walkthrough>
+
+**If you changed this.** A tile's number is its `b`; reading the whole item would add its label and its "of" line.
+
+**Related.** Used throughout the tests.
+</Function>
+
+<Function file="tests/e2e/specs/55-trends.spec.js" name="bar" hash="9805bab501">
+<Summary>Finds the first bar's figures in one panel.</Summary>
+
+**When it runs.** In the Skills test.
+
+**What goes in / what comes out.** `page` and `n`, the panel's place, counting from 0. It hands back a Playwright locator for the first `dd` in that panel's `.cic-trends-bars` list: the bar's count and percent ("146 25%").
+
+<Walkthrough file="tests/e2e/specs/55-trends.spec.js" name="bar">
+  <Step lines="1">An arrow function that hands back the locator. A locator finds the element each time it is used.</Step>
+</Walkthrough>
+
+**If you changed this.** Panels are counted in the order the view draws them, so a new panel before Most asked-for skills or Kinds of skill would move `n`.
+
+**Related.** Used by the Skills test.
+</Function>
+
+<Function file="tests/e2e/specs/55-trends.spec.js" name="read" hash="18bc6aedc6">
+<Summary>Asks the test site to read Trends now, with the GitHub stand-in's switch set, and hands back how the read went.</Summary>
+
+**When it runs.** In the Skills, failed read, missing files, Refresh feed now and Administrators only tests, and after the tests.
+
+**What goes in / what comes out.** `request`, Playwright's request maker, and `mode`: `''` (the files answer, the default), `'down'` (every request fails) or `'missing'` (Timing and Pay answer 404). It hands back the read's note: `ok`, `missing` and `failed` by kind, with `time` and `base`.
+
+<Walkthrough file="tests/e2e/specs/55-trends.spec.js" name="read">
+  <Step lines="1">An async arrow function with its two arguments.</Step>
+  <Step lines="2">Sends `trends-read` the mode.</Step>
+  <Step lines="3">The answer must be a success; if not, the route's text is shown with the failure.</Step>
+  <Step lines="4">Hands back the answer, read as JSON.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The switch stays as it was last set. A test that reads with `down` leaves it there until the next read or `trends-reset`.
+
+**Related.** Calls the helper plugin's `trends-read`, which calls `cic_trends_read`.
+</Function>
+
+<Function file="tests/e2e/specs/55-trends.spec.js" name="go" hash="0afea03341">
+<Summary>Opens the Trends screen, with anything added to its address, and waits for its tab.</Summary>
+
+**When it runs.** At the start of most tests, and between their steps.
+
+**What goes in / what comes out.** `page`, and `q`, more of the address (`&view=timing`, `&view=pay`), empty by default. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/55-trends.spec.js" name="go">
+  <Step lines="1">An async arrow function with its two arguments.</Step>
+  <Step lines="2">Opens the screen's address with `q` added.</Step>
+  <Step lines="3">Waits until the open tab reads Trends.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that opens the screen goes through here, but for the Administrators only test, which opens it as `editor` and expects a 403.
+
+**Related.** Opens [`cic_jobs_trends_page`](/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_jobs_trends_page).
+</Function>

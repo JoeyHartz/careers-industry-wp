@@ -110,7 +110,7 @@
    {
     "kind": "admin",
     "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
-    "note": "`manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`"
+    "note": "`manage_options` and the `cic_jobs_refresh` nonce; forced, after `cic_trends_read( true )`; the result, with whether Trends was read, is flashed with `cic_flash`, then `wp_safe_redirect` to Jobs › Settings"
    },
    {
     "kind": "cli",
@@ -130,7 +130,8 @@
    "cic_jobs_clean",
    "careers-industry-core/inc/helpers.php#cic_feed_copy",
    "careers-industry-core/inc/helpers.php#cic_http_get",
-   "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_import",
+   "careers-industry-core/inc/jobs-trends.php#cic_trends_due"
   ],
   "reads": [
    {
@@ -223,7 +224,8 @@
    "cic_jobs_feed_url",
    "cic_jobs_fetch",
    "careers-industry-core/inc/helpers.php#cic_status_line",
-   "cic_jobs_import_line"
+   "cic_jobs_import_line",
+   "careers-industry-core/inc/jobs-trends.php#cic_trends_line"
   ],
   "reads": [
    {
@@ -253,7 +255,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce"
+    "note": "the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, the last import, the Trends row from `cic_trends_line`, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce"
    }
   ],
   "assumes": [
@@ -265,6 +267,11 @@
     "kind": "test",
     "name": "tests/e2e/specs/53-jobs-admin.spec.js",
     "note": "the Last import row and the Refresh message"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/55-trends.spec.js",
+    "note": "the Trends row (`#cic-jobs-trends`) after a good and a failed read, and Refresh feed now ending here with \"Trends read.\""
    }
   ]
  }

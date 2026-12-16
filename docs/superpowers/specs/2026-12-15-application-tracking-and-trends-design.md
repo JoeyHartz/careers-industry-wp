@@ -95,6 +95,11 @@ site. They show the same figures, sections and caveats as the feed site's tabs, 
 - Part B also changes `design-job-board-feed` (the two new report files, the maintenance step that commits them, a
   test, and its README). That change is pushed to the feed repository's working branch for the owner to merge; until it
   is merged, Trends shows Skills and says Timing and Pay aren't available yet.
+- **As built (phase 5b, 2026-12-16).** `reports/skills.json` holds totals only, so it can't give the combined Program
+  and Industry figures the Skills view needs. Skills reads a new file instead, `reports/skills-dashboard.json`: the rows
+  the feed's Skills page embeds. All three files are written by the feed's "Build feed" Action
+  (`scripts/trends_reports.py`), not the weekly maintenance, so they change with each build of the public site and
+  always match it. Until the feed change is merged, all three views say they aren't available yet.
 
 ## Decisions for the owner
 

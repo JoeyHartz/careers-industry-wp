@@ -15,7 +15,7 @@ It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>
 
 ## Where it fits
 
-[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads it as `cic-admin-ui` on Careers & Industry screens, at <Term k="priority">priority</Term> 5, after the theme's `fonts.css` and the site's <Term k="design-token">design tokens</Term>, and before each screen's own stylesheet: [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) on the plugin's menu pages and [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) on the Relationships app's screens (the Organizations list and its tabs, and Events › Plan templates). Those two take every color from this file's `--cic-*` names. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) runs axe-core on 31 screens, the Organizations list among them, and on each of the Relationships app's screens with Manage relationships, in both modes.
+[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads it as `cic-admin-ui` on Careers & Industry screens, at <Term k="priority">priority</Term> 5, after the theme's `fonts.css` and the site's <Term k="design-token">design tokens</Term>, and before each screen's own stylesheet: [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) on the plugin's menu pages and [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) on the Relationships app's screens (the Organizations list and its tabs, and Events › Plan templates). Those two take every color from this file's `--cic-*` names. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) runs axe-core on 38 screens, the Organizations list among them, and on each of the Relationships app's screens with Manage relationships, in both modes.
 
 ## Before reading this
 
@@ -35,6 +35,7 @@ The first rule, on `.cic-ui`, names each color by what it does on a staff screen
 - `--cic-primary` and `--cic-primary-2` (navy, and navy under the pointer), `--cic-on-primary` (text on navy), `--cic-link`;
 - `--cic-accent` (orange text, on hover), `--cic-mark` (the site's bright orange, for markers), `--cic-focus` (the focus ring), `--cic-check` (ticked boxes), and `--cic-arrow`, a small drawing of a select's arrow;
 - five status pairs, each a text color and a background that pass WCAG AA together: `--cic-ok`, `--cic-warn`, `--cic-bad`, `--cic-info` and `--cic-quiet`, each with a `-bg`;
+- charts, for Jobs › Trends: `--cic-bar` (a bar, the site's second navy), `--cic-bar-2` and `--cic-bar-3` (a stack's second and third parts, orange ink and a deep teal), each at least 3 to 1 against a card, and `--cic-heat-1` to `--cic-heat-3`, three shades of blue behind a table's counts, each keeping the ink at AA;
 - `--cic-font` and `--cic-display`, the site's two typefaces;
 - `--cic-sticky-top`, how far below the top a table's header stops: 32 pixels under WordPress's bar, 46 on a narrow screen, and 0 at 600 pixels or less, where the bar scrolls away.
 
@@ -46,6 +47,8 @@ Most names follow the site's own tokens, which switch to dark values in the them
 
 - `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])`: the device is dark and the person didn't choose Light;
 - `:root[data-theme="dark"]`: the person chose Dark.
+
+The chart names are among them: in dark mode a bar is a light blue (`#9db8e8`), a stack's third part a light teal, and the three table shades step from deep navy to a brighter blue; `--cic-bar-2` follows the site's `--orange-ink`.
 
 This is the switch the website uses, so the staff screens and the site agree. `admin-ui.php` writes `data-theme` on the page's `<html>` from each person's choice on their profile.
 

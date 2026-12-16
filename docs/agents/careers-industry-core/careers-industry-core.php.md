@@ -65,9 +65,9 @@ Stops the plugin's background tasks when staff turn it off.
   - hook `deactivate_careers-industry-core/careers-industry-core.php`: `register_deactivation_hook`: Deactivate on the Plugins screen
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - option `cron`: every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh`, `cic_analytics_flush` and `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)
+  - option `cron`: every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh`, `cic_trends_read`, `cic_analytics_flush` and `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)
 - Assumes:
-  - Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by `cic_schedule_cron` when a deletion waits, or by the next `cic_analytics_forget`.
+  - Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_trends_read` by the next job import (`cic_trends_due`); `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by `cic_schedule_cron` when a deletion waits, or by the next `cic_analytics_forget`.
 
 ## `cic_schedule_cron`
 

@@ -2472,17 +2472,17 @@
  {
   "id": "help-settings-tab-misses-tabs",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "240b7b7dbd",
+  "hash": "6931dd44d6",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
-  "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:43) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists \"the job feed\" among Settings' tabs, and names Jobs › Settings among the features' own settings.",
+  "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:48) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists \"the job feed\" among Settings' tabs, and names Jobs › Settings among the features' own settings.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "help-dashboard-tab-names-health",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "240b7b7dbd",
+  "hash": "6931dd44d6",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -2532,7 +2532,7 @@
  {
   "id": "jobs-fetch-accepts-any-json-array",
   "unit": "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-  "hash": "3d9793fc54",
+  "hash": "faa264ec5e",
   "kind": "question",
   "status": "fixed",
   "summary": "An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.",
@@ -2552,7 +2552,7 @@
  {
   "id": "jobs-header-names-old-settings-path",
   "unit": "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-  "hash": "27b143d54c",
+  "hash": "153e3b597e",
   "kind": "comment-mismatch",
   "status": "fixed",
   "summary": "The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.",
@@ -5402,7 +5402,7 @@
  {
   "id": "help-one-person-says-all-accounts",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "240b7b7dbd",
+  "hash": "6931dd44d6",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",

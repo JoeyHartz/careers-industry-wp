@@ -7485,7 +7485,7 @@
    "file": "careers-industry-core/careers-industry-core.php",
    "name": "cic_deactivate",
    "page": "/codebase/careers-industry-core/careers-industry-core/#fn-cic_deactivate",
-   "pageHash": "9a925ed798",
+   "pageHash": "9d5360e8d1",
    "summary": "Stops the plugin's background tasks when staff turn it off.",
    "hasFacts": true,
    "triggers": [
@@ -7499,11 +7499,11 @@
     {
      "kind": "option",
      "name": "cron",
-     "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh`, `cic_analytics_flush` and `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)"
+     "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh`, `cic_trends_read`, `cic_analytics_flush` and `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)"
     }
    ],
    "assumes": [
-    "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by `cic_schedule_cron` when a deletion waits, or by the next `cic_analytics_forget`."
+    "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_trends_read` by the next job import (`cic_trends_due`); `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by `cic_schedule_cron` when a deletion waits, or by the next `cic_analytics_forget`."
    ]
   },
   "careers-industry-core/careers-industry-core.php#cic_schedule_cron": {
@@ -20687,7 +20687,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "240b7b7dbd",
+   "pageHash": "6931dd44d6",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20700,6 +20700,11 @@
      "kind": "test",
      "name": "dev/checks.php",
      "note": "the `application tracking` check that a help tab named Application tracking exists"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` check that a help tab named Trends exists"
     }
    ],
    "calls": [
@@ -20708,7 +20713,7 @@
    ],
    "assumes": [
     "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-pathways`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
-    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tabs name Jobs' tabs and Application tracking's views the same way, without reading `cic_jobs_tabs`, and the Pathways tab names the Pathways screen's tabs and buttons in its own words.",
+    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tabs name Jobs' tabs and Application tracking's and Trends' views the same way, without reading `cic_jobs_tabs`, and the Pathways tab names the Pathways screen's tabs and buttons in its own words.",
     "Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.",
     "The \"One person\" tab says to open someone from All accounts, the Accounts tab that lists every account.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
@@ -20777,6 +20782,7 @@
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
     "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
@@ -21383,7 +21389,7 @@
    "name": "cic_jobs_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub",
    "pageHash": "7ad99cd6d6",
-   "summary": "Draws Jobs, with the tabs `cic_jobs_tabs` lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, and the job board's settings.",
+   "summary": "Draws Jobs, with the tabs `cic_jobs_tabs` lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, what students are applying to, what the jobs ask for, when they're posted and what they pay, and the job board's settings.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21406,29 +21412,34 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_jobs_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs",
-   "pageHash": "ac6ebad27d",
-   "summary": "Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Application tracking and Settings, where the job board reads its postings, for every Administrator.",
+   "pageHash": "76524fad43",
+   "summary": "Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Application tracking, Trends and Settings, where the job board reads its postings, for every Administrator.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings"
+     "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings; and the `trends` check that Trends is after Application tracking and before Settings"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Settings), and Active, Closed, Application tracking and Settings without it"
+     "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Trends, Settings), and Active, Closed, Application tracking, Trends and Settings without it"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/06-admin.spec.js",
-     "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking and Settings, opening on Active"
+     "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking, Trends and Settings, opening on Active"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/54-application-tracking.spec.js",
-     "note": "the Application tracking tab, before Settings"
+     "note": "the Application tracking tab, before Trends and Settings"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js",
+     "note": "the Trends tab, after Application tracking"
     }
    ],
    "calls": [
@@ -46884,6 +46895,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/advising.php#cic_adv_fetch",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_read",
     "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
    ]
   },
@@ -47375,6 +47387,7 @@
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
     "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line",
     "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
    ]
   },
@@ -48676,6 +48689,758 @@
     "careers-industry-core/inc/jobs-tracking.php#cic_track_entries"
    ]
   },
+  "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_jobs_trends_page",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_jobs_trends_page",
+   "pageHash": "a9a9ff339c",
+   "summary": "Draws Jobs › Trends: the view links, where the figures come from, any problem with the last read, the Program, Industry and Kind of skill choice, and the chosen view.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Jobs › Trends",
+     "note": "`admin.php?page=cic-jobs&tab=trends`, through `cic_jobs_tabs` and `cic_jobs_hub`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-admin-look.spec.js",
+     "note": "light and dark"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` checks that it needs `manage_options` and that the file loads nothing from outside (they read the code)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_last",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_views",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_copy",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_base",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_skills",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_timing",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_pay",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_median",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_tiles",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_bars",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_grid",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_panel",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_n",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_month",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_days",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_money",
+    "careers-industry-core/inc/jobs.php#cic_jobs_opts",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`manage_options`, through `current_user_can`"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET['view'], $_GET['program'], $_GET['industry'], $_GET['kind']",
+     "note": "a view, program, industry or kind the file doesn't have is ignored; `industry` through `sanitize_key`, `program` and `kind` through `sanitize_text_field`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_trends_read",
+     "note": "for the failed and missing notes (through `cic_trends_last`: only a read of the repository and branch set now)"
+    },
+    {
+     "kind": "option",
+     "name": "cic_trends_skills, cic_trends_timing, cic_trends_pay",
+     "note": "through `cic_trends_copy`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the view links (`.cic-trends-views`), the source line, WordPress notices (`.cic-trends-note`), the Program links and Industry / Kind of skill form, then the chosen view's tiles and panels"
+    }
+   ],
+   "assumes": [
+    "Prints nothing for anyone without `manage_options`.",
+    "Counts the kept copy each time it opens; nothing is cached.",
+    "Without a GitHub repository, or without a file for the view, it stops after the notes."
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_bars": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_bars",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_bars",
+   "pageHash": "335aa82ea9",
+   "summary": "Builds a list of labeled bars, each with its figure written out, so the list reads the same without the bars.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "a `dl.cic-trends-bars` list, or `p.cic-trends-none` with `$empty`; handed back, not printed"
+    }
+   ],
+   "assumes": [
+    "Every item has four parts: label, value (or `null`), figure, rest.",
+    "The largest value fills 60%; any value, 0 included, gets at least a 1% bar."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_base": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_base",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_base",
+   "pageHash": "ddc9563c30",
+   "summary": "Works out the web address the report files sit under, from the feed setting in Jobs › Settings, or gives an empty text when that setting names no GitHub repository.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` checks, which lift it and run it on repository, file, raw and direct JSON addresses"
+    }
+   ],
+   "assumes": [
+    "PURE. `$o` is `cic_jobs_opts()`: its `repo` and `branch`.",
+    "A raw GitHub address or a `github.com/…/blob/…` link names its own branch; a `github.com/owner/repo` link uses the Branch setting, or `main`; a trailing `.git` is dropped.",
+    "Any other `.json` address, an empty setting, or an address without `http://` or `https://` gives `''`: no Trends."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_copy",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_due",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_last",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_read"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_choice": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_choice",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_choice",
+   "pageHash": "46773db3d1",
+   "summary": "Turns a program id and an industry id into their places in a report file's lists.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "through `cic_trends_pay`: an unknown program and industry count as all"
+    }
+   ],
+   "assumes": [
+    "PURE. Matches the program's and industry's `id` exactly; an id the file doesn't have is -1, all."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_pay",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_skills",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_timing"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_copy": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_copy",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_copy",
+   "pageHash": "a08c38f8be",
+   "summary": "Hands out the kept copy of one report file, or nothing when there is none or it came from a repository no longer set.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_base",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_valid",
+    "careers-industry-core/inc/jobs.php#cic_jobs_opts"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_trends_skills, cic_trends_timing, cic_trends_pay",
+     "note": "by `$kind`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs",
+     "note": "through `cic_jobs_opts`, to compare the copy's address with the current one"
+    }
+   ],
+   "assumes": [
+    "A copy read from another repository or branch than the one set now is never handed out."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_days": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_days",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_days",
+   "pageHash": "9b06dc1e24",
+   "summary": "Writes a number of days the feed's way: \"18 days\", \"16.5 days\", \"1 day\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "18 → \"18 days\", 16.5 → \"16.5 days\", 1 → \"1 day\""
+    }
+   ],
+   "assumes": [
+    "PURE."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_due": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_due",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_due",
+   "pageHash": "49b2031217",
+   "summary": "After a job import, asks WordPress to read the report files in the background, when a read is due.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` check that `cic_jobs_fetch` calls it right after the import and that it schedules the event (they read the code)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_base",
+    "careers-industry-core/inc/jobs.php#cic_jobs_opts"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_trends_read",
+     "note": "the last read's address and time"
+    },
+    {
+     "kind": "option",
+     "name": "cron",
+     "note": "`wp_next_scheduled( 'cic_trends_read' )`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cron",
+     "note": "a single `cic_trends_read` event for now, when a read is due and none is waiting"
+    }
+   ],
+   "assumes": [
+    "Only called after a successful feed fetch and import; a failed fetch doesn't schedule a read."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_grid": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_grid",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_grid",
+   "pageHash": "f10fb8d088",
+   "summary": "Builds a table of counts by month, each cell shaded by its size, with a Total column.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_month"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "a `table.cic-trends-grid` in a `.cic-trends-scroll` box, with a screen-reader caption, cells shaded `h1` to `h3`, and a Total column; handed back, not printed"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_last": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_last",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_last",
+   "pageHash": "ad3cfa29a2",
+   "summary": "Hands back how the last read went, but only when it was of the repository and branch set now.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` check that a read of a repository no longer set counts as no read, on the screen and in Settings"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js",
+     "note": "after the branch changes, the old failed read no longer shows"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_base",
+    "careers-industry-core/inc/jobs.php#cic_jobs_opts"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_trends_read",
+     "note": "the last read's note `{time, base, ok, missing, failed}`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs",
+     "note": "through `cic_jobs_opts`"
+    }
+   ],
+   "assumes": [
+    "A read counts only while its `base` is the address the settings make now, as `cic_trends_copy` does for the kept copies."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_line": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_line",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_line",
+   "pageHash": "efb44e5ccf",
+   "summary": "Writes the Trends row of Jobs › Settings: when the files were last read, whether that went well, which views have figures, and which files the feed doesn't publish yet.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js",
+     "note": "the `#cic-jobs-trends` row before a read, after a good, failed and partly missing read, after Refresh feed now, with a direct JSON link as the feed, and after the branch changes"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_last",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_base",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_views",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_copy",
+    "careers-industry-core/inc/jobs.php#cic_jobs_opts",
+    "careers-industry-core/inc/helpers.php#cic_status_line"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_trends_read",
+     "note": "the last read's time, failures and missing files (through `cic_trends_last`: only a read of the repository and branch set now)"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs",
+     "note": "through `cic_jobs_opts`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "a `cic_status_line` (✓ Read or ✕ Couldn’t read / Trends needs a GitHub repository) or \"Not read yet\", the views with figures and the skills file's date, and a line for files not published yet; handed back, not printed"
+    }
+   ],
+   "assumes": [
+    "Shows only the first failure's message, after the names of every failed view."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_median": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_median",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_median",
+   "pageHash": "573fd36f81",
+   "summary": "Finds the median of a list of numbers: the middle one once they are sorted, or halfway between the two middle ones.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` checks: `[]` → `null`, `[4]` → 4, `[1, 2]` → 1.5, `[3, 1, 2]` → 2, `[1, 2, 4, 9]` → 3"
+    }
+   ],
+   "assumes": [
+    "PURE. The feed site's `median()`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_pay"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_money": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_money",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_money",
+   "pageHash": "dbad234b1d",
+   "summary": "Writes an amount of pay the feed's way: per hour to the cent, per year to the hundred.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "25.125 → \"$25.13/hr\", 25 → \"$25/hr\", 35.5 → \"$35.50/hr\", 70049 → \"$70,000\", 120250 → \"$120,300\""
+    }
+   ],
+   "assumes": [
+    "PURE. Basis 0 is per hour; anything else is per year."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_month": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_month",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_month",
+   "pageHash": "bc01ba705f",
+   "summary": "Writes a month like \"2026-11\" as \"Nov 2026\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "\"2026-11\" → \"Nov 2026\""
+    }
+   ],
+   "assumes": [
+    "PURE. Anything but a real `YYYY-MM` month comes back as it was."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_grid"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_n": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_n",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_n",
+   "pageHash": "af0f5afd9b",
+   "summary": "Writes a count with its noun: \"1 job\", \"3 jobs\".",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Adds \"s\" unless the number is 1."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_panel": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_panel",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_panel",
+   "pageHash": "881e192293",
+   "summary": "Wraps a part of the screen in a section with a heading and a line under it.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "a `section.cic-trends-panel` with an `h2`; handed back, not printed"
+    }
+   ],
+   "assumes": [
+    "`$body` is already escaped: it goes in as it is."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_pay": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_pay",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_pay",
+   "pageHash": "140b6af2a3",
+   "summary": "Counts the Pay view's figures for a choice: typical pay per hour and per year, how pay is spread, and how often jobs say what they pay.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends pay` checks, against the feed page's figures of 2026-12-15 ($25.13/hr from 168; $70,000 from 78; 337 of 579 say)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_choice",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_rows",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_median",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_typical"
+   ],
+   "assumes": [
+    "PURE. Counts as the feed's `site_pay.html` does.",
+    "A job counts at the midpoint of its low and high ends; basis 0 is per hour, 1 per year, -1 not comparable.",
+    "Hourly spans start at 0, 18, 22, 26, 30 and 40; yearly ones at 0, 50,000, 60,000, 70,000, 85,000 and 100,000; the last has no end.",
+    "Only `hourlyTypes` get an hourly by-type list; yearly has none."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_read": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_read",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_read",
+   "pageHash": "9409b2f4ac",
+   "summary": "Reads the three report files from GitHub, keeps each good one, and records how the read went.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "cron",
+     "name": "cic_trends_read",
+     "note": "a single event scheduled by `cic_trends_due`; the anonymous function this file adds to the hook calls it without `$force`"
+    },
+    {
+     "kind": "admin",
+     "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
+     "note": "in `jobs.php`, with `$force = true`, before `cic_jobs_fetch( true )`; the flashed message adds \" Trends read.\" or \" Trends couldn’t be read:\" and the first failure"
+    },
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the test route `POST /ci-e2e/v1/trends-read`, which sets the GitHub stand-in's mode (`ci_e2e_trends`) first; forced unless `force` is false"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` checks that the hourly test comes before the request and a file is kept only after `cic_trends_valid` (they read the code; they don't run it)"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js",
+     "note": "good, failing (`down`) and partly missing (`missing`) reads, and Refresh feed now"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_base",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_valid",
+    "careers-industry-core/inc/jobs.php#cic_jobs_opts",
+    "careers-industry-core/inc/helpers.php#cic_http_get"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_trends_read",
+     "note": "the last read's record; unless `$force`, it goes back unchanged when it is from the same address and under `CIC_TRENDS_EVERY` (an hour) old"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs",
+     "note": "the feed's repository and branch, through `cic_jobs_opts`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_trends_skills, cic_trends_timing, cic_trends_pay",
+     "note": "`{time, base, data}` for each file that answered 200 and passed `cic_trends_valid`, not autoloaded; a missing or failed file leaves its copy as it was"
+    },
+    {
+     "kind": "option",
+     "name": "cic_trends_read",
+     "note": "`{time, base, ok: [kinds], missing: [kinds], failed: {kind: message}}`, not autoloaded, written on every read that isn't skipped, even when the address is `''`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET <base>reports/skills-dashboard.json, reports/timing.json, reports/pay.json",
+     "note": "through `cic_http_get`, `Accept: application/json`, 12-second timeout, one after another; none when the address is `''`"
+    }
+   ],
+   "assumes": [
+    "A 404 means the feed doesn't publish that file yet (`missing`); any other code but 200, no answer, or a file `cic_trends_valid` refuses is `failed`.",
+    "The time is recorded even when every file failed, so the next unforced read waits an hour."
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_rows": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_rows",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_rows",
+   "pageHash": "a214ef418d",
+   "summary": "Keeps the rows that match the Program and Industry choice.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE.",
+    "A row's first value holds its programs as bits, in the order of the file's `programs`; -1 for `$bit` or `$ind` matches every row."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_pay",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_skills",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_timing"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_skills": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_skills",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_skills",
+   "pageHash": "4d4700de25",
+   "summary": "Counts the Skills view's figures for a choice: how many postings, which skills they ask for, which kinds of skill, and month by month.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends skills` checks, against the feed page's figures of 2026-12-15 (579 postings; 62%, 57% and 74%; Photoshop first)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_choice",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_rows",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_stat"
+   ],
+   "assumes": [
+    "PURE. Counts as the feed's `skills_dashboard.html` does.",
+    "`smallSampleBelow` defaults to 20; the industry is in column 2.",
+    "A posting counts once per skill and once per kind of skill; skills whose place isn't in the list are ignored.",
+    "The Kind of skill choice narrows `top`, `trend` and `table`, not `n`, the tiles or `kinds`.",
+    "Every skill in `skills` has a `name` and a `category` (read without a default in the line it builds)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_stat": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_stat",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_stat",
+   "pageHash": "e682963940",
+   "summary": "Puts a count together with what it is out of, and a whole percent unless the group is too small.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. `pct` is a whole percent, or `null` when the group is empty or under `$small`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_skills"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_tiles": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_tiles",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_tiles",
+   "pageHash": "1b2a615783",
+   "summary": "Builds the row of tiles at the top of each view: a label, a big figure, a line under it, and sometimes a meter.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "a `ul.cic-trends-tiles` list, with a `.cic-trends-meter` for a tile with a share; handed back, not printed"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_timing": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_timing",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_timing",
+   "pageHash": "d1a6a1370d",
+   "summary": "Counts the Timing view's figures for a choice: when jobs are posted for each hiring cycle, how long they stay up, what is open now, and which employers post most.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends timing` checks, against the feed page's figures of 2026-12-15 (355 dated, 96 by the employer; 18 days from 93; 295 open of 579)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_choice",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_rows",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_typical"
+   ],
+   "assumes": [
+    "PURE. Counts as the feed's `site_timing.html` does.",
+    "`minForMedian` defaults to 5 and `minForEmployerRow` to 3; the industry is in column 1.",
+    "A month of -1 leaves a job out of the timing counts; days up of -1 means not measured; a cycle of -1 or one not in the list is \"Not stated\".",
+    "Industries with the same number of measured jobs keep the file's order."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_typical": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_typical",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_typical",
+   "pageHash": "6075fd71bd",
+   "summary": "For each group of numbers, gives its name, its size and its median, or no median when the group is too small.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Groups with no values are left out; a group under `$min` has a `null` median."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_pay",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_timing"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_typical_bars": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_typical_bars",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_typical_bars",
+   "pageHash": "87520de7cd",
+   "summary": "Builds the bars for a list of typical figures, saying \"too few to say\" for a group too small for one.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_bars"
+   ],
+   "assumes": [
+    "`$groups` comes from `cic_trends_typical`; a `null` median shows \"too few to say\"."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_valid": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_valid",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_valid",
+   "pageHash": "1d5e91450c",
+   "summary": "Says whether some data is a report file of a given kind that the screen can draw, down to the names it prints.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trends` checks: each of the feed's three files reads as its own kind and not as the others; a three-number row is refused"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "Checks only that `date` is a string, that each list the kind needs is a plain list, and that every row has at least 5 (Skills), 9 (Timing) or 7 (Pay) values; the items inside the lists (a skill's `name` and `category`, a program's `id` and `label`, an industry's `id` and `name`) are not checked."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_copy",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_read"
+   ]
+  },
+  "careers-industry-core/inc/jobs-trends.php#cic_trends_views": {
+   "file": "careers-industry-core/inc/jobs-trends.php",
+   "name": "cic_trends_views",
+   "page": "/codebase/careers-industry-core/inc/jobs-trends/#fn-cic_trends_views",
+   "pageHash": "c74af6e335",
+   "summary": "Lists the three views, each key with the name staff see: Skills, Timing and Pay.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE.",
+    "The keys are the kinds in `CIC_TRENDS_FILES`: `skills`, `timing`, `pay`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line"
+   ]
+  },
   "careers-industry-core/inc/jobs.php#cic_jobs_clean": {
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_clean",
@@ -48739,7 +49504,7 @@
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_fetch",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch",
-   "pageHash": "3d9793fc54",
+   "pageHash": "faa264ec5e",
    "summary": "Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails. A good fetch is imported as stored jobs.",
    "hasFacts": true,
    "triggers": [
@@ -48761,7 +49526,7 @@
     {
      "kind": "admin",
      "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
-     "note": "`manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`"
+     "note": "`manage_options` and the `cic_jobs_refresh` nonce; forced, after `cic_trends_read( true )`; the result, with whether Trends was read, is flashed with `cic_flash`, then `wp_safe_redirect` to Jobs › Settings"
     },
     {
      "kind": "cli",
@@ -48781,7 +49546,8 @@
     "careers-industry-core/inc/jobs.php#cic_jobs_clean",
     "careers-industry-core/inc/helpers.php#cic_feed_copy",
     "careers-industry-core/inc/helpers.php#cic_http_get",
-    "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_due"
    ],
    "reads": [
     {
@@ -48957,6 +49723,12 @@
     "Hands back `repo`, `branch`, `path` and `cache` (minutes); a saved option is not checked again here, only by the setting's sanitize callback when it is saved."
    ],
    "calledBy": [
+    "careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_copy",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_due",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_last",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_read",
     "careers-industry-core/inc/jobs.php#cic_jobs_feed_url",
     "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
     "careers-industry-core/inc/jobs.php#cic_jobs_key",
@@ -48967,14 +49739,19 @@
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_settings_page",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page",
-   "pageHash": "27b143d54c",
-   "summary": "Draws Jobs › Settings: the four settings, which address is being read, whether it works, the last import, and a button to fetch now.",
+   "pageHash": "153e3b597e",
+   "summary": "Draws Jobs › Settings: the four settings, which address is being read, whether it works, the last import, when Jobs › Trends was last read, and a button to fetch now.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/53-jobs-admin.spec.js",
      "note": "the Last import row and the Refresh message"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js",
+     "note": "the Trends row (`#cic-jobs-trends`) after a good and a failed read, and Refresh feed now ending here with \"Trends read.\""
     }
    ],
    "calls": [
@@ -48982,7 +49759,8 @@
     "careers-industry-core/inc/jobs.php#cic_jobs_feed_url",
     "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
     "careers-industry-core/inc/helpers.php#cic_status_line",
-    "careers-industry-core/inc/jobs.php#cic_jobs_import_line"
+    "careers-industry-core/inc/jobs.php#cic_jobs_import_line",
+    "careers-industry-core/inc/jobs-trends.php#cic_trends_line"
    ],
    "reads": [
     {
@@ -49012,7 +49790,7 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce"
+     "note": "the Job Board settings form (posts to `options.php` with `settings_fields( 'cic_jobs' )`), the feed being read and its status, the last import, the Trends row from `cic_trends_line`, and a separate Refresh feed now form with the `cic_jobs_refresh` nonce"
     }
    ],
    "assumes": [
@@ -125087,6 +125865,112 @@
     }
    ]
   },
+  "tests/e2e/specs/55-trends.spec.js#FIX": {
+   "file": "tests/e2e/specs/55-trends.spec.js",
+   "name": "FIX",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/#fn-FIX",
+   "pageHash": "18df4fc633",
+   "summary": "Reads one of the Trends fixtures and turns it from JSON into data.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js",
+     "note": "when the file loads, for `SKILLS` and `PAY`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "file",
+     "name": "tests/e2e/fixtures/trends/<f>"
+    }
+   ]
+  },
+  "tests/e2e/specs/55-trends.spec.js#bar": {
+   "file": "tests/e2e/specs/55-trends.spec.js",
+   "name": "bar",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/#fn-bar",
+   "pageHash": "9805bab501",
+   "summary": "Finds the first bar's figures in one panel.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cic-trends-panel .cic-trends-bars dd",
+     "note": "the first `dd` of the `n`th panel"
+    }
+   ]
+  },
+  "tests/e2e/specs/55-trends.spec.js#go": {
+   "file": "tests/e2e/specs/55-trends.spec.js",
+   "name": "go",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/#fn-go",
+   "pageHash": "0afea03341",
+   "summary": "Opens the Trends screen, with anything added to its address, and waits for its tab.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".nav-tab-active"
+    }
+   ]
+  },
+  "tests/e2e/specs/55-trends.spec.js#read": {
+   "file": "tests/e2e/specs/55-trends.spec.js",
+   "name": "read",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/#fn-read",
+   "pageHash": "18bc6aedc6",
+   "summary": "Asks the test site to read Trends now, with the GitHub stand-in's switch set, and hands back how the read went.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/trends-read",
+     "note": "with `{ mode }`: the test site sets its GitHub stand-in's switch `ci_e2e_trends`, then runs `cic_trends_read( true )`"
+    }
+   ],
+   "assumes": [
+    "The test site's helper plugin is loaded, so the route exists."
+   ]
+  },
+  "tests/e2e/specs/55-trends.spec.js#tiles": {
+   "file": "tests/e2e/specs/55-trends.spec.js",
+   "name": "tiles",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/55-trendsspec/#fn-tiles",
+   "pageHash": "9e99dcbff3",
+   "summary": "Reads the big numbers on the view's tiles, in order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/55-trends.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cic-trends-tiles li b"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -128921,7 +129805,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "240b7b7dbd",
+   "hash": "6931dd44d6",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -128931,7 +129815,7 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "240b7b7dbd",
+   "hash": "6931dd44d6",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -128941,11 +129825,11 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "240b7b7dbd",
+   "hash": "6931dd44d6",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
-   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:43) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists \"the job feed\" among Settings' tabs, and names Jobs › Settings among the features' own settings.",
+   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:48) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists \"the job feed\" among Settings' tabs, and names Jobs › Settings among the features' own settings.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -129171,7 +130055,7 @@
   {
    "id": "jobs-fetch-accepts-any-json-array",
    "unit": "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-   "hash": "3d9793fc54",
+   "hash": "faa264ec5e",
    "kind": "question",
    "status": "fixed",
    "summary": "An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.",
@@ -129181,7 +130065,7 @@
   {
    "id": "jobs-header-names-old-settings-path",
    "unit": "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-   "hash": "27b143d54c",
+   "hash": "153e3b597e",
    "kind": "comment-mismatch",
    "status": "fixed",
    "summary": "The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.",
