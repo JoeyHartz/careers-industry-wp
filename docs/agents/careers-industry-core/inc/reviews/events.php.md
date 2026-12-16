@@ -184,6 +184,7 @@ Finds the Portfolio Reviews page: its ID and its path, like `events/portfolio-re
   - hook `init`: priority 20, the closure in this file that adds the rewrite rule for Review Event addresses and saves `cic_rev_rewrite`
   - filter `request`: the closure in this file that serves a real page under the Reviews page instead of a Review Event address
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_url`
 - Reads:
   - option `ci_pages`: its `reviews` entry
@@ -276,6 +277,7 @@ The Review Event this page is for, when the address asks for one that may be sho
   - `careers-industry-core/inc/reviews/events.php#cic_rev_page_row`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_live`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
 - Reads:
   - request `ci_rev`: the query var the rewrite rule in this file sets

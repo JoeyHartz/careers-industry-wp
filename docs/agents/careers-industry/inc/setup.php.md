@@ -19,7 +19,8 @@ Writes the CSS rules that tell the browser where the theme's own copy of the Int
   - hook `wp_enqueue_scripts`: an anonymous function in this file, when `ci_has_local_inter()`: added inline after the `ci-fonts` stylesheet
   - hook `enqueue_block_assets`: an anonymous function in `inc/sections.php`, in the dashboard, when `ci_has_local_inter()`: added inline after `ci-fonts` in the editor's canvas
   - hook `enqueue_block_editor_assets`: an anonymous function in `inc/sections.php`: `fontCss` in `window.CI_ED`, for the editor's previews
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 - Reads:
   - file `careers-industry/assets/fonts/InterTight-Variable.woff2`: and `InterTight-Italic-Variable.woff2`, and a `.ttf` of either: whether each is there
   - global `CI_THEME_DIR`: and `CI_THEME_URI` (functions.php)
@@ -48,7 +49,8 @@ Reads the theme's design tokens, the named colors and sizes every stylesheet use
   - hook `enqueue_block_editor_assets`: an anonymous function in `inc/sections.php`: inline after `ci-editor-panel`
 - Calls:
   - `careers-industry/inc/setup.php#ci_asset`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 - Reads:
   - file `careers-industry/assets/css/tokens.css`: or `tokens.min.css` when `ci_asset` picks it
   - global `$css`: a `static` variable: the text, read once per request
@@ -69,7 +71,8 @@ Says whether the theme has its own copy of the Inter Tight font.
   - hook `wp_head`: an anonymous function in this file, priority 2: preload the text font, or connect early to Google Fonts
   - hook `enqueue_block_assets`: an anonymous function in `inc/sections.php`, in the dashboard
   - hook `enqueue_block_editor_assets`: an anonymous function in `inc/sections.php`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 - Reads:
   - file `careers-industry/assets/fonts/InterTight-Variable.woff2`: or `InterTight-Variable.ttf`: whether either is there
 - Assumes:
@@ -88,6 +91,7 @@ Gives a theme file's address and a version for it. It picks the smaller, minifie
   - hook `enqueue_block_assets`: anonymous functions in `inc/sections.php`, `inc/block-styles.php` and `inc/parts.php`
   - hook `enqueue_block_editor_assets`: anonymous functions in `inc/sections.php` and `inc/block-styles.php`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
   - `careers-industry/inc/setup.php#ci_tokens_css`
 - Reads:
   - file `careers-industry/<rel>`: whether the `.min.js` or `.min.css` copy exists, and the chosen file's last-modified time
@@ -148,7 +152,7 @@ Gathers everything the site's script needs to draw a page: every page's address,
   - option `ci_pages`: to load every page's record in one query before their addresses are asked for
   - post `page`: the queried page's title, excerpt and blocks
 - Sends:
-  - event `ci_front_data`: a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it
+  - event `ci_front_data`: a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it, and the plugin's `coming-soon.php` (priority 100) trims it for someone not let in while Coming Soon mode is on
 - Assumes:
   - Its answer is printed into the page's HTML, so any page cache keeps it: the REST nonce is added only for someone signed in, and `me` (from `cic_me_front`) is the signed-in person's own data.
   - `routes` has every view in `ci_page_defs()`, plus `outcomes` as another name for `pathways`.

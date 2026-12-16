@@ -103,6 +103,7 @@ Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
 | Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php, careers-industry/inc/copy-migration.json | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.6 |
 | Analytics | careers-industry-core/inc/analytics.php | 50-analytics | 1.0.1 |
 | Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 07-admin-look, 09-editing, 11-admin-workflow, 51-home | 1.0.2 |
+| Coming Soon mode | careers-industry-core/inc/coming-soon.php | 56-coming-soon | 1.0.0 |
 
 - Shared paths (run everything): careers-industry-core/inc/{helpers,security,privacy,emails,site-data,collections,seed,contact,updater,uninstall-wipe}.php, careers-industry-core/*.php, careers-industry-core/assets/**, careers-industry/inc/{setup,shared-text,site-text,chrome,snapshot,snippet,guide-layout,updater}.*, careers-industry/*.php, careers-industry/assets/**, careers-industry/{parts,patterns,templates}/**, careers-industry/{theme.json,style.css}, tools/**, tests/e2e/* (setup, helpers, fixtures, config, mu-plugins)
 - Smoke specs (always run): 01-public, 02-snapshots, 03-forms, 07-accessibility, 08-security, 10-emails, 16-privacy, 17-scripts

@@ -204,7 +204,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), `cic_list_q`, `cic_list_pager`, [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_log_table`](#fn-cic_log_table).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings" hash="f81ff4f9f9">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings" hash="43e09a5664">
 <Summary>Draws Settings › Accounts: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.</Summary>
 
 **When it runs.** When staff open the Accounts tab of Settings. `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
@@ -224,10 +224,12 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="17">Whether code editing in the <Term k="dashboard">dashboard</Term> is turned off with `DISALLOW_FILE_EDIT`.</Step>
   <Step lines="18-20">Links to the privacy notice and terms of use, and the table is closed.</Step>
   <Step lines="21-23">The settings form. It sends to WordPress's own `options.php`, and `settings_fields( 'cic_acct' )` adds what WordPress needs to save the option `cic_acct`, including a nonce.</Step>
-  <Step lines="24-29">The switches, each a box named like `cic_acct[live]`: Accounts on for everyone, partner and alumni sign-up open to anyone, the June alumni conversion with its day (a number box with `aria-label="Day in June"`, since it has no label of its own), Event reminders, emails to graduating students, and emails per batch.</Step>
-  <Step lines="30-33">The test Event: on or off, its limit, and sign-up off, with a line on who sees it.</Step>
-  <Step lines="34-36">Save Changes, and the form is closed.</Step>
-  <Step lines="37-40">A separate form, with `cic_acct_do` set to `reagree`: Ask everyone to agree again, which asks staff to confirm first.</Step>
+  <Step lines="24">The first switch, a box named `cic_acct[live]`: Accounts on for everyone.</Step>
+  <Step lines="25">Coming soon (`cic_acct[soon]`): while it is on, only Approved accounts, Administrators and Editors can use the site, and everyone else gets the coming-soon page from [`coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/).</Step>
+  <Step lines="26-30">More switches: partner and alumni sign-up open to anyone, the June alumni conversion with its day (a number box with `aria-label="Day in June"`, since it has no label of its own), Event reminders, emails to graduating students, and emails per batch.</Step>
+  <Step lines="31-34">The test Event: on or off, its limit, and sign-up off, with a line on who sees it.</Step>
+  <Step lines="35-37">Save Changes, and the form is closed.</Step>
+  <Step lines="38-41">A separate form, with `cic_acct_do` set to `reagree`: Ask everyone to agree again, which asks staff to confirm first.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see a different settings screen. The values are cleaned before saving by the code at `admin_init` described on [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads), so a new box needs a line there too, or it is dropped. `dev/checks.php` reads this function's code and checks that it counts waiting emails and emails that couldn't be sent apart.

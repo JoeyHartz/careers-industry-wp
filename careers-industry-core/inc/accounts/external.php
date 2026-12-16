@@ -790,13 +790,15 @@ function cic_ext_signin_done( $uid, $remember ) {
 	if ( get_user_meta( $uid, 'cic_status', true ) === 'unverified' ) {
 		cic_ext_ready_for_review( $uid );
 	}
-	return new WP_REST_Response(
-		[
-			'ok' => true,
-			'to' => cic_account_url(),
-		],
-		200
-	);
+	$out = [
+		'ok' => true,
+		'to' => cic_account_url(),
+	];
+	// while Coming Soon mode is on, someone not let in lands on their account page, not the page they asked for
+	if ( function_exists( 'cic_soon_on' ) && cic_soon_on() && ! cic_soon_lets_in( $uid ) ) {
+		$out['account'] = true;
+	}
+	return new WP_REST_Response( $out, 200 );
 }
 
 cic_email_def(

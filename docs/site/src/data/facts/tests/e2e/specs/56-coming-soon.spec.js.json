@@ -1,0 +1,141 @@
+{
+ "soon": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/soon",
+    "note": "`{ on: 1 }` or `{ on: 0 }`; the answer must be `{ soon }` with the same value"
+   }
+  ],
+  "assumes": [
+   "The test site's helper plugin is loaded, so the route exists."
+  ]
+ },
+ "withQuery": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ]
+ },
+ "isSoonResponse": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the answer's status, headers and body"
+   }
+  ]
+ },
+ "isSoonPage": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "h1, meta[name=robots], script"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI",
+    "note": "must be undefined"
+   }
+  ]
+ },
+ "ciKeys": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI",
+    "note": "its keys"
+   }
+  ]
+ },
+ "noSiteData": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "calls": [
+   "ciKeys"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI",
+    "note": "none of `SITE_DATA`'s keys may be there"
+   }
+  ]
+ },
+ "signinTo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cs-card a.btn.solid",
+    "note": "the Sign in link's `href`"
+   }
+  ]
+ },
+ "sendLoginForm": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#user_login, #user_pass, #login_error"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#user_login, #user_pass"
+   }
+  ],
+  "assumes": [
+   "The page is already on `wp-login.php`, with the `redirect_to` the test wants kept."
+  ]
+ },
+ "esc": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js",
+    "note": "inside the signed-out test"
+   }
+  ]
+ }
+}

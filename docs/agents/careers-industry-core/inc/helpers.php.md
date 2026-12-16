@@ -107,6 +107,8 @@ Tells the browser, and any server in between, never to keep a copy of this page,
 
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_page`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 - Sends:
   - header `WordPress no-cache headers`: `nocache_headers`
   - header `Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private`: only when headers are not sent yet

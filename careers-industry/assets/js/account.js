@@ -68,11 +68,17 @@
   function signinTo() {
     var to = null; try { to = new URLSearchParams(location.search).get('to'); } catch (e) {}
     if (to) { try { var u = new URL(to, location.href); if (u.origin === location.origin) return u.href; } catch (e) {} }
-    return ACCT.account || '';
+    return ACCT.soon ? (CI.home || '/') : (ACCT.account || '');
   }
   function netidUrl(to) {
     var base = ACCT.netid || '';
     if (!to || !base) return base;
+    try { var u = new URL(base, location.href); u.searchParams.set('redirect_to', to); return u.href; } catch (e) { return base; }
+  }
+  // the site-account sign-in, coming back to the same place as the NetID one while Coming Soon mode is on; off, as it always was
+  function localUrl(to) {
+    var base = ACCT.local || '';
+    if (!ACCT.soon || !to || !base) return base;
     try { var u = new URL(base, location.href); u.searchParams.set('redirect_to', to); return u.href; } catch (e) { return base; }
   }
   function renderSignin() {
@@ -95,7 +101,7 @@
       '<p class="small">New here? Signing in creates your account. Tell us your role, and Industry Relations approves it, usually within two business days.</p></div>' +
       partnerCard() +
       '</div>' +
-      '<p class="small muted" style="margin:28px 0 0">By signing in you agree to the <a class="link" href="' + esc(ACCT.privacy) + '">privacy notice</a> and <a class="link" href="' + esc(ACCT.terms) + '">terms of use</a>. Site administrators and test accounts: <a class="link" href="' + esc(ACCT.local) + '">sign in with a site account</a>.</p></div>';
+      '<p class="small muted" style="margin:28px 0 0">By signing in you agree to the <a class="link" href="' + esc(ACCT.privacy) + '">privacy notice</a> and <a class="link" href="' + esc(ACCT.terms) + '">terms of use</a>. Site administrators and test accounts: <a class="link" href="' + esc(localUrl(to)) + '">sign in with a site account</a>.</p></div>';
     tsMount('si'); tsMount('fg'); tsMount('rs');
   }
 
@@ -1426,7 +1432,7 @@
     if (f.id === 'ax-verify' || f.id === 'ax-setup') {
       var code = val('code').replace(/\s/g, ''); if (!/^\d{6}$/.test(code)) { showBad(f, { code: 'Enter the 6-digit code.' }); return; }
       busy(btn, true, 'Checking…');
-      api(f.id === 'ax-verify' ? 'auth/verify' : 'auth/setup/confirm', { body: { code: code, method: SI.method } }).then(function (d) { location.href = signinTo() || d.to; }).catch(fail);
+      api(f.id === 'ax-verify' ? 'auth/verify' : 'auth/setup/confirm', { body: { code: code, method: SI.method } }).then(function (d) { location.href = d.account ? d.to : (signinTo() || d.to); }).catch(fail);
       return;
     }
     if (f.id === 'ax-forgot') {

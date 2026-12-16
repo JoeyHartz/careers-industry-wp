@@ -13,7 +13,7 @@ Documented: 1. With facts: 1.
 - Id: `tests/e2e/global-setup.js#module.exports`
 - Page: `/codebase/checking-and-shipping/tests/e2e/global-setup/#fn-module-exports` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/global-setup.mdx`)
 
-Checks that the test site answers, empties its debug log, clears its rate limits and turns off the PostHog test switches, then starts Chromium and signs every test person in once.
+Checks that the test site answers, empties its debug log, clears its rate limits, turns off the PostHog test switches and Coming Soon mode, then starts Chromium and signs every test person in once.
 
 - Runs when:
   - test `Playwright's globalSetup`: named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec
@@ -28,7 +28,8 @@ Checks that the test site answers, empties its debug log, clears its rate limits
   - http `DELETE /wp-json/ci-e2e/v1/debug-log`: empties the PHP debug log
   - http `DELETE /wp-json/ci-e2e/v1/limits`: clears the site's rate-limit transients
   - http `POST /wp-json/ci-e2e/v1/posthog`: `{ down: false, personal: false }`: PostHog reachable and no stand-in personal API key, whatever a stopped run left
+  - http `POST /wp-json/ci-e2e/v1/soon`: `{ on: 0 }`: Coming Soon mode off, whatever a stopped `56-coming-soon` run left
   - other `Error: The test site isn’t running at …`: thrown when the mail route can't be reached or answers with an error; Playwright then runs no spec
 - Assumes:
   - The test site is up and its must-use plugin `ci-e2e.php` is active (`npm run e2e:start` or `sites.sh start`).
-  - The answers to the two `DELETE` requests and the `POST` to `/posthog` are not checked.
+  - The answers to the two `DELETE` requests and the `POST`s to `/posthog` and `/soon` are not checked.

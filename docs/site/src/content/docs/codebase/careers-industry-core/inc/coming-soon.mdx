@@ -1,0 +1,358 @@
+---
+title: coming-soon.php
+description: Coming Soon mode. While it is on, only Approved accounts, Administrators and Editors can use the site, and everyone else gets a coming-soon page with a link to sign in.
+source: careers-industry-core/inc/coming-soon.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+[Coming Soon mode](/domain-words/#coming-soon-mode) lets Industry Relations & Careers try the site with a small group before it opens to everyone. An Administrator turns it on with the Coming soon box in Settings › Accounts. While it is on, this <Term k="file">file</Term> answers almost every page of the site with one small coming-soon page instead, for anyone who isn't let in.
+
+Who is let in: an Approved account (Administrators count as Approved), or anyone who can edit posts (Editors). Everyone else gets the coming-soon page: visitors who aren't signed in, and signed-in accounts still waiting for approval, Declined, Unverified, Suspended or Removed. A few pages stay open, so people can still sign in, make an account and read the policies, and the links the site emails to one person still work when their <Term k="token">token</Term> checks out.
+
+This is phase 1 of the mode: it gates pages. The site's <Term k="rest-api">REST API</Term> and `admin-ajax.php` are not gated yet; phase 2 adds that.
+
+## Where it fits
+
+- The setting is `soon` in the <Term k="option">option</Term> `cic_acct`, off by default (`CIC_ACCT_DEFAULTS` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/)). The box is drawn by [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings), and the code that cleans the settings before they are saved keeps it as 0 or 1 ([About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads)).
+- The <Term k="plugin">plugin</Term>'s main file, `careers-industry-core.php`, loads this file after the accounts files, since it uses their functions.
+- Every page carries `window.CI.acct.soon`, from [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front). The Sign In page's script reads it: [`signinTo`](/codebase/careers-industry/assets/js/account/sign-in/#fn-signinTo) sends people to the home page after signing in, and [`localUrl`](/codebase/careers-industry/assets/js/account/sign-in/#fn-localUrl) makes the "sign in with a site account" link come back to the page they asked for.
+- A partner's or alum's sign-in ends in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done), which adds `account: true` to its answer for someone who isn't let in, so they land on their account page.
+- The page-drawn links are checked with the functions their own pages use: [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can), [`cic_rev_survey_ok`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok), [`cic_expo_survey_check`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_check), [`cic_expo_rep_by_token`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_by_token), [`cic_expo_invite_check`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_check) and [`cic_expo_optout_find`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_find).
+- [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs the <Term k="pure-function">pure functions</Term> here and reads the rest of the file's code. The <Term k="end-to-end-test">end-to-end test</Term> [`56-coming-soon.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/) turns the mode on in a real site.
+
+The developer notes, `docs/developing/coming-soon.md`, say what stays open and why.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. WordPress runs the <Term k="action">action</Term> `template_redirect` once it knows which page was asked for and before it draws anything, which is why the gate runs there.
+
+## What runs when the file loads
+
+- **The gate.** `add_action( 'template_redirect', 'cic_soon_gate', 0 )` runs [`cic_soon_gate`](#fn-cic_soon_gate) on every page of the site, at <Term k="priority">priority</Term> 0, before anything else on that hook. Old Event addresses are sent on at priority 1 (`events/routes.php`) and an Event's `?ics=1` download is sent at priority 2 (`events/calendar.php`), so the gate decides first.
+- **What the open pages carry.** `add_filter( 'ci_front_data', 'cic_soon_front_data', 100 )` runs [`cic_soon_front_data`](#fn-cic_soon_front_data) on every page's `window.CI`, after the theme's own filters and the snapshot one at 99. While the mode is on, it leaves the pages it lets through to someone not let in only what they need to draw themselves.
+- **Where sign-in lands.** A <Term k="filter">filter</Term> on `login_redirect` at priority 30, with three <Term k="argument">arguments</Term>, runs after the accounts one at 20 in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/#what-runs-when-the-file-loads). WordPress asks it where to go after someone signs in with `wp-login.php`. With the mode off, it changes nothing. With it on: an Administrator keeps WordPress's own choice; anyone not let in goes to their account page (`cic_account_url`); anyone let in goes to the address they asked for (`redirect_to`), checked with `wp_validate_redirect`, or to the home page when there is none or it is a `/wp-admin` address. `dev/checks.php` reads its code and checks these four tests run in that order.
+
+## Functions
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_is_on" hash="002d26ab45">
+<Summary>Says whether Coming Soon mode is on in a given set of account settings.</Summary>
+
+**When it runs.** When [`cic_soon_on`](#fn-cic_soon_on) asks, and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$opts`, the account settings (from `cic_acct_opts`). It hands back `true` when `soon` is set and not empty, else `false`. `dev/checks.php` checks that `[]` and `[ 'soon' => 0 ]` are off and `[ 'soon' => 1 ]` is on.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_is_on">
+  <Step lines="1">The function's name, the settings it takes, and `: bool`: it hands back true or false.</Step>
+  <Step lines="2">`! empty( … )` is true when `soon` is there and isn't 0, `''` or missing.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every part of the mode asks this, through `cic_soon_on`, so the whole mode would follow the change.
+
+**Related.** Called by [`cic_soon_on`](#fn-cic_soon_on).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_on" hash="3cdf357cf8">
+<Summary>Says whether Coming Soon mode is on now, from the saved account settings.</Summary>
+
+**When it runs.** At the start of [`cic_soon_gate`](#fn-cic_soon_gate) on every page, at the start of the `login_redirect` filter, in [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) for `window.CI.acct.soon`, in [`cic_soon_front_data`](#fn-cic_soon_front_data), and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` while the mode is on.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_on">
+  <Step lines="1-3">Reads the settings with [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), which fills in the defaults, and asks [`cic_soon_is_on`](#fn-cic_soon_is_on).</Step>
+</Walkthrough>
+
+**If you changed this.** The mode would turn on or off for the gate, the sign-in landing and the Sign In page's script together.
+
+**Related.** Calls [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts) and [`cic_soon_is_on`](#fn-cic_soon_is_on).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_admits" hash="00cb47db07">
+<Summary>The rule for who is let in, on its own: an Approved account, or someone who can edit posts.</Summary>
+
+**When it runs.** When [`cic_soon_lets_in`](#fn-cic_soon_lets_in) asks, and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$status`, the account's status from `cic_user_status` (`approved`, `pending`, `declined`, `unverified`, `suspended`, `removed`, or `''`), and `$can_edit`, whether the account can edit posts. It hands back `true` to let them in. `dev/checks.php` checks that `approved` is let in, that `pending` with `$can_edit` is let in, and that every other status without it is not.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_admits">
+  <Step lines="1">The function's name and its two arguments, each with its type.</Step>
+  <Step lines="2">True when the status is `approved`, or when the account can edit posts, whatever its status.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It decides who sees the site while the mode is on. An Editor's status reads as `pending` in the code, so without the second test Editors would get the coming-soon page.
+
+**Related.** Called by [`cic_soon_lets_in`](#fn-cic_soon_lets_in).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_lets_in" hash="2d625f9eae">
+<Summary>Says whether one person is let in while Coming Soon mode is on. No one, a visitor who isn't signed in, is never let in.</Summary>
+
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate) for the person asking for a page, in the `login_redirect` filter for the person signing in, in [`cic_soon_front_data`](#fn-cic_soon_front_data) for the person a page is drawn for, and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
+
+**What goes in / what comes out.** `$user`: a `WP_User`, a user's ID, or `null` or `0` for no one. It hands back `true` when [`cic_soon_admits`](#fn-cic_soon_admits) lets that account in.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_lets_in">
+  <Step lines="1">The function's name. `$user` has no type, since it can be one of several kinds.</Step>
+  <Step lines="2-8">Finds the account: a `WP_User` as it is, a number above 0 looked up with `get_userdata`, and anything else as no one.</Step>
+  <Step lines="9-11">No account, or an ID with no account behind it: not let in.</Step>
+  <Step lines="12">The account's status from [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), which reads every Administrator as `approved`, and whether it can `edit_posts`, handed to [`cic_soon_admits`](#fn-cic_soon_admits).</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees the site, where sign-in lands and what a partner's sign-in answers would all change together. `56-coming-soon` signs in a student, an Editor and an account waiting for approval.
+
+**Related.** Calls [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status) and [`cic_soon_admits`](#fn-cic_soon_admits).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_back" hash="77ffbf8523">
+<Summary>Takes an address and removes every part that could carry a token or a private link's identity, so it can be passed on safely as the page to come back to after signing in.</Summary>
+
+**When it runs.** When [`cic_soon_render`](#fn-cic_soon_render) builds the Sign in button's `to=`, and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$url`, a full address. It hands back the same address without its fragment (the part after `#`) and without these <Term k="query">query</Term> parameters: `r`, `t`, `survey`, `w`, `sig`, `rep`, `panel`, `optout`, `do`, `rs`, `rv`, `s`, `e`, `slot`, `ci_snapshot`, and every name starting `cic_`. Every other parameter is kept as it was written. An address it can't read comes back unchanged. For example, `dev/checks.php` checks that `https://x.test/events/a/?survey=3&sig=ab&page=2` becomes `https://x.test/events/a/?page=2`.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_back">
+  <Step lines="1">The function's name, the address it takes, and `: string`: it hands back text.</Step>
+  <Step lines="2-5">`wp_parse_url` splits the address into its parts. If it can't, the address comes back as it was.</Step>
+  <Step lines="6-17">Puts the address back together without the query or fragment: the scheme (`https:`), the user and password if any, the host and port, then the path.</Step>
+  <Step lines="18-19">The names to drop, and an empty list of the parameters to keep.</Step>
+  <Step lines="20-23">Goes through the query one `name=value` pair at a time, skipping empty ones (`a&&b`).</Step>
+  <Step lines="24-25">`parse_str` reads the pair the way PHP fills `$_GET`, and the first name it finds is the name PHP would use. So spellings such as `t[]`, `cic.file`, `cic[verify` or a name cut short by an encoded NUL count as the names they become (`t`, `cic_file`, `cic_verify`).</Step>
+  <Step lines="26-29">A name on the list, or one starting `cic_`, is skipped. Any other pair is kept as it was written.</Step>
+  <Step lines="30-31">Hands back the address with the kept pairs joined by `&`, or with no query at all when none are left.</Step>
+  <Step lines="32">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A token left in `to=` would be carried through the sign-in pages and could end up in someone's browser history or another site's logs. `s` is on the list because the advising emails sign their links in `s`, so a search's words are dropped too. `dev/checks.php` checks ten addresses, including the odd spellings.
+
+**Related.** Called by [`cic_soon_render`](#fn-cic_soon_render).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_handler_link" hash="b5d4d08145">
+<Summary>Says whether a request is one of the email links that the site's own handlers answer on the home page.</Summary>
+
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate), with the request's query, and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$get`, the query (`$_GET`). It hands back `true` when any of `cic_verify` (email confirmation), `cic_pemail` (personal email confirmation), `cic_empmail` (work email confirmation), `cic_2fa_reset` (two-step reset), `cic_adv` (advising confirm, decline or cancel) or `cic_file` (a private file) is there with a value that isn't empty.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_handler_link">
+  <Step lines="1">The function's name and the query it takes.</Step>
+  <Step lines="2-6">Goes through the six names. The first one with a value hands back true.</Step>
+  <Step lines="7-8">None of them: false, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A name missing here would get the coming-soon page instead of its handler, so that email's link would stop working while the mode is on. Each handler checks its own token, so this only decides who gets to try.
+
+**Related.** Called by [`cic_soon_gate`](#fn-cic_soon_gate).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_link_kind" hash="00f220675e">
+<Summary>Says which kind of private link a request is, by the names in its query, for the links whose page checks them itself.</Summary>
+
+**When it runs.** At the start of [`cic_soon_link_ok`](#fn-cic_soon_link_ok), and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$get`, the query. It hands back one of: `rev-survey` (`survey`, `w` and `t`: a Session Survey link), `reviewer` (`r` and `t`: a Reviewer's link), `expo-survey` (`survey` and `sig`, with no `w`: an Expo Survey link), `rep` (`rep` and `t`: a Representative's link), `panel` (`panel`, `do` and `sig`: a Panelist's invitation), `optout` (`optout` and `sig`: an Expo opt-out), or `''` for none. Only the names count here, not their values.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_link_kind">
+  <Step lines="1">The function's name, the query, and `: string`.</Step>
+  <Step lines="2-9">`$has`, a small <Term k="anonymous-function">anonymous function</Term> that says whether every name in a list is in the query.</Step>
+  <Step lines="10-12">A Session Survey link comes first: it carries `t` too, so it must be told apart before a Reviewer's link.</Step>
+  <Step lines="13-15">A Reviewer's link.</Step>
+  <Step lines="16-18">An Expo Survey link, which has no `w`.</Step>
+  <Step lines="19-27">A Representative's link, a Panelist's invitation and an opt-out.</Step>
+  <Step lines="28-29">None of them, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The order matters. With the Reviewer test first, a Session Survey link would be checked as a Reviewer's link and fail.
+
+**Related.** Called by [`cic_soon_link_ok`](#fn-cic_soon_link_ok).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_other_query" hash="f74765af1a">
+<Summary>Says whether a request's query asks WordPress for other content than the page at its address.</Summary>
+
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate), with the request's query, and in `dev/checks.php`.
+
+**What goes in / what comes out.** `$get`, the query (`$_GET`). It hands back `true` when any of `p`, `page_id`, `name`, `pagename`, `post_type`, `attachment`, `attachment_id`, `subpost`, `subpost_id`, `author` or `author_name` is there, whatever its value (an empty one counts too), else `false`.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_other_query">
+  <Step lines="1">The function's name, the query it takes, and `: bool`.</Step>
+  <Step lines="2-6">Goes through the eleven names. The first one in the query hands back true. `isset` is used rather than `empty`, so `?p=` with no value counts as well.</Step>
+  <Step lines="7-8">None of them: false, and the end of the function.</Step>
+</Walkthrough>
+
+**Why it exists.** On `/sign-in/?p=7`, WordPress still treats the Sign In page as the page asked for, so without this test the gate would let the request through. WordPress's `redirect_canonical` would then send the visitor on, with a 301, to post 7's own address, and anyone could learn the site's page addresses by trying ids one by one. With one of these names in the query, an open page or the account page is treated like any other page and gets the coming-soon page.
+
+**If you changed this.** A name taken out would let that kind of query reach the open pages again; one added would close the open pages to a query that uses it. `dev/checks.php` checks each name, and `56-coming-soon` asks for `/sign-in/` with eight of them.
+
+**Related.** Called by [`cic_soon_gate`](#fn-cic_soon_gate).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_keys" hash="cb226e6578">
+<Summary>The list of `window.CI` keys a page keeps when the gate lets it through to someone who isn't let in.</Summary>
+
+**When it runs.** In [`cic_soon_front_data`](#fn-cic_soon_front_data), and in `dev/checks.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `routes`, `rest` and `home` (the page addresses and the REST base), `nonce` (the signed-in account's REST nonce), `page`, `view`, `version`, `blocks` and `text` (the page's own title, view, blocks and wording), and `acct` and `me` (the account settings and the signed-in person). These are what the Sign In, Create an Account, Privacy and Terms pages and the account page read from `window.CI` (in `account.js` and `site.js`) to draw themselves.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_keys">
+  <Step lines="1">The function's name, and `: array`.</Step>
+  <Step lines="2">The eleven keys.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A key added here reaches every visitor on the open pages while the mode is on, so add only what those pages need, never the site's data (the Expo, Events, the site data, the menu, advising). A key taken out that a page reads would break that page. `dev/checks.php` checks the exact list and that the site's data keys are not in it.
+
+**Related.** Called by [`cic_soon_front_data`](#fn-cic_soon_front_data).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_data" hash="7726b4a863">
+<Summary>Trims a page's `window.CI` to the keys in [`cic_soon_front_keys`](#fn-cic_soon_front_keys) for someone who isn't let in while Coming Soon mode is on.</Summary>
+
+**When it runs.** As a <Term k="filter">filter</Term> on `ci_front_data` at <Term k="priority">priority</Term> 100 (the file's own `add_filter` line), after the theme's own filters and the snapshot one at 99. [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) builds `window.CI` for every page the site draws.
+
+**What goes in / what comes out.** `$data`, the finished `window.CI` array. With the mode off, for someone let in, or on a private link that checks out ([`cic_soon_link_ok`](#fn-cic_soon_link_ok)), it hands `$data` back unchanged. Otherwise it hands back only the keys [`cic_soon_front_keys`](#fn-cic_soon_front_keys) names. The gate only lets such a person through to the open pages and their own account page, so those are the pages it trims.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_front_data">
+  <Step lines="1">The function's name, the array it takes, and `: array`.</Step>
+  <Step lines="2-4">With the mode off ([`cic_soon_on`](#fn-cic_soon_on)), for someone let in ([`cic_soon_lets_in`](#fn-cic_soon_lets_in)), or on a private link that checks out, the data goes back as it came: that link's page needs its own data, such as a Review Event's details.</Step>
+  <Step lines="5">`array_intersect_key` keeps only the keys named in the list (`array_flip` turns the list into keys).</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**Why it exists.** Without it, the Sign In page's source would still carry the Expo's Exhibitors, program people and prices, the advising booking link, the main menu and the site's other data, though the rest of the site is closed. That would break the program's rule that no one who isn't let in gets the site's data.
+
+**If you changed this.** Every open page's script reads what this leaves. `dev/checks.php` reads its code; `56-coming-soon` checks that Sign In, Create an Account, Privacy, Terms and a waiting account's own page carry none of `expo`, `site`, `events`, `palPages` or `advisingBackup`, and that signing in, making an account and a waiting account's setup still work.
+
+**Related.** Calls [`cic_soon_on`](#fn-cic_soon_on), [`cic_soon_lets_in`](#fn-cic_soon_lets_in), [`cic_soon_link_ok`](#fn-cic_soon_link_ok) and [`cic_soon_front_keys`](#fn-cic_soon_front_keys). Filters what [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) builds.
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_ir_email" hash="f1c584366b">
+<Summary>The email address the coming-soon page gives for Industry Relations.</Summary>
+
+**When it runs.** When [`cic_soon_render`](#fn-cic_soon_render) draws the page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the advising settings' notify address (Settings › Advising) when it is set, else the site's admin email (Settings › General).
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_ir_email">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-7">When `advising.php` is loaded, reads its `notify` setting with [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), and hands it back if it isn't empty.</Step>
+  <Step lines="8-9">Otherwise the site's `admin_email`, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The contact line on the coming-soon page would show another address.
+
+**Related.** Calls [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_soon_render`](#fn-cic_soon_render).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_page_html" hash="942c294110">
+<Summary>Builds the whole coming-soon page as one piece of HTML: a centered card with the logo, the heading, a line for the person, one button and how to reach Industry Relations.</Summary>
+
+**When it runs.** When [`cic_soon_render`](#fn-cic_soon_render) sends the page, and in `dev/checks.php`, which checks its words, its parts and that nothing passed in can add a script.
+
+**What goes in / what comes out.** `$v`, an <Term k="array">array</Term> of named values: `signed_in` (true for the signed-in version), `signin_url`, `logout_url`, `ir_email`, `head` (the theme's style sheet links, or `''`) and `logo` (the logo's <Term k="svg">SVG</Term>, or `''`). It hands back the page's <Term k="html">HTML</Term>. It has no script at all, and none of the site's content.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_page_html">
+  <Step lines="1-3">The function's name, and two values read first: which version to draw, and the email address.</Step>
+  <Step lines="4-6">The line for the person. Signed in, not let in: "Your account is waiting for approval. Once Industry Relations approves it, you can use the site." Not signed in: "Industry Relations & Careers is testing the site with a small group first. If you’re part of the pilot, sign in to continue."</Step>
+  <Step lines="7-9">The button, a link styled like the site's `btn solid` buttons: Sign out for the signed-in version, Sign in otherwise. `esc_url` makes each address safe to put in the page.</Step>
+  <Step lines="10-19">The page's own <Term k="css">CSS</Term>: the `cs-page` background that centers the card, the `cs-card` itself, the `cs-logo`, the heading, the `cs-body` line and the `cs-contact` line, and a visible focus ring on the links. Each value names one of the theme's <Term k="design-token">design tokens</Term>, with a plain value after it for when the theme's tokens aren't loaded.</Step>
+  <Step lines="20-26">The page's head: English as its language, the viewport line for phones, `noindex` so search engines leave it out, the title "Coming soon · Careers & Industry", then the theme's style sheets from `head`, then the CSS above.</Step>
+  <Step lines="27-29">The body: the card, the logo, and one `h1`, "The new Careers & Industry site is coming soon".</Step>
+  <Step lines="30-31">The line for the person and the button.</Step>
+  <Step lines="32">"Questions? Email Industry Relations at" with the address as a `mailto:` link. `esc_html` makes the address safe to show.</Step>
+  <Step lines="33-34">The end of the page and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every person who isn't let in sees this page. Its words follow `docs/voice.md` and were set by the brief, so `dev/checks.php` checks them word for word. `56-coming-soon` checks the page meets WCAG 2 AA at 1280 and 320 pixels wide, in light and dark mode, with no sideways scroll.
+
+**Related.** Called by [`cic_soon_render`](#fn-cic_soon_render).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_render" hash="cfea6f284e">
+<Summary>Sends the coming-soon page in place of the page asked for, with the headers that keep it out of caches and search engines, and stops.</Summary>
+
+**When it runs.** From [`cic_soon_gate`](#fn-cic_soon_gate) for anyone not let in, and as the backstop on `template_redirect` at the last priority (`PHP_INT_MAX`) when the gate lets an email link go on to its handler and the handler doesn't stop the request.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back: it ends the request with `exit`. It reads the address asked for, whether the person is signed in, and the theme's style sheets and logo when the theme is active.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_render">
+  <Step lines="1-2">The function's name, and an empty `$head` for the style sheet links.</Step>
+  <Step lines="3-9">The fonts: Inter Tight from Google Fonts when the theme has no copy of its own (`ci_has_local_inter` in [`setup.php`](/codebase/careers-industry/inc/setup/)), then the theme's `fonts.css`, with its version from `ci_asset`.</Step>
+  <Step lines="10-19">CSS put straight into the page: the theme's own Inter Tight when it has it, and the design tokens from `ci_tokens_css`.</Step>
+  <Step lines="20-23">The theme's `site.css`, for the `btn solid` button.</Step>
+  <Step lines="24-25">The logo, from `ci_lockup` in [`chrome.php`](/codebase/careers-industry/inc/chrome/). Each theme function is asked for only when it exists, so the page still works with another theme.</Step>
+  <Step lines="26">The full address asked for, from the request's host and path.</Step>
+  <Step lines="27">[`cic_soon_back`](#fn-cic_soon_back) removes every token from it, and `wp_validate_redirect` keeps it only if it is on this site, else `''`.</Step>
+  <Step lines="28-32">The Sign in address, with `to=` set to that address, unless it is empty or the home page with no query left.</Step>
+  <Step lines="33-36">The headers: <Term k="status-code">status code</Term> 200, an HTML type, [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) so no <Term k="cache">cache</Term> keeps it, and `X-Robots-Tag: noindex, nofollow` for search engines.</Step>
+  <Step lines="37-46">Prints the page from [`cic_soon_page_html`](#fn-cic_soon_page_html): the signed-in version for anyone signed in, the Sign in address, a sign-out address that comes back to the home page, the email from [`cic_soon_ir_email`](#fn-cic_soon_ir_email), the style sheets and the logo.</Step>
+  <Step lines="47-48">Stops, so WordPress never draws the page asked for. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The page asked for never reaches someone who gets this one: not its content, its snapshot or `window.CI`. A response without `no-store` could be kept by a cache and shown to a pilot user, or the real page shown to a visitor. `56-coming-soon` checks the headers and the `to=` on several pages.
+
+**Related.** Calls [`cic_soon_back`](#fn-cic_soon_back), [`cic_soon_page_html`](#fn-cic_soon_page_html), [`cic_soon_ir_email`](#fn-cic_soon_ir_email), [`cic_signin_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_signin_url), [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store), and the theme's `ci_asset`, `ci_has_local_inter`, `ci_local_inter_css`, `ci_tokens_css` and `ci_lockup`.
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_link_ok" hash="62c2058a1f">
+<Summary>Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.</Summary>
+
+**When it runs.** In [`cic_soon_gate`](#fn-cic_soon_gate), after the open pages, for someone not let in; and again in [`cic_soon_front_data`](#fn-cic_soon_front_data), so a link's page that checks out keeps its own `window.CI`.
+
+**What goes in / what comes out.** Nothing goes in. It reads the query and the page asked for, and hands back `true` only when the link's own check passes. It only checks: nothing is answered, saved or claimed. A missing check function, a value sent as a list (`t[]=…`) and a link on another kind of page all fail.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_link_ok">
+  <Step lines="1-2">The function's name, and the kind of link from [`cic_soon_link_kind`](#fn-cic_soon_link_kind).</Step>
+  <Step lines="3-13">The names each kind needs. No kind: false.</Step>
+  <Step lines="14-20">Reads each value. One that is missing or isn't plain text fails the link; the rest are cleaned with `sanitize_text_field( wp_unslash( … ) )`.</Step>
+  <Step lines="21-27">A Reviewer's or Session Survey link opens only on a single Event's page (`is_singular( 'ci_event' )`), or on the Reviews page drawing a live Review Event ([`cic_rev_page`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_page) and [`cic_rev_requested`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_requested)). A `ci_rev` value in the query on some other page doesn't count.</Step>
+  <Step lines="28-34">A Reviewer's link: [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) with the user ID 0, so only the token is checked. Given a real user ID, that function could tie a sign-up with no account to the person signed in, and opening a page must never change anything.</Step>
+  <Step lines="35-36">Otherwise, a signed-in person gets in when the sign-up already belongs to their account ([`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer)).</Step>
+  <Step lines="37-39">A Session Survey link: [`cic_rev_survey_ok`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok) with the survey, who it is for (`w`) and the token.</Step>
+  <Step lines="40-45">Every Expo link opens only on the Expo page ([`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page)) or a page under it, the same test the Expo's own `no-store` rule uses in `expo/reps.php`.</Step>
+  <Step lines="46-55">Each Expo link's own check: an Expo Survey's signature ([`cic_expo_survey_check`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_check)), a Representative's token ([`cic_expo_rep_by_token`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_by_token)), a Panelist's invitation ([`cic_expo_invite_check`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_check)) or an opt-out ([`cic_expo_optout_find`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_find)).</Step>
+  <Step lines="56">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A weaker check here would let anyone with a made-up link see a page that should be closed. `56-coming-soon` opens a Reviewer's link with its token (and gets the page), with a wrong token, and with the right token on `/jobs/` (and gets the coming-soon page); and an Expo Survey link with its signature and with a changed one.
+
+**Related.** Calls [`cic_soon_link_kind`](#fn-cic_soon_link_kind) and the check functions above. Called by [`cic_soon_gate`](#fn-cic_soon_gate) and [`cic_soon_front_data`](#fn-cic_soon_front_data).
+</Function>
+
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_gate" hash="001d73d77a">
+<Summary>The page gate. While Coming Soon mode is on, it sends the coming-soon page to anyone not let in, except on the few pages and links that stay open.</Summary>
+
+**When it runs.** On every page of the site, on `template_redirect` at priority 0 (the file's own `add_action` line). It doesn't run for `wp-login.php`, `wp-admin`, `admin-ajax.php`, the REST API or cron, which never reach `template_redirect`, or for the Site calendar and the staff task feed, which are answered earlier, on `parse_request`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It either lets WordPress go on, or sends the coming-soon page and stops.
+
+<Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_gate">
+  <Step lines="1-4">With the mode off ([`cic_soon_on`](#fn-cic_soon_on)), nothing happens.</Step>
+  <Step lines="5-7">Someone let in ([`cic_soon_lets_in`](#fn-cic_soon_lets_in)) sees the site.</Step>
+  <Step lines="8-10">`robots.txt` and the site's icon stay open.</Step>
+  <Step lines="11-13">A page snapshot being captured (`ci_snapshot_request` in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/)) goes on. An Editor starts the capture, but the page is drawn as a visitor would see it.</Step>
+  <Step lines="14-15">The <Term k="path">path</Term> asked for, and whether it is the home page's own path.</Step>
+  <Step lines="16-18">An email link a handler answers ([`cic_soon_handler_link`](#fn-cic_soon_handler_link)). The comment says why the home page is judged by its path as well as by WordPress's query: `/?p=1` or `/?page_id=2` asks for another page.</Step>
+  <Step lines="19-22">On the home page, asked for as the home page or as a search (an advising link signs itself in `s`, which WordPress reads as a search), the link goes on to its handler. Each handler runs at priority 10, checks its own token and stops the request. In case one doesn't, [`cic_soon_render`](#fn-cic_soon_render) is added at the last priority, so a link that falls through gets the coming-soon page.</Step>
+  <Step lines="23-24">The same link anywhere else gets the coming-soon page.</Step>
+  <Step lines="25-27">What was asked for: its ID, and whether it is a Published page that isn't drawing a Review Event (`ci_rev` empty) and whose query asks for no other content ([`cic_soon_other_query`](#fn-cic_soon_other_query): `/sign-in/?p=7` would otherwise be let through and sent on to post 7's address).</Step>
+  <Step lines="28-33">The Sign In and Create an Account pages (from the option `ci_pages`) and the Privacy and Terms pages (from `cic_policy_pages`) stay open.</Step>
+  <Step lines="34-36">A signed-in person's account page stays open, so a new account can set up and others see their own status.</Step>
+  <Step lines="37-40">A private link that checks out on its own page ([`cic_soon_link_ok`](#fn-cic_soon_link_ok)) goes on, with [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) so no cache keeps it.</Step>
+  <Step lines="41-42">Everything else gets the coming-soon page. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page of the site goes through here while the mode is on. With the mode off, it returns on its first test, and the site is as it was. `dev/checks.php` reads its code and checks the order of its tests; `56-coming-soon` checks the pages, links and pages that stay open.
+
+**Related.** Calls [`cic_soon_on`](#fn-cic_soon_on), [`cic_soon_lets_in`](#fn-cic_soon_lets_in), [`cic_soon_handler_link`](#fn-cic_soon_handler_link), [`cic_soon_other_query`](#fn-cic_soon_other_query), [`cic_soon_link_ok`](#fn-cic_soon_link_ok), [`cic_soon_render`](#fn-cic_soon_render), [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) and `ci_snapshot_request`.
+</Function>

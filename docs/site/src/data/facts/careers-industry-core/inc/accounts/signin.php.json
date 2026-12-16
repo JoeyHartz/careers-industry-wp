@@ -186,13 +186,14 @@
    "cic_account_url",
    "cic_signin_url",
    "careers-industry-core/inc/accounts/policies.php#cic_policy_url",
-   "cic_shib_active"
+   "cic_shib_active",
+   "careers-industry-core/inc/coming-soon.php#cic_soon_on"
   ],
   "reads": [
    {
     "kind": "option",
     "name": "cic_acct",
-    "note": "`live`, through `cic_acct_opts`"
+    "note": "`live`, through `cic_acct_opts`, and `soon`, through `cic_soon_on`"
    },
    {
     "kind": "global",

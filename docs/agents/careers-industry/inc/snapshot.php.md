@@ -292,6 +292,7 @@ Says whether this request is a snapshot capture: it hands back the page's ID whe
   - `careers-industry/inc/snapshot.php#ci_snapshot_skip_ids`
   - `careers-industry/inc/snapshot.php#ci_snapshot_can`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
   - `careers-industry/inc/snapshot.php#ci_snapshot_html`
   - `careers-industry/inc/snapshot.php#ci_snapshot_mount`
 - Reads:

@@ -7331,6 +7331,172 @@ check( 'trends: deleting the plugin\'s data clears its read event (the options a
 check( 'trends: it has a help tab and a Settings line, and the plugin loads it', false !== strpos( (string) file_get_contents( "$core/admin-help.php" ), "'Trends'               => '<p>" ) && false !== strpos( (string) file_get_contents( "$core/jobs.php" ), '<td id="cic-jobs-trends"><?php echo cic_trends_line();' ) && false !== strpos( (string) file_get_contents( "$core/../careers-industry-core.php" ), "require_once CIC_DIR . 'inc/jobs-trends.php';" ) );
 check( 'trends: nothing on the screen is loaded from outside', false === strpos( $trSrc, '<script' ) && false === strpos( $trSrc, 'wp_enqueue' ) && false === strpos( $trSrc, '<link' ) );
 
+/* Coming Soon mode: the setting, who is let in, and which addresses carry a token. */
+$csF = "$core/coming-soon.php";
+foreach ( [ 'cic_soon_is_on', 'cic_soon_admits', 'cic_soon_back', 'cic_soon_handler_link', 'cic_soon_link_kind' ] as $csFn ) {
+	try { lift( $csF, $csFn ); } catch ( Throwable $e ) { check( "coming soon: $csFn exists in coming-soon.php (" . $e->getMessage() . ')', false ); }
+}
+if ( function_exists( 'cic_soon_is_on' ) ) {
+	check( 'coming soon: off by default', false === cic_soon_is_on( [] ) );
+	check( 'coming soon: on when soon is 1', true === cic_soon_is_on( [ 'soon' => 1 ] ) );
+	check( 'coming soon: off when soon is 0', false === cic_soon_is_on( [ 'soon' => 0 ] ) );
+}
+if ( function_exists( 'cic_soon_admits' ) ) {
+	check( 'coming soon: an Approved account is let in', true === cic_soon_admits( 'approved', false ) );
+	check( 'coming soon: someone who can edit posts is let in whatever the status', true === cic_soon_admits( 'pending', true ) );
+	foreach ( [ 'pending', 'declined', 'unverified', 'suspended', 'removed', '' ] as $csS ) check( 'coming soon: ' . json_encode( $csS ) . ' without edit_posts is not let in', false === cic_soon_admits( $csS, false ) );
+}
+if ( function_exists( 'cic_soon_back' ) ) {
+	check( 'coming soon back: drops survey and sig, keeps page', 'https://x.test/events/a/?page=2' === cic_soon_back( 'https://x.test/events/a/?survey=3&sig=ab&page=2' ) );
+	check( 'coming soon back: drops cic_ names, slot, e, s, rs and rv', 'https://x.test/' === cic_soon_back( 'https://x.test/?cic_file=4&slot=portfolio&e=9&s=zz&rs=1&rv=q' ) );
+	check( 'coming soon back: drops r and t', 'https://x.test/reviews/x/' === cic_soon_back( 'https://x.test/reviews/x/?r=5&t=tok' ) );
+	check( 'coming soon back: drops panel, do, sig, rep and optout', 'https://x.test/my-expo/' === cic_soon_back( 'https://x.test/my-expo/?panel=7&do=accept&sig=s&rep=2&optout=3' ) );
+	check( 'coming soon back: an address with no query is unchanged', 'https://x.test/jobs/' === cic_soon_back( 'https://x.test/jobs/' ) );
+	check( 'coming soon back: drops the fragment, keeps the port and other parameters as written', 'http://x.test:8099/jobs/?q=a+b&tag[]=1' === cic_soon_back( 'http://x.test:8099/jobs/?q=a+b&t=1&tag[]=1#top' ) );
+	check( 'coming soon back: drops a token parameter however PHP would read its name (t[], cic.file, %74)', 'https://x.test/a/?page=2' === cic_soon_back( 'https://x.test/a/?t[]=x&cic.file=4&%74=y&page=2' ) );
+	check( 'coming soon back: drops a token name with an unclosed bracket (PHP reads cic[verify as cic_verify)', 'https://x.test/' === cic_soon_back( 'https://x.test/?cic[verify=abc' ) );
+	check( 'coming soon back: drops a token name cut short by an encoded NUL (PHP reads t%00 as t)', 'https://x.test/a/?page=2' === cic_soon_back( 'https://x.test/a/?t%00=tok&page=2' ) );
+	check( 'coming soon back: an address it can\'t parse comes back unchanged', 'http:///x?t=1' === cic_soon_back( 'http:///x?t=1' ) );
+}
+if ( function_exists( 'cic_soon_handler_link' ) ) {
+	check( 'coming soon handler link: cic_adv', true === cic_soon_handler_link( [ 'cic_adv' => 'confirm' ] ) );
+	check( 'coming soon handler link: an empty value is not one', false === cic_soon_handler_link( [ 'cic_verify' => '' ] ) );
+	check( 'coming soon handler link: page is not one', false === cic_soon_handler_link( [ 'page' => '2' ] ) );
+	foreach ( [ 'cic_verify', 'cic_pemail', 'cic_empmail', 'cic_2fa_reset', 'cic_adv', 'cic_file' ] as $csH ) check( "coming soon handler link: $csH", true === cic_soon_handler_link( [ $csH => '1' ] ) );
+}
+if ( function_exists( 'cic_soon_link_kind' ) ) {
+	foreach ( [
+		[ [ 'r' => '1', 't' => 'x' ], 'reviewer' ],
+		[ [ 'survey' => '1', 'w' => 'student', 't' => 'x' ], 'rev-survey' ],
+		[ [ 'survey' => '1', 'sig' => 'x' ], 'expo-survey' ],
+		[ [ 'rep' => '1', 't' => 'x' ], 'rep' ],
+		[ [ 'panel' => '1', 'do' => 'accept', 'sig' => 'x' ], 'panel' ],
+		[ [ 'optout' => '1', 'sig' => 'x' ], 'optout' ],
+		[ [ 'r' => '1' ], '' ],
+		[ [], '' ],
+	] as [ $csG, $csK ] ) check( 'coming soon link kind: ' . json_encode( $csG ) . ' is ' . json_encode( $csK ), $csK === cic_soon_link_kind( $csG ) );
+}
+$csCore = (string) file_get_contents( "$core/accounts/core.php" );
+check( 'coming soon: CIC_ACCT_DEFAULTS holds soon => 0', (bool) preg_match( "/'soon'\s+=>\s*0,/", block( $csCore, 'const CIC_ACCT_DEFAULTS', '[' ) ) );
+$csAdm = (string) file_get_contents( "$core/accounts/admin.php" );
+check( 'coming soon: the settings sanitize callback keeps soon as 0 or 1', (bool) preg_match( "/'soon'\s+=>\s*empty\( \\\$v\['soon'\] \) \? 0 : 1,/", block( block( $csAdm, "'sanitize_callback' => function ( \$v )" ), '$out = [', '[' ) ) );
+$csSet = fn_body( "$core/accounts/admin.php", 'cic_accounts_settings' );
+check( 'coming soon: the Coming soon row comes after Accounts and before Partner and alumni sign-up', in_order( strpos( $csSet, 'name="cic_acct[live]"' ), strpos( $csSet, 'name="cic_acct[soon]"' ), strpos( $csSet, 'name="cic_acct[external]"' ) ) );
+check( 'coming soon: the row has its label, checkbox, On and description', false !== strpos( $csSet, '<tr><th scope="row">Coming soon</th><td><label><input type="checkbox" name="cic_acct[soon]" value="1"\' . checked( ! empty( $o[\'soon\'] ), true, false ) . \'> On</label><p class="description">On: only Approved accounts, Administrators and Editors can use the site. Everyone else sees a coming-soon page with a link to sign in. Turn it off to open the site to everyone.</p></td></tr>' ) );
+$csMain = (string) file_get_contents( "$core/../careers-industry-core.php" );
+check( 'coming soon: the plugin loads coming-soon.php after the accounts files', in_order( strpos( $csMain, "require_once CIC_DIR . 'inc/accounts/' . \$cic_part . '.php';" ), strpos( $csMain, "require_once CIC_DIR . 'inc/coming-soon.php';" ) ) );
+
+
+/* Coming Soon mode: the coming-soon page. */
+try { lift( $csF, 'cic_soon_page_html' ); } catch ( Throwable $e ) { check( 'coming soon page: cic_soon_page_html exists in coming-soon.php (' . $e->getMessage() . ')', false ); }
+if ( function_exists( 'cic_soon_page_html' ) ) {
+	$csOut = cic_soon_page_html( [ 'signed_in' => false, 'signin_url' => 'https://x.test/sign-in/?to=https%3A%2F%2Fx.test%2Fevents%2F', 'logout_url' => '', 'ir_email' => 'ir@x.test', 'head' => '', 'logo' => '' ] );
+	check( 'coming soon page: <html lang="en">', false !== strpos( $csOut, '<html lang="en"' ) );
+	check( 'coming soon page: its title', false !== strpos( $csOut, '<title>Coming soon · Careers &amp; Industry</title>' ) );
+	check( 'coming soon page: robots noindex meta', false !== strpos( $csOut, '<meta name="robots" content="noindex">' ) );
+	check( 'coming soon page: viewport meta', false !== strpos( $csOut, '<meta name="viewport" content="width=device-width, initial-scale=1">' ) );
+	check( 'coming soon page: exactly one h1, with the heading', 1 === substr_count( $csOut, '<h1' ) && (bool) preg_match( '#<h1[^>]*>The new Careers &amp; Industry site is coming soon</h1>#', $csOut ) );
+	check( 'coming soon page: the signed-out body', false !== strpos( $csOut, 'Industry Relations &amp; Careers is testing the site with a small group first. If you’re part of the pilot, sign in to continue.' ) );
+	check( 'coming soon page: a btn solid Sign in link to the sign-in address', (bool) preg_match( '#<a class="btn solid" href="https://x\.test/sign-in/\?to=https%3A%2F%2Fx\.test%2Fevents%2F">Sign in</a>#', $csOut ) );
+	check( 'coming soon page: the contact line', false !== strpos( $csOut, 'Questions? Email Industry Relations at <a href="mailto:ir@x.test">ir@x.test</a>.' ) );
+	check( 'coming soon page: the contact line is in cs-contact, the body in cs-body, the card in cs-page', (bool) preg_match( '#class="cs-page".*<main class="cs-card".*class="cs-body".*class="cs-contact"#s', $csOut ) );
+	check( 'coming soon page: signed out, no script', false === stripos( $csOut, '<script' ) );
+	check( 'coming soon page: signed out, not the waiting body', false === strpos( $csOut, 'waiting for approval' ) );
+	$csIn = cic_soon_page_html( [ 'signed_in' => true, 'signin_url' => 'https://x.test/sign-in/', 'logout_url' => 'https://x.test/wp-login.php?action=logout&_wpnonce=n', 'ir_email' => 'ir@x.test', 'head' => '', 'logo' => '' ] );
+	check( 'coming soon page: signed in, the waiting body', false !== strpos( $csIn, 'Your account is waiting for approval. Once Industry Relations approves it, you can use the site.' ) );
+	check( 'coming soon page: signed in, a btn solid Sign out link to the logout address, escaped', false !== strpos( $csIn, '<a class="btn solid" href="https://x.test/wp-login.php?action=logout&#038;_wpnonce=n">Sign out</a>' ) );
+	check( 'coming soon page: signed in, no Sign in and no signed-out body', false === strpos( $csIn, 'Sign in' ) && false === strpos( $csIn, 'sign in to continue' ) );
+	check( 'coming soon page: signed in, the same h1 and contact line', 1 === substr_count( $csIn, '<h1' ) && false !== strpos( $csIn, 'The new Careers &amp; Industry site is coming soon' ) && false !== strpos( $csIn, 'Questions? Email Industry Relations at <a href="mailto:ir@x.test">ir@x.test</a>.' ) );
+	check( 'coming soon page: signed in, no script', false === stripos( $csIn, '<script' ) );
+	$csBad = cic_soon_page_html( [ 'signed_in' => false, 'signin_url' => 'https://x.test/sign-in/?to="><script>alert(1)</script>', 'logout_url' => '', 'ir_email' => '"><script>x</script>@x.test', 'head' => '', 'logo' => '' ] );
+	check( 'coming soon page: a sign-in address or email carrying markup comes out escaped', false === stripos( $csBad, '<script' ) );
+	$csHead = cic_soon_page_html( [ 'signed_in' => false, 'signin_url' => 'https://x.test/sign-in/', 'logout_url' => '', 'ir_email' => 'ir@x.test', 'head' => '<link rel="stylesheet" href="https://x.test/site.css">', 'logo' => '<svg class="lockup" aria-hidden="true"></svg>' ] );
+	check( 'coming soon page: the head markup goes in the head, the logo in cs-logo', (bool) preg_match( '#<head>.*<link rel="stylesheet" href="https://x\.test/site\.css">.*</head>#s', $csHead ) && (bool) preg_match( '#class="cs-logo"[^>]*><svg class="lockup" aria-hidden="true"></svg>#', $csHead ) );
+}
+$csRender = fn_body( $csF, 'cic_soon_render' );
+check( 'coming soon render: sends no-store (cic_no_store)', false !== strpos( $csRender, 'cic_no_store()' ) );
+check( 'coming soon render: sends X-Robots-Tag noindex, nofollow', false !== strpos( $csRender, "'X-Robots-Tag: noindex, nofollow'" ) );
+check( 'coming soon render: status 200 and an HTML content type', false !== strpos( $csRender, 'status_header( 200 )' ) && false !== strpos( $csRender, "'Content-Type: text/html; charset=UTF-8'" ) );
+check( 'coming soon render: prints the page and exits', false !== strpos( $csRender, 'cic_soon_page_html(' ) && (bool) preg_match( '/\bexit\b/', $csRender ) );
+check( 'coming soon render: the Sign in address passes the requested address through cic_soon_back and wp_validate_redirect', false !== strpos( $csRender, "wp_validate_redirect( cic_soon_back( " ) );
+$csSrc = (string) file_get_contents( $csF );
+check( 'coming soon: coming-soon.php never prints the theme head or footer or enqueues a script', false === strpos( $csSrc, 'wp_head(' ) && false === strpos( $csSrc, 'wp_footer(' ) && false === strpos( $csSrc, 'wp_enqueue_script(' ) );
+
+/* Coming Soon mode: the page gate. */
+check( 'coming soon gate: cic_soon_gate runs on template_redirect at priority 0', false !== strpos( $csSrc, "add_action( 'template_redirect', 'cic_soon_gate', 0 );" ) );
+$csGate = fn_body( $csF, 'cic_soon_gate' );
+check( 'coming soon gate: cic_soon_gate exists', '' !== $csGate );
+check( 'coming soon gate: its first test is cic_soon_on()', (bool) preg_match( '/^function cic_soon_gate\(\): void \{\s*if \( ! cic_soon_on\(\) \)/', $csGate ) );
+check( 'coming soon gate: tests cic_soon_lets_in before it ever calls cic_soon_render', in_order( strpos( $csGate, 'cic_soon_on()' ), strpos( $csGate, 'cic_soon_lets_in(' ), strpos( $csGate, 'cic_soon_render' ) ) );
+check( 'coming soon gate: lets robots.txt and the favicon through', false !== strpos( $csGate, 'is_robots()' ) && false !== strpos( $csGate, 'is_favicon()' ) );
+check( 'coming soon gate: lets a snapshot capture through', false !== strpos( $csGate, "function_exists( 'ci_snapshot_request' ) && ci_snapshot_request()" ) );
+foreach ( [ "'signin'", "'join'", "'privacy'", "'terms'" ] as $csKey ) check( "coming soon gate: the open page $csKey", false !== strpos( $csGate, $csKey ) );
+check( 'coming soon gate: the open pages are published pages compared by the queried id', false !== strpos( $csGate, 'get_queried_object_id()' ) && false !== strpos( $csGate, "'publish' === " ) && false !== strpos( $csGate, "get_option( 'ci_pages'" ) && false !== strpos( $csGate, "get_option( 'cic_policy_pages'" ) );
+check( 'coming soon gate: the account page only for someone signed in', (bool) preg_match( "/is_user_logged_in\(\)[^;{]*'account'/", $csGate ) );
+check( 'coming soon gate: a link that checks out is let through with no-store', (bool) preg_match( '/if \( cic_soon_link_ok\(\) \) \{\s*cic_no_store\(\);\s*return;/', $csGate ) );
+$csHandler = block( $csGate, 'if ( cic_soon_handler_link( $_GET )' );
+check( 'coming soon gate: a handler link on the home page goes to its handler, with the coming-soon page as the backstop at PHP_INT_MAX', (bool) preg_match( "/if \\( \\\$home && \\( is_front_page\\(\\) \\|\\| is_home\\(\\) \\|\\| is_search\\(\\) \\) \\) \\{\\s*add_action\\( 'template_redirect', 'cic_soon_render', PHP_INT_MAX \\);\\s*return;\\s*\\}/", $csHandler ) );
+check( 'coming soon gate: the home page is told by the request path ($home), as well as by the query, so ?p= or ?page_id= on / is not the home page', false !== strpos( $csGate, "\$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) === untrailingslashit( \$path );" ) && 1 === substr_count( $csGate, 'is_front_page()' ) && 1 === substr_count( $csGate, 'is_home()' ) && 1 === substr_count( $csGate, 'is_search()' ) );
+check( 'coming soon gate: a handler link anywhere else gets the coming-soon page', (bool) preg_match( '/\}\s*cic_soon_render\(\);\s*\}$/', $csHandler ) );
+check( 'coming soon gate: handler links are decided before the open pages and the account page', in_order( strpos( $csGate, 'if ( cic_soon_handler_link( $_GET )' ), strpos( $csGate, "'signin'" ), strpos( $csGate, "'account'" ) ) );
+check( 'coming soon gate: the open pages and the account page are never let through drawing a Review Event (ci_rev)', (bool) preg_match( "/\\\$page\\s+= [^;]*'publish' === \\\$obj->post_status && '' === \\(string\\) get_query_var\\( 'ci_rev' \\);/", $csGate ) && false !== strpos( $csGate, 'if ( $page && in_array( $id, $open, true ) )' ) && false !== strpos( $csGate, 'if ( $page && is_user_logged_in()' ) );
+check( 'coming soon gate: everything else gets the coming-soon page, last', (bool) preg_match( '/cic_soon_render\(\);\s*\}$/', $csGate ) );
+$csLink = fn_body( $csF, 'cic_soon_link_ok' );
+check( 'coming soon link ok: cic_soon_link_ok exists and reads the link kind', false !== strpos( $csLink, 'cic_soon_link_kind( $_GET )' ) );
+foreach ( [ 'cic_rev_reviewer_can(', 'cic_rev_survey_ok(', 'cic_expo_survey_check(', 'cic_expo_rep_by_token(', 'cic_expo_invite_check(', 'cic_expo_optout_find(', 'cic_expo_page()' ] as $csCall ) check( "coming soon link ok: calls $csCall", false !== strpos( $csLink, $csCall ) );
+check( 'coming soon link ok: a Reviewer link and a Session Survey link only on an Event page or a live Review Event on the Reviews page', false !== strpos( $csLink, "is_singular( 'ci_event' )" ) && false !== strpos( $csLink, 'null !== cic_rev_requested()' ) && false !== strpos( $csLink, '(int) get_queried_object_id() === (int) $rp[0]' ) && false !== strpos( $csLink, "function_exists( 'cic_rev_page' ) ? cic_rev_page() : null" ) );
+check( 'coming soon link ok: a ci_rev query value alone never makes a page a Review Event page', false === strpos( $csLink, "get_query_var( 'ci_rev' )" ) );
+check( 'coming soon link ok: a value sent as a list fails the link', false !== strpos( $csLink, 'is_string( $_GET[' ) );
+check( 'coming soon link ok: values read with sanitize_text_field( wp_unslash( ) )', false !== strpos( $csLink, 'sanitize_text_field( wp_unslash( $_GET[' ) );
+check( 'coming soon link ok: each check function is guarded with function_exists', 6 <= substr_count( $csLink, "function_exists( 'cic_" ) );
+foreach ( [ 'cic_expo_invite_answer', 'cic_expo_invite_apply', 'cic_expo_set_invites' ] as $csSide ) check( "coming soon link ok: never calls $csSide (opening a page changes nothing)", false === strpos( $csLink, $csSide ) );
+check( 'coming soon link ok: never calls cic_rev_claim (opening a page claims no sign-up)', false === strpos( $csLink, 'cic_rev_claim' ) );
+check( 'coming soon link ok: every cic_rev_reviewer_can call passes 0 as the uid', 1 <= preg_match_all( '/cic_rev_reviewer_can\(/', $csLink ) && preg_match_all( '/cic_rev_reviewer_can\(/', $csLink ) === preg_match_all( '/cic_rev_reviewer_can\( \$rid, 0, /', $csLink ) );
+check( 'coming soon link ok: a signed-in Reviewer whose sign-up this account owns gets in by the row\'s user_id', false !== strpos( $csLink, 'cic_rev_reviewer( $rid )' ) && false !== strpos( $csLink, "(int) \$r['user_id'] === \$uid" ) && false !== strpos( $csLink, '$uid > 0' ) );
+
+/* Coming Soon mode: where sign-in lands. */
+$csLr = block( $csSrc, "add_filter(\n\t'login_redirect',", '(' );
+check( 'coming soon sign-in: coming-soon.php adds a login_redirect filter at priority 30 with 3 arguments', (bool) preg_match( '/\},\s*30,\s*3\s*\)$/', $csLr ) );
+check( 'coming soon sign-in: the filter tests cic_soon_on() first and returns $to unchanged when the mode is off', (bool) preg_match( '/function \( \$to, \$requested, \$user \) \{\s*if \( ! cic_soon_on\(\) \) \{\s*return \$to;\s*\}/', $csLr ) );
+check( 'coming soon sign-in: an Administrator keeps $to (WordPress\'s choice)', (bool) preg_match( '/if \( cic_is_admin_user\( \$user \) \) \{\s*return \$to;\s*\}/', $csLr ) );
+check( 'coming soon sign-in: someone not let in lands on their account page', (bool) preg_match( '/if \( ! cic_soon_lets_in\( \$user \) \) \{\s*return cic_account_url\(\);\s*\}/', $csLr ) );
+check( 'coming soon sign-in: someone let in lands on the requested address, validated with the home page as the fallback; none, or a /wp-admin address, is the home page', (bool) preg_match( "/if \\( ! \\\$requested \\|\\| false !== strpos\\( \\\$requested, '\\/wp-admin' \\) \\) \\{\\s*return home_url\\( '\\/' \\);\\s*\\}\\s*return wp_validate_redirect\\( \\\$requested, home_url\\( '\\/' \\) \\);/", $csLr ) );
+check( 'coming soon sign-in: the tests run in order: mode, Administrator, not let in, let in', in_order( strpos( $csLr, 'cic_soon_on()' ), strpos( $csLr, 'cic_is_admin_user(' ), strpos( $csLr, 'cic_soon_lets_in(' ), strpos( $csLr, 'wp_validate_redirect(' ) ) );
+check( 'coming soon sign-in: CI.acct.soon is cic_soon_on()', false !== strpos( fn_body( "$core/accounts/signin.php", 'cic_acct_front' ), "'soon'     => function_exists( 'cic_soon_on' ) && cic_soon_on()," ) );
+$csDone = fn_body( "$core/accounts/external.php", 'cic_ext_signin_done' );
+check( 'coming soon sign-in: cic_ext_signin_done still answers ok and the account page', (bool) preg_match( "/'ok' => true,\\s*'to' => cic_account_url\\(\\),/", $csDone ) );
+check( 'coming soon sign-in: cic_ext_signin_done adds account => true only while the mode is on and the person is not let in', (bool) preg_match( "/if \\( function_exists\\( 'cic_soon_on' \\) && cic_soon_on\\(\\) && ! cic_soon_lets_in\\( \\\$uid \\) \\) \\{\\s*\\\$out\\['account'\\] = true;\\s*\\}/", $csDone ) && 1 === substr_count( $csDone, "'account'" ) );
+$csAj = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
+$csTo = block( $csAj, 'function signinTo() {' );
+check( 'coming soon sign-in: signinTo() with no same-origin to is the home page while the mode is on, else the account page as today', (bool) preg_match( "/return ACCT\\.soon \\? \\(CI\\.home \\|\\| '\\/'\\) : \\(ACCT\\.account \\|\\| ''\\);\\s*\\}$/", $csTo ) && false !== strpos( $csTo, 'if (u.origin === location.origin) return u.href;' ) );
+check( 'coming soon sign-in: the two-step landing goes to the account page when the answer says account, else to signinTo()', false !== strpos( $csAj, 'location.href = d.account ? d.to : (signinTo() || d.to);' ) && false === strpos( $csAj, 'location.href = signinTo() || d.to;' ) );
+$csLocal = block( $csAj, 'function localUrl(to) {' );
+check( 'coming soon sign-in: the site-account link is ACCT.local with redirect_to set to signinTo() while the mode is on, and ACCT.local as today when off', false !== strpos( $csLocal, "var base = ACCT.local || '';" ) && false !== strpos( $csLocal, 'if (!ACCT.soon || !to || !base) return base;' ) && false !== strpos( $csLocal, "u.searchParams.set('redirect_to', to); return u.href;" ) && false !== strpos( $csAj, 'Site administrators and test accounts: <a class="link" href="\' + esc(localUrl(to)) + \'">sign in with a site account</a>' ) && false === strpos( $csAj, 'esc(ACCT.local)' ) );
+
+/* Coming Soon mode: the open pages carry none of the site's data, and pass only as themselves. */
+foreach ( [ 'cic_soon_front_keys', 'cic_soon_other_query' ] as $csFn ) {
+	try { lift( $csF, $csFn ); } catch ( Throwable $e ) { check( "coming soon: $csFn exists in coming-soon.php (" . $e->getMessage() . ')', false ); }
+}
+if ( function_exists( 'cic_soon_front_keys' ) ) {
+	$csKeys = cic_soon_front_keys();
+	$csWant = [ 'routes', 'rest', 'home', 'nonce', 'page', 'acct', 'me', 'view', 'version', 'text', 'blocks' ];
+	check( 'coming soon front data: the keys kept are exactly the ones Sign In, Create an Account, the policy pages and the account page read', [] === array_diff( $csKeys, $csWant ) && [] === array_diff( $csWant, $csKeys ) && count( $csKeys ) === count( $csWant ) );
+	foreach ( [ 'expo', 'expoMenu', 'site', 'events', 'calendar', 'revs', 'rev', 'revEvent', 'palPages', 'advisingBackup', 'feedRaw', 'pgLayout', 'pgWords', 'snapshot' ] as $csDrop ) check( "coming soon front data: $csDrop is not kept", ! in_array( $csDrop, $csKeys, true ) );
+	$csTrim = array_intersect_key( [ 'routes' => [], 'expo' => [ 'exhibitors' => [] ], 'acct' => [], 'site' => (object) [], 'advisingBackup' => 'https://b.test/' ], array_flip( $csKeys ) );
+	check( 'coming soon front data: a payload trimmed to the keys keeps routes and acct and loses expo, site and advisingBackup', [ 'routes', 'acct' ] === array_keys( $csTrim ) );
+}
+$csFd = fn_body( $csF, 'cic_soon_front_data' );
+check( 'coming soon front data: cic_soon_front_data( array $data ): array exists', (bool) preg_match( '/^function cic_soon_front_data\( array \$data \): array \{/', $csFd ) );
+check( 'coming soon front data: unchanged while the mode is off, for someone let in, or on a private link that checks out', (bool) preg_match( '/if \( ! cic_soon_on\(\) \|\| cic_soon_lets_in\( get_current_user_id\(\) \) \|\| cic_soon_link_ok\(\) \) \{\s*return \$data;\s*\}/', $csFd ) );
+check( 'coming soon front data: otherwise only the keys cic_soon_front_keys() names', false !== strpos( $csFd, 'return array_intersect_key( $data, array_flip( cic_soon_front_keys() ) );' ) );
+check( 'coming soon front data: runs on ci_front_data at 100, after the snapshot filter at 99', false !== strpos( $csSrc, "add_filter( 'ci_front_data', 'cic_soon_front_data', 100 );" ) );
+if ( function_exists( 'cic_soon_other_query' ) ) {
+	foreach ( [ 'p', 'page_id', 'name', 'pagename', 'post_type', 'attachment', 'attachment_id', 'subpost', 'subpost_id', 'author', 'author_name' ] as $csQv ) check( "coming soon other query: $csQv asks for other content", true === cic_soon_other_query( [ $csQv => '1' ] ) );
+	check( 'coming soon other query: an empty value still counts', true === cic_soon_other_query( [ 'p' => '' ] ) );
+	check( 'coming soon other query: no query, to=, m= and ci_rev alone do not', false === cic_soon_other_query( [] ) && false === cic_soon_other_query( [ 'to' => 'https://x.test/events/', 'm' => 'link-expired', 'invite' => 'abc' ] ) );
+}
+check( 'coming soon gate: the open pages and the account page pass only when the query asks for no other content', false !== strpos( $csGate, '$page  = ! cic_soon_other_query( $_GET ) && $id > 0 &&' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

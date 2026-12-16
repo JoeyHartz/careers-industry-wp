@@ -467,6 +467,7 @@ Checks a signed invitation link and hands back the invitation it is for, or `nul
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_slow`
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_answer`
 - Reads:
   - table `wp_cic_expo_people`: the row

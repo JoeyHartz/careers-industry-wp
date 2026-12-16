@@ -3261,6 +3261,57 @@ add_action(
 				},
 			]
 		);
+		// Coming Soon mode (Settings › Accounts › Coming soon): POST { on: 1 } turns it on, { on: 0 } off (the test site's
+		// own state; spec 56 always turns it off after). { soon }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/soon',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o         = (array) get_option( 'cic_acct', [] );
+					$o['soon'] = (int) $r['on'] ? 1 : 0;
+					update_option( 'cic_acct', $o );
+					return new WP_REST_Response( [ 'soon' => (int) ! empty( cic_acct_opts()['soon'] ) ] );
+				},
+			]
+		);
+		// The account soonpend (password soonpend-e2e-Pass1!), made or put back as new: waiting for approval (ci_pending,
+		// cic_status pending), not set up yet (no cic_onboarded, major or year), signed out everywhere. { id }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/soon-pending',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$u  = get_user_by( 'login', 'soonpend' );
+					$id = $u ? $u->ID : wp_insert_user(
+						[
+							'user_login'   => 'soonpend',
+							'user_email'   => 'soonpend@illinois.edu',
+							'user_pass'    => 'soonpend-e2e-Pass1!',
+							'role'         => 'ci_pending',
+							'first_name'   => 'Sonny',
+							'last_name'    => 'Pending',
+							'display_name' => 'Sonny Pending',
+						]
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					wp_set_password( 'soonpend-e2e-Pass1!', $id ); // also ends its sessions
+					foreach ( [ 'cic_onboarded', 'cic_major', 'cic_major_other', 'cic_grad_year', 'cic_req_role', 'cic_ci_asked', 'cic_career_interests' ] as $k ) {
+						delete_user_meta( $id, $k );
+					}
+					get_userdata( $id )->set_role( 'ci_pending' );
+					update_user_meta( $id, 'cic_status', 'pending' );
+					clean_user_cache( $id );
+					return new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
 		// The three fixture students tick nothing, share nothing and were never asked; every throwaway account is deleted.
 		register_rest_route(
 			'ci-e2e/v1',

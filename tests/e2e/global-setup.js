@@ -13,6 +13,7 @@ module.exports = async () => {
   await ctx.delete('/wp-json/ci-e2e/v1/limits'); // the site's rate limits would otherwise stop repeat runs within the hour
   // PostHog reachable and no stand-in personal API key, whatever an interrupted 50-analytics run left behind
   await ctx.post('/wp-json/ci-e2e/v1/posthog', { data: { down: false, personal: false } });
+  await ctx.post('/wp-json/ci-e2e/v1/soon', { data: { on: 0 } }); // Coming Soon mode off, whatever an interrupted 56-coming-soon run left
   await ctx.dispose();
   const browser = await chromium.launch();
   try {

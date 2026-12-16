@@ -34,22 +34,22 @@ Read [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) firs
 
 ## Functions
 
-<Function file="careers-industry/assets/js/account.js" name="signinTo" hash="0a620d1d89">
-<Summary>Works out where to send a person once they are signed in: the page named in `?to=`, if it is on this site, or else Your Account.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="signinTo" hash="be70eef1dc">
+<Summary>Works out where to send a person once they are signed in: the page named in `?to=`, if it is on this site, or else Your Account. While [Coming Soon mode](/domain-words/#coming-soon-mode) is on, the fallback is the home page instead.</Summary>
 
 **When it runs.** When [`renderSignin`](#fn-renderSignin) draws the page (for the Continue button and the NetID link), and when a partner's code is accepted, in the `submit` listener for `#ax-verify` and `#ax-setup`.
 
-**What goes in / what comes out.** Nothing goes in. It reads `to` from the page's <Term k="query-variable">query</Term>. It hands back a full address on this site, or `CI.acct.account` (Your Account), or `''` when even that is missing.
+**What goes in / what comes out.** Nothing goes in. It reads `to` from the page's <Term k="query-variable">query</Term>. It hands back a full address on this site. Without one, it hands back `CI.acct.account` (Your Account), or `''` when even that is missing; while Coming Soon mode is on (`CI.acct.soon`), it hands back the home page (`CI.home`, or `/`) instead.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="signinTo">
   <Step lines="1">The function's name. It needs nothing.</Step>
   <Step lines="2">Reads `to` from the address. `try` keeps an old browser that can't read the address from stopping the page.</Step>
   <Step lines="3">Reads `to` as an address, against this page's. Only when it is on the same site (the same origin: scheme, host and port) is it handed back.</Step>
-  <Step lines="4">Otherwise, Your Account's address.</Step>
+  <Step lines="4">Otherwise: while Coming Soon mode is on, the home page, so someone let in lands on the site itself; with the mode off, Your Account's address.</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Accepting another site's address would let a link to Sign In send people anywhere once signed in, which is a common trick to make a fake page look trusted.
+**If you changed this.** Accepting another site's address would let a link to Sign In send people anywhere once signed in, which is a common trick to make a fake page look trusted. Someone who isn't let in while Coming Soon mode is on still lands on their account page: the server's answer says so with `account: true`, and the `submit` listener follows it instead of this address. `56-coming-soon` checks both landings.
 
 **Related.** Called by [`renderSignin`](#fn-renderSignin), and by the `submit` listener on the [partner actions](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for) page.
 </Function>
@@ -74,7 +74,27 @@ Read [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) firs
 **Related.** Called by [`renderSignin`](#fn-renderSignin).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="renderSignin" hash="608f3ddacd">
+<Function file="careers-industry/assets/js/account.js" name="localUrl" hash="53d089af69">
+<Summary>Makes the "sign in with a site account" link, asking WordPress's own sign-in page to come back to a given page while Coming Soon mode is on.</Summary>
+
+**When it runs.** When [`renderSignin`](#fn-renderSignin) draws the links under the cards.
+
+**What goes in / what comes out.** Where to come back to (from [`signinTo`](#fn-signinTo)). It reads `CI.acct.local`, WordPress's sign-in address, and `CI.acct.soon`, whether Coming Soon mode is on. It hands back that address with `redirect_to` set while the mode is on. With the mode off, with nowhere to come back to, or when the address can't be read, it hands back the address as it was, which already comes back to Your Account.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="localUrl">
+  <Step lines="1">The function's name and where to come back to.</Step>
+  <Step lines="2">WordPress's sign-in address, or `''`.</Step>
+  <Step lines="3">With the mode off, nowhere to come back to or no address, hands back the address as it is.</Step>
+  <Step lines="4">Sets `redirect_to` in the address's query, replacing the one to Your Account, and hands back the whole address. If the address can't be read, the plain one.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Administrators, Editors and test accounts who sign in with a site account would land somewhere else. While the mode is on, the plugin's `login_redirect` filter in [`coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/) reads this `redirect_to` to send someone let in back to the page they asked for. With the mode off, the link is the same as before Coming Soon mode existed. `56-coming-soon` checks the link both ways.
+
+**Related.** Called by [`renderSignin`](#fn-renderSignin). It works like [`netidUrl`](#fn-netidUrl).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderSignin" hash="2a06a7aba8">
 <Summary>Draws the Sign In page: the NetID card, the email-and-password card, and the links under them. Someone already signed in sees a Continue button instead.</Summary>
 
 **When it runs.** Once, when the file starts on the Sign In page (the last line of the file).
@@ -92,12 +112,12 @@ Read [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) firs
   <Step lines="13-14">Fills the page. While the Shibboleth plugin isn't active, a note says Illinois Login isn't set up yet.</Step>
   <Step lines="15-18">The dark NetID card: who it is for, the big button to [`netidUrl`](#fn-netidUrl)'s address, and a line saying a first sign-in makes an account that Industry Relations approves.</Step>
   <Step lines="19-20">The email-and-password card from [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard), and the end of the cards.</Step>
-  <Step lines="21">Links to the privacy notice and the terms of use, and, for site administrators and test accounts, WordPress's own sign-in (`CI.acct.local`).</Step>
+  <Step lines="21">Links to the privacy notice and the terms of use, and, for site administrators and test accounts, WordPress's own sign-in, from [`localUrl`](#fn-localUrl): `CI.acct.local`, coming back to the same place as the NetID button while Coming Soon mode is on.</Step>
   <Step lines="22">Starts the bot check in each card step that has a place for it: sign-in, forgotten password and reset ([`tsMount`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-tsMount)).</Step>
   <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Everyone who signs in sees this page. The end-to-end test [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) checks `/sign-in/` with an accessibility checker, and [`17-scripts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/17-scriptsspec/) checks the page loads no section files. A partner's steps are drawn again by [`siRender`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siRender), not by this function, so a change to the card belongs in [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard).
 
-**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc), [`signinTo`](#fn-signinTo), [`netidUrl`](#fn-netidUrl), [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard) and [`tsMount`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-tsMount).
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc), [`signinTo`](#fn-signinTo), [`netidUrl`](#fn-netidUrl), [`localUrl`](#fn-localUrl), [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard) and [`tsMount`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-tsMount).
 </Function>

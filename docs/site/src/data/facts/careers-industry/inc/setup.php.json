@@ -216,7 +216,7 @@
    {
     "kind": "event",
     "name": "ci_front_data",
-    "note": "a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it"
+    "note": "a filter on the finished array: `inc/sections.php`, `inc/shared-text.php`, `inc/guide-layout.php` and `inc/snapshot.php` add to it, and the plugin's `coming-soon.php` (priority 100) trims it for someone not let in while Coming Soon mode is on"
    }
   ],
   "assumes": [

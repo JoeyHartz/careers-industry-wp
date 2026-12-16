@@ -955,6 +955,7 @@ Hands back every advising setting: what the adviser saved, with the starting val
   - `careers-industry-core/inc/advising.php#cic_adv_slots`
   - `careers-industry-core/inc/advising.php#cic_adv_topics`
   - `careers-industry-core/inc/advising.php#cic_adv_tz`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_ir_email`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`
   - `careers-industry-core/inc/emails.php#cic_notify_to`
   - `careers-industry/inc/setup.php#ci_front_data`

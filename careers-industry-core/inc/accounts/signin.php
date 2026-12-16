@@ -222,6 +222,7 @@ function cic_acct_front() {
 		'local'    => wp_login_url( cic_account_url() ),
 		'logout'   => wp_logout_url( home_url( '/' ) ),
 		'account'  => cic_account_url(),
+		'soon'     => function_exists( 'cic_soon_on' ) && cic_soon_on(),
 		'signin'   => cic_signin_url(),
 		'admin'    => admin_url( 'admin.php?page=cic-accounts' ),
 		'review'   => admin_url( 'admin.php?page=cic-accounts&tab=pending' ), // Accounts › Needs review

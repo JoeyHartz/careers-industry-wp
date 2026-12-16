@@ -1,0 +1,286 @@
+{
+ "cic_soon_is_on": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon` checks"
+   }
+  ],
+  "assumes": [
+   "`$opts` is the account settings array, as `cic_acct_opts()` gives it."
+  ]
+ },
+ "cic_soon_on": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "cic_soon_is_on"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`soon`"
+   }
+  ]
+ },
+ "cic_soon_admits": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon` checks"
+   }
+  ]
+ },
+ "cic_soon_lets_in": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "cic_soon_admits"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`"
+   },
+   {
+    "kind": "other",
+    "name": "the account's roles and capabilities",
+    "note": "`cic_user_status` and `user_can( $u, 'edit_posts' )`"
+   }
+  ]
+ },
+ "cic_soon_back": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon` checks"
+   }
+  ]
+ },
+ "cic_soon_handler_link": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon` checks"
+   }
+  ]
+ },
+ "cic_soon_link_kind": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon` checks"
+   }
+  ]
+ },
+ "cic_soon_other_query": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon other query` checks"
+   }
+  ],
+  "assumes": [
+   "`$get` is the request's query (`$_GET`); only which names are present counts, not their values."
+  ]
+ },
+ "cic_soon_front_keys": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon front data` checks"
+   }
+  ]
+ },
+ "cic_soon_front_data": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "priority 100, after `inc/snapshot.php`'s at 99"
+   }
+  ],
+  "calls": [
+   "cic_soon_on",
+   "cic_soon_lets_in",
+   "cic_soon_link_ok",
+   "cic_soon_front_keys"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the signed-in account",
+    "note": "`get_current_user_id()`, through `cic_soon_lets_in`"
+   }
+  ],
+  "assumes": [
+   "Runs while `ci_front_data()` builds `window.CI`, on `wp_enqueue_scripts`, after the gate has let the page through: so for someone not let in it is an open page, their account page, or a private link that checks out."
+  ]
+ },
+ "cic_soon_ir_email": {
+  "calls": [
+   "careers-industry-core/inc/advising.php#cic_adv_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`notify`, through `cic_adv_opts`"
+   },
+   {
+    "kind": "option",
+    "name": "admin_email",
+    "note": "when Advising's notify address is empty"
+   }
+  ]
+ },
+ "cic_soon_page_html": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `coming soon` checks"
+   }
+  ],
+  "assumes": [
+   "`head` and `logo` are the theme's own trusted markup: they go into the page as they are."
+  ]
+ },
+ "cic_soon_render": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "at `PHP_INT_MAX`, added by `cic_soon_gate` as the backstop for an email link on the home page"
+   }
+  ],
+  "calls": [
+   "cic_soon_back",
+   "cic_soon_page_html",
+   "cic_soon_ir_email",
+   "careers-industry-core/inc/accounts/signin.php#cic_signin_url",
+   "careers-industry-core/inc/helpers.php#cic_no_store",
+   "careers-industry/inc/setup.php#ci_asset",
+   "careers-industry/inc/setup.php#ci_has_local_inter",
+   "careers-industry/inc/setup.php#ci_local_inter_css",
+   "careers-industry/inc/setup.php#ci_tokens_css",
+   "careers-industry/inc/chrome.php#ci_lockup"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "HTTP_HOST and REQUEST_URI",
+    "note": "the address asked for, for the Sign in button's `to=`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Cache-Control",
+    "note": "no-store, through `cic_no_store`"
+   },
+   {
+    "kind": "header",
+    "name": "X-Robots-Tag",
+    "note": "`noindex, nofollow`"
+   },
+   {
+    "kind": "output",
+    "name": "the coming-soon page",
+    "note": "status 200, `text/html`; then `exit`"
+   }
+  ]
+ },
+ "cic_soon_link_ok": {
+  "calls": [
+   "cic_soon_link_kind",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_page",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_requested",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page",
+   "careers-industry-core/inc/expo/survey.php#cic_expo_survey_check",
+   "careers-industry-core/inc/expo/reps.php#cic_expo_rep_by_token",
+   "careers-industry-core/inc/expo/program.php#cic_expo_invite_check",
+   "careers-industry-core/inc/expo/returns.php#cic_expo_optout_find"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "r, t, survey, w, sig, rep, panel, do, optout",
+    "note": "the names `cic_soon_link_kind` asks for; a value that isn't a string fails the link"
+   }
+  ],
+  "assumes": [
+   "Runs on `template_redirect`, after WordPress has worked out the page asked for."
+  ]
+ },
+ "cic_soon_gate": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "priority 0"
+   }
+  ],
+  "calls": [
+   "cic_soon_on",
+   "cic_soon_lets_in",
+   "cic_soon_handler_link",
+   "cic_soon_other_query",
+   "cic_soon_link_ok",
+   "cic_soon_render",
+   "careers-industry-core/inc/helpers.php#cic_no_store",
+   "careers-industry/inc/snapshot.php#ci_snapshot_request"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "`signin`, `join` and `account`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_policy_pages",
+    "note": "`privacy` and `terms`"
+   },
+   {
+    "kind": "request",
+    "name": "REQUEST_URI",
+    "note": "its path, to tell the home page"
+   },
+   {
+    "kind": "request",
+    "name": "ci_rev",
+    "note": "an open page drawing a Review Event isn't open"
+   },
+   {
+    "kind": "request",
+    "name": "p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name",
+    "note": "any of them makes an open page or the account page count as any other page (`cic_soon_other_query`)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the template_redirect backstop",
+    "note": "`add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX )` for an email link on the home page"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Cache-Control",
+    "note": "no-store, for a private link that checks out"
+   }
+  ]
+ }
+}

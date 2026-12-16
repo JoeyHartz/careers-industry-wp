@@ -244,7 +244,8 @@ Says whether a survey link is genuine: a booked Review Session, a real side, and
 - Calls:
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_session`
   - `careers-industry-core/inc/helpers.php#cic_verify`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - Reads:
   - table `wp_cic_rev_sessions`: the session must exist and be `booked`
   - request `w`: passed in as `$who`: `student` or `reviewer`

@@ -59,7 +59,7 @@ From the top:
 
 ## The files it loads, in order
 
-The order matters in two ways. A file's top-level code can use only what earlier lines have loaded: `updater.php` must come before the `register` line that uses it. And when two files add code to the same hook, WordPress runs it in the order it was added, unless a priority number says otherwise. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks two orders that matter: `inc/events/lifecycle.php` comes after `routes.php` and before `admin.php`, and `inc/events/calendar.php` comes after `series.php`.
+The order matters in two ways. A file's top-level code can use only what earlier lines have loaded: `updater.php` must come before the `register` line that uses it. And when two files add code to the same hook, WordPress runs it in the order it was added, unless a priority number says otherwise. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks three orders that matter: `inc/events/lifecycle.php` comes after `routes.php` and before `admin.php`, `inc/events/calendar.php` comes after `series.php`, and `inc/coming-soon.php` comes after the accounts files.
 
 1. `inc/helpers.php`: small tools many files share, like fetching from the web, the Chicago <Term k="time-zone">time zone</Term> and signed links.
 2. `inc/emails.php`: every automatic <Term k="email">email</Term>, and Settings › Emails, where staff edit their wording.
@@ -78,9 +78,10 @@ The order matters in two ways. A file's top-level code can use only what earlier
 15. [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/): personal data, and Settings › Personal data.
 16. [`inc/analytics.php`](/codebase/careers-industry-core/inc/analytics/): the PostHog analytics settings, each account's Analytics ID and the role PostHog sees, and the server events it queues and sends.
 17. The [accounts folder](/codebase/careers-industry-core/inc/accounts/), in this order: `core`, `policies`, `signin`, `files`, `signups`, `seniors`, `external`, `orgs`, `org-public`, `org-move`, `perms`, `invites`, `submissions`, `directory`, `career-interests`, `alumni`, `convert`, `actas`, `reports`, `rest`, `manage`, `admin` and `dashboard`.
-18. The [relationships folder](/codebase/careers-industry-core/inc/relationships/): `core`, `relationship`, `contacts`, `connect`, `touchpoints`, `tasks`, `task-mail`, `task-feed`, `plans`, `plan-follow`, `people`, `saved`, `knowledge`, `csv`, `import`, `admin`, `contacts-admin`, `rest` and `page`.
-19. The [reviews folder](/codebase/careers-industry-core/inc/reviews/): `schema`, `events`, `sessions`, `notify`, `reviewers`, `change`, `lifecycle`, `survey`, `rest` and `admin`.
-20. The [expo folder](/codebase/careers-industry-core/inc/expo/): `schema`, `rules`, `expos`, `registrations`, `attendees`, `review`, `reps`, `schedule`, `program`, `pitches`, `myexpo`, `day`, `survey`, `returns`, `notify`, `rest` and `admin`.
+18. [`inc/coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/): [Coming Soon mode](/domain-words/#coming-soon-mode), after the accounts files, whose functions it uses.
+19. The [relationships folder](/codebase/careers-industry-core/inc/relationships/): `core`, `relationship`, `contacts`, `connect`, `touchpoints`, `tasks`, `task-mail`, `task-feed`, `plans`, `plan-follow`, `people`, `saved`, `knowledge`, `csv`, `import`, `admin`, `contacts-admin`, `rest` and `page`.
+20. The [reviews folder](/codebase/careers-industry-core/inc/reviews/): `schema`, `events`, `sessions`, `notify`, `reviewers`, `change`, `lifecycle`, `survey`, `rest` and `admin`.
+21. The [expo folder](/codebase/careers-industry-core/inc/expo/): `schema`, `rules`, `expos`, `registrations`, `attendees`, `review`, `reps`, `schedule`, `program`, `pitches`, `myexpo`, `day`, `survey`, `returns`, `notify`, `rest` and `admin`.
 
 Each of those folders is loaded with a loop over a list of names: each name gets the folder in front and `.php` at the end. One file in `inc/` is left out on purpose: [`inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), which only `uninstall.php` loads.
 

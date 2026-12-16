@@ -262,12 +262,12 @@ The comment says why it goes by address rather than account: an address with no 
 **Related.** Clears what [`cic_lock_hit`](#fn-cic_lock_hit) counted.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_signin_done" hash="f759543d83">
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_signin_done" hash="8b63f510a5">
 <Summary>Finishes a partner's or alum's sign-in: ends the challenge, clears the wrong tries, signs them in with WordPress, and sends the page to their account.</Summary>
 
 **When it runs.** At the end of the routes `/auth/verify` (a right code) and `/auth/setup/confirm` (two-step verification set up).
 
-**What goes in / what comes out.** The account's ID, and whether to keep them signed in for longer ("Remember me"). It hands back the route's answer: the <Term k="status-code">status code</Term> 200 with `ok` and `to`, the account page's address.
+**What goes in / what comes out.** The account's ID, and whether to keep them signed in for longer ("Remember me"). It hands back the route's answer: the <Term k="status-code">status code</Term> 200 with `ok` and `to`, the account page's address. While [Coming Soon mode](/domain-words/#coming-soon-mode) is on and the account isn't let in, the answer also carries `account: true`.
 
 <Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_signin_done">
   <Step lines="1">The function's name and its two arguments.</Step>
@@ -276,11 +276,13 @@ The comment says why it goes by address rather than account: an address with no 
   <Step lines="7-8">`wp_set_current_user` makes them the current user for the rest of this request, and `wp_set_auth_cookie` gives the browser WordPress's sign-in cookies.</Step>
   <Step lines="9-10">`cic_last_signin` keeps the time, and the log gets "signed_in".</Step>
   <Step lines="11-13">A new account that is still `unverified` may now be ready for the queue, so [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) is asked.</Step>
-  <Step lines="14-20">The answer. The Sign in page's script then goes to the address in `to`, from `cic_account_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).</Step>
-  <Step lines="21">The end of the function.</Step>
+  <Step lines="14-17">The answer: `ok`, and `to`, the account page's address from `cic_account_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).</Step>
+  <Step lines="18-21">While Coming Soon mode is on ([`cic_soon_on`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_on)) and this account isn't let in ([`cic_soon_lets_in`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_lets_in)), `account: true` is added. The Sign in page's script then goes to `to`, the account page, instead of the page the person asked for, which would only show them the coming-soon page.</Step>
+  <Step lines="22">The answer is sent, with the <Term k="status-code">status code</Term> 200.</Step>
+  <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every partner and alum sign-in would end differently. The end-to-end test `08-security`, "a partner signs up…", signs in through here and then reads the account's data.
+**If you changed this.** Every partner and alum sign-in would end differently. The end-to-end test `08-security`, "a partner signs up…", signs in through here and then reads the account's data. `56-coming-soon` checks where an account waiting for approval lands while the mode is on.
 
-**Related.** Uses [`cic_lc_end`](#fn-cic_lc_end), [`cic_lock_clear`](#fn-cic_lock_clear), [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) and `cic_account_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).
+**Related.** Uses [`cic_lc_end`](#fn-cic_lc_end), [`cic_lock_clear`](#fn-cic_lock_clear), [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), `cic_account_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), and [`cic_soon_on`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_on) and [`cic_soon_lets_in`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_lets_in) in `coming-soon.php`.
 </Function>

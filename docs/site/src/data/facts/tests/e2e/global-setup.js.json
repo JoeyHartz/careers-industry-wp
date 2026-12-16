@@ -13,11 +13,12 @@
    { "kind": "http", "name": "DELETE /wp-json/ci-e2e/v1/debug-log", "note": "empties the PHP debug log" },
    { "kind": "http", "name": "DELETE /wp-json/ci-e2e/v1/limits", "note": "clears the site's rate-limit transients" },
    { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/posthog", "note": "`{ down: false, personal: false }`: PostHog reachable and no stand-in personal API key, whatever a stopped run left" },
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/soon", "note": "`{ on: 0 }`: Coming Soon mode off, whatever a stopped `56-coming-soon` run left" },
    { "kind": "other", "name": "Error: The test site isn’t running at …", "note": "thrown when the mail route can't be reached or answers with an error; Playwright then runs no spec" }
   ],
   "assumes": [
    "The test site is up and its must-use plugin `ci-e2e.php` is active (`npm run e2e:start` or `sites.sh start`).",
-   "The answers to the two `DELETE` requests and the `POST` to `/posthog` are not checked."
+   "The answers to the two `DELETE` requests and the `POST`s to `/posthog` and `/soon` are not checked."
   ]
  }
 }

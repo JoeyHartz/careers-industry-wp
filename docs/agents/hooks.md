@@ -521,6 +521,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `ci_editor_data`: `careers-industry/inc/setup.php#ci_plain` (an anonymous function in `inc/shared-text.php`: the titles of the pages that show shared wording)
 - `ci_editor_data`: `careers-industry/inc/shared-text.php#ci_shared_borrowed` (this file’s anonymous function: for the page open in the editor and, on an owner page, for each other page in `ci_pages`, for `window.CI_ED.sharedTo` and `sharedFrom`)
 - `ci_editor_data`: `careers-industry/inc/shared-text.php#ci_shared_text_for` (this file's anonymous function, for `window.CI_ED.shared`)
+- `ci_front_data`: `careers-industry-core/inc/coming-soon.php#cic_soon_front_data` (priority 100, after `inc/snapshot.php`'s at 99)
 - `ci_front_data`: `careers-industry/inc/guide-layout.php#ci_gl_front` (this file's filter (priority 20), on the Portfolio page only: `pgLayout`, with only the `id` default)
 - `ci_front_data`: `careers-industry/inc/guide-layout.php#ci_pg_words` (this file's filter (priority 20), on the Portfolio page or a page whose content holds `portfolio.guide`)
 - `ci_front_data`: `careers-industry/inc/pages.php#ci_current_view` (an anonymous function in `inc/sections.php`: `view` in `window.CI`)
@@ -844,6 +845,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `template_redirect`: `careers-industry-core/inc/advising.php#cic_adv_page` (the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file)
 - `template_redirect`: `careers-industry-core/inc/advising.php#cic_adv_req` (the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file)
 - `template_redirect`: `careers-industry-core/inc/advising.php#cic_adv_set_status` (the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file)
+- `template_redirect`: `careers-industry-core/inc/coming-soon.php#cic_soon_gate` (priority 0)
+- `template_redirect`: `careers-industry-core/inc/coming-soon.php#cic_soon_render` (at `PHP_INT_MAX`, added by `cic_soon_gate` as the backstop for an email link on the home page)
 - `template_redirect`: `careers-industry-core/inc/emails.php#cic_email` (`?cic_empmail=` in accounts/orgs.php and `?cic_2fa_reset=` in accounts/external.php)
 - `template_redirect`: `careers-industry-core/inc/emails.php#cic_notify_to` (`?cic_empmail=`, in accounts/orgs.php, for the `accounts` alert)
 - `template_redirect`: `careers-industry-core/inc/events/calendar.php#cic_event_cal_entry` (the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`))
@@ -1945,6 +1948,14 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_props` (the `analytics props:` checks)
 - `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_role` (the `analytics role:` checks)
 - `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_who` (`analytics who:`, signed out with a cookie)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_admits` (the `coming soon` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_back` (the `coming soon` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_front_keys` (the `coming soon front data` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_handler_link` (the `coming soon` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_is_on` (the `coming soon` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_link_kind` (the `coming soon` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_other_query` (the `coming soon other query` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_page_html` (the `coming soon` checks)
 - `dev/checks.php`: `careers-industry-core/inc/contact.php#cic_inquiry_confirm_fill` (the `inquiry confirmation` checks, which lift it and run it with made-up names)
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_block` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_clean`
@@ -3219,6 +3230,15 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/55-trends.spec.js`: `tests/e2e/specs/55-trends.spec.js#go`
 - `tests/e2e/specs/55-trends.spec.js`: `tests/e2e/specs/55-trends.spec.js#read`
 - `tests/e2e/specs/55-trends.spec.js`: `tests/e2e/specs/55-trends.spec.js#tiles`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#ciKeys`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#esc` (inside the signed-out test)
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#isSoonPage`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#isSoonResponse`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#noSiteData`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#sendLoginForm`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#signinTo`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#soon`
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#withQuery`
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

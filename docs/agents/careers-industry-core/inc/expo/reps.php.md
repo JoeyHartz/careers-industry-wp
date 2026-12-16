@@ -19,7 +19,8 @@ Finds the Representative a link belongs to, from the ID and token in it. A wrong
   - rest `GET /ci/v1/expo/rep`: from the route callback in this file
 - Calls:
   - `careers-industry-core/inc/expo/schema.php#cic_expo_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - Reads:
   - table `wp_cic_expo_reps`: the row by its id: id, reg_id, user_id, name, email, token
 - Assumes:

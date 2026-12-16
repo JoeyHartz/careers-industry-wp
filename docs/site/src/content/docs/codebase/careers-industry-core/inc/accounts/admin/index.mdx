@@ -67,7 +67,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 **At the action `admin_init`**, early on each dashboard page, the first one tells WordPress about the <Term k="option">option</Term> `cic_acct`, which holds the switches on Settings › Accounts. `register_setting` names the option and hands WordPress a <Term k="callback">callback</Term> to clean what the form sends before it is saved:
 
-- `live`, `reminders`, `seniors`, `test`, `test_off`, `external` and `convert` each become 1 when the box was ticked and 0 when it wasn't. An unticked box isn't sent at all, which `empty()` treats as 0.
+- `live`, `reminders`, `seniors`, `test`, `test_off`, `external`, `soon` and `convert` each become 1 when the box was ticked and 0 when it wasn't. An unticked box isn't sent at all, which `empty()` treats as 0.
 - `batch`, the emails sent in each batch, is a whole number from 1 to 100, and 20 when it is missing. `test_cap`, the test Event's limit, is from 0 to 10,000, and `convert_day`, the June day of the alumni conversion, is from 1 to 28.
 - When the test Event is on, `cic_test_event_ts( true )`, in [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_test_event_ts), sets its date three days ahead unless it is already more than a day away.
 - Every save writes a `settings` line in the activity log with `cic_log`, holding the new values as <Term k="json">JSON</Term>.
