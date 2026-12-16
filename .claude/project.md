@@ -26,7 +26,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 
 - Set up the test environment: `npm ci`, `composer install` (as root, set `COMPOSER_ALLOW_SUPERUSER=1` or the WordPress standards are not registered and PHPCS fails with "Referenced sniff does not exist"), `cd docs/site && npm ci`; for end-to-end, `npm run e2e:start` (needs Docker)
 - Tear it down: `npm run e2e:stop`
-- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e (passed)` reports on every pull request: it passes without testing when the pull request changes only `docs/**` or `*.md` files (the `changes` job skips the suite), and fails when any shard failed. The ruleset "Main" on `main` requires all seven, by their plain check-run names (not `checks / …`). It also blocks force pushes and deleting `main`, has no bypass list, and doesn't require branches to be up to date; auto-merge is on for the repo. Cloud sessions can't change the ruleset: the owner changes it in Settings → Rules → Rulesets.
+- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e (passed)` runs the full end-to-end suite (the Full row's `npm run e2e`, split into four shards by `e2e-suite.yml`) and reports on every pull request: it passes without testing when the pull request changes only `docs/**` or `*.md` files (the `changes` job skips the suite), and fails when any shard failed. The ruleset "Main" on `main` requires all seven, by their plain check-run names (not `checks / …`). It also blocks force pushes and deleting `main`, has no bypass list, and doesn't require branches to be up to date; auto-merge is on for the repo. Cloud sessions can't change the ruleset: the owner changes it in Settings → Rules → Rulesets.
 
 ## Domain and docs
 
@@ -86,7 +86,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 
 ## Features
 
-Draft map, to confirm with the owner. Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
+Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
 
 | Feature | Source paths | Specs | Version |
 | --- | --- | --- | --- |
