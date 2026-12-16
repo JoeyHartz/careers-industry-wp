@@ -258,13 +258,13 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Known flaky | open | `15-convert.spec.js:168` | failed in full runs (phase 1, phase 5b's stopped run), passed alone |
 
 ## 11. Next steps
-1. **Next action:** no IA phase is left. Phases 1-5b are built and pushed; the Convert pages removal was dropped by the user (the screen stays). Ask the user what's next: the pull request (rule 12: only when the user asks), version bumps (phases 1-5b would be 1.64.0-1.69.0, only when asked), or anything else.
+1. **Next action:** PR #102 is open (VERSION 1.64.0, one release for all phases). Ask whether to watch it. No IA phase is left. Phases 1-5b are built and pushed; the Convert pages removal was dropped by the user (the screen stays). Ask the user what's next: the pull request (rule 12: only when the user asks), version bumps (phases 1-5b would be 1.64.0-1.69.0, only when asked), or anything else.
 2. Any work the user asks for: code → the affected specs plus smoke (rule 13) → docs routine (rule 1) → commit/push → report with exact numbers, then hand off (rule 11) if more work remains.
 
 ## 12. Open questions ⚠️
 - Phase 5b: the owner merges the feed repo's change (`claude/zealous-volta-p5p9v8`, `1779350`) so Trends has figures; then the next Build feed run writes the three files. Only the owner merges.
 - Smoke specs: the repo has no `.claude/project.md`; the user may want to name the smoke specs there (`/dev-skills:setup-project`).
-- Pull request: all IA phases are done (Convert pages stays), so rule 12's condition is met. Open one only when the user asks.
+- Pull request [JoeyHartz/careers-industry-wp#102](https://github.com/JoeyHartz/careers-industry-wp/pull/102) is open (all phases, VERSION 1.64.0 in `a222106`). Watching it, merging it and the feed repo's change are the user's call; never approve or merge.
 - PRs: none until all phases are done (rule 12).
 
 ## 13. Re-attach checklist
