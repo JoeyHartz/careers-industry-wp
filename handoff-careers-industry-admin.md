@@ -87,6 +87,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Application Tracking "should track students' applications to saved jobs, based on what they put into their tracker." | user answer 7 |
 | Settings › Guides stays | user answer 8 |
 | Convert pages removal is its own step, only after the user confirms the live Convert pages screen lists nothing; then setup must build block pages directly | Claude's plan, accepted with the five phases |
+| All IA phases go out as one release, 1.64.0 (not 1.64.0-1.69.0) | user (2026-12-16): "Bump the version to 1.64, since this is all going in as one update. Once that is done, open the PR" |
 | Convert pages stays: no removal | user (2026-12-16): "I'm not going to remove the convert pages screen." |
 | Page slugs kept (`cic-accounts`, `cic-orgs`); only Knowledge got a new address `cic-knowledge` | built in phase 1 |
 | Old email links `page=cic-accounts` open All accounts (shows Needs review tab with count); new emails link `&tab=pending` | built in phase 1 |
