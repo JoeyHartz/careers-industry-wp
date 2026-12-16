@@ -73,6 +73,8 @@ let EV = null; // the test Event: { id, url }
 let REV = null; // the Reviewer link: { url (the Review Event page), r, t }
 let SURVEY = null; // the Expo survey link: { id, sig }
 let PEND_ID = 0;
+let HERO = ''; // the home page's hero heading, read with the mode off
+let EVENTS_H1 = ''; // the Fairs & Events page's heading, read with the mode off
 
 test.beforeAll(async ({ request, browser }) => {
   test.setTimeout(120000);
@@ -83,9 +85,10 @@ test.beforeAll(async ({ request, browser }) => {
   PEND_ID = (await p.json()).id;
   expect(PEND_ID).toBeGreaterThan(0);
   // an Event of our own (deleted after)
-  const e = await request.post(E2E + 'event', { data: { title: 'Coming soon test ' + uniq(), date: day(5), from: '16:00', to: '17:00', loc: 'Art & Design Building, Room 145', type: 'workshops' } });
+  const title = 'Coming soon test ' + uniq();
+  const e = await request.post(E2E + 'event', { data: { title, date: day(5), from: '16:00', to: '17:00', loc: 'Art & Design Building, Room 145', type: 'workshops' } });
   expect(e.ok(), await e.text()).toBeTruthy();
-  EV = await e.json();
+  EV = { ...(await e.json()), title };
   expect(EV.error).toBe('');
   // a Reviewer's link to Portfolio Review Night, as spec 22 makes one: a sign-up with no account, approved, and its email
   await request.post(E2E + 'rev-seed');
@@ -137,10 +140,20 @@ test('mode off: the home page is the site, with no noindex header; the site-acco
   await page.goto('/');
   await expect(page.locator('h1').first()).not.toHaveText(H1);
   expect(await page.evaluate(() => typeof window.CI)).toBe('object');
-  await page.goto('/sign-in/');
-  const local = await page.getByRole('link', { name: 'sign in with a site account' }).getAttribute('href');
-  const account = await page.evaluate(() => window.CI.acct.account);
-  expect(new URL(local, page.url()).searchParams.get('redirect_to')).toBe(account);
+  HERO = ((await page.locator('h1').first().textContent()) || '').trim();
+  expect(HERO).not.toBe('');
+  await page.goto('/events/');
+  EVENTS_H1 = ((await page.locator('h1').first().textContent()) || '').trim();
+  expect(EVENTS_H1).not.toBe('');
+  // the site-account link is ACCT.local as it always was, to= or not
+  const events = new URL('/events/', page.url()).href;
+  for (const path of ['/sign-in/', '/sign-in/?to=' + encodeURIComponent(events)]) {
+    await page.goto(path);
+    const local = await page.getByRole('link', { name: 'sign in with a site account' }).getAttribute('href');
+    const acct = await page.evaluate(() => window.CI.acct);
+    expect(local, path).toBe(acct.local);
+    expect(new URL(local, page.url()).searchParams.get('redirect_to'), path).toBe(acct.account);
+  }
 });
 
 test('mode on, signed out: the home page, Fairs & Events, an Event and the Job board get the coming-soon page', async ({ page, request }) => {
@@ -150,6 +163,14 @@ test('mode on, signed out: the home page, Fairs & Events, an Event and the Job b
     await page.goto(path);
     await isSoonPage(page, path);
   }
+  // nothing of the page asked for: not the Event's title, not Fairs & Events' heading
+  const esc = (t) => t.replace(/&/g, '&amp;');
+  const evHtml = await (await request.get(new URL(EV.url).pathname)).text();
+  expect(evHtml).not.toContain(esc(EV.title));
+  expect(evHtml).not.toContain(EV.title);
+  const evsHtml = await (await request.get('/events/')).text();
+  expect(evsHtml).not.toContain(esc(EVENTS_H1));
+  expect(evsHtml).not.toContain(EVENTS_H1);
   // the home page's Sign in carries no to=; Fairs & Events' carries its own address
   await page.goto('/');
   expect(await signinTo(page)).toBeNull();
@@ -209,7 +230,7 @@ test('mode on: Sign in, then a site account, takes the student and the editor ba
     // the home page's own content: the site's header and its hero, not the coming-soon card
     await expect(page.locator('.cs-card')).toHaveCount(0);
     await expect(page.locator('header .find-btn')).toBeVisible();
-    await expect(page.locator('h1').first()).not.toHaveText(H1);
+    await expect(page.locator('h1').first()).toHaveText(HERO);
     expect(await page.evaluate(() => !!(window.CI && window.CI.me)), who).toBe(true);
     await ctx.close();
   }
@@ -301,4 +322,10 @@ test('mode on: an email link with a bad token gets its handler’s own answer on
   // the home page asked for by id, or another page: the coming-soon page, and no handler runs
   await isSoonResponse(await request.get('/?p=1&cic_verify=1&t=x', { maxRedirects: 0 }), '/?p=1&cic_verify=1&t=x');
   await isSoonResponse(await request.get('/sign-in/?cic_verify=1&t=bad', { maxRedirects: 0 }), '/sign-in/?cic_verify=1&t=bad');
+  // an advising link signed in s reads to WordPress as a search on the home path: it still reaches its handler
+  const adv = await request.get('/?cic_adv=confirm&r=1&s=x', { maxRedirects: 0 });
+  expect(adv.status()).toBe(403);
+  const advHtml = await adv.text();
+  expect(advHtml).toContain('Link not valid');
+  expect(advHtml).not.toContain('coming soon');
 });
