@@ -7422,6 +7422,30 @@ check( 'coming soon render: the Sign in address passes the requested address thr
 $csSrc = (string) file_get_contents( $csF );
 check( 'coming soon: coming-soon.php never prints the theme head or footer or enqueues a script', false === strpos( $csSrc, 'wp_head(' ) && false === strpos( $csSrc, 'wp_footer(' ) && false === strpos( $csSrc, 'wp_enqueue_script(' ) );
 
+/* Coming Soon mode: the page gate. */
+check( 'coming soon gate: cic_soon_gate runs on template_redirect at priority 0', false !== strpos( $csSrc, "add_action( 'template_redirect', 'cic_soon_gate', 0 );" ) );
+$csGate = fn_body( $csF, 'cic_soon_gate' );
+check( 'coming soon gate: cic_soon_gate exists', '' !== $csGate );
+check( 'coming soon gate: its first test is cic_soon_on()', (bool) preg_match( '/^function cic_soon_gate\(\): void \{\s*if \( ! cic_soon_on\(\) \)/', $csGate ) );
+check( 'coming soon gate: tests cic_soon_lets_in before it ever calls cic_soon_render', in_order( strpos( $csGate, 'cic_soon_on()' ), strpos( $csGate, 'cic_soon_lets_in(' ), strpos( $csGate, 'cic_soon_render' ) ) );
+check( 'coming soon gate: lets robots.txt and the favicon through', false !== strpos( $csGate, 'is_robots()' ) && false !== strpos( $csGate, 'is_favicon()' ) );
+check( 'coming soon gate: lets a snapshot capture through', false !== strpos( $csGate, "function_exists( 'ci_snapshot_request' ) && ci_snapshot_request()" ) );
+foreach ( [ "'signin'", "'join'", "'privacy'", "'terms'" ] as $csKey ) check( "coming soon gate: the open page $csKey", false !== strpos( $csGate, $csKey ) );
+check( 'coming soon gate: the open pages are published pages compared by the queried id', false !== strpos( $csGate, 'get_queried_object_id()' ) && false !== strpos( $csGate, "'publish' === " ) && false !== strpos( $csGate, "get_option( 'ci_pages'" ) && false !== strpos( $csGate, "get_option( 'cic_policy_pages'" ) );
+check( 'coming soon gate: the account page only for someone signed in', (bool) preg_match( "/is_user_logged_in\(\)[^;{]*'account'/", $csGate ) );
+check( 'coming soon gate: a link that checks out is let through with no-store', (bool) preg_match( '/if \( cic_soon_link_ok\(\) \) \{\s*cic_no_store\(\);\s*return;/', $csGate ) );
+$csHandler = block( $csGate, 'if ( cic_soon_handler_link( $_GET )' );
+check( 'coming soon gate: a handler link on the front page goes to its handler, with the coming-soon page as the backstop at PHP_INT_MAX', false !== strpos( $csHandler, 'is_front_page()' ) && false !== strpos( $csHandler, "add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX );" ) && (bool) preg_match( '/\breturn;/', $csHandler ) );
+check( 'coming soon gate: everything else gets the coming-soon page, last', (bool) preg_match( '/cic_soon_render\(\);\s*\}$/', $csGate ) );
+$csLink = fn_body( $csF, 'cic_soon_link_ok' );
+check( 'coming soon link ok: cic_soon_link_ok exists and reads the link kind', false !== strpos( $csLink, 'cic_soon_link_kind( $_GET )' ) );
+foreach ( [ 'cic_rev_reviewer_can(', 'cic_rev_survey_ok(', 'cic_expo_survey_check(', 'cic_expo_rep_by_token(', 'cic_expo_invite_check(', 'cic_expo_optout_find(', 'cic_expo_page()' ] as $csCall ) check( "coming soon link ok: calls $csCall", false !== strpos( $csLink, $csCall ) );
+check( 'coming soon link ok: a Reviewer link and a Session Survey link only on a Review Event page', false !== strpos( $csLink, "is_singular( 'ci_event' )" ) && false !== strpos( $csLink, "get_query_var( 'ci_rev' )" ) );
+check( 'coming soon link ok: a value sent as a list fails the link', false !== strpos( $csLink, 'is_string( $_GET[' ) );
+check( 'coming soon link ok: values read with sanitize_text_field( wp_unslash( ) )', false !== strpos( $csLink, 'sanitize_text_field( wp_unslash( $_GET[' ) );
+check( 'coming soon link ok: each check function is guarded with function_exists', 6 <= substr_count( $csLink, "function_exists( 'cic_" ) );
+foreach ( [ 'cic_expo_invite_answer', 'cic_expo_invite_apply', 'cic_expo_set_invites' ] as $csSide ) check( "coming soon link ok: never calls $csSide (opening a page changes nothing)", false === strpos( $csLink, $csSide ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

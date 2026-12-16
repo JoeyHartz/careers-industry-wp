@@ -4,7 +4,8 @@
  * Administrators and Editors can use the site. Everyone else sees a coming-soon page with a link to sign in.
  *
  * This file holds the setting's reader, the rule for who is let in, and the rules for the addresses that carry a token
- * (which to strip before an address is passed on, and which link kind a request is).
+ * (which to strip before an address is passed on, and which link kind a request is), the coming-soon page, and the page
+ * gate that sends it (cic_soon_gate(), first on template_redirect).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -239,3 +240,103 @@ function cic_soon_render(): void {
 	);
 	exit;
 }
+
+/**
+ * Whether this request is a page-drawn private link that checks out, on its own kind of page: a Reviewer's link or a
+ * Session Survey link on a Review Event's page (the token or signature its page checks), an Expo survey, a
+ * Representative's link, a Panelist's invitation or an Expo opt-out on the Expo page or a page under it. Only the
+ * checks run: nothing is answered or changed. A missing check function, a value sent as a list and a link on another
+ * kind of page all fail.
+ */
+function cic_soon_link_ok(): bool {
+	$kind = cic_soon_link_kind( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a signed link, checked below
+	$need = [
+		'reviewer'    => [ 'r', 't' ],
+		'rev-survey'  => [ 'survey', 'w', 't' ],
+		'expo-survey' => [ 'survey', 'sig' ],
+		'rep'         => [ 'rep', 't' ],
+		'panel'       => [ 'panel', 'do', 'sig' ],
+		'optout'      => [ 'optout', 'sig' ],
+	];
+	if ( ! isset( $need[ $kind ] ) ) {
+		return false;
+	}
+	$v = [];
+	foreach ( $need[ $kind ] as $k ) {
+		if ( ! isset( $_GET[ $k ] ) || ! is_string( $_GET[ $k ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return false;
+		}
+		$v[ $k ] = sanitize_text_field( wp_unslash( $_GET[ $k ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
+	if ( 'reviewer' === $kind || 'rev-survey' === $kind ) {
+		if ( ! is_singular( 'ci_event' ) && '' === (string) get_query_var( 'ci_rev' ) ) {
+			return false;
+		}
+		if ( 'reviewer' === $kind ) {
+			return function_exists( 'cic_rev_reviewer_can' ) && (bool) cic_rev_reviewer_can( absint( $v['r'] ), get_current_user_id(), $v['t'] );
+		}
+		return function_exists( 'cic_rev_survey_ok' ) && cic_rev_survey_ok( absint( $v['survey'] ), $v['w'], $v['t'] );
+	}
+	// the Expo page or a page under it, as the Expo's own no-store rule tests it (expo/reps.php)
+	$page = function_exists( 'cic_expo_page' ) ? cic_expo_page() : null;
+	$id   = (int) get_queried_object_id();
+	if ( ! $page || ! is_page() || ( $id !== (int) $page->ID && ! in_array( (int) $page->ID, array_map( 'intval', get_post_ancestors( $id ) ), true ) ) ) {
+		return false;
+	}
+	switch ( $kind ) {
+		case 'expo-survey':
+			return function_exists( 'cic_expo_survey_check' ) && null !== cic_expo_survey_check( absint( $v['survey'] ), $v['sig'] );
+		case 'rep':
+			return function_exists( 'cic_expo_rep_by_token' ) && null !== cic_expo_rep_by_token( absint( $v['rep'] ), $v['t'] );
+		case 'panel':
+			return function_exists( 'cic_expo_invite_check' ) && null !== cic_expo_invite_check( absint( $v['panel'] ), $v['do'], $v['sig'] );
+		default: // optout
+			return function_exists( 'cic_expo_optout_find' ) && ! is_wp_error( cic_expo_optout_find( absint( $v['optout'] ), $v['sig'] ) );
+	}
+}
+
+/**
+ * The page gate: while Coming Soon mode is on, anyone not let in (cic_soon_lets_in()) gets the coming-soon page, except
+ * for robots.txt and the favicon, a snapshot capture, the Sign In, Create an Account, Privacy and Terms pages, their
+ * own account page when signed in, and a private link that checks out (cic_soon_link_ok(), never stored). A link the
+ * emails build on the home page (cic_soon_handler_link()) goes on to its own handler, which checks its token and
+ * stops; one that falls through gets the coming-soon page last. Runs first on template_redirect.
+ */
+function cic_soon_gate(): void {
+	if ( ! cic_soon_on() ) {
+		return;
+	}
+	if ( cic_soon_lets_in( get_current_user_id() ) ) {
+		return;
+	}
+	if ( is_robots() || is_favicon() ) {
+		return;
+	}
+	if ( function_exists( 'ci_snapshot_request' ) && ci_snapshot_request() ) {
+		return;
+	}
+	$id    = (int) get_queried_object_id();
+	$obj   = get_queried_object();
+	$page  = $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status;
+	$pages = (array) get_option( 'ci_pages', [] );
+	$pol   = (array) get_option( 'cic_policy_pages', [] );
+	$open  = array_map( 'intval', [ $pages['signin'] ?? 0, $pages['join'] ?? 0, $pol['privacy'] ?? 0, $pol['terms'] ?? 0 ] );
+	if ( $page && in_array( $id, $open, true ) ) {
+		return;
+	}
+	if ( $page && is_user_logged_in() && (int) ( $pages['account'] ?? 0 ) === $id ) {
+		return;
+	}
+	if ( cic_soon_link_ok() ) {
+		cic_no_store();
+		return;
+	}
+	$path = (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
+	$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) === untrailingslashit( $path );
+	if ( cic_soon_handler_link( $_GET ) && ( is_front_page() || ( is_home() && $home ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- each handler checks its own token
+		add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX );
+		return;
+	}
+	cic_soon_render();
+}
+add_action( 'template_redirect', 'cic_soon_gate', 0 );
