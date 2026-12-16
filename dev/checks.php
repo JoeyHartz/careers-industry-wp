@@ -7445,6 +7445,9 @@ check( 'coming soon link ok: a value sent as a list fails the link', false !== s
 check( 'coming soon link ok: values read with sanitize_text_field( wp_unslash( ) )', false !== strpos( $csLink, 'sanitize_text_field( wp_unslash( $_GET[' ) );
 check( 'coming soon link ok: each check function is guarded with function_exists', 6 <= substr_count( $csLink, "function_exists( 'cic_" ) );
 foreach ( [ 'cic_expo_invite_answer', 'cic_expo_invite_apply', 'cic_expo_set_invites' ] as $csSide ) check( "coming soon link ok: never calls $csSide (opening a page changes nothing)", false === strpos( $csLink, $csSide ) );
+check( 'coming soon link ok: never calls cic_rev_claim (opening a page claims no sign-up)', false === strpos( $csLink, 'cic_rev_claim' ) );
+check( 'coming soon link ok: every cic_rev_reviewer_can call passes 0 as the uid', 1 <= preg_match_all( '/cic_rev_reviewer_can\(/', $csLink ) && preg_match_all( '/cic_rev_reviewer_can\(/', $csLink ) === preg_match_all( '/cic_rev_reviewer_can\( \$rid, 0, /', $csLink ) );
+check( 'coming soon link ok: a signed-in Reviewer whose sign-up this account owns gets in by the row\'s user_id', false !== strpos( $csLink, 'cic_rev_reviewer( $rid )' ) && false !== strpos( $csLink, "(int) \$r['user_id'] === \$uid" ) && false !== strpos( $csLink, '$uid > 0' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

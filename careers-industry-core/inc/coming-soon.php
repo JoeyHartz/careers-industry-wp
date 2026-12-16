@@ -273,7 +273,14 @@ function cic_soon_link_ok(): bool {
 			return false;
 		}
 		if ( 'reviewer' === $kind ) {
-			return function_exists( 'cic_rev_reviewer_can' ) && (bool) cic_rev_reviewer_can( absint( $v['r'] ), get_current_user_id(), $v['t'] );
+			// the token alone (uid 0, so nothing is claimed: opening a page never writes), or a sign-up this account already owns
+			$rid = absint( $v['r'] );
+			$uid = get_current_user_id();
+			if ( function_exists( 'cic_rev_reviewer_can' ) && cic_rev_reviewer_can( $rid, 0, $v['t'] ) ) {
+				return true;
+			}
+			$r = $uid > 0 && function_exists( 'cic_rev_reviewer' ) ? cic_rev_reviewer( $rid ) : null;
+			return is_array( $r ) && (int) $r['user_id'] === $uid;
 		}
 		return function_exists( 'cic_rev_survey_ok' ) && cic_rev_survey_ok( absint( $v['survey'] ), $v['w'], $v['t'] );
 	}
