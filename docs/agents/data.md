@@ -4701,7 +4701,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `window.cicRel.data`
 
-- Read by: `careers-industry-core/assets/relationships-bulk.js#field`, `careers-industry-core/assets/relationships-bulk.js#nameOf`, `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`, `careers-industry-core/assets/relationships-panel.js#contactDetails`
+- Read by: `careers-industry-core/assets/relationships-bulk.js#field`, `careers-industry-core/assets/relationships-bulk.js#nameOf`, `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`, `careers-industry-core/assets/relationships-panel.js#contactDetails`, `careers-industry-core/assets/relationships-panel.js#orgOptions`
 - Written by: `careers-industry-core/assets/relationships.js#R.load`
 
 ### `window.cicRel.data.tags`
@@ -5248,6 +5248,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `DISALLOW_FILE_EDIT and CI_TURNSTILE_SECRET`
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
+
+### `EMPTY_TRASH_DAYS`
+
+- Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
 
 ### `GitHub release v<version>`
 
@@ -6364,7 +6368,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `ci_org, ci_contact`
 
 - Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`, `careers-industry-core/inc/relationships/trash.php#cic_rel_untrash_status`
-- Written by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
+- Written by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 
 ### `ci_pathway`
 

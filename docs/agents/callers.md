@@ -144,6 +144,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`
 
 - `careers-industry-core/assets/relationships-bulk.js#field`
+- `careers-industry-core/assets/relationships-panel.js#orgOptions`
 
 ## `careers-industry-core/assets/relationships-bulk.js#relPlural`
 
@@ -7641,6 +7642,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
+
+## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
+
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 

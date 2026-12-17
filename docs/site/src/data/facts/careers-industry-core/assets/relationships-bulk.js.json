@@ -168,7 +168,7 @@
    {
     "kind": "dom",
     "name": ".cic-rel__bulk-val",
-    "note": "shown or hidden, its label and `#cic-rel-bulk-value`'s options, value and `data-field`"
+    "note": "shown or hidden, its label and `#cic-rel-bulk-value`'s options, value (the one kept, else none chosen: `selectedIndex` -1) and `data-field`"
    }
   ]
  },
@@ -333,6 +333,11 @@
    {
     "kind": "js-event",
     "name": "click on #cic-rel-bulk-apply"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "run with a stand-in page by the `rel bulk (fix wave)` checks"
    }
   ],
   "calls": [

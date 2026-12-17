@@ -6,7 +6,7 @@ On the Organizations list, staff can select many Organizations and change them i
 
 Page: `/codebase/careers-industry-core/inc/relationships/bulk/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/bulk.mdx`)
 
-Documented: 11. With facts: 11.
+Documented: 12. With facts: 12.
 
 ## `cic_rel_bulk_max`
 
@@ -106,6 +106,25 @@ A record's name as the answers give it: decoded, "(No name)" when empty, `''` wh
 - Reads:
   - post `ci_org, ci_contact`: its type and title
 
+## `cic_rel_bulk_trash_one`
+
+- Id: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
+- Page: `/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_trash_one` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/bulk.mdx`)
+
+Moves one record to the Trash, as its own Move to Trash does, and never deletes it for good: it says whether the record moved.
+
+- Runs when:
+  - test `dev/checks.php`: the `bulk trash:` checks, read as text
+- Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+- Reads:
+  - other `EMPTY_TRASH_DAYS`: WordPress's constant: 0 means the site has no Trash
+- Writes:
+  - post `ci_org, ci_contact`: moved to the Trash with `wp_trash_post`, never on a site with no Trash
+- Assumes:
+  - The caller has checked the record exists, is of its kind and that the person may delete it (`cic_rel_bulk_judge`).
+
 ## `cic_rel_bulk_org`
 
 - Id: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
@@ -117,6 +136,7 @@ Does one Bulk action to one Organization, as the single change does, and says wh
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
@@ -137,7 +157,7 @@ Does one Bulk action to one Organization, as the single change does, and says wh
 - Writes:
   - post-meta `cic_relationship`: through `cic_rel_set`
   - post-meta `cic_org_listed, cic_org_list_req, cic_org_strip`: through `cic_org_set_listed` and `cic_org_set_strip`
-  - post `ci_org`: moved to the Trash with `wp_trash_post`
+  - post `ci_org`: moved to the Trash through `cic_rel_bulk_trash_one`
   - table `wp_cic_log`: `org_public_saved` for a changed Listed or Strip; `org_relationship` through `cic_rel_set`
 - Sends:
   - email `org_listing_approved`: through `cic_org_set_listed`, when Turn Listed on approves a waiting request
@@ -158,6 +178,7 @@ Does one Bulk action to one Contact, as the Contact's side panel does, and says 
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
@@ -170,7 +191,7 @@ Does one Bulk action to one Contact, as the Contact's side panel does, and says 
   - post-meta `cic_contact_user`: through `cic_contact_locked`
   - post-meta `cic_contact_org`: read again after Set Organization
 - Writes:
-  - post `ci_contact`: moved to the Trash with `wp_trash_post`
+  - post `ci_contact`: moved to the Trash through `cic_rel_bulk_trash_one`
   - post-meta `cic_contact_org, cic_contact_past_orgs`: through `cic_rel_contact_save`
   - other `ci_contact_tag terms`: the Contact's tags replaced through `cic_rel_contact_save`
 - Sends:

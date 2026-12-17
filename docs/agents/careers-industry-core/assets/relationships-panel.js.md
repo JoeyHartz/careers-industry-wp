@@ -6,7 +6,7 @@ In the Organizations list (and the Contacts list), pressing a name opens a panel
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 94. With facts: 57.
+Documented: 94. With facts: 58.
 
 ## `relFoldOpen`
 
@@ -769,11 +769,18 @@ An Organization's or a Contact's "Move to Trash" button in its Details.
 - Id: `careers-industry-core/assets/relationships-panel.js#orgOptions`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The choices of a Contact's "Organization" select: "None", then every Organization, by name.
+The choices of a Contact's "Organization" select: "None", then every Organization, by name, from the same list the Bulk actions bar uses.
 
+- Runs when:
+  - test `dev/checks.php`: cut out with js_fn_src() and run with `relBulkOptions` by the `rel panel (fix wave)` checks
+- Calls:
+  - `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
-- Facts: none recorded yet.
+- Reads:
+  - global `window.cicRel.data`: its `orgs`
+- Assumes:
+  - `relationships-bulk.js`, which declares `relBulkOptions` outside any function, has loaded before this file (page.php enqueues it first).
 
 ## `contactDetails`
 

@@ -81,11 +81,38 @@
    }
   ]
  },
+ "cic_rel_bulk_trash_one": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk trash:` checks, read as text"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "EMPTY_TRASH_DAYS",
+    "note": "WordPress's constant: 0 means the site has no Trash"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_org, ci_contact",
+    "note": "moved to the Trash with `wp_trash_post`, never on a site with no Trash"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the record exists, is of its kind and that the person may delete it (`cic_rel_bulk_judge`)."
+  ]
+ },
  "cic_rel_bulk_org": {
   "calls": [
    "cic_rel_bulk_reasons",
    "cic_rel_bulk_judge",
    "cic_rel_bulk_name",
+   "cic_rel_bulk_trash_one",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
@@ -124,7 +151,7 @@
    {
     "kind": "post",
     "name": "ci_org",
-    "note": "moved to the Trash with `wp_trash_post`"
+    "note": "moved to the Trash through `cic_rel_bulk_trash_one`"
    },
    {
     "kind": "table",
@@ -159,6 +186,7 @@
    "cic_rel_bulk_reasons",
    "cic_rel_bulk_judge",
    "cic_rel_bulk_name",
+   "cic_rel_bulk_trash_one",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
@@ -186,7 +214,7 @@
    {
     "kind": "post",
     "name": "ci_contact",
-    "note": "moved to the Trash with `wp_trash_post`"
+    "note": "moved to the Trash through `cic_rel_bulk_trash_one`"
    },
    {
     "kind": "post-meta",

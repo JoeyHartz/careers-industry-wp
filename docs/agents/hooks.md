@@ -1832,6 +1832,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `Playwright's globalSetup`: `tests/e2e/global-setup.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec)
 - `Playwright's globalTeardown`: `tests/e2e/global-teardown.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#apply` (run with a stand-in page by the `rel bulk (fix wave)` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkConfirm` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkKind` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkNotice` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
@@ -1849,6 +1850,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#save` (reads the file for the revision sent with a change and the 409 branch)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#close` (checks that it gives the focus back to the opener)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#orgOptions` (cut out with js_fn_src() and run with `relBulkOptions` by the `rel panel (fix wave)` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relConnected` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldOpen` (lifted with js_fn_src() and run with js_run() by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldSummary` (lifted and run by the rel panel checks)
@@ -2226,6 +2228,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds` (the `bulk` checks, lifted and run)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_max` (the `bulk` checks, lifted and run)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons` (the `bulk` checks, lifted and run)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one` (the `bulk trash:` checks, read as text)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_differs` (lifted and run on fixed values)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite` (reads the invites table by user_id)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_is_near` (lifted and run on fixed values)

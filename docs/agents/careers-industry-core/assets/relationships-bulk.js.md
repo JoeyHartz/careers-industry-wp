@@ -52,6 +52,7 @@ The options of the bar's second select for a menu item's field: the Tags for `ta
   - test `dev/checks.php`: cut out with js_fn_src() and run with node by the `rel bulk (contacts)` checks
 - Called by:
   - `careers-industry-core/assets/relationships-bulk.js#field`
+  - `careers-industry-core/assets/relationships-panel.js#orgOptions`
 - Reads:
   - global `window.cicRel.data`: its `tags` and `orgs`, passed in as `data`
 
@@ -268,7 +269,7 @@ Shows the second select for the chosen action's field, labelled and filled, or h
   - dom `#cic-rel-bulk-action, #cic-rel-bulk-value`
   - global `window.cicRel.data`
 - Writes:
-  - dom `.cic-rel__bulk-val`: shown or hidden, its label and `#cic-rel-bulk-value`'s options, value and `data-field`
+  - dom `.cic-rel__bulk-val`: shown or hidden, its label and `#cic-rel-bulk-value`'s options, value (the one kept, else none chosen: `selectedIndex` -1) and `data-field`
 
 ## `say`
 
@@ -465,6 +466,7 @@ Apply: the chosen Bulk action on the selected records, or why not.
 
 - Runs when:
   - js-event `click on #cic-rel-bulk-apply`
+  - test `dev/checks.php`: run with a stand-in page by the `rel bulk (fix wave)` checks
 - Calls:
   - `careers-industry-core/assets/relationships-bulk.js#$`
   - `careers-industry-core/assets/relationships-bulk.js#picked`

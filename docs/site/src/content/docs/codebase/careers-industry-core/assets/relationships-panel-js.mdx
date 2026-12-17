@@ -1170,22 +1170,22 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Called by [`orgDetails`](#fn-orgDetails), [`orgFacts`](#fn-orgFacts) and [`contactDetails`](#fn-contactDetails). The click goes to `cicRel.bulk`'s [`trash`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-trash).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="orgOptions" hash="38c2d3ee4d">
-<Summary>The choices of a Contact's "Organization" select: "None", then every Organization, by name.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="orgOptions" hash="15745cc88e">
+<Summary>The choices of a Contact's "Organization" select: "None", then every Organization, by name, from the same list the Bulk actions bar uses.</Summary>
 
 **When it runs.** In [`contactDetails`](#fn-contactDetails), each time a Contact's panel is drawn, and again when the lists arrive ([`redraw`](#fn-redraw)).
 
-**What goes in / what comes out.** `d`, the Contact's panel. It hands back value and label pairs.
+**What goes in / what comes out.** `d`, the Contact's panel. It hands back value and label pairs: `['0', 'None']`, then each Organization's ID as text and its name ("(No name)" when it has none), sorted by name.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="orgOptions">
-  <Step lines="1-2">The name. Every Organization in the lists `relationships.js` loaded (`R.data`).</Step>
-  <Step lines="3">The Contact's own when it isn't among them (the lists hadn't loaded yet, say), so the select never shows the wrong one. Once the lists arrive, [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) has the panel drawn again with all of them.</Step>
-  <Step lines="4-6">Sorted by name, after "None" (0). The end of the function.</Step>
+  <Step lines="1-2">The name. Every Organization in the lists `relationships.js` loaded (`R.data`), or none.</Step>
+  <Step lines="3">The Contact's own added when it isn't among them (the lists hadn't loaded yet, say), so the select never shows the wrong one. Once the lists arrive, [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) has the panel drawn again with all of them.</Step>
+  <Step lines="4-5">The Bulk actions bar's Organization list, [`relBulkOptions`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions) with `org`, which names and sorts them, without its "No Organization", after the panel's own "None" (0). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the Contact's own Organization, saving Details would move it to "None". Spec 43 holds the lists back, opens a Contact from its address, and checks the select has only "None" and its own Organization until they arrive, and every Organization after.
+**If you changed this.** Without the Contact's own Organization, saving Details would move it to "None". A change to how [`relBulkOptions`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions) names or sorts Organizations changes this select too. `relationships-bulk.js` loads before this file and declares `relBulkOptions` outside any function, so it is always there. `dev/checks.php` runs this with `relBulkOptions`: "None" first, the sort, "(No name)", and the Contact's own Organization sorted in. Spec 43 holds the lists back, opens a Contact from its address, and checks the select has only "None" and its own Organization until they arrive, and every Organization after.
 
-**Related.** The lists come from [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load).
+**Related.** Uses [`relBulkOptions`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions). The lists come from [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="contactDetails" hash="32b2ba0896">
