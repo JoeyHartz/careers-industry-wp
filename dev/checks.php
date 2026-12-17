@@ -7829,7 +7829,8 @@ if ( '' !== $bkSrc ) {
 	foreach ( [ 'cic_rel_bulk_max', 'cic_rel_bulk_kinds', 'cic_rel_bulk_reasons', 'cic_rel_bulk_judge', 'cic_rel_bulk_input' ] as $fn ) lift( $bkFile, $fn );
 	check( 'bulk: at most 5000 at once', 5000 === cic_rel_bulk_max() );
 	$bkWhy = cic_rel_bulk_reasons();
-	check( 'bulk: the skip reasons are the Wording\'s, word for word', [ 'no longer exists', 'you can’t change it', 'is a Partner while it has a Partnership level', 'has Members, so it can’t be a Prospect', 'isn’t published: publish it, then turn Listed on' ] === array_values( $bkWhy ) );
+	check( 'bulk: the skip reasons are the Wording\'s, word for word', [ 'no longer exists', 'you can’t change it', 'is a Partner while it has a Partnership level', 'has Members, so it can’t be a Prospect', 'isn’t published: publish it, then turn Listed on', 'its Organization comes from its account' ] === array_values( $bkWhy ) );
+	check( 'bulk: a Contact whose Organization its account gives is said so (account)', 'its Organization comes from its account' === ( $bkWhy['account'] ?? null ) );
 	$bkF = fn( array $f = [] ) => $f + [ 'exists' => true, 'can' => true, 'level' => '', 'members' => 0, 'waiting' => false, 'published' => true, 'value' => '' ];
 	$bkCases = [
 		[ 'gone beats not allowed', 'rel', [ 'exists' => false, 'can' => false, 'level' => 'Gold' ], 'no longer exists' ],
@@ -7859,13 +7860,33 @@ if ( '' !== $bkSrc ) {
 		[ 'Strip off', 'strip-off', [ 'members' => 2 ], '' ],
 	];
 	foreach ( $bkCases as [ $label, $act, $f, $want ] ) check( "bulk judge: $label", $want === cic_rel_bulk_judge( $act, $bkF( $f ) ) );
+	// Contacts: the facts are exists, can, members (0), locked (the account gives its Organization) and split (a tag with a comma)
+	$bkC = fn( array $f = [] ) => $f + [ 'exists' => true, 'can' => true, 'members' => 0, 'locked' => false, 'split' => false ];
+	$bkCCases = [
+		[ 'gone beats not allowed', 'set-org', [ 'exists' => false, 'can' => false, 'locked' => true ], 'no longer exists' ],
+		[ 'gone on a trash', 'trash', [ 'exists' => false ], 'no longer exists' ],
+		[ 'not allowed beats locked', 'set-org', [ 'can' => false, 'locked' => true ], 'you can’t change it' ],
+		[ 'not allowed beats split', 'tag-add', [ 'can' => false, 'split' => true ], 'you can’t change it' ],
+		[ 'not allowed on a trash', 'trash', [ 'can' => false ], 'you can’t change it' ],
+		[ 'set-org while the account gives the Organization', 'set-org', [ 'locked' => true ], 'its Organization comes from its account' ],
+		[ 'set-org not locked', 'set-org', [], '' ],
+		[ 'set-org ignores a split tag', 'set-org', [ 'split' => true ], '' ],
+		[ 'tag-add with a tag that has a comma', 'tag-add', [ 'split' => true ], 'you can’t change it' ],
+		[ 'tag-remove with a tag that has a comma', 'tag-remove', [ 'split' => true ], 'you can’t change it' ],
+		[ 'tag-remove not split', 'tag-remove', [], '' ],
+		[ 'tag-add not split', 'tag-add', [], '' ],
+		[ 'tag-add while locked (the lock is the Organization only)', 'tag-add', [ 'locked' => true ], '' ],
+		[ 'tag-remove while locked', 'tag-remove', [ 'locked' => true ], '' ],
+		[ 'trash (no Members)', 'trash', [ 'locked' => true, 'split' => true ], '' ],
+	];
+	foreach ( $bkCCases as [ $label, $act, $f, $want ] ) check( "bulk judge, Contact: $label", $want === cic_rel_bulk_judge( $act, $bkC( $f ) ) );
 	check( 'bulk judge: a Relationship the panel\'s rule wouldn\'t store (Partner, not a Relationship) is you can\'t change it', 'you can’t change it' === cic_rel_bulk_judge( 'rel', $bkF( [ 'value' => 'partner' ] ) ) && 'you can’t change it' === cic_rel_bulk_judge( 'rel', $bkF( [ 'value' => 'friend' ] ) ) );
 	$bkJudge = fn_body( $bkFile, 'cic_rel_bulk_judge' );
 	check( 'bulk judge: a Relationship is judged by cic_rel_clean_choice(), not a copy of its rules (Decision 8)', false !== strpos( $bkJudge, 'if ( cic_rel_clean_choice( $value, $level, $members ) === $value ) {' ) && false === strpos( $bkJudge, "'prospect' === ( \$f['value']" ) );
 	$bkBad = fn( $r, string $msg ) => $r instanceof WP_Error && 'cic_rel_bulk_bad' === $r->get_error_code() && $msg === $r->get_error_message() && [ 'status' => 400 ] === $r->d;
 	$bkChoose = 'Choose a bulk action first.';
 	$bkSelect = 'Select at least one row first.';
-	check( 'bulk input: an unknown kind is refused (contact is phase 2\'s; the lists\' orgs isn\'t the route\'s)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contact', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'orgs', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => [ 'org' ], 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: an unknown kind is refused (the lists\' orgs and contacts aren\'t the route\'s)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contacts', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'orgs', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => [ 'org' ], 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) );
 	check( 'bulk input: an unknown or missing action is refused, untrash and delete too', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'delete', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'untrash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => '', 'ids' => [ 1 ] ] ), $bkChoose ) );
 	check( 'bulk input: rel needs Prospect, Engaged or Dormant (never Partner)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'partner', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'Engaged', 'ids' => [ 1 ] ] ), $bkChoose ) );
 	check( 'bulk input: the kind and action are checked before the ids', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'x', 'ids' => [] ] ), $bkChoose ) );
@@ -7873,15 +7894,34 @@ if ( '' !== $bkSrc ) {
 	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'dormant', 'ids' => [ '3', 3, 5, 0, '5', 'x', 9 ] ] );
 	check( 'bulk input: ids are absint\'d, zeros dropped, duplicates dropped, in the order they came', [ 'kind' => 'org', 'action' => 'rel', 'value' => 'dormant', 'ids' => [ 3, 5, 9 ] ] === $bkR );
 	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'strip-on', 'value' => 'prospect', 'ids' => [ 4 ] ] );
-	check( 'bulk input: a value is only rel\'s', is_array( $bkR ) && '' === $bkR['value'] && 'strip-on' === $bkR['action'] );
+	check( 'bulk input: an Organization\'s value is only rel\'s', is_array( $bkR ) && '' === $bkR['value'] && 'strip-on' === $bkR['action'] );
 	check( 'bulk input: every Organization action is taken', 6 === count( array_filter( [ 'listed-on', 'listed-off', 'strip-on', 'strip-off', 'trash' ], fn( $a ) => is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => $a, 'ids' => [ 1 ] ] ) ) ) ) + ( is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'prospect', 'ids' => [ 1 ] ] ) ) ? 1 : 0 ) );
 	check( 'bulk input: 5000 ids are taken', is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => range( 1, 5000 ) ] ) ) );
 	check( 'bulk input: 5001 ids are too many', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => range( 1, 5001 ) ] ), 'Too many at once: choose 5000 or fewer.' ) );
 	check( 'bulk input: the cap counts ids after duplicates go', [ 1, 2 ] === ( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => array_merge( array_fill( 0, 6000, 1 ), [ 2 ] ) ] )['ids'] ?? null ) );
 	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [ 7, 7 ] ], true );
 	check( 'bulk input: untrash takes a kind and ids, with no action of its own', [ 'kind' => 'org', 'action' => 'untrash', 'value' => '', 'ids' => [ 7 ] ] === $bkR );
-	check( 'bulk input: untrash has the same errors and cap', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contact', 'ids' => [ 7 ] ], true ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [] ], true ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => range( 1, 5001 ) ], true ), 'Too many at once: choose 5000 or fewer.' ) );
-	check( 'bulk kinds: Organizations only for now, as ci_org through cic_rel_bulk_org', [ 'org' ] === array_keys( cic_rel_bulk_kinds() ) && 'ci_org' === cic_rel_bulk_kinds()['org']['type'] && 'cic_rel_bulk_org' === cic_rel_bulk_kinds()['org']['one'] );
+	check( 'bulk input: untrash takes Contacts too', [ 'kind' => 'contact', 'action' => 'untrash', 'value' => '', 'ids' => [ 7 ] ] === cic_rel_bulk_input( [ 'kind' => 'contact', 'value' => '5', 'ids' => [ 7 ] ], true ) );
+	check( 'bulk input: untrash has the same errors and cap', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contacts', 'ids' => [ 7 ] ], true ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [] ], true ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => range( 1, 5001 ) ], true ), 'Too many at once: choose 5000 or fewer.' ) );
+	check( 'bulk kinds: Organizations, as ci_org through cic_rel_bulk_org, and Contacts', [ 'org', 'contact' ] === array_keys( cic_rel_bulk_kinds() ) && 'ci_org' === cic_rel_bulk_kinds()['org']['type'] && 'cic_rel_bulk_org' === cic_rel_bulk_kinds()['org']['one'] );
+	check( 'bulk kinds: Contacts are ci_contact, with Add tag, Remove tag, Set Organization and Move to Trash, through cic_rel_bulk_contact', [ 'type' => 'ci_contact', 'actions' => [ 'tag-add', 'tag-remove', 'set-org', 'trash' ], 'one' => 'cic_rel_bulk_contact' ] === ( cic_rel_bulk_kinds()['contact'] ?? null ) );
+	// Contacts' input: a Tag's name for tag-*, an Organization's ID (0 for none) for set-org, nothing for trash
+	$bkCIn = fn( string $a, array $p = [] ) => cic_rel_bulk_input( $p + [ 'kind' => 'contact', 'action' => $a, 'ids' => [ 1 ] ] );
+	$bkCV  = function ( string $a, $v ) use ( $bkCIn ) {
+		$r = $bkCIn( $a, [ 'value' => $v ] );
+		return is_array( $r ) ? $r['value'] : null;
+	};
+	check( 'bulk input, Contact: each of its four actions is taken', is_array( $bkCIn( 'tag-add', [ 'value' => 'Alumni' ] ) ) && is_array( $bkCIn( 'tag-remove', [ 'value' => 'Alumni' ] ) ) && is_array( $bkCIn( 'set-org', [ 'value' => '0' ] ) ) && is_array( $bkCIn( 'trash' ) ) );
+	check( 'bulk input, Contact: an Organization action is refused', $bkBad( $bkCIn( 'rel', [ 'value' => 'prospect' ] ), $bkChoose ) && $bkBad( $bkCIn( 'listed-on' ), $bkChoose ) && $bkBad( $bkCIn( 'strip-on' ), $bkChoose ) );
+	check( 'bulk input: a Contact action with kind org is refused', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'tag-add', 'value' => 'Alumni', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'set-org', 'value' => '3', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	foreach ( [ 'tag-add', 'tag-remove' ] as $bkA ) {
+		check( "bulk input, Contact: $bkA needs a Tag's name (none, empty, spaces, a comma, 201 characters, an array, a number are refused)", $bkBad( $bkCIn( $bkA ), $bkChoose ) && $bkBad( $bkCIn( $bkA, [ 'value' => '' ] ), $bkChoose ) && $bkBad( $bkCIn( $bkA, [ 'value' => '  ' ] ), $bkChoose ) && $bkBad( $bkCIn( $bkA, [ 'value' => 'a,b' ] ), $bkChoose ) && $bkBad( $bkCIn( $bkA, [ 'value' => str_repeat( 'a', 201 ) ] ), $bkChoose ) && $bkBad( $bkCIn( $bkA, [ 'value' => [ 'Alumni' ] ] ), $bkChoose ) && $bkBad( $bkCIn( $bkA, [ 'value' => 12 ] ), $bkChoose ) );
+	}
+	check( 'bulk input, Contact: a Tag\'s name is trimmed', 'Alumni' === $bkCV( 'tag-add', ' Alumni ' ) );
+	check( 'bulk input, Contact: a Tag\'s name of 200 characters is taken, counted as characters', str_repeat( 'a', 200 ) === $bkCV( 'tag-add', str_repeat( 'a', 200 ) ) && str_repeat( 'é', 200 ) === $bkCV( 'tag-remove', str_repeat( 'é', 200 ) ) );
+	check( 'bulk input, Contact: set-org takes an Organization\'s ID as a string, 0 for No Organization', '0' === $bkCV( 'set-org', '0' ) && '12' === $bkCV( 'set-org', '12' ) && '12' === $bkCV( 'set-org', 12 ) );
+	check( 'bulk input, Contact: set-org refuses anything but digits', $bkBad( $bkCIn( 'set-org', [ 'value' => '-1' ] ), $bkChoose ) && $bkBad( $bkCIn( 'set-org', [ 'value' => -1 ] ), $bkChoose ) && $bkBad( $bkCIn( 'set-org', [ 'value' => 'x' ] ), $bkChoose ) && $bkBad( $bkCIn( 'set-org', [ 'value' => '' ] ), $bkChoose ) && $bkBad( $bkCIn( 'set-org' ), $bkChoose ) && $bkBad( $bkCIn( 'set-org', [ 'value' => '1.5' ] ), $bkChoose ) && $bkBad( $bkCIn( 'set-org', [ 'value' => [ '1' ] ] ), $bkChoose ) && $bkBad( $bkCIn( 'set-org', [ 'value' => "12\n" ] ), $bkChoose ) );
+	check( 'bulk input, Contact: trash ignores a value', [ 'kind' => 'contact', 'action' => 'trash', 'value' => '', 'ids' => [ 1 ] ] === $bkCIn( 'trash', [ 'value' => 'Alumni' ] ) );
 	// The routes and one record, from the source
 	$bkReg = fn_body( $bkFile, 'cic_rel_bulk_routes' );
 	check( 'bulk routes: registered on rest_api_init', false !== strpos( $bkSrc, "add_action( 'rest_api_init', 'cic_rel_bulk_routes' );" ) );
@@ -7909,6 +7949,24 @@ if ( '' !== $bkSrc ) {
 	check( 'bulk org: trash moves to the Trash with wp_trash_post(); a refusal is the Members reason, counted again', in_order( strpos( $bkOrg, 'if ( ! wp_trash_post( $oid ) ) {' ), strpos( $bkOrg, '= count( cic_org_members( $oid ) );' ), strpos( $bkOrg, 'cic_org_members_reason( $k )' ) ) );
 	check( 'bulk org: never trashes where WordPress would delete for good instead (EMPTY_TRASH_DAYS 0)', in_order( strpos( $bkOrg, "defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS" ), strpos( $bkOrg, 'wp_trash_post(' ) ) );
 	check( 'bulk: nothing is deleted for good', false === strpos( $bkSrc, 'wp_delete_post(' ) );
+	// One Contact, and the route's value checks, from the source
+	$bkCon = fn_body( $bkFile, 'cic_rel_bulk_contact' );
+	check( 'bulk contact: exists', '' !== $bkCon );
+	check( 'bulk contact: signature (int, action, value, an unused 4th)', false !== strpos( $bkSrc, 'function cic_rel_bulk_contact( int $cid, string $action, string $value, ?array $unused = null ): array {' ) );
+	check( 'bulk contact: a record the page shows (not in the Trash, not an auto-draft)', false !== strpos( $bkCon, "cic_rel_is( \$cid, 'ci_contact' )" ) );
+	check( 'bulk contact: every action needs Manage relationships; tags and Organization edit_post; trash delete_post', false !== strpos( $bkCon, 'cic_rel_can()' ) && false !== strpos( $bkCon, "current_user_can( 'edit_post', \$cid )" ) && false !== strpos( $bkCon, "current_user_can( 'delete_post', \$cid )" ) && false !== strpos( $bkCon, "'trash' === \$action ? current_user_can( 'delete_post', \$cid ) : current_user_can( 'edit_post', \$cid )" ) );
+	check( 'bulk contact: the Contact read once; locked is the account\'s Organization (cic_contact_locked())', 1 === substr_count( $bkCon, 'cic_contact_get(' ) && false !== strpos( $bkCon, "in_array( 'org', cic_contact_locked( \$cid ), true )" ) );
+	check( 'bulk contact: tags decoded as the panel decodes them', false !== strpos( $bkCon, 'wp_specialchars_decode( $t, ENT_QUOTES )' ) );
+	check( 'bulk contact: judged before anything is changed', in_order( strpos( $bkCon, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkCon, 'cic_rel_contact_save(' ) ) && in_order( strpos( $bkCon, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkCon, 'wp_trash_post(' ) ) );
+	check( 'bulk contact: tags and Organization go through the panel\'s save, cic_rel_contact_save(), as an edit', false !== strpos( $bkCon, 'cic_rel_contact_save( $cid, $in, false )' ) && false === strpos( $bkCon, 'wp_set_object_terms(' ) && false === strpos( $bkCon, 'cic_contact_save_fields(' ) && false === strpos( $bkCon, "update_post_meta( \$cid, 'cic_contact_org'" ) );
+	check( 'bulk contact: a refused save is skipped with its Organization message, else you can\'t change it', false !== strpos( $bkCon, "isset( \$fields['org'] ) ? (string) \$fields['org'] : \$why['cant']" ) );
+	check( 'bulk contact: an Organization unchanged after the save (a lock since the facts) is skipped', in_order( strpos( $bkCon, 'cic_rel_contact_save(' ), strpos( $bkCon, "get_post_meta( \$cid, 'cic_contact_org', true )" ) ) );
+	check( 'bulk contact: trash moves to the Trash with wp_trash_post(), never where WordPress would delete for good', in_order( strpos( $bkCon, "defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS" ), strpos( $bkCon, 'if ( ! wp_trash_post( $cid ) ) {' ) ) && false === strpos( $bkCon, 'wp_delete_post(' ) );
+	check( 'bulk contact: logs nothing, as the panel\'s Contact save logs nothing', false === strpos( $bkCon, 'cic_log(' ) );
+	check( 'bulk route: a Tag is checked by name with get_term_by(), never term_exists() (a numeric name is read as an ID)', false !== strpos( $bkRoute, "get_term_by( 'name', \$in['value'], 'ci_contact_tag' )" ) && false === strpos( $bkSrc, 'term_exists(' ) );
+	check( 'bulk route: an Organization is 0 or a live Organization', false !== strpos( $bkRoute, "'0' !== \$in['value'] && ! cic_rel_is( (int) \$in['value'], 'ci_org' )" ) );
+	check( 'bulk route: both value refusals are 400 cic_rel_bulk_bad with their sentences, through cic_rel_private()', false !== strpos( $bkRoute, "return cic_rel_private( new WP_Error( 'cic_rel_bulk_bad', 'Tag: choose one from the list.', [ 'status' => 400 ] ) );" ) && false !== strpos( $bkRoute, "return cic_rel_private( new WP_Error( 'cic_rel_bulk_bad', 'Organization: choose one from the list.', [ 'status' => 400 ] ) );" ) );
+	check( 'bulk route: the value is checked once, after the input and before the loop', in_order( strpos( $bkRoute, 'cic_rel_bulk_input(' ), strpos( $bkRoute, 'get_term_by(' ), strpos( $bkRoute, 'foreach ( $in[\'ids\'] as $id )' ) ) && in_order( strpos( $bkRoute, 'cic_rel_bulk_input(' ), strpos( $bkRoute, "cic_rel_is( (int) \$in['value'], 'ci_org' )" ), strpos( $bkRoute, 'foreach ( $in[\'ids\'] as $id )' ) ) && 1 === substr_count( $bkRoute, 'get_term_by(' ) );
 	check( 'bulk: names decoded, (No name) for an empty one, \'\' when there is no record', false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), 'wp_specialchars_decode( cic_ptitle( $id ), ENT_QUOTES )' ) && false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), "'(No name)'" ) );
 }
 $bkHelp = (string) file_get_contents( "$core/admin-help.php" );
