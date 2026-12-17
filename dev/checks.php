@@ -5910,6 +5910,18 @@ $rbcRowSrc = js_fn_src( $rpJs, 'contactRow' );
 check( 'rel bulk (contacts): contactRow draws its checkbox and row actions with pickCell() and rowActs(), with no list hard-coded (Ruling 8: phase 1 had none)', false !== strpos( $rbcRowSrc, "var box = pickCell('contacts', c.id, c.name), acts = rowActs('contacts', c.id, c.name);" ) && false === strpos( $rbcRowSrc, "S.tab === 'contacts'" ) && false === strpos( $rbcRowSrc, 'cic-rel__pick' ) );
 check( 'rel bulk (contacts): the second field\'s select is a flex item of the bar\'s action group (so it wraps at 320px) and stays hidden while hidden', ( function ( $css ) { return false !== strpos( $css, '.cic-rel__bulk-val { display: contents; }' ) && false !== strpos( $css, '.cic-rel__bulk-val[hidden] { display: none; }' ); } )( (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" ) ) );
 check( 'rel bulk (fix wave): the bar\'s action group is capped at the bar\'s width, so a long Organization name doesn\'t widen its selects past 320px (spec 58 measures it)', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" ), '.cic-rel__bulk-do { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }' ) );
+// fix wave: the side panel's Organization select is built from relBulkOptions('org'), with its own None and the Contact's own Organization
+$rbcPanelOpts = js_fn_src( (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-panel.js" ), 'orgOptions' );
+$rbcPanelOut  = js_run(
+	$rbcOpts . "\n" . $rbcPanelOpts . "\n"
+	. 'var R = { data: { orgs: [ { id: 5, name: "Zed" }, { id: 2, name: "Acme" }, { id: 9, name: "" } ] } };'
+	. 'var out = { plain: orgOptions({ org: 0 }), known: orgOptions({ org: 5, orgName: "Zed" }), own: orgOptions({ org: 7, orgName: "Mid" }) };'
+	. 'R.data = null; out.noData = orgOptions({ org: 7, orgName: "Mid" }); console.log(JSON.stringify(out));'
+);
+$rbcPanelOut = is_array( $rbcPanelOut ) ? $rbcPanelOut : [];
+check( 'rel panel (fix wave): orgOptions() builds on relBulkOptions(\'org\', …) with no sort of its own', false !== strpos( $rbcPanelOpts, "relBulkOptions('org', " ) && false === strpos( $rbcPanelOpts, 'localeCompare' ) && false === strpos( $rbcPanelOpts, "'(No name)'" ) );
+check( 'rel panel (fix wave): orgOptions() is None (0), then every Organization of the index sorted by name, (No name) for none', [ [ '0', 'None' ], [ '9', '(No name)' ], [ '2', 'Acme' ], [ '5', 'Zed' ] ] === ( $rbcPanelOut['plain'] ?? null ) && ( $rbcPanelOut['plain'] ?? null ) === ( $rbcPanelOut['known'] ?? 0 ) );
+check( 'rel panel (fix wave): orgOptions() adds the Contact\'s own Organization when the index hasn\'t got it, sorted with the others', [ [ '0', 'None' ], [ '9', '(No name)' ], [ '2', 'Acme' ], [ '7', 'Mid' ], [ '5', 'Zed' ] ] === ( $rbcPanelOut['own'] ?? null ) && [ [ '0', 'None' ], [ '7', 'Mid' ] ] === ( $rbcPanelOut['noData'] ?? null ) );
 check( 'rel bulk (contacts): BULK is [\'orgs\', \'contacts\']', false !== strpos( $rpJs, "var BULK = ['orgs', 'contacts'];" ) );
 $rbcRows = js_run(
 	js_fn_src( $rpJs, 'relEsc' ) . "\n" . js_fn_src( $rpJs, 'relDays' ) . "\n" . js_fn_src( $rpJs, 'relSince' ) . "\n" . js_fn_src( $rpJs, 'relClassLine' ) . "\n" . $rbCells . "\n" . $rbcRowSrc . "\n"

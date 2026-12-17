@@ -525,12 +525,15 @@ function relFormValues(form) {
   /** An Organization's or a Contact's Move to Trash: a plain button, so it never submits the details form (the click asks first, see the click handler). */
   function trashBtn() { return '<button type="button" class="button button-delete" data-p="trash">Move to Trash</button>'; }
 
-  /** The Organization select: "None" and every Organization in the index, and the Contact's own if it isn't there. */
+  /**
+   * The Organization select: "None" and every Organization in the index, and the Contact's own if it isn't there, sorted
+   * by name: the Bulk actions bar's list (relBulkOptions('org'), relationships-bulk.js, which loads first) with None in
+   * place of its No Organization.
+   */
   function orgOptions(d) {
-    var orgs = ((R.data && R.data.orgs) || []).map(function (o) { return [o.id, o.name || '(No name)']; });
-    if (d.org && !orgs.some(function (o) { return o[0] === d.org; })) orgs.push([d.org, d.orgName]);
-    orgs.sort(function (a, b) { return String(a[1]).localeCompare(String(b[1])); });
-    return [['0', 'None']].concat(orgs);
+    var orgs = (R.data && R.data.orgs) || [];
+    if (d.org && !orgs.some(function (o) { return String(o.id) === String(d.org); })) orgs = orgs.concat([{ id: d.org, name: d.orgName }]);
+    return [['0', 'None']].concat(relBulkOptions('org', { orgs: orgs }).filter(function (o) { return o[0] !== '0'; }));
   }
 
   function contactDetails(d) {
