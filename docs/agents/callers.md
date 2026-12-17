@@ -2046,6 +2046,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 
+## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode`
+
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
+
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 
 - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
@@ -7146,6 +7151,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
 
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
 - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 
 ## `careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page`

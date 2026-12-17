@@ -396,7 +396,7 @@ Draws one of the Overview's My tasks: a pill saying when it is due, what it is a
 - Id: `careers-industry/assets/js/account.js#inqRow`
 - Page: `/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-inqRow` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/administrator-dashboard.mdx`)
 
-Draws one recent inquiry: how long ago, its title, and an Open link.
+Draws one recent inquiry: a New pill when nobody has answered it yet, how long ago, its title, and an Open link.
 
 - Calls:
   - `careers-industry/assets/js/account.js#esc`
@@ -404,7 +404,7 @@ Draws one recent inquiry: how long ago, its title, and an Open link.
 - Called by:
   - `careers-industry/assets/js/account.js#adminTab`
 - Sends:
-  - output `returned HTML`: div.ac-item
+  - output `returned HTML`: div.ac-item, with a `New` pill (`.ac-pill.pending`) when `q.new`, and an Open link named "Open" and the title
 
 ## `adminTab`
 
@@ -428,7 +428,7 @@ Draws whichever tab of the Administrator's dashboard is open, from `A`.
 - Called by:
   - `careers-industry/assets/js/account.js#renderTab`
 - Reads:
-  - global `A`: the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview
+  - global `A`: the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview; Advising & inquiries says `A.inquiries.new`, the New count
   - global `CI.acct.review`: Accounts › Needs review, for the "Everything in Needs review" link; `CI.acct.admin` when missing
   - global `CI.acct.admin`
 - Sends:

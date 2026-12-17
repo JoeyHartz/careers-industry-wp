@@ -12462,12 +12462,34 @@
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows"
    ]
   },
+  "careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode": {
+   "file": "careers-industry-core/inc/accounts/dashboard.php",
+   "name": "cic_dash_decode",
+   "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_decode",
+   "pageHash": "07afd9e0ee",
+   "summary": "Turns a post title back into the text as it was typed, so `&amp;` or `&#038;` becomes `&`, for the account page's script, which escapes it again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/me/admin",
+     "note": "from the route callback, for each Coming up title"
+    }
+   ],
+   "assumes": [
+    "PURE. Takes any value, as a string; decodes every HTML entity, `&#038;` and `&amp;` included, as UTF-8."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded"
+   ]
+  },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events": {
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_events",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events",
-   "pageHash": "b2275b804f",
-   "summary": "Lists up to 12 upcoming Events that people signed up for on the site, with how many are confirmed and how many wait.",
+   "pageHash": "218e852aec",
+   "summary": "Lists up to 12 upcoming Events with at least one confirmed or waiting sign-up on the site, with how many are confirmed and how many wait.",
    "hasFacts": true,
    "triggers": [
     {
@@ -12488,7 +12510,7 @@
     {
      "kind": "table",
      "name": "wp_cic_signups",
-     "note": "grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts"
+     "note": "only `confirmed` and `waitlist` rows, grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts"
     },
     {
      "kind": "option",
@@ -12507,15 +12529,15 @@
     }
    ],
    "assumes": [
-    "An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting."
+    "An Event whose sign-ups were all cancelled has no row left after the `WHERE`, so it is not listed and doesn't take one of the 12."
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries": {
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_inquiries",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries",
-   "pageHash": "39c24bab30",
-   "summary": "Lists the eight newest inquiries sent through the contact form, and counts how many came in over the last 30 days.",
+   "pageHash": "b900b6c73b",
+   "summary": "Lists up to eight inquiries sent through the contact form, every New one first, then the newest answered ones, and says how many are New.",
    "hasFacts": true,
    "triggers": [
     {
@@ -12525,14 +12547,29 @@
     }
    ],
    "calls": [
-    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode",
+    "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count"
    ],
    "reads": [
     {
      "kind": "post",
      "name": "ci_inquiry",
-     "note": "the 8 newest of any status but the Trash, and a count of those made in the last 30 days"
+     "note": "only private and published ones, read live with `$wpdb`: up to 8 New, oldest first, then the newest Replied or Closed to fill 8"
+    },
+    {
+     "kind": "post-meta",
+     "name": "ci_inq_status",
+     "note": "`new` or none at all is New; any other value is answered"
+    },
+    {
+     "kind": "transient",
+     "name": "cic_inq_new",
+     "note": "the New count, kept 5 minutes, through `cic_inq_new_count`"
     }
+   ],
+   "assumes": [
+    "New is decided by the same SQL condition as `cic_inq_new_count`, so the rows with a New pill and the count agree; the count can be above 8, the rows never are."
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_links": {
@@ -12684,8 +12721,8 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_role_label",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_role_label",
-   "pageHash": "5cfbfc52ce",
-   "summary": "Turns the kind of account someone asked for, like `employer`, into words for the queue, like \"Employer partner\".",
+   "pageHash": "fc0969046a",
+   "summary": "Turns the kind of account someone asked for, like `employer`, into words for the queue, like \"Employer Partner\".",
    "hasFacts": true,
    "assumes": [
     "PURE. Knows `student`, `faculty`, `employer`, `community` and `alumni`; anything else, an empty string included, is `Account`."
@@ -12698,7 +12735,7 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_task_rows_decoded",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded",
-   "pageHash": "197c3ff1e3",
+   "pageHash": "67fc96b502",
    "summary": "Home's \"My tasks\" for the account page: the tasks of cic_home_task_rows, with each title and what it is about turned back into plain text.",
    "hasFacts": true,
    "triggers": [
@@ -12709,7 +12746,8 @@
     }
    ],
    "calls": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows"
+    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode"
    ],
    "assumes": [
     "The caller has checked Manage relationships: `cic_home_task_rows` lists the signed-in person's tasks without asking."
@@ -49548,9 +49586,10 @@
     }
    ],
    "assumes": [
-    "The saved count is cleared on every save of an inquiry and every status change, but not when an inquiry is deleted for good, so it can lag up to 5 minutes then."
+    "The saved count is cleared on every save of an inquiry, every status change and every delete for good (`deleted_post`), so it lags only a change made some other way, such as a status written straight into the database."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries",
     "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards"
    ]
   },
@@ -74129,7 +74168,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "adminTab",
    "page": "/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab",
-   "pageHash": "1260444835",
+   "pageHash": "d0617b378b",
    "summary": "Draws whichever tab of the Administrator's dashboard is open, from `A`.",
    "hasFacts": true,
    "calls": [
@@ -74149,7 +74188,7 @@
     {
      "kind": "global",
      "name": "A",
-     "note": "the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview"
+     "note": "the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview; Advising & inquiries says `A.inquiries.new`, the New count"
     },
     {
      "kind": "global",
@@ -75538,8 +75577,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "inqRow",
    "page": "/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-inqRow",
-   "pageHash": "0a119f3eb3",
-   "summary": "Draws one recent inquiry: how long ago, its title, and an Open link.",
+   "pageHash": "880e0d9a59",
+   "summary": "Draws one recent inquiry: a New pill when nobody has answered it yet, how long ago, its title, and an Open link.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/account.js#esc",
@@ -75549,7 +75588,7 @@
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "div.ac-item"
+     "note": "div.ac-item, with a `New` pill (`.ac-pill.pending`) when `q.new`, and an Open link named \"Open\" and the title"
     }
    ],
    "calledBy": [
@@ -129505,6 +129544,96 @@
     }
    ]
   },
+  "tests/e2e/specs/61-account-tabs.spec.js#event": {
+   "file": "tests/e2e/specs/61-account-tabs.spec.js",
+   "name": "event",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/#fn-event",
+   "pageHash": "8a8a040754",
+   "summary": "Makes a Published Event three days from now, marks it as a test record, and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/61-account-tabs.spec.js",
+     "note": "Event sign-ups"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/event"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/relp-mark"
+    }
+   ]
+  },
+  "tests/e2e/specs/61-account-tabs.spec.js#inquiry": {
+   "file": "tests/e2e/specs/61-account-tabs.spec.js",
+   "name": "inquiry",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/#fn-inquiry",
+   "pageHash": "691195910f",
+   "summary": "Makes one test inquiry, titled \"E2E Inquiry Account\" and the word given, with a status and a date, and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/61-account-tabs.spec.js",
+     "note": "Recent inquiries"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/inq-make",
+     "note": "the title starts \"E2E Inquiry Account\", so `inq-reset` removes it"
+    }
+   ]
+  },
+  "tests/e2e/specs/61-account-tabs.spec.js#openTab": {
+   "file": "tests/e2e/specs/61-account-tabs.spec.js",
+   "name": "openTab",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/#fn-openTab",
+   "pageHash": "740c961dc4",
+   "summary": "Opens the account page on one tab, and waits for the dashboard's data.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/61-account-tabs.spec.js",
+     "note": "every test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "GET /ci/v1/me/admin",
+     "note": "waits for its answer, which must be a success"
+    }
+   ]
+  },
+  "tests/e2e/specs/61-account-tabs.spec.js#signups": {
+   "file": "tests/e2e/specs/61-account-tabs.spec.js",
+   "name": "signups",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/#fn-signups",
+   "pageHash": "c6e8905c63",
+   "summary": "Writes sign-up rows for an Event straight into the sign-ups table, and checks the route said yes.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/61-account-tabs.spec.js",
+     "note": "Event sign-ups"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/event-signups"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -131839,7 +131968,7 @@
   {
    "id": "dash-events-limit-before-test-filter",
    "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-   "hash": "b2275b804f",
+   "hash": "218e852aec",
    "kind": "bug",
    "status": "fixed",
    "summary": "The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.",
@@ -131849,11 +131978,11 @@
   {
    "id": "dash-events-lists-all-cancelled",
    "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-   "hash": "b2275b804f",
+   "hash": "218e852aec",
    "kind": "comment-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).",
-   "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).",
+   "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).\n\nFixed: in account dashboard phase 2 (2026-12-17) the query keeps only `status IN ('confirmed','waitlist')` rows before it groups, so an Event whose sign-ups were all cancelled is left out and doesn't take one of the 12; the docblock now says so (dashboard.php#cic_dash_events). dev/checks.php checks the condition, and tests/e2e/specs/61-account-tabs.spec.js checks the Event leaves Event sign-ups.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -131869,11 +131998,11 @@
   {
    "id": "dash-role-labels-lowercase-partner",
    "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label",
-   "hash": "5cfbfc52ce",
+   "hash": "fc0969046a",
    "kind": "text-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The queue labels say \"Employer partner\" and \"Community partner\" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own \"Employer Partner request\" capitalize it: \"Employer Partner\" and \"Community Partner\".",
-   "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).",
+   "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).\n\nFixed: in account dashboard phase 2 (2026-12-17) the labels became \"Employer Partner\" and \"Community Partner\" (dashboard.php#cic_dash_role_label). dev/checks.php checks both, and tests/e2e/specs/61-account-tabs.spec.js checks a waiting Employer Partner's row. account.js's own `KIND_LABEL` still says \"Employer partner\"; it is not part of this note.",
    "found": "batch 3 (Accounts)"
   },
   {

@@ -1488,6 +1488,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_accounts` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising` (from the route callback, for Administrators only (`manage_options`))
+- `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode` (from the route callback, for each Coming up title)
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_links` (from the route callback, for Administrators only (`manage_options`))
@@ -3322,6 +3323,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#row` (My tasks)
 - `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#texts` (every test)
 - `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#tile` (Needs attention)
+- `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#event` (Event sign-ups)
+- `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#inquiry` (Recent inquiries)
+- `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#openTab` (every test)
+- `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#signups` (Event sign-ups)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

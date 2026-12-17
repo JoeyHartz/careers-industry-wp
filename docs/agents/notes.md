@@ -199,15 +199,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/core.php:275 (docblock) vs core.php:279 (return '') and core.php:287 (in_array( $s, [ 'declined', 'unverified', 'suspended', 'removed' ] )).
 
-### careers-industry-core/inc/accounts/dashboard.php
-
-- `cic_dash_events`, **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
-- `cic_dash_role_label`, **text-mismatch, open** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).
-
 ### careers-industry-core/inc/accounts/directory.php
 
 - `cic_dir_viewer`, **comment-mismatch, open** (`directory-admins-skip-terms`, found batch 3 (Accounts)): The comment says the directory is for approved faculty, partners, alumni and Administrators "(who have also agreed to the terms)", but any account with manage_options gets in without having agreed.
@@ -2274,11 +2265,21 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_dash_events`, **bug, fixed** (`dash-events-limit-before-test-filter`, found batch 3 (Accounts)): The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.
 
   Evidence: careers-industry-core/inc/accounts/dashboard.php:173 (`… ORDER BY event_ts ASC LIMIT 12`), 175-177 (the test Event is dropped afterwards). The WordPress Dashboard card's "N upcoming events" (careers-industry-core/inc/admin-menu.php:314, 321, `cic_dashboard_page`) counts the same list.
+- `cic_dash_events`, **comment-mismatch, fixed** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
+
+  Fixed: in account dashboard phase 2 (2026-12-17) the query keeps only `status IN ('confirmed','waitlist')` rows before it groups, so an Event whose sign-ups were all cancelled is left out and doesn't take one of the 12; the docblock now says so (dashboard.php#cic_dash_events). dev/checks.php checks the condition, and tests/e2e/specs/61-account-tabs.spec.js checks the Event leaves Event sign-ups.
 - `cic_dash_queue`, **bug, fixed** (`dash-queue-trim-splits-middle-dot`, found batch 3 (Accounts)): `trim( … , ' ·' )` treats its character list as bytes, so it trims the middle dot's two UTF-8 bytes one by one. A company name that begins with a character whose first byte is 0xC2 (such as ©, ®, °, «, or a non-breaking space) loses that byte, and the detail becomes invalid UTF-8.
 
   PHP's `trim` reads its character list byte by byte, and `·` is 0xC2 0xB7. With an empty company it works as intended ("alum"). The case is rare, but the broken string can make `wp_json_encode` fail in the `me/admin` answer, or show as a replacement character on the WordPress Dashboard.
 
   Evidence: careers-industry-core/inc/accounts/dashboard.php:40 (`'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' )`).
+- `cic_dash_role_label`, **text-mismatch, fixed** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).
+
+  Fixed: in account dashboard phase 2 (2026-12-17) the labels became "Employer Partner" and "Community Partner" (dashboard.php#cic_dash_role_label). dev/checks.php checks both, and tests/e2e/specs/61-account-tabs.spec.js checks a waiting Employer Partner's row. account.js's own `KIND_LABEL` still says "Employer partner"; it is not part of this note.
 
 ### careers-industry-core/inc/accounts/external.php
 

@@ -5265,6 +5265,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
 
+### `GET /ci/v1/me/admin`
+
+- Read by: `tests/e2e/specs/61-account-tabs.spec.js#openTab`
+
 ### `GitHub release v<version>`
 
 - Read by: `.github/workflows/release.yml#jobs.plan`, `.github/workflows/release.yml#jobs.release`
@@ -6659,7 +6663,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_inq_status`
 
-- Read by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_status`
+- Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_status`
 - Written by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status`
 
 ### `ci_interest`
@@ -8606,7 +8610,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_inq_new`
 
-- Read by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
+- Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
 - Written by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status`
 
 ### `cic_jobs_<md5 of the feed address>`

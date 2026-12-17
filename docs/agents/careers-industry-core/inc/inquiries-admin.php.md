@@ -66,6 +66,7 @@ Counts the inquiries that are still New, keeping the count for up to 5 minutes.
   - filter `views_edit-ci_inquiry`: the count beside New above the list
   - test `tests/e2e/specs/11-admin-workflow.spec.js`: the menu badge is shown for a new inquiry
 - Called by:
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
   - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - Reads:
   - transient `cic_inq_new`
@@ -74,7 +75,7 @@ Counts the inquiries that are still New, keeping the count for up to 5 minutes.
 - Writes:
   - transient `cic_inq_new`: the count, for 5 minutes, when it had to count afresh
 - Assumes:
-  - The saved count is cleared on every save of an inquiry and every status change, but not when an inquiry is deleted for good, so it can lag up to 5 minutes then.
+  - The saved count is cleared on every save of an inquiry, every status change and every delete for good (`deleted_post`), so it lags only a change made some other way, such as a status written straight into the database.
 
 Known quirks:
 
