@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This <Term k="file">file</Term> gathers what that dashboard shows: everything waiting for a decision, advising requests, the latest inquiries from the contact form, upcoming [Events](/domain-words/#event) that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the <Term k="wordpress">WordPress</Term> screens.
+When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This <Term k="file">file</Term> gathers what that dashboard shows: everything waiting for a decision, advising requests, the inquiries from the contact form, the ones not answered yet first, upcoming [Events](/domain-words/#event) that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the <Term k="wordpress">WordPress</Term> screens.
 
 Each part has its own small <Term k="function">function</Term>. One address hands them all to the page at once. Two of the parts are also used on the WordPress side, in the Home screen, and three of Home's lists come back the other way: the address also sends Home's Needs attention, Coming up and My tasks, so the account page's Overview shows what Home shows.
 
@@ -36,15 +36,15 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **GET `/wp-json/ci/v1/me/admin`** is the whole dashboard. Its `permission_callback` asks WordPress's `current_user_can( 'manage_options' )`, so only an Administrator gets an answer. Anyone else is refused with 403 (or 401 when signed out) before the <Term k="callback">callback</Term> runs. The callback builds Needs review once with [`cic_dash_queue`](#fn-cic_dash_queue) and keeps it in `$queue`, and reads the advising lists once with [`cic_dash_advising`](#fn-cic_dash_advising) and keeps them in `$advising`. It answers with one object: `queue`, `advising`, `inquiries`, `events`, `accounts`, `activity`, `measures` and `links`, each from the function of that name below; `pendingCount`, the number of entries in the queue; and WordPress Home's three lists:
 
 - `attention`: Home's Needs attention cards, from [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), given `$queue` and `$advising`.
-- `coming`: `rows`, Home's Coming up, from [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) (8 at most, given `$advising`), each title decoded with `html_entity_decode`; and `all`, the address of Events › All events. WordPress's `get_the_title` writes `&` as `&#038;`, which Home prints as it is but the account page's script would escape again, so the titles are decoded here rather than in `cic_home_coming_rows`.
+- `coming`: `rows`, Home's Coming up, from [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) (8 at most, given `$advising`), each title decoded with [`cic_dash_decode`](#fn-cic_dash_decode); and `all`, the address of Events › All events. WordPress's `get_the_title` writes `&` as `&#038;`, which Home prints as it is but the account page's script would escape again, so the titles are decoded here rather than in `cic_home_coming_rows`.
 - `tasks`: Home's My tasks, from [`cic_dash_task_rows_decoded`](#fn-cic_dash_task_rows_decoded), only when `cic_rel_can()` says the Administrator has Manage relationships, since [Staff tasks](/domain-words/#staff-task) are theirs; otherwise `null`.
 
 Passing the same `$queue` and `$advising` around means the five lists of Needs review and the advising requests are read from the <Term k="database">database</Term> only once.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_role_label" hash="5cfbfc52ce">
-<Summary>Turns the kind of account someone asked for, like `employer`, into words for the queue, like "Employer partner".</Summary>
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_role_label" hash="fc0969046a">
+<Summary>Turns the kind of account someone asked for, like `employer`, into words for the queue, like "Employer Partner".</Summary>
 
 **When it runs.** Only inside [`cic_dash_queue`](#fn-cic_dash_queue), once for each account waiting for approval.
 
@@ -56,7 +56,7 @@ Passing the same `$queue` and `$advising` around means the five lists of Needs r
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the queue's detail line would change, on the account page's dashboard (Home's To review card shows only how many wait and since when). The labels here say "Employer partner" and "Community partner", with a small "p", while `CIC_EXT_ROLES` in `external.php`, the names the rest of the accounts code gives these kinds, says "Employer Partner" and "Community Partner".
+**If you changed this.** Only the queue's detail line would change, on the account page's dashboard (Home's To review card shows only how many wait and since when). The labels say "Employer Partner" and "Community Partner", with a capital "P", as `CIC_EXT_ROLES` in `external.php`, the names the rest of the accounts code gives these kinds, does. `dev/checks.php` checks both labels, and [`61-account-tabs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/) checks that a waiting Employer Partner's row starts "Employer Partner · ".
 
 **Related.** Called by [`cic_dash_queue`](#fn-cic_dash_queue).
 </Function>
@@ -107,26 +107,30 @@ Passing the same `$queue` and `$advising` around means the five lists of Needs r
 **Related.** Uses `cic_adv_req`, `cic_adv_when` and `cic_adv_link` in `careers-industry-core/inc/advising.php`. Called by [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) in `admin-menu.php` and by the `me/admin` address.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_inquiries" hash="39c24bab30">
-<Summary>Lists the eight newest inquiries sent through the contact form, and counts how many came in over the last 30 days.</Summary>
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_inquiries" hash="b900b6c73b">
+<Summary>Lists up to eight inquiries sent through the contact form, every New one first, then the newest answered ones, and says how many are New.</Summary>
 
-**When it runs.** When the address `me/admin` answers. Home's "New Inquiries" card does not use it.
+**When it runs.** When the address `me/admin` answers. Home's "New Inquiries" card does not use it, but the two share their count: both come from `cic_inq_new_count` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/).
 
-**What goes in / what comes out.** Nothing goes in. It hands back `recent`, a list of up to eight entries with the inquiry's title, when it came (`at`) and an address to open it in WordPress, and `month`, the 30-day count.
+**What goes in / what comes out.** Nothing goes in. It hands back `recent`, a list of up to eight entries, and `new`, how many inquiries are New. Each entry has the inquiry's title, when it came (`at`), an address to open it in WordPress, and `new`: `true` for a New one, `false` for one staff have answered.
 
 <Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_inquiries">
-  <Step lines="1-11">The eight newest inquiries (`ci_inquiry` posts), newest first. `post_status` `any` takes every status except the Trash and WordPress's automatic drafts.</Step>
-  <Step lines="12-22">A second question for every inquiry made in the last 30 days, IDs only, and `count` counts them.</Step>
-  <Step lines="23-34">`array_map` turns each of the eight IDs into an entry: the title from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), the time it was made, and its edit address in WordPress. The count goes in `month`.</Step>
+  <Step lines="1-2">The name. `global $wpdb` lets the function ask the database itself, through WordPress's connection to it.</Step>
+  <Step lines="3">`$from` is the part both <Term k="sql">SQL</Term> <Term k="query">queries</Term> share. It takes the inquiries (`ci_inquiry` posts) that are private or published, so drafts and the Trash are left out. `LEFT JOIN` adds each one's status, the post meta `ci_inq_status`, and keeps the inquiry even when it has none.</Step>
+  <Step lines="4">`$max` is 8, the most the list shows.</Step>
+  <Step lines="5">The New ones: no status at all, or `new`. That is the same condition `cic_inq_new_count` counts with. They come oldest first, so the one waiting longest for a reply is at the top, and at most eight. `$wpdb->prepare` puts the 8 in safely, and `intval` turns each ID into a number.</Step>
+  <Step lines="6">When fewer than eight are New, the answered ones fill the rest: a status that is set and isn't `new` (Replied or Closed), newest first, only as many as are left. When eight are New, this query isn't asked at all.</Step>
+  <Step lines="7-12">`$row` is a short anonymous function that turns an ID into an entry. The title comes from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), decoded by [`cic_dash_decode`](#fn-cic_dash_decode), since the page's script escapes it again. Then the time it was made, its edit address in WordPress, and whether it is New.</Step>
+  <Step lines="13-17">`recent` is the New entries followed by the answered ones (`array_merge` joins two lists). `new` is `cic_inq_new_count`, the number on Home.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's inquiries part would change. Nothing here marks an inquiry as read. The "New Inquiries" number on Home comes from `cic_inq_new_count` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/), not from here.
+**If you changed this.** The Advising & inquiries tab's Recent inquiries would change: its rows, their New pills, and "N not answered yet". The rows are read fresh each time, so a reply shows at once, but `cic_inq_new_count` keeps its number for five minutes in the <Term k="transient">transient</Term> `cic_inq_new`. Setting a status through `cic_inq_set_status`, saving an inquiry and deleting one for good each clear that copy. There can be more New inquiries than the eight rows show, so the number can be bigger than the pills. Nothing here marks an inquiry as read. `dev/checks.php` checks that New is decided as `cic_inq_new_count` decides it and that the count is that function, and [`61-account-tabs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/) checks the order, the pills and the number against Home's.
 
-**Related.** Uses [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by the `me/admin` address.
+**Related.** Uses [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), [`cic_dash_decode`](#fn-cic_dash_decode) and `cic_inq_new_count` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/). Called by the `me/admin` address. Drawn by [`inqRow`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-inqRow) in the page's script.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_events" hash="b2275b804f">
-<Summary>Lists up to 12 upcoming Events that people signed up for on the site, with how many are confirmed and how many wait.</Summary>
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_events" hash="218e852aec">
+<Summary>Lists up to 12 upcoming Events with at least one confirmed or waiting sign-up on the site, with how many are confirmed and how many wait.</Summary>
 
 **When it runs.** When the address `me/admin` answers. Home no longer uses it: its Coming up counts each Event's people with `cic_event_people`.
 
@@ -135,12 +139,12 @@ Passing the same `$queue` and `$advising` around means the five lists of Needs r
 <Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_events">
   <Step lines="1-3">`global $wpdb` lets the function use WordPress's connection to the database. [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) gives the name of the sign-ups <Term k="table">table</Term>.</Step>
   <Step lines="4-7">The test Event staff can turn on in Settings › Accounts counts only while it is on (`test`) and its sign-up isn't closed (`test_off`). [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts) reads the settings, and `$test` is 1 when it counts, 0 when not.</Step>
-  <Step lines="8">One <Term k="sql">SQL</Term> <Term k="query">query</Term>. It groups the sign-ups by Event and start time, keeps those that started no more than six hours ago, counts the `confirmed` and the `waitlist` rows of each, sorts them by start and keeps the first 12. When `$test` is 0, the test Event's rows are left out first ([`cic_test_event_key`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_test_event_key) says which they are), so it never takes one of the 12. `$wpdb->prepare` puts the time, `$test` and the key in safely.</Step>
+  <Step lines="8">One SQL query. It keeps the sign-ups that are `confirmed` or `waitlist`, so cancelled ones are dropped first. It groups the rest by Event and start time, keeps those that started no more than six hours ago, counts the `confirmed` and the `waitlist` rows of each, sorts them by start and keeps the first 12. When `$test` is 0, the test Event's rows are left out first ([`cic_test_event_key`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_test_event_key) says which they are), so it never takes one of the 12. `$wpdb->prepare` puts the time, `$test` and the key in safely.</Step>
   <Step lines="9-19">Each row becomes an entry. The time is written in Chicago time from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), like "Tue, Feb 9 · 5:30 pm". The limit comes from [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap).</Step>
   <Step lines="20-33">The address of that Event's sign-ups in Events › Sign-ups and check-in, from `cic_admin_url` in `admin-menu.php`. `(array)` gives an empty list when the query found nothing, and `array_values` numbers the list from 0.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's sign-ups part would change. The test Event is left out before the 12 are counted, so a switched-off test Event with sign-ups doesn't push a real Event off the list. An Event whose sign-ups were all cancelled still has rows in the table, so it is listed with 0 confirmed and 0 waiting.
+**If you changed this.** The dashboard's sign-ups part would change. The test Event is left out before the 12 are counted, so a switched-off test Event with sign-ups doesn't push a real Event off the list. Cancelling a sign-up keeps its row in the table, marked `cancelled`, so the query drops those rows before it groups: an Event whose sign-ups were all cancelled has none left, isn't listed and doesn't take one of the 12. `dev/checks.php` checks the status condition is in the query, and [`61-account-tabs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/) checks that such an Event leaves Event sign-ups while one with someone waiting stays.
 
 **Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_test_event_key`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_test_event_key), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap) and `cic_admin_url`. Called by the `me/admin` address.
 </Function>
@@ -194,7 +198,7 @@ Passing the same `$queue` and `$advising` around means the five lists of Needs r
 <Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_measures">
   <Step lines="1-4">Without [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) there is nothing to show.</Step>
   <Step lines="5-9">The academic year starts on August 1. `wp_date( 'n' )` is this month as a number in the site's time zone: before August, the year started last calendar year. `$a` is midnight on that August 1, as a timestamp.</Step>
-  <Step lines="10-14">The saved copy, the <Term k="transient">transient</Term> `cic_dash_measures`. If there is one and it is for the same academic year, it is handed back as it is.</Step>
+  <Step lines="10-14">The saved copy, the transient `cic_dash_measures`. If there is one and it is for the same academic year, it is handed back as it is.</Step>
   <Step lines="15-20">Otherwise `cic_report` builds the measures report from August 1 to now. The report is a list of four parts, and the rows are the fourth, `$r[3]` (counting starts at 0).</Step>
   <Step lines="21-30">The answer is saved for an hour (`HOUR_IN_SECONDS`), with the year's start beside it, and handed back.</Step>
 </Walkthrough>
@@ -223,7 +227,25 @@ Passing the same `$queue` and `$advising` around means the five lists of Needs r
 **Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and `cic_admin_url` in `admin-menu.php`. Called by the `me/admin` address.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_task_rows_decoded" hash="197c3ff1e3">
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_decode" hash="07afd9e0ee">
+<Summary>Turns a post title back into the text as it was typed, so `&amp;` or `&#038;` becomes `&`, for the account page's script, which escapes it again.</Summary>
+
+**When it runs.** Whenever the address `me/admin` answers: for each Coming up title in the address's own callback, for each inquiry's title in [`cic_dash_inquiries`](#fn-cic_dash_inquiries), and for each task's title and what it is about in [`cic_dash_task_rows_decoded`](#fn-cic_dash_task_rows_decoded).
+
+**What goes in / what comes out.** A title, or anything that can be made a string. It hands back the string with every HTML entity turned into its character.
+
+<Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_decode">
+  <Step lines="1">The name, and `$s`, the text to decode.</Step>
+  <Step lines="2">`(string)` makes it a string. PHP's `html_entity_decode` turns entities like `&amp;`, `&#038;` and `&quot;` into `&` and `"`. `ENT_QUOTES` includes both kinds of quote, `ENT_HTML5` knows HTML5's entity names, and `UTF-8` is the encoding the site's text is in.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every title the account page's dashboard shows from a post goes through here. WordPress's `get_the_title` writes `&` as `&#038;`, and a title saved by someone without `unfiltered_html` keeps `&` as `&amp;`. The page's script escapes every text, so without this a visitor would read `&amp;` or `&#038;`. Decoding doesn't let markup through: a title like `<b>bold</b>` comes back as that text, and the script escapes it, so it shows as typed. `dev/checks.php` checks that this is the file's only `html_entity_decode` and that it has four uses.
+
+**Related.** Called by [`cic_dash_inquiries`](#fn-cic_dash_inquiries), [`cic_dash_task_rows_decoded`](#fn-cic_dash_task_rows_decoded) and the `me/admin` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_task_rows_decoded" hash="67fc96b502">
 <Summary>Home's "My tasks" for the account page: the tasks of cic_home_task_rows, with each title and what it is about turned back into plain text.</Summary>
 
 **When it runs.** Only when the address `me/admin` answers, and only for an Administrator with Manage relationships: the address sends `tasks` from it when `cic_rel_can()` says yes, and `null` otherwise.
@@ -232,11 +254,11 @@ Passing the same `$queue` and `$advising` around means the five lists of Needs r
 
 <Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_task_rows_decoded">
   <Step lines="1-2">The name, and Home's tasks, at most 6, from [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows).</Step>
-  <Step lines="3-9">For each row, `html_entity_decode` turns the title and what it is about back into plain text, so `&amp;` becomes `&`. The new values come first in `+`, so they replace the old ones and the rest of the row stays as it was.</Step>
+  <Step lines="3-9">For each row, [`cic_dash_decode`](#fn-cic_dash_decode) turns the title and what it is about back into plain text, so `&amp;` becomes `&`. The new values come first in `+`, so they replace the old ones and the rest of the row stays as it was.</Step>
   <Step lines="10-11">The whole answer is handed back.</Step>
 </Walkthrough>
 
 **If you changed this.** The account page's My tasks would change. The titles are post titles, and a title saved by someone without `unfiltered_html` keeps `&` as `&amp;`. Home prints them with `esc_html`, which leaves that as it is, but the account page's script escapes every text again, so without decoding a visitor would read `&amp;`. `dev/checks.php` checks the decoding and that `tasks` comes from here only with Manage relationships.
 
-**Related.** Uses [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows). Called by the `me/admin` address.
+**Related.** Uses [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows) and [`cic_dash_decode`](#fn-cic_dash_decode). Called by the `me/admin` address.
 </Function>

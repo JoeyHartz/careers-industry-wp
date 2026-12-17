@@ -1,6 +1,6 @@
 ---
 title: "Routes: accounts, the Expo Program and test pages"
-description: The seventh part of ci-e2e.php. The test routes that move people between organizations and kinds of account, move an Expo on a year or end it, act on the Expo Program as staff do, and make the menus and pages the Expo tests look at.
+description: The seventh part of ci-e2e.php. The test routes that move people between organizations and kinds of account, make and remove test inquiries, move an Expo on a year or end it, act on the Expo Program as staff do, and make the menus and pages the Expo tests look at.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: "Routes: accounts, Program, pages"
@@ -14,6 +14,7 @@ import Term from '../../../../../../../../components/Term.astro';
 This is the seventh part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> do, in one request, what staff or a person would do on a screen, so the [Expo](/domain-words/#expo) tests can reach the case they check without clicking through it first:
 
 - **Accounts.** Take a partner out of their organization and put them back, change an account's kind, put it back to waiting for approval, agree to the student terms, or make an alum an employer.
+- **Inquiries.** Make an inquiry with a status and a date, and remove the ones the tests made.
 - **The Expo's year.** Move on to next year's Expo, set an Expo's status, end it, or change a Sponsorship Package.
 - **The Program.** Make someone a presenter, invite a [Panelist](/domain-words/#panelist), decide on a [Program Pitch](/domain-words/#program-pitch) or a [Table Registration](/domain-words/#table-registration), and age an invitation.
 - **Menus and pages.** Stage the Expo menu and the My Expo page as they were before two updates, and make two test pages full of Expo features.
@@ -22,7 +23,7 @@ How a route is added, and why every one is open to anyone, is on [Routes: mail, 
 
 ## Where it fits
 
-The Expo specs, `24-expo-registrations` to `31-expo-return`, and `32-partner-orgs` call most of these. Several call the <Term k="plugin">plugin</Term>'s own function for the action, the one the staff screens call: `cic_expo_pitch_act` in [`expo/pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), `cic_expo_reg_act` and `cic_expo_reg_set_table` in [`expo/registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), and `cic_acct_suspend` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Others write the account or row straight.
+The Expo specs, `24-expo-registrations` to `31-expo-return`, and `32-partner-orgs` call most of these. [`61-account-tabs`](/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/) calls the inquiry routes. Several call the <Term k="plugin">plugin</Term>'s own function for the action, the one the staff screens call: `cic_expo_pitch_act` in [`expo/pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), `cic_expo_reg_act` and `cic_expo_reg_set_table` in [`expo/registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), and `cic_acct_suspend` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Others write the account or row straight.
 
 ## Before reading this
 
@@ -44,6 +45,13 @@ The address of each is `/wp-json/ci-e2e/v1` and the path shown. People are named
 | `/dir-terms` | POST | Agrees to the student information terms for the account (`?on=1`, the current version), or takes that away (`?on=0`). Answers whether it now counts as agreed. |
 
 **`/expo-kind` in detail.** `?kind=student`, `faculty`, `alumni` or `employer` sets the role `ci_` and that word. `?kind=suspended` suspends the account through `cic_acct_suspend`. The first change saves the role the account had in `ci_e2e_kind_role`. An empty `?kind=` reactivates a suspended account and puts that saved role back. With `?optout=1` or `0` instead, it only sets or clears the account's [Return Invitation](/domain-words/#return-invitation) opt-out. It answers the account's kind and status.
+
+### Inquiries
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/inq-make` | POST | Makes a private inquiry (`ci_inquiry`) titled `title`, with a short message from "E2E Inquiry", dated `ago` days back (0 by default; a negative number dates it in the future). Then sets its status (`new` by default, or `replied` or `closed`) with `cic_inq_set_status` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/), as staff do, which also forgets the saved count of New inquiries. Answers `{ id }`, or WordPress's error. |
+| `/inq-reset` | POST | Deletes for good every inquiry titled "E2E Inquiry Account …", in any status, then deletes the <Term k="transient">transient</Term> `cic_inq_new`, the saved New count. Answers `{ removed }`, how many it deleted. |
 
 ### The Expo's year, packages and Attendees
 

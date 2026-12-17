@@ -27,7 +27,7 @@ The Students tab is the same directory partners see, on [The Students directory]
 
 ## Where it fits
 
-- `GET /me/admin` is answered in the plugin's [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), only for someone who may manage the site. Its answer, kept in `A`, holds `queue`, `advising` (`pending` and `upcoming`), `attention` (Home's Needs attention cards), `coming` (`rows`, Home's Coming up, and `all`), `tasks` (Home's My tasks: `rows`, `due` and `all`, or `null` for an Administrator without Manage relationships), `inquiries` (`month` and `recent`), `events`, `accounts`, `activity`, `measures` and `links`.
+- `GET /me/admin` is answered in the plugin's [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), only for someone who may manage the site. Its answer, kept in `A`, holds `queue`, `advising` (`pending` and `upcoming`), `attention` (Home's Needs attention cards), `coming` (`rows`, Home's Coming up, and `all`), `tasks` (Home's My tasks: `rows`, `due` and `all`, or `null` for an Administrator without Manage relationships), `inquiries` (`recent`, New ones first, and `new`, how many are New), `events`, `accounts`, `activity`, `measures` and `links`.
 - `attention`, `coming` and `tasks` are made by the same functions that draw Home, in the plugin's [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) and [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows). So the Overview and Home show the same numbers, rows and links; only the look is the account page's.
 - `links` is a fixed list of `[name, description, address]`. [`adminTab`](#fn-adminTab) picks some of them by place: the first is Accounts, the second Reports, the fourth Event sign-ups and the fifth Advising.
 - [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) draws [`adminTab`](#fn-adminTab) for an Administrator on any tab but Students, and starts [`loadAdmin`](#fn-loadAdmin).
@@ -188,23 +188,23 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`adminTab`](#fn-adminTab).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="inqRow" hash="0a119f3eb3">
-<Summary>Draws one recent inquiry: how long ago, its title, and an Open link.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="inqRow" hash="880e0d9a59">
+<Summary>Draws one recent inquiry: a New pill when nobody has answered it yet, how long ago, its title, and an Open link.</Summary>
 
 **When it runs.** From [`adminTab`](#fn-adminTab), on Advising & inquiries.
 
-**What goes in / what comes out.** One inquiry: `at`, `title` and `url`. It hands back a `div.ac-item`.
+**What goes in / what comes out.** One inquiry from [`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries): `at`, `title`, `url` and `new`. It hands back a `div.ac-item`.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="inqRow">
-  <Step lines="1">[`ago`](#fn-ago), the title, and Open, to the full message in the dashboard.</Step>
+  <Step lines="1">When `q.new` is true, a pill that says New, with the class `pending`, the orange the dashboard gives things waiting on staff. Then [`ago`](#fn-ago), the title, and Open, to the full message in the dashboard. Every row's link says Open, so its `aria-label` adds the title ("Open" and the title) for a screen reader, which would otherwise read a list of identical links.</Step>
 </Walkthrough>
 
-**If you changed this.** The inquiry's message isn't shown here on purpose: replies go by email from the dashboard.
+**If you changed this.** The inquiry's message isn't shown here on purpose: replies go by email from the dashboard. The title is escaped with [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) in both places, so markup in a title shows as text. [`61-account-tabs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/) checks the pills, the order and the Open link's name.
 
 **Related.** Uses [`ago`](#fn-ago) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="1260444835">
+<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="d0617b378b">
 <Summary>Draws whichever tab of the Administrator's dashboard is open, from `A`.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), for an Administrator on any tab but Students.
@@ -215,7 +215,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="1-2">The function's name. Until `A` arrives: "Loading the dashboard…".</Step>
   <Step lines="3-4">Short names for the queue, advising, Events and links, and the link "Everything in Needs review". It goes to `CI.acct.review` (Accounts › Needs review), or to `CI.acct.admin` (Accounts) when the page has no `review` address.</Step>
   <Step lines="5-8">To review: the whole queue with [`qRow`](#fn-qRow) and the "Everything in Needs review" link, or "All caught up." with a button to Accounts.</Step>
-  <Step lines="9-16">Advising & inquiries: requests waiting for confirmation ([`advRow`](#fn-advRow) with Confirm and Decline), confirmed appointments in the next three weeks, the number of inquiries in the last 30 days with the recent ones ([`inqRow`](#fn-inqRow)), and a link to the advising screen (the fifth link).</Step>
+  <Step lines="9-16">Advising & inquiries: requests waiting for confirmation ([`advRow`](#fn-advRow) with Confirm and Decline), confirmed appointments in the next three weeks, how many inquiries are not answered yet (`A.inquiries.new`, Home's New Inquiries number) with the recent ones ([`inqRow`](#fn-inqRow), New ones first), and a link to the advising screen (the fifth link).</Step>
   <Step lines="17-20">Event sign-ups: each Event with [`evRow`](#fn-evRow), or an empty box linking to the sign-ups screen (the fourth link).</Step>
   <Step lines="21-23">Shortcuts: every link, with its description.</Step>
   <Step lines="24-26">Overview. Short names for the account counts, the measures, and Home's three lists: `attention`, `coming` and `tasks`. The first two fall back to empty when the answer lacks them; `tasks` stays `null` for someone without Manage relationships. `allEv` is the All events address, escaped.</Step>

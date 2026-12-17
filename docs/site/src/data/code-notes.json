@@ -1992,7 +1992,7 @@
  {
   "id": "dash-events-limit-before-test-filter",
   "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-  "hash": "b2275b804f",
+  "hash": "218e852aec",
   "kind": "bug",
   "status": "fixed",
   "summary": "The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.",
@@ -2002,21 +2002,21 @@
  {
   "id": "dash-events-lists-all-cancelled",
   "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-  "hash": "b2275b804f",
+  "hash": "218e852aec",
   "kind": "comment-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).",
-  "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).",
+  "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).\n\nFixed: in account dashboard phase 2 (2026-12-17) the query keeps only `status IN ('confirmed','waitlist')` rows before it groups, so an Event whose sign-ups were all cancelled is left out and doesn't take one of the 12; the docblock now says so (dashboard.php#cic_dash_events). dev/checks.php checks the condition, and tests/e2e/specs/61-account-tabs.spec.js checks the Event leaves Event sign-ups.",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "dash-role-labels-lowercase-partner",
   "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label",
-  "hash": "5cfbfc52ce",
+  "hash": "fc0969046a",
   "kind": "text-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "The queue labels say \"Employer partner\" and \"Community partner\" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own \"Employer Partner request\" capitalize it: \"Employer Partner\" and \"Community Partner\".",
-  "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).",
+  "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).\n\nFixed: in account dashboard phase 2 (2026-12-17) the labels became \"Employer Partner\" and \"Community Partner\" (dashboard.php#cic_dash_role_label). dev/checks.php checks both, and tests/e2e/specs/61-account-tabs.spec.js checks a waiting Employer Partner's row. account.js's own `KIND_LABEL` still says \"Employer partner\"; it is not part of this note.",
   "found": "batch 3 (Accounts)"
  },
  {

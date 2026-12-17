@@ -1719,7 +1719,7 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "div.ac-item"
+    "note": "div.ac-item, with a `New` pill (`.ac-pill.pending`) when `q.new`, and an Open link named \"Open\" and the title"
    }
   ]
  },
@@ -1741,7 +1741,7 @@
    {
     "kind": "global",
     "name": "A",
-    "note": "the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview"
+    "note": "the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview; Advising & inquiries says `A.inquiries.new`, the New count"
    },
    {
     "kind": "global",

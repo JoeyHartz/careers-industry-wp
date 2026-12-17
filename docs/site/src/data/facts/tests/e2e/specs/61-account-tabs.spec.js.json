@@ -1,0 +1,68 @@
+{
+ "openTab": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/61-account-tabs.spec.js",
+    "note": "every test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "GET /ci/v1/me/admin",
+    "note": "waits for its answer, which must be a success"
+   }
+  ]
+ },
+ "inquiry": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/61-account-tabs.spec.js",
+    "note": "Recent inquiries"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/inq-make",
+    "note": "the title starts \"E2E Inquiry Account\", so `inq-reset` removes it"
+   }
+  ]
+ },
+ "event": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/61-account-tabs.spec.js",
+    "note": "Event sign-ups"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/relp-mark"
+   }
+  ]
+ },
+ "signups": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/61-account-tabs.spec.js",
+    "note": "Event sign-ups"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-signups"
+   }
+  ]
+ }
+}

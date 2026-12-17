@@ -136,14 +136,29 @@
    }
   ],
   "calls": [
-   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "cic_dash_decode",
+   "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count"
   ],
   "reads": [
    {
     "kind": "post",
     "name": "ci_inquiry",
-    "note": "the 8 newest of any status but the Trash, and a count of those made in the last 30 days"
+    "note": "only private and published ones, read live with `$wpdb`: up to 8 New, oldest first, then the newest Replied or Closed to fill 8"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_inq_status",
+    "note": "`new` or none at all is New; any other value is answered"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_inq_new",
+    "note": "the New count, kept 5 minutes, through `cic_inq_new_count`"
    }
+  ],
+  "assumes": [
+   "New is decided by the same SQL condition as `cic_inq_new_count`, so the rows with a New pill and the count agree; the count can be above 8, the rows never are."
   ]
  },
  "cic_dash_events": {
@@ -166,7 +181,7 @@
    {
     "kind": "table",
     "name": "wp_cic_signups",
-    "note": "grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts"
+    "note": "only `confirmed` and `waitlist` rows, grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts"
    },
    {
     "kind": "option",
@@ -185,7 +200,7 @@
    }
   ],
   "assumes": [
-   "An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting."
+   "An Event whose sign-ups were all cancelled has no row left after the `WHERE`, so it is not listed and doesn't take one of the 12."
   ]
  },
  "cic_dash_accounts": {
@@ -282,6 +297,18 @@
    "The twelve addresses are written by hand; nothing checks the screens and tabs exist."
   ]
  },
+ "cic_dash_decode": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for each Coming up title"
+   }
+  ],
+  "assumes": [
+   "PURE. Takes any value, as a string; decodes every HTML entity, `&#038;` and `&amp;` included, as UTF-8."
+  ]
+ },
  "cic_dash_task_rows_decoded": {
   "triggers": [
    {
@@ -291,7 +318,8 @@
    }
   ],
   "calls": [
-   "careers-industry-core/inc/admin-menu.php#cic_home_task_rows"
+   "careers-industry-core/inc/admin-menu.php#cic_home_task_rows",
+   "cic_dash_decode"
   ],
   "assumes": [
    "The caller has checked Manage relationships: `cic_home_task_rows` lists the signed-in person's tasks without asking."
