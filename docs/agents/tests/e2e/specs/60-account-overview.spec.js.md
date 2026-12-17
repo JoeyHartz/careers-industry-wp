@@ -1,6 +1,6 @@
 # tests/e2e/specs/60-account-overview.spec.js
 
-The end-to-end tests of an Administrator's account page Overview. It shows WordPress Home's Needs attention, Coming up and My tasks from the same data, with the same numbers, rows and links; My tasks only with Manage relationships; and the Overview meets WCAG 2 AA in light and dark mode.
+The end-to-end tests of an Administrator's account page Overview. It shows WordPress Home's Needs attention, Coming up and My tasks from the same data, with the same numbers, rows and links; My tasks only with Manage relationships; and the Overview meets WCAG 2.2 AA in light and dark mode.
 
 An Administrator's account page on the site opens on an Overview. Its top half shows the same three lists as Home, the first screen staff see in the WordPress admin: Needs attention, Coming up and My tasks. Both pages get them from the same functions, so they should always agree. This file's three end-to-end tests open Home, read what it shows, then open the account page and check the Overview shows the same.
 
