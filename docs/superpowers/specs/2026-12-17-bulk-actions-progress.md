@@ -33,5 +33,9 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Base: 2cf93009aee65b58a58673a25997f28431d06585
 - Pull request: none
 - Task 1: complete (2cf9300..01e0bd9, review clean)
-- Checked at 01e0bd9: `php dev/checks.php` — All 4171 checks passed
-- Next: Task 2
+- Task 2: complete (01e0bd9..cdf240d, review clean)
+- Task 3: complete (cdf240d..8b35b6a, review clean, 3 minors)
+- Task 5: complete (8e13c05..0910524, review clean)
+- Task 4: complete (8b35b6a..b36c024, review clean after 1 fix round)
+- Checked at b36c024: `php dev/checks.php` — All 4290 checks passed
+- Next: Task 6
