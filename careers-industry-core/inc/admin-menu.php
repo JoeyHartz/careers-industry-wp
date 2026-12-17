@@ -526,12 +526,17 @@ function cic_events_hub() {
  * for Manage relationships only.
  */
 function cic_orgs_tabs() {
+	$trash = (int) ( wp_count_posts( 'ci_org' )->trash ?? 0 ); // the Organizations list's own actions: one Organization, and the Trash when it holds any
+
 	$rel  = cic_rel_can();
 	$tabs = [
 		'orgs' => [
 			'Organizations',
 			fn() => empty( $_GET['move'] ) ? cic_rel_shell() : cic_org_move_page(), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen to show
-			'actions' => [ [ 'Add Organization', admin_url( 'post-new.php?post_type=ci_org' ) ] ],
+			'actions' => array_merge(
+				[ [ 'Add Organization', admin_url( 'post-new.php?post_type=ci_org' ) ] ],
+				$trash ? [ [ 'Trash (' . $trash . ')', admin_url( 'edit.php?post_type=ci_org&post_status=trash' ) ] ] : []
+			),
 			'intro'   => 'Employer and community partners belong to an Organization. Colleagues can join only with an email at one of its domains, and everything the Organization submits stays with it when someone leaves. Choose an Organization to open its page.',
 		],
 	];

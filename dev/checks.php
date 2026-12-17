@@ -4267,7 +4267,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4467,6 +4467,41 @@ if ( '' !== $ctSrc ) {
 	check( 'contacts: staff deleting a Contact for good is left alone', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
 	unset( $GLOBALS['__cron'] );
 	check( 'contacts: the Trash guard is on pre_delete_post with both arguments', false !== strpos( $ctSrc, "add_filter( 'pre_delete_post', 'cic_contact_keep_trash', 10, 2 );" ) );
+	// The Trash rules for Organizations and Contacts (relationships/trash.php): Members guard, kept in the Trash, restored as they were
+	$trFile = "$core/relationships/trash.php";
+	$trSrc  = (string) @file_get_contents( $trFile );
+	check( 'trash: relationships/trash.php exists', '' !== $trSrc );
+	if ( '' !== $trSrc ) {
+		foreach ( [ 'cic_org_members_reason', 'cic_org_keep_trash', 'cic_rel_untrash_status' ] as $fn ) lift( $trFile, $fn );
+		check( 'trash: an Organization with 1 Member says so in the singular', 'has 1 Member: move or remove them first' === cic_org_members_reason( 1 ) );
+		check( 'trash: an Organization with 3 Members says how many', 'has 3 Members: move or remove them first' === cic_org_members_reason( 3 ) );
+		$GLOBALS['__cron'] = true;
+		check( 'trash: cron can\'t delete an Organization for good (the Trash emptying)', false === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org' ] ) );
+		check( 'trash: cron can\'t delete a trashed Organization either', false === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org', 'post_status' => 'trash' ] ) );
+		check( 'trash: cron still deletes an auto-draft Organization (WordPress\'s own cleanup)', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org', 'post_status' => 'auto-draft' ] ) );
+		check( 'trash: cic_org_keep_trash leaves a Contact to cic_contact_keep_trash', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
+		check( 'trash: cron still deletes other posts', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_event' ] ) );
+		$GLOBALS['__cron'] = false;
+		check( 'trash: staff deleting an Organization for good is left alone', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org' ] ) );
+		unset( $GLOBALS['__cron'] );
+		$GLOBALS['__post_type'] = [ 31 => 'ci_org', 32 => 'ci_contact', 33 => 'ci_event', 34 => 'post' ];
+		check( 'trash: a restored Organization gets back the state it had', 'publish' === cic_rel_untrash_status( 'draft', 31, 'publish' ) && 'private' === cic_rel_untrash_status( 'draft', 31, 'private' ) );
+		check( 'trash: a restored Contact gets back the state it had', 'publish' === cic_rel_untrash_status( 'draft', 32, 'publish' ) && 'pending' === cic_rel_untrash_status( 'draft', 32, 'pending' ) );
+		check( 'trash: other posts are restored as WordPress decides', 'draft' === cic_rel_untrash_status( 'draft', 33, 'publish' ) && 'draft' === cic_rel_untrash_status( 'draft', 34, 'publish' ) );
+		check( 'trash: a previous state of trash or auto-draft isn\'t given back', 'draft' === cic_rel_untrash_status( 'draft', 31, 'trash' ) && 'draft' === cic_rel_untrash_status( 'draft', 32, 'auto-draft' ) );
+		unset( $GLOBALS['__post_type'] );
+		$trRef = fn_body( $trFile, 'cic_org_trash_refusal' );
+		check( 'trash: cic_org_trash_refusal reads the post or ID, answers only for an Organization, and counts its Members', false !== strpos( $trRef, 'get_post( $post )' ) && false !== strpos( $trRef, "'ci_org' !== \$post->post_type" ) && false !== strpos( $trRef, 'count( cic_org_members( $post->ID ) )' ) && false !== strpos( $trRef, 'cic_org_members_reason( $k )' ) );
+		$trGuard = block( $trSrc, "add_filter(\n\t'pre_trash_post'", '(' );
+		check( 'trash: the Members guard is on pre_trash_post with both arguments', (bool) preg_match( '/,\s*10,\s*2\s*\)$/', $trGuard ) && false !== strpos( $trGuard, 'cic_org_trash_refusal( $post )' ) );
+		check( 'trash: the guard stops wp-admin screens with a 409 and a back link, and only there; elsewhere it refuses with false', in_order( strpos( $trGuard, "if ( '' === \$why ) {" ), strpos( $trGuard, 'return $check;' ), strpos( $trGuard, 'if ( is_admin() && ! wp_doing_ajax() ) {' ), strpos( $trGuard, 'wp_die(' ), strpos( $trGuard, 'return false;' ) ) && 1 === substr_count( $trGuard, 'wp_die(' ) && false !== strpos( $trGuard, "'response'  => 409" ) && false !== strpos( $trGuard, "'back_link' => true" ) );
+		check( 'trash: wp-admin\'s refusal names the Organization and the reason', false !== strpos( $trGuard, "'Not moved to the Trash: “' . cic_ptitle( get_post( \$post )->ID ) . '” ' . \$why . '.'" ) );
+		check( 'trash: Delete permanently is left alone (no Members guard on pre_delete_post)', 1 === substr_count( $trSrc, "'pre_delete_post'" ) );
+		check( 'trash: the Organization Trash keeper is on pre_delete_post with both arguments', false !== strpos( $trSrc, "add_filter( 'pre_delete_post', 'cic_org_keep_trash', 10, 2 );" ) );
+		check( 'trash: the restore rule is on wp_untrash_post_status with all three arguments', false !== strpos( $trSrc, "add_filter( 'wp_untrash_post_status', 'cic_rel_untrash_status', 10, 3 );" ) );
+	}
+	$trTabs = fn_body( "$core/admin-menu.php", 'cic_orgs_tabs' );
+	check( 'trash: Partners › Organizations has Add Organization and, when it holds any, the Trash next to its title', false !== strpos( $trTabs, "(int) ( wp_count_posts( 'ci_org' )->trash ?? 0 )" ) && false !== strpos( $trTabs, "[ 'Add Organization', admin_url( 'post-new.php?post_type=ci_org' ) ]" ) && false !== strpos( $trTabs, "[ [ 'Trash (' . \$trash . ')', admin_url( 'edit.php?post_type=ci_org&post_status=trash' ) ] ]" ) );
 	// the post type and taxonomy
 	$ctReg = fn_body( $ctFile, 'cic_contact_register' );
 	$ctPt  = preg_replace( "/\s+/", " ", block( $ctReg, "register_post_type(\n\t\t'ci_contact'", "(" ) );
@@ -5625,7 +5660,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 $rpTabs = fn_body( "$core/admin-menu.php", 'cic_orgs_tabs' );
 check( 'rel page: Partners\' tabs are Organizations, Contacts, Tasks, Proposals, Import and export, Settings, the relationship tabs only with cic_rel_can()', false !== strpos( $rpTabs, '$rel  = cic_rel_can();' ) && false !== strpos( $rpTabs, "'orgs' !== \$k && ( ! \$needs || \$rel )" ) && false !== strpos( $rpTabs, "array_flip( [ 'orgs', 'contacts', 'tasks' ] )" ) && (bool) preg_match( "/const CIC_REL_APP_TABS = \[\s*'orgs'     => \[ 'Organizations', false \],\s*'contacts' => \[ 'Contacts', true \],\s*'tasks'    => \[ 'Tasks', true \],\s*'io'       => \[ 'Import and export', true \],\s*\];/", $rpSrc ) );

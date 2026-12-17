@@ -115,7 +115,7 @@ function cic_site_data_fixture() { return null; }
 function add_theme_support() {} function add_editor_style() {} function is_admin_bar_showing() { return false; }
 function _prime_post_caches() {} function update_meta_cache() {} function cache_users() {} function update_post_thumbnail_cache() {}
 function post_type_supports() { return false; } function is_preview() { return false; } function update_post_meta() { return true; }
-function get_the_terms() { return false; } function get_post_type() { return false; }
+function get_the_terms() { return false; } function get_post_type( $id = 0 ) { return $GLOBALS['__post_type'][ (int) $id ] ?? false; } // a check sets $GLOBALS['__post_type'] = [ id => type ]
 function trailingslashit( $s ) { return rtrim( (string) $s, '/\\' ) . '/'; }
 function is_ssl() { return false; } function wp_unique_id( $p = '' ) { static $n = 0; return $p . ++$n; } function is_user_logged_in() { return false; } function wp_get_current_user() { return (object) [ 'ID' => 0, 'display_name' => '' ]; } function get_current_user_id() { return 0; } function wp_logout_url( $r = '' ) { return '/logout'; } function wp_login_url( $r = '' ) { return '/login'; }
 function get_nav_menu_locations() { return []; }
