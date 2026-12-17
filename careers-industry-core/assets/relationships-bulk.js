@@ -160,8 +160,9 @@ function relBulkConfirm(kind, n, name) {
   /**
    * Shows the second select for the chosen action's field ('tag', 'org'), labelled Tag or Organization, with its options
    * from relBulkOptions() and the index, keeping the value chosen when the same field still offers it (the index reloads
-   * after every Apply); hides and empties it for an action without one. keep ({ field, value }) is the value the second
-   * select had before sync() drew the bar again, which emptied it.
+   * after every Apply); else nothing is chosen (selectedIndex -1, so it shows empty), never No Organization or the first
+   * Tag on its own, until the person chooses one. Hides and empties it for an action without one. keep ({ field, value })
+   * is the value the second select had before sync() drew the bar again, which emptied it.
    */
   function field(keep) {
     var wrap = $('.cic-rel__bulk-val', barEl), act = $('#cic-rel-bulk-action', barEl);
@@ -180,6 +181,7 @@ function relBulkConfirm(kind, n, name) {
     if (sel.cicOpts !== html) { sel.innerHTML = html; sel.cicOpts = html; } // the browser writes the options back its own way, so compare with what was drawn
     sel.setAttribute('data-field', f);
     if (was && opts.some(function (o) { return o[0] === was; })) sel.value = was;
+    else sel.selectedIndex = -1; // new options select the first: one press of Apply mustn't set No Organization or a Tag nobody chose
   }
 
   /** Says why Apply did nothing, in the bar's alert line (emptied first, so the same words are said again). */
@@ -351,13 +353,17 @@ function relBulkConfirm(kind, n, name) {
     return run(kind, 'trash', ids, '', after, whole, from, own);
   }
 
-  /** Apply: the chosen Bulk action on the picked records, or why not (focus stays on Apply). */
+  /**
+   * Apply: the chosen Bulk action on the picked records, or why not (focus stays on Apply): no rows, no action, or an
+   * action with a field and nothing chosen in it ("Choose a Tag first.", "Choose an Organization first.").
+   */
   function apply() {
     var from = $('#cic-rel-bulk-apply', barEl), kind = B.kind, ids = picked(kind), v = ($('#cic-rel-bulk-action', barEl) || {}).value || '';
     var m = entry(v), val = m && m[3] ? ($('#cic-rel-bulk-value', barEl) || {}).value || '' : '';
     if (!kind || B.busy) return;
     if (!ids.length) return say('Select at least one row first.');
-    if (!v || (m && m[3] && !val)) return say('Choose a bulk action first.');
+    if (!v) return say('Choose a bulk action first.');
+    if (m && m[3] && !val) return say(m[3] === 'org' ? 'Choose an Organization first.' : 'Choose a Tag first.');
     say('');
     var p = m && m[3] ? [v, val] : v.split(':'); // an action with a field sends the second select's value
     var go = p[0] === 'trash' ? trash(kind, ids, ids.length === 1 ? nameOf(kind, ids[0]) : '', null, true, from) : run(kind, p[0], ids, p[1] || '', null, true, from);
@@ -403,6 +409,7 @@ function relBulkConfirm(kind, n, name) {
 
   barEl.addEventListener('change', function (ev) {
     if (ev.target.id === 'cic-rel-bulk-action') { field(); return say(''); } // an action chosen: its field shows, and "Choose a bulk action first." no longer holds
+    if (ev.target.id === 'cic-rel-bulk-value') return say(''); // a Tag or Organization chosen: "Choose a Tag first." no longer holds
     if (ev.target.id !== 'cic-rel-pick-all') return;
     if (ev.target.checked) pick(B.kind, B.drawn, true);
     else B.sel[B.kind] = {};

@@ -5809,11 +5809,13 @@ function El() { this.attrs = {}; this.options = []; this.v = ''; this.h = ''; th
 El.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
 El.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
 El.prototype.removeAttribute = function (k) { delete this.attrs[k]; };
-Object.defineProperty(El.prototype, 'value', { get: function () { return this.v; }, set: function (x) { this.v = this.options.indexOf(String(x)) !== -1 ? String(x) : ''; } });
+// as a browser's select: its value is its selected option's (or '' with none, selectedIndex -1); a value it has no option for selects none; new options select the first
+Object.defineProperty(El.prototype, 'value', { get: function () { return this.i >= 0 ? this.options[this.i] : ''; }, set: function (x) { this.i = this.options.indexOf(String(x)); } });
+Object.defineProperty(El.prototype, 'selectedIndex', { get: function () { return this.i; }, set: function (n) { this.i = n >= 0 && n < this.options.length ? n : -1; } });
 Object.defineProperty(El.prototype, 'innerHTML', { get: function () { return this.h; }, set: function (h) {
   var self = this; self.h = h; self.options = [];
   h.replace(/<option value="([^"]*)"/g, function (m, v) { self.options.push(unesc(v)); return m; });
-  self.v = self.options[0] || '';
+  self.i = self.options.length ? 0 : -1;
 } });
 var DOM = {}, barEl = {};
 Object.defineProperty(barEl, 'innerHTML', { set: function (h) {
@@ -5827,15 +5829,35 @@ var draws = 0;
 function $(s) { return { '#cic-rel-bulk-action': DOM.act, '.cic-rel__bulk-val': DOM.wrap, 'label': DOM.label, '#cic-rel-bulk-value': DOM.val }[s] || null; }
 function $$(s, r) { return r.options.map(function (v) { return { value: v }; }); }
 function num(x) { return parseInt(x, 10) || 0; }
-function picked() { return []; }
+var PICKED = [], SAID = [], RAN = [];
+function picked() { return PICKED; }
 function pick() {}
 function update() {}
+function say(t) { SAID.push(t); }
+function run(kind, action, ids, value) { RAN.push([kind, action, ids, value]); return Promise.resolve(); }
+function trash(kind, ids) { RAN.push([kind, 'trash', ids]); return Promise.resolve(); }
 var R = { full: true, data: { tags: ['t1', 't2'], orgs: [ { id: 5, name: 'Acme' }, { id: 6, name: 'Beta' } ] } };
 var B = { kind: '', drawn: [], match: [], sel: {}, drew: '', busy: false, undo: null };
 var FIELDS = { tag: 'Tag', org: 'Organization' };
 function choose(action, value) { DOM.act.value = action; field(); if (value != null) DOM.val.value = value; }
 function now() { return { action: DOM.act.value, value: DOM.val.value, shown: !DOM.wrap.hidden, label: DOM.label.textContent, draws: draws }; }
+function pressed() { SAID = []; RAN = []; apply(); return { said: SAID, ran: RAN }; }
 var out = {};
+// fix wave: the second select starts with nothing chosen (not No Organization, not the first Tag), and Apply asks for one
+sync('contacts', [1], [1]);
+choose('set-org'); out.orgFresh = now(); out.orgFreshIndex = DOM.val.selectedIndex;
+sync('contacts', [1], [1]); out.orgFreshRedrawn = now();
+R.data.tags = []; sync('contacts', [1], [1]); out.orgFreshTagsGone = now(); R.data.tags = ['t1', 't2']; sync('contacts', [1], [1]);
+choose('tag-add'); out.tagFresh = now();
+PICKED = [1, 2];
+choose('set-org'); out.applyOrg = pressed();
+choose('tag-add'); out.applyTag = pressed();
+choose('tag-remove'); out.applyTagRemove = pressed();
+choose('set-org', '0'); out.applyNoOrg = pressed();
+choose('tag-add', 't2'); out.applyT2 = pressed();
+choose(''); out.applyNone = pressed();
+PICKED = [];
+DOM.act.innerHTML = ''; DOM.val.innerHTML = ''; B.drew = ''; draws = 0;
 sync('contacts', [1], [1]);
 choose('set-org', '5');
 out.chosen = now();
@@ -5850,15 +5872,21 @@ JS;
 $rbcBar = js_run(
 	js_fn_src( $rpJs, 'relEsc' ) . "\n" . js_fn_src( $rbJs, 'relBulkKind' ) . "\n" . js_fn_src( $rbJs, 'relBulkOptions' ) . "\n"
 	. js_fn_src( $rbJs, 'hasTags' ) . "\n" . js_fn_src( $rbJs, 'drawKey' ) . "\n" . js_fn_src( $rbJs, 'entry' ) . "\n" . js_fn_src( $rbJs, 'bar' ) . "\n"
-	. js_fn_src( $rbJs, 'field' ) . "\n" . js_fn_src( $rbJs, 'sync' ) . "\n" . $rbcDom
+	. js_fn_src( $rbJs, 'field' ) . "\n" . js_fn_src( $rbJs, 'sync' ) . "\n" . js_fn_src( $rbJs, 'apply' ) . "\n" . $rbcDom
 );
 check( 'rel bulk (fix round 1): node ran the bar with a stand-in DOM', is_array( $rbcBar ) );
 $rbcBar = is_array( $rbcBar ) ? $rbcBar : [];
 check( 'rel bulk (fix round 1): Set Organization shows the Organization select, and the bar drawn again when the Tags run out keeps Set Organization and the Organization chosen (not No Organization); and again when they come back', [ 'action' => 'set-org', 'value' => '5', 'shown' => true, 'label' => 'Organization', 'draws' => 1 ] === ( $rbcBar['chosen'] ?? null ) && [ 'action' => 'set-org', 'value' => '5', 'shown' => true, 'label' => 'Organization', 'draws' => 2 ] === ( $rbcBar['tagsGone'] ?? null ) && [ 'action' => 'set-org', 'value' => '5', 'shown' => true, 'label' => 'Organization', 'draws' => 3 ] === ( $rbcBar['tagsBack'] ?? null ) );
 check( 'rel bulk (fix round 1): Add tag, once the Tags run out, is no longer offered: the bar falls back to Bulk actions with the second select hidden', [ 'action' => '', 'value' => '', 'shown' => false ] === array_intersect_key( $rbcBar['tagGone'] ?? [], [ 'action' => 1, 'value' => 1, 'shown' => 1 ] ) );
-check( 'rel bulk (fix round 1): a reload that still offers the Tag chosen keeps it; an Organization no longer offered falls back to No Organization', [ 'tag-remove', 't2', 'Tag' ] === [ $rbcBar['reload']['action'] ?? '', $rbcBar['reload']['value'] ?? '', $rbcBar['reload']['label'] ?? '' ] && [ 'set-org', '0' ] === [ $rbcBar['orgGone']['action'] ?? '', $rbcBar['orgGone']['value'] ?? '' ] );
+check( 'rel bulk (fix round 1, fix wave): a reload that still offers the Tag chosen keeps it; an Organization no longer offered leaves nothing chosen (not No Organization)', [ 'tag-remove', 't2', 'Tag' ] === [ $rbcBar['reload']['action'] ?? '', $rbcBar['reload']['value'] ?? '', $rbcBar['reload']['label'] ?? '' ] && [ 'set-org', '' ] === [ $rbcBar['orgGone']['action'] ?? '', $rbcBar['orgGone']['value'] ?? 'x' ] );
+check( 'rel bulk (fix wave): choosing Set Organization shows the Organization select with nothing chosen (selectedIndex -1), not No Organization; a redraw, and the bar drawn again when the Tags run out, leave it so', [ 'action' => 'set-org', 'value' => '', 'shown' => true, 'label' => 'Organization' ] === array_intersect_key( $rbcBar['orgFresh'] ?? [], [ 'action' => 1, 'value' => 1, 'shown' => 1, 'label' => 1 ] ) && -1 === ( $rbcBar['orgFreshIndex'] ?? 0 ) && [ 'set-org', '' ] === [ $rbcBar['orgFreshRedrawn']['action'] ?? '', $rbcBar['orgFreshRedrawn']['value'] ?? 'x' ] && [ 'set-org', '' ] === [ $rbcBar['orgFreshTagsGone']['action'] ?? '', $rbcBar['orgFreshTagsGone']['value'] ?? 'x' ] );
+check( 'rel bulk (fix wave): choosing Add tag shows the Tag select with nothing chosen, not the first Tag', [ 'action' => 'tag-add', 'value' => '', 'shown' => true, 'label' => 'Tag' ] === array_intersect_key( $rbcBar['tagFresh'] ?? [], [ 'action' => 1, 'value' => 1, 'shown' => 1, 'label' => 1 ] ) );
+check( 'rel bulk (fix wave): Apply with Set Organization and no Organization chosen says "Choose an Organization first." and changes nothing', [ 'said' => [ 'Choose an Organization first.' ], 'ran' => [] ] === ( $rbcBar['applyOrg'] ?? null ) );
+check( 'rel bulk (fix wave): Apply with Add tag or Remove tag and no Tag chosen says "Choose a Tag first." and changes nothing', [ 'said' => [ 'Choose a Tag first.' ], 'ran' => [] ] === ( $rbcBar['applyTag'] ?? null ) && [ 'said' => [ 'Choose a Tag first.' ], 'ran' => [] ] === ( $rbcBar['applyTagRemove'] ?? null ) );
+check( 'rel bulk (fix wave): Apply with No Organization chosen sends set-org 0; with a Tag chosen sends it; with no action says "Choose a bulk action first."', [ [ 'contacts', 'set-org', [ 1, 2 ], '0' ] ] === ( $rbcBar['applyNoOrg']['ran'] ?? null ) && [ [ 'contacts', 'tag-add', [ 1, 2 ], 't2' ] ] === ( $rbcBar['applyT2']['ran'] ?? null ) && [ 'said' => [ 'Choose a bulk action first.' ], 'ran' => [] ] === ( $rbcBar['applyNone'] ?? null ) );
+check( 'rel bulk (fix wave): choosing in the second select clears the bar\'s message, as choosing an action does', false !== strpos( $rbJs, "if (ev.target.id === 'cic-rel-bulk-value') return say('');" ) );
 check( 'rel bulk (fix round 1): the Organizations\' bar is not drawn again after a list with no bar (a failed load), so its action chosen stays', 'listed-on' === ( $rbcBar['orgsBack']['action'] ?? '' ) && false === ( $rbcBar['orgsBack']['shown'] ?? true ) && false === ( $rbcBar['orgsRedrawn'] ?? true ) );
-check( 'rel bulk (contacts): Apply sends the second field\'s value for an entry with a field, and says "Choose a bulk action first." when it has none', ( function ( $a ) { return false !== strpos( $a, 'var m = entry(v), val = m && m[3] ? ($(\'#cic-rel-bulk-value\', barEl) || {}).value || \'\' : \'\';' ) && false !== strpos( $a, "if (!v || (m && m[3] && !val)) return say('Choose a bulk action first.');" ) && false !== strpos( $a, "var p = m && m[3] ? [v, val] : v.split(':');" ); } )( js_fn_src( $rbJs, 'apply' ) ) );
+check( 'rel bulk (contacts): Apply sends the second field\'s value for an entry with a field', ( function ( $a ) { return false !== strpos( $a, 'var m = entry(v), val = m && m[3] ? ($(\'#cic-rel-bulk-value\', barEl) || {}).value || \'\' : \'\';' ) && false !== strpos( $a, "var p = m && m[3] ? [v, val] : v.split(':');" ); } )( js_fn_src( $rbJs, 'apply' ) ) );
 check( 'rel bulk: the script cic-relationships-bulk loads right after cic-relationships and before cic-relationships-panel, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-bulk', CIC_URL . 'assets/relationships-bulk.js', [ 'cic-relationships' ], CIC_VERSION, true );\n\twp_enqueue_script( 'cic-relationships-panel'," ) && in_order( strpos( $rpA, "wp_enqueue_script( 'cic-relationships'," ), strpos( $rpA, "'cic-relationships-bulk'" ), strpos( $rpA, "'cic-relationships-panel'" ) ) );
 check( 'rel bulk: the shell has the bar and the notice between the bars and the count line', in_order( strpos( $rpP, 'id="cic-rel-bars"' ), strpos( $rpP, '<div class="cic-rel__bulk" id="cic-rel-bulk" hidden></div>' ), strpos( $rpP, '<div class="cic-rel__notice" id="cic-rel-notice" tabindex="-1" aria-live="polite" hidden></div>' ), strpos( $rpP, 'id="cic-rel-count"' ) ) );
 $rbRow = js_fn_src( $rpJs, 'orgRow' );

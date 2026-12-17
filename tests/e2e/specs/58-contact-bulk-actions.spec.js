@@ -152,9 +152,11 @@ test('Add tag and Remove tag change each Contact as the panel would; a Contact t
   await expect(page.locator('#cic-rel-bulk-action option')).toHaveText(['Bulk actions', 'Add tag', 'Remove tag', 'Set Organization', 'Move to Trash']);
   await expect(page.locator('.cic-rel__bulk-val')).toBeHidden();
 
-  // Add tag: the second select is labelled Tag; Apply without a Tag isn't possible (each Tag is an option)
+  // Add tag: the second select is labelled Tag, starts with no Tag chosen, and the Tag is chosen from it
   await page.check('#cic-rel-pick-all');
   await expect(page.locator('#cic-rel-bulk-n')).toHaveText('3 selected');
+  await choose(page, 'Add tag');
+  await expect(page.locator('#cic-rel-bulk-value')).toHaveValue('');
   await choose(page, 'Add tag', 'e2e-cbulk-a');
   await expect(page.locator('label[for="cic-rel-bulk-value"]')).toHaveText('Tag');
   await page.click('#cic-rel-bulk-apply');
@@ -228,6 +230,47 @@ test('Set Organization moves each Contact and keeps the one it had under Past or
   await expect(lines(page)).toHaveText(['2 Contacts changed.']);
   for (const id of [one, two]) expect((await contact(request, id)).org).toBe(0);
   await expect(row(page, 'E2E Contact Bulk Move One').locator('.cic-rel__sub')).toHaveCount(0);
+});
+
+test('Apply with Set Organization or Add tag and nothing chosen in the second select asks for one and changes nothing', async ({ page, request }) => {
+  await reset(request);
+  const org = await makeOrg(request, 'E2E Contact Bulk Org Unchosen');
+  await make(request, { name: 'E2E Contact Bulk Unchosen Holder', tags: ['e2e-cbulk-unchosen'] }); // the Tag exists, so it is offered
+  const one = await make(request, { name: 'E2E Contact Bulk Unchosen One', org: String(org) });
+  const two = await make(request, { name: 'E2E Contact Bulk Unchosen Two' });
+  await login(page, 'admin');
+  await permission(page, true);
+  await find(page, 'E2E Contact Bulk Unchosen');
+  await pick(page, one);
+  await pick(page, two);
+  const sent = [];
+  page.on('request', (r) => { if (r.url().includes('/ci/v1/rel/bulk')) sent.push(r.url()); });
+
+  // Set Organization: the Organization select shows nothing chosen (No Organization is an option, not the default)
+  await choose(page, 'Set Organization');
+  await expect(page.locator('.cic-rel__bulk-val')).toBeVisible();
+  await expect(page.locator('#cic-rel-bulk-value')).toHaveValue('');
+  await expect(page.locator('#cic-rel-bulk-value')).toHaveJSProperty('selectedIndex', -1);
+  await expect(page.locator('#cic-rel-bulk-value option').first()).toHaveText('No Organization');
+  await page.click('#cic-rel-bulk-apply');
+  await expect(page.locator('#cic-rel-bulk-msg')).toHaveText('Choose an Organization first.');
+  await expect(page.locator('#cic-rel-bulk-apply')).toBeFocused();
+  await expect(page.locator('#cic-rel-notice')).toBeHidden();
+  // choosing an Organization clears the message
+  await page.selectOption('#cic-rel-bulk-value', { label: 'No Organization' });
+  await expect(page.locator('#cic-rel-bulk-msg')).toHaveText('');
+
+  // Add tag: the Tag select shows nothing chosen either
+  await choose(page, 'Add tag');
+  await expect(page.locator('#cic-rel-bulk-value')).toHaveValue('');
+  await page.click('#cic-rel-bulk-apply');
+  await expect(page.locator('#cic-rel-bulk-msg')).toHaveText('Choose a Tag first.');
+  await expect(page.locator('#cic-rel-bulk-apply')).toBeFocused();
+
+  expect(sent).toEqual([]);
+  await expect(page.locator('#cic-rel-bulk-n')).toHaveText('2 selected');
+  expect(await contact(request, one)).toMatchObject({ org, tags: [] });
+  expect(await contact(request, two)).toMatchObject({ org: 0, tags: [] });
 });
 
 test('the Organization chosen stays chosen when the last tagged Contact leaves and the bar is drawn again', async ({ page, request }) => {
