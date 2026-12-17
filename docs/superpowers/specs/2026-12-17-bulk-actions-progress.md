@@ -125,4 +125,5 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Task 2: complete (2452dcf..c2f8d56, review clean)
 - Task 3: complete (727c821..760a7dc, review clean)
 - Task 4: complete (7315b05, docs check pass)
+- Checked at 1f472449: `php dev/checks.php` — 4385 passed; docs check — pass; `npx playwright test` smoke + Relationships specs (01, 02, 03, 07, 08, 10, 16, 17, 32, 41–45, 47–49, 57, 58), retries 0 — 292 passed, 0 failed
 - Next: ship
