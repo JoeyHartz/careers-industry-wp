@@ -82,4 +82,5 @@ The decision for every route and method under `ci/v1` (plugin and theme) is the 
 - Plan: docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md
 - Base: d450d3310c8160ae9679be067648d0b51a55830e
 - Pull request: none
-- Next: Task 1
+- Task 1: complete (3b2060a..e2a06e7, review clean)
+- Next: Task 2
