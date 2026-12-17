@@ -710,28 +710,81 @@ function cic_dashboard_page() {
 	echo '</section></div></div></div>';
 }
 
-/** Home › Needs attention: one card per list that waits for staff, each opening that list. Counts come from the lists' own functions. */
-function cic_home_attention() {
-	echo '<h2 class="title">Needs attention</h2><div class="cic-cards">';
-	$q   = cic_dash_queue();
-	$adv = cic_dash_advising();
-	echo cic_dash_card( count( $q ), 'To review', $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up', cic_acct_url( [ 'tab' => 'pending' ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cic_dash_card() escapes
-	echo cic_dash_card( count( $adv['pending'] ), 'Advising Requests', count( $adv['pending'] ) ? 'Waiting to confirm' : 'All caught up', cic_admin_url( 'cic-advising' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+/**
+ * Home › Needs attention as data, so Home and the account page's Overview show the same cards: one per list that waits for
+ * staff, in Home's order (To review, Advising Requests, New Inquiries, then Portfolio reviews only while a Review Event is
+ * coming up, then Table Registrations only while there's a current Expo). Counts come from the lists' own functions;
+ * $queue and $adv are cic_dash_queue() and cic_dash_advising() when the caller has read them already (null reads them).
+ *
+ * @return array[] [ 'key' (review, advising, inquiries, reviews or expo), 'n' (int), 'label', 'sub', 'url' (the list on
+ *                 WordPress), 'tab' (the account page's tab that holds the list: review, advising, or '' for none) ]
+ */
+function cic_home_attention_cards( ?array $queue = null, ?array $adv = null ): array {
+	$q       = $queue ?? cic_dash_queue();
+	$adv     = $adv ?? cic_dash_advising();
 	$new_inq = function_exists( 'cic_inq_new_count' ) ? cic_inq_new_count() : 0;
-	echo cic_dash_card( $new_inq, 'New Inquiries', $new_inq ? 'Not answered yet' : 'All caught up', admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	$rv = function_exists( 'cic_rev_dash' ) ? cic_rev_dash() : [ 'events' => 0 ];
+	$cards   = [
+		[
+			'key'   => 'review',
+			'n'     => count( $q ),
+			'label' => 'To review',
+			'sub'   => $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up',
+			'url'   => cic_acct_url( [ 'tab' => 'pending' ] ),
+			'tab'   => 'review',
+		],
+		[
+			'key'   => 'advising',
+			'n'     => count( $adv['pending'] ),
+			'label' => 'Advising Requests',
+			'sub'   => count( $adv['pending'] ) ? 'Waiting to confirm' : 'All caught up',
+			'url'   => cic_admin_url( 'cic-advising' ),
+			'tab'   => 'advising',
+		],
+		[
+			'key'   => 'inquiries',
+			'n'     => (int) $new_inq,
+			'label' => 'New Inquiries',
+			'sub'   => $new_inq ? 'Not answered yet' : 'All caught up',
+			'url'   => admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ),
+			'tab'   => 'advising',
+		],
+	];
+	$rv      = function_exists( 'cic_rev_dash' ) ? cic_rev_dash() : [ 'events' => 0 ];
 	if ( $rv['events'] ) { // only while a Review Event is coming up
-		$bits = array_filter(
+		$bits    = array_filter(
 			[
 				$rv['alerts'] ? $rv['alerts'] . ( 1 === $rv['alerts'] ? ' Review Event changed' : ' Review Events changed' ) : '',
 				$rv['people'] ? $rv['people'] . ( 1 === $rv['people'] ? ' Review Event has Reviewers waiting' : ' Review Events have Reviewers waiting' ) : '',
 			]
 		);
-		echo cic_dash_card( $rv['need'], 'Portfolio reviews', $bits ? implode( ' · ', $bits ) : 'All caught up', cic_admin_url( 'cic-events', 'reviews' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$cards[] = [
+			'key'   => 'reviews',
+			'n'     => (int) $rv['need'],
+			'label' => 'Portfolio reviews',
+			'sub'   => $bits ? implode( ' · ', $bits ) : 'All caught up',
+			'url'   => cic_admin_url( 'cic-events', 'reviews' ),
+			'tab'   => '',
+		];
 	}
 	$xp = function_exists( 'cic_expo_dash' ) ? cic_expo_dash() : [ 'expo' => 0 ];
 	if ( $xp['expo'] ) { // only while there's a current Expo
-		echo cic_dash_card( $xp['need'], 'Table Registrations', $xp['need'] ? 'To confirm, or asking to withdraw' : 'All caught up', cic_expo_admin_url( (int) $xp['expo'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$cards[] = [
+			'key'   => 'expo',
+			'n'     => (int) $xp['need'],
+			'label' => 'Table Registrations',
+			'sub'   => $xp['need'] ? 'To confirm, or asking to withdraw' : 'All caught up',
+			'url'   => cic_expo_admin_url( (int) $xp['expo'] ),
+			'tab'   => '',
+		];
+	}
+	return $cards;
+}
+
+/** Home › Needs attention: cic_home_attention_cards() as cards, each opening its list. */
+function cic_home_attention() {
+	echo '<h2 class="title">Needs attention</h2><div class="cic-cards">';
+	foreach ( cic_home_attention_cards() as $c ) {
+		echo cic_dash_card( $c['n'], $c['label'], $c['sub'], $c['url'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cic_dash_card() escapes
 	}
 	echo '</div>';
 }
@@ -739,10 +792,13 @@ function cic_home_attention() {
 /**
  * What Home's Coming up lists, earliest first, at most $max: the next Published Events (with how many people they have,
  * and whether they have a Review Event), the current Expo, and Advising appointments confirmed for the next three weeks.
+ * $adv is cic_dash_advising() when the caller has read it already (null reads it). Each row's day and time are written
+ * here, in the Events' time zone, so Home and the account page's Overview show the same text.
  *
- * @return array[] [ 'ts', 'allday', 'title', 'kind', 'people' (int, or null when not counted), 'url' ]
+ * @return array[] [ 'ts', 'allday', 'title', 'kind', 'people' (int, or null when not counted), 'url', 'day' (Mon, Jan 5),
+ *                 'time' (3:00 pm, or '' when all day) ]
  */
-function cic_home_coming_rows( $max = 8 ) {
+function cic_home_coming_rows( $max = 8, ?array $adv = null ) {
 	$rows = [];
 	foreach ( cic_events_query(
 		[
@@ -771,7 +827,7 @@ function cic_home_coming_rows( $max = 8 ) {
 			'url'    => cic_expo_admin_url( (int) $x['id'] ),
 		];
 	}
-	foreach ( cic_dash_advising()['upcoming'] as $a ) {
+	foreach ( ( $adv ?? cic_dash_advising() )['upcoming'] as $a ) {
 		$rows[] = [
 			'ts'     => (int) $a['start'],
 			'allday' => false,
@@ -782,7 +838,14 @@ function cic_home_coming_rows( $max = 8 ) {
 		];
 	}
 	usort( $rows, fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
-	return array_slice( $rows, 0, $max );
+	$tz = function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : null;
+	return array_map(
+		fn( $r ) => $r + [
+			'day'  => wp_date( 'D, M j', $r['ts'], $tz ),
+			'time' => $r['allday'] ? '' : wp_date( 'g:i a', $r['ts'], $tz ),
+		],
+		array_slice( $rows, 0, $max )
+	);
 }
 
 /** Home › Coming up: cic_home_coming_rows() as a table, each row opening its own screen. */
@@ -792,18 +855,24 @@ function cic_home_coming() {
 		echo '<p class="cic-home-none">No Events, Expo or Advising appointments coming up. <a href="' . esc_url( cic_admin_url( 'cic-events' ) ) . '">All events</a></p>';
 		return;
 	}
-	$tz = function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : null;
 	echo '<table class="widefat cic-home-table"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">People</th></tr></thead><tbody>';
 	foreach ( $rows as $r ) {
-		echo '<tr><td class="w">' . esc_html( wp_date( 'D, M j', $r['ts'], $tz ) ) . ( $r['allday'] ? '' : '<small>' . esc_html( wp_date( 'g:i a', $r['ts'], $tz ) ) . '</small>' ) . '</td>';
+		echo '<tr><td class="w">' . esc_html( $r['day'] ) . ( $r['allday'] ? '' : '<small>' . esc_html( $r['time'] ) . '</small>' ) . '</td>';
 		echo '<td><a href="' . esc_url( $r['url'] ) . '"><b>' . esc_html( $r['title'] ) . '</b></a><small>' . esc_html( $r['kind'] ) . '</small></td>';
 		echo '<td>' . ( null === $r['people'] ? '<span aria-hidden="true">—</span><span class="screen-reader-text">Not counted</span>' : (int) $r['people'] ) . '</td></tr>';
 	}
 	echo '</tbody></table><p class="cic-home-more"><a href="' . esc_url( cic_admin_url( 'cic-events' ) ) . '">All events</a></p>';
 }
 
-/** Home › My tasks: the signed-in person's open Staff tasks that are overdue or due in the next 7 days, soonest first. */
-function cic_home_tasks() {
+/**
+ * Home › My tasks as data, so Home and the account page's Overview show the same tasks: the signed-in person's open Staff
+ * tasks that are overdue or due in the next 7 days, soonest first (as cic_task_list() sorts them), at most $max.
+ *
+ * @return array [ 'rows' => [ 'id', 'title', 'about' (the Organization, else Event, else Expo, else Contact name; '' for
+ *               none), 'line' (cic_task_due_line()), 'urgency' (overdue, today or later), 'url' (the task on Partners ›
+ *               Tasks) ], 'due' => how many are overdue or due within 7 days, before the cut, 'all' => Partners › Tasks ]
+ */
+function cic_home_task_rows( $max = 6 ): array {
 	$today = wp_date( 'Y-m-d' );
 	$until = wp_date( 'Y-m-d', time() + 7 * DAY_IN_SECONDS );
 	$due   = array_values(
@@ -812,19 +881,43 @@ function cic_home_tasks() {
 			fn( $t ) => '' !== $t['due'] && $t['due'] <= $until
 		)
 	);
-	$all   = cic_admin_url( 'cic-orgs', 'tasks' );
-	if ( ! $due ) {
+	$rows  = [];
+	foreach ( array_slice( $due, 0, $max ) as $t ) {
+		$id     = (int) $t['id'];
+		$rows[] = [
+			'id'      => $id,
+			'title'   => (string) $t['title'],
+			'about'   => (string) ( $t['orgName'] ?: ( $t['eventName'] ?: ( $t['expoName'] ?: $t['contactName'] ) ) ),
+			'line'    => cic_task_due_line( $t['due'], 'open', '', $today ),
+			'urgency' => $t['overdue'] ? 'overdue' : ( $t['due'] === $today ? 'today' : 'later' ),
+			'url'     => admin_url( 'admin.php?page=cic-orgs&tab=tasks#task-' . $id ),
+		];
+	}
+	return [
+		'rows' => $rows,
+		'due'  => count( $due ),
+		'all'  => cic_admin_url( 'cic-orgs', 'tasks' ),
+	];
+}
+
+/** Home › My tasks: cic_home_task_rows() as a table, each due line a pill. */
+function cic_home_tasks() {
+	$d   = cic_home_task_rows();
+	$all = $d['all'];
+	if ( ! $d['rows'] ) {
 		echo '<p class="cic-home-none">Nothing due this week. <a href="' . esc_url( $all ) . '">All my tasks</a></p>';
 		return;
 	}
 	echo '<table class="widefat cic-home-table"><tbody>';
-	foreach ( array_slice( $due, 0, 6 ) as $t ) {
-		$about = $t['orgName'] ?: ( $t['eventName'] ?: ( $t['expoName'] ?: $t['contactName'] ) );
-		$line  = cic_task_due_line( $t['due'], 'open', '', $today );
-		$pill  = $t['overdue'] ? 'is-bad' : ( $t['due'] === $today ? 'is-warn' : 'is-info' );
-		echo '<tr><td><b>' . esc_html( $t['title'] ) . '</b>' . ( $about ? '<small>' . esc_html( $about ) . '</small>' : '' ) . '</td><td class="r"><span class="cic-pill ' . esc_attr( $pill ) . '">' . esc_html( $line ) . '</span></td></tr>';
+	foreach ( $d['rows'] as $r ) {
+		$pill = [
+			'overdue' => 'is-bad',
+			'today'   => 'is-warn',
+			'later'   => 'is-info',
+		][ $r['urgency'] ];
+		echo '<tr><td><b>' . esc_html( $r['title'] ) . '</b>' . ( $r['about'] ? '<small>' . esc_html( $r['about'] ) . '</small>' : '' ) . '</td><td class="r"><span class="cic-pill ' . esc_attr( $pill ) . '">' . esc_html( $r['line'] ) . '</span></td></tr>';
 	}
-	echo '</tbody></table><p class="cic-home-more"><a href="' . esc_url( $all ) . '">All my tasks' . ( count( $due ) > 6 ? ' (' . count( $due ) . ' due)' : '' ) . '</a></p>';
+	echo '</tbody></table><p class="cic-home-more"><a href="' . esc_url( $all ) . '">All my tasks' . ( $d['due'] > 6 ? ' (' . (int) $d['due'] . ' due)' : '' ) . '</a></p>';
 }
 
 /* ---------- Site Content overview ---------- */

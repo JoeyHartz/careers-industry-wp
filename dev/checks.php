@@ -7422,7 +7422,16 @@ $navReview = 0;
 foreach ( glob( "$core/accounts/*.php" ) as $navF ) {
 	$navReview += substr_count( (string) file_get_contents( $navF ), "'review_url' => admin_url( 'admin.php?page=cic-accounts' )" );
 }
-check( 'nav: every email\'s review link opens Needs review (&tab=pending), not All accounts', 0 === $navReview && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_attention' ), "cic_acct_url( [ 'tab' => 'pending' ] )" ) );
+check( 'nav: every email\'s review link opens Needs review (&tab=pending), not All accounts', 0 === $navReview && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_attention_cards' ), "cic_acct_url( [ 'tab' => 'pending' ] )" ) );
+// 2026-12-17 (account dashboard phase 1): Home's Needs attention, Coming up and My tasks are data, then drawing, so the account page's Overview can show the same lists
+$homeCards = fn_body( "$core/admin-menu.php", 'cic_home_attention_cards' );
+$homeAttn  = fn_body( "$core/admin-menu.php", 'cic_home_attention' );
+$homeTasks = fn_body( "$core/admin-menu.php", 'cic_home_task_rows' );
+check( 'home: cic_home_attention_cards() builds Needs attention\'s cards, each with the account page\'s tab', '' !== $homeCards && false !== strpos( $homeCards, "'tab'" ) );
+check( 'home: Needs attention draws cic_home_attention_cards() and reads no list itself', false !== strpos( $homeAttn, 'cic_home_attention_cards(' ) && false === strpos( $homeAttn, 'cic_dash_queue(' ) );
+check( 'home: My tasks draws cic_home_task_rows()', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_tasks' ), 'cic_home_task_rows(' ) );
+check( 'home: each of cic_home_task_rows()\' rows links to its task on Partners › Tasks', '' !== $homeTasks && false !== strpos( $homeTasks, '#task-' ) );
+check( 'home: Coming up prints each row\'s day from the data', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_coming' ), "\$r['day']" ) );
 check( 'nav: the menus are named Accounts and Partners', false !== strpos( $nav, "add_menu_page( 'Accounts', 'Accounts' . \$b( \$acc ), 'manage_options', 'cic-accounts'," ) && false !== strpos( $nav, "add_menu_page( 'Partners', 'Partners', 'manage_options', 'cic-orgs'," ) && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_orgs_hub' ), "cic_hub( 'cic-orgs', 'Partners', cic_orgs_tabs() );" ) );
 check( 'nav: Knowledge is a menu of its own, only with Manage relationships, and its page refuses anyone else', false !== strpos( $nav, "if ( cic_rel_can() ) { // Knowledge pages are relationship work: its own menu, drawn by the same app\n\t\t\tadd_menu_page( 'Knowledge', 'Knowledge', 'manage_options', 'cic-knowledge', 'cic_knowledge_hub'," ) && before( fn_body( "$core/admin-menu.php", 'cic_knowledge_hub' ), 'if ( ! cic_rel_can() ) {', 'cic_hub(' ) );
 check( 'nav: an old Knowledge address opens Partners for someone without Manage relationships, since they have no Knowledge menu', false !== strpos( $nav, "if ( \$to && 'cic-knowledge' === \$to[0] && ! cic_rel_can() ) {\n\t\t\t\$to = [ 'cic-orgs', '' ];" ) && before( $nav, "'cic-knowledge' === \$to[0] && ! cic_rel_can()", 'wp_safe_redirect( cic_admin_url( $to[0], $to[1], $keep ) );' ) );
