@@ -5679,7 +5679,7 @@ check( 'rel page: the script cic-relationships-tasks loads after cic-relationshi
 check( 'rel page: the shell has the hidden Import and export region', false !== strpos( $rpP, '<div class="cic-rel__io" id="cic-rel-io" hidden></div>' ) );
 check( 'rel page: a Contact with an account to confirm (and none connected) shows Account to confirm in the list (confirm in the index)', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_index_data' ), '\'confirm\'   => ! (int) $m( \'user\' ) && array_filter( (array) get_post_meta( $p->ID, \'cic_contact_maybe\', true ) ) ? true : false,' ) && false !== strpos( $rpJs, "else if (c.confirm) chips += '<span class=\"cic-rel__chip is-confirm\">Account to confirm</span>';" ) );
 check( 'rel page: the plain list names its segment group Listing', false !== strpos( $rpJs, "aria-label=\"' + (kind === 'contacts' ? 'Contacts' : FULL ? 'Relationship' : 'Listing') + '\">'" ) );
-check( 'rel page: the shell has no heading or tab row of its own (the menu and cic_hub_nav() are the tabs), the search box, the count line as the only live region and the empty panel', false === strpos( $rpP, '<h1' ) && false === strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, "'Search Organizations and Contacts by name, email or employer'" ) && false !== strpos( $rpP, "'Search Organizations by name, email domain or member'" ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && false === strpos( $rpP, 'aria-live' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
+check( 'rel page: the shell has no heading or tab row of its own (the menu and cic_hub_nav() are the tabs), the search box, the count line and the Bulk actions notice as the only live regions and the empty panel', false === strpos( $rpP, '<h1' ) && false === strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, "'Search Organizations and Contacts by name, email or employer'" ) && false !== strpos( $rpP, "'Search Organizations by name, email domain or member'" ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && 1 === substr_count( $rpP, 'aria-live' ) && false !== strpos( $rpP, 'id="cic-rel-notice" tabindex="-1" aria-live="polite"' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
 check( 'rel page: the shell refuses anyone who isn\'t an Administrator, even when called', false !== strpos( $rpP, "current_user_can( 'manage_options' )" ) && false !== strpos( $rpP, 'wp_die(' ) );
 // the pure helpers of relationships.js, lifted and run in node
 $rpFns = '';
@@ -5722,6 +5722,72 @@ preg_match_all( "/[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\+\s*'/", $rpJs, $rpRaw2 
 check( 'rel page: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rpRaw1[0], $rpRaw2[0] ) ) . ')', ! $rpRaw1[0] && ! $rpRaw2[0] );
 check( 'rel page: the API sends the nonce, JSON, same-origin credentials and no-store', false !== strpos( $rpJs, "'X-WP-Nonce'" ) && false !== strpos( $rpJs, "credentials: 'same-origin'" ) && false !== strpos( $rpJs, "cache: 'no-store'" ) );
 check( 'rel page: the search waits 150 ms after typing', (bool) preg_match( '/setTimeout\(function \(\) \{[^}]*\}, 150\)/', $rpJs ) );
+
+// ---------- Relationships: Bulk actions on the lists (relationships-bulk.js; phase 1, Organizations) ----------
+$rbFile = "$ROOT/careers-industry-core/assets/relationships-bulk.js";
+$rbJs   = (string) @file_get_contents( $rbFile );
+check( 'rel bulk: assets/relationships-bulk.js exists', '' !== $rbJs );
+$rbSyntax = 1;
+if ( '' !== $rbJs ) {
+	exec( 'node --check ' . escapeshellarg( $rbFile ) . ' 2>&1', $rbSyntaxOut, $rbSyntax );
+}
+check( 'rel bulk: node --check passes on relationships-bulk.js', 0 === $rbSyntax );
+$rbFns = '';
+foreach ( [ 'relPlural', 'relBulkKind', 'relBulkNotice', 'relBulkConfirm' ] as $rbName ) {
+	$rbOne = js_fn_src( $rbJs, $rbName );
+	check( "rel bulk: $rbName() is a top-level function in relationships-bulk.js", '' !== $rbOne );
+	$rbFns .= $rbOne . "\n";
+}
+$rbOut = js_run(
+	$rbFns . 'var A = { id: 1, name: "Acme" }, B = { id: 2, name: "Beta" }; console.log(JSON.stringify({'
+	. 'p1: relPlural(1, "Organization", "Organizations"), p3: relPlural(3, "Organization", "Organizations"),'
+	. 't2: relBulkNotice("orgs", "trash", { changed: [A, B], same: 0, skipped: [] }),'
+	. 't1s: relBulkNotice("orgs", "trash", { changed: [A], same: 0, skipped: [ { id: 3, name: "Acme", reason: "has 2 Members: move or remove them first" } ] }),'
+	. 'f3: relBulkNotice("orgs", "listed-on", { changed: [A, B, { id: 3, name: "C" }], same: 0, skipped: [] }),'
+	. 'f1: relBulkNotice("orgs", "rel", { changed: [A], same: 0, skipped: [] }),'
+	. 'same: relBulkNotice("orgs", "strip-on", { changed: [], same: 2, skipped: [] }),'
+	. 'skip1: relBulkNotice("orgs", "rel", { changed: [], same: 0, skipped: [ { id: 9, name: "X", reason: "you can’t change it" } ] }),'
+	. 'skip2: relBulkNotice("orgs", "rel", { changed: [A], same: 1, skipped: [ { id: 9, name: "X", reason: "you can’t change it" }, { id: 8, name: "Y", reason: "has Members, so it can’t be a Prospect" } ] }),'
+	. 'un2: relBulkNotice("orgs", "untrash", { changed: [A, B], skipped: [] }), un1: relBulkNotice("orgs", "untrash", { changed: [A], skipped: [] }),'
+	. 't0: relBulkNotice("orgs", "trash", { changed: [], same: 0, skipped: [ { id: 3, name: "Acme", reason: "has 1 Member: move or remove them first" } ] }),'
+	. 'c1: relBulkConfirm("orgs", 1, "Acme"), c4: relBulkConfirm("orgs", 4, ""),'
+	. 'menuFull: relBulkKind("orgs").menu.map(function (m) { return m[1]; }), menuPlain: relBulkKind("orgs").menu.filter(function (m) { return !m[2]; }).map(function (m) { return m[1]; }),'
+	. 'route: relBulkKind("orgs").route, none: relBulkKind("tasks")'
+	. '}));'
+);
+check( 'rel bulk: node ran the helpers', is_array( $rbOut ) );
+$rbOut = is_array( $rbOut ) ? $rbOut : [];
+check( 'rel bulk: relPlural says "1 Organization" and "3 Organizations"', '1 Organization' === ( $rbOut['p1'] ?? '' ) && '3 Organizations' === ( $rbOut['p3'] ?? '' ) );
+check( 'rel bulk: trashing 2 says "2 Organizations moved to the Trash." with Undo', [ 'lines' => [ '2 Organizations moved to the Trash.' ], 'undo' => true ] === ( $rbOut['t2'] ?? null ) );
+check( 'rel bulk: trashing 1 with 1 refused names it and its reason on a second line', [ 'lines' => [ '1 Organization moved to the Trash.', '1 not moved to the Trash: Acme (has 2 Members: move or remove them first).' ], 'undo' => true ] === ( $rbOut['t1s'] ?? null ) );
+check( 'rel bulk: a field change says "3 Organizations changed." / "1 Organization changed.", no Undo', [ 'lines' => [ '3 Organizations changed.' ], 'undo' => false ] === ( $rbOut['f3'] ?? null ) && [ 'lines' => [ '1 Organization changed.' ], 'undo' => false ] === ( $rbOut['f1'] ?? null ) );
+check( 'rel bulk: nothing changed (all the same) says "Nothing changed."', [ 'lines' => [ 'Nothing changed.' ], 'undo' => false ] === ( $rbOut['same'] ?? null ) );
+check( 'rel bulk: nothing changed and one skipped adds "1 not changed: X (you can’t change it)."', [ 'lines' => [ 'Nothing changed.', '1 not changed: X (you can’t change it).' ], 'undo' => false ] === ( $rbOut['skip1'] ?? null ) );
+check( 'rel bulk: two skipped are joined with ", "', [ '1 Organization changed.', '2 not changed: X (you can’t change it), Y (has Members, so it can’t be a Prospect).' ] === ( $rbOut['skip2']['lines'] ?? null ) );
+check( 'rel bulk: Undo says "2 Organizations restored." / "1 Organization restored.", with no Undo of its own', [ 'lines' => [ '2 Organizations restored.' ], 'undo' => false ] === ( $rbOut['un2'] ?? null ) && [ '1 Organization restored.' ] === ( $rbOut['un1']['lines'] ?? null ) );
+check( 'rel bulk: a trash that moved nothing has no Undo', [ 'lines' => [ 'Nothing changed.', '1 not moved to the Trash: Acme (has 1 Member: move or remove them first).' ], 'undo' => false ] === ( $rbOut['t0'] ?? null ) );
+check( 'rel bulk: the confirm for one names it, for many counts them', 'Move “Acme” to the Trash? You can restore it from the Trash.' === ( $rbOut['c1'] ?? '' ) && 'Move 4 Organizations to the Trash? You can restore them from the Trash.' === ( $rbOut['c4'] ?? '' ) );
+check( 'rel bulk: the Organizations menu, in order; without Manage relationships the three Relationship ones are not drawn', [ 'Set Relationship to Prospect', 'Set Relationship to Engaged', 'Set Relationship to Dormant', 'Turn Listed on', 'Turn Listed off', 'Put In the Strip', 'Take out of the Strip', 'Move to Trash' ] === ( $rbOut['menuFull'] ?? null ) && [ 'Turn Listed on', 'Turn Listed off', 'Put In the Strip', 'Take out of the Strip', 'Move to Trash' ] === ( $rbOut['menuPlain'] ?? null ) );
+check( 'rel bulk: the list kind orgs calls the routes with kind org; a kind without Bulk actions has no config', 'org' === ( $rbOut['route'] ?? '' ) && array_key_exists( 'none', $rbOut ) && null === $rbOut['none'] );
+check( 'rel bulk: the script cic-relationships-bulk loads right after cic-relationships and before cic-relationships-panel, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-bulk', CIC_URL . 'assets/relationships-bulk.js', [ 'cic-relationships' ], CIC_VERSION, true );\n\twp_enqueue_script( 'cic-relationships-panel'," ) && in_order( strpos( $rpA, "wp_enqueue_script( 'cic-relationships'," ), strpos( $rpA, "'cic-relationships-bulk'" ), strpos( $rpA, "'cic-relationships-panel'" ) ) );
+check( 'rel bulk: the shell has the bar and the notice between the bars and the count line', in_order( strpos( $rpP, 'id="cic-rel-bars"' ), strpos( $rpP, '<div class="cic-rel__bulk" id="cic-rel-bulk" hidden></div>' ), strpos( $rpP, '<div class="cic-rel__notice" id="cic-rel-notice" tabindex="-1" aria-live="polite" hidden></div>' ), strpos( $rpP, 'id="cic-rel-count"' ) ) );
+$rbRow = js_fn_src( $rpJs, 'orgRow' );
+if ( '' === $rbRow && preg_match( '/  function orgRow\(o\) \{.*?\n  \}\n/s', $rpJs, $rbM ) ) {
+	$rbRow = $rbM[0];
+}
+check( 'rel bulk: orgRow draws the cic-rel__pick checkbox (checked from cicRel.bulk.isPicked) with its "Select " label, when the open tab is orgs', false !== strpos( $rbRow, 'class="cic-rel__pick" id="cic-rel-pick-orgs-' ) && false !== strpos( $rbRow, 'data-pick="orgs"' ) && false !== strpos( $rbRow, '<label class="screen-reader-text" for="cic-rel-pick-orgs-' ) && false !== strpos( $rbRow, '">Select \' + ' ) && false !== strpos( $rbRow, 'R.bulk.isPicked(' ) && false !== strpos( $rbRow, "S.tab === 'orgs'" ) );
+check( 'rel bulk: orgRow draws the row actions Open | Move to Trash', false !== strpos( $rbRow, '<div class="cic-rel__acts"><button type="button" class="button-link" data-open="org" data-id="\' + ' ) && false !== strpos( $rbRow, '">Open</button> | <button type="button" class="button-link button-link-delete" data-trash="orgs" data-id="\' + ' ) && false !== strpos( $rbRow, '">Move to Trash</button></div>' ) );
+check( 'rel bulk: contactRow has no checkbox in this phase', false === strpos( (string) ( preg_match( '/  function contactRow\(c\) \{.*?\n  \}\n/s', $rpJs, $rbCm ) ? $rbCm[0] : 'x cic-rel__pick' ), 'cic-rel__pick' ) );
+$rbRender = preg_match( '/  function render\(\) \{.*?\n  \}\n/s', $rpJs, $rbRm ) ? $rbRm[0] : '';
+check( 'rel bulk: render() hands the open tab\'s kind, the ids drawn and the ids matching to cicRel.bulk.sync(), and \'\' on To link', 2 === substr_count( $rbRender, 'if (R.bulk) R.bulk.sync(' ) && substr_count( $rbRender, 'R.bulk.sync(' ) === substr_count( $rbRender, 'if (R.bulk) R.bulk.sync(' ) && false !== strpos( $rbRender, "if (R.bulk) R.bulk.sync('', [], []);" ) && false !== strpos( $rbRender, 'if (R.bulk) R.bulk.sync(bk, ids(match.slice(0, S.shown)), ids(match));' ) );
+check( 'rel bulk: the search, a segment, a type and a filter clear the selection; Show more does not', false !== strpos( $rpJs, 'timer = setTimeout(function () { S.q = qEl.value; S.shown = PAGE; if (R.bulk) R.bulk.clear(); render(); }, 150);' ) && 2 === substr_count( $rpJs, "if (R.bulk) R.bulk.clear();\n    S.shown = PAGE;" ) && false === strpos( (string) block( $rpJs, "if (t.hasAttribute('data-more')) " ), 'clear()' ) );
+check( 'rel bulk: cicRel.bulk has picked, isPicked, clear, sync, trash and notice', false !== strpos( $rbJs, 'R.bulk = { picked: picked, isPicked: isPicked, clear: clear, sync: sync, trash: trash, notice: notice };' ) );
+check( 'rel bulk: the bar has Select all, the visually hidden Bulk actions menu, Apply, the live count, Select all {N} matching and its alert line', false !== strpos( $rbJs, 'id="cic-rel-pick-all"' ) && false !== strpos( $rbJs, '<label class="screen-reader-text" for="cic-rel-bulk-action">Bulk actions</label><select id="cic-rel-bulk-action"><option value="">Bulk actions</option>' ) && false !== strpos( $rbJs, '<button type="button" class="button" id="cic-rel-bulk-apply">Apply</button>' ) && false !== strpos( $rbJs, 'aria-live="polite"><span id="cic-rel-bulk-n">' ) && false !== strpos( $rbJs, 'class="button-link" id="cic-rel-bulk-every" hidden' ) && false !== strpos( $rbJs, "'Select all ' + " ) && false !== strpos( $rbJs, '<p class="cic-rel__bulk-msg" id="cic-rel-bulk-msg" role="alert"></p>' ) );
+check( 'rel bulk: Apply says "Select at least one row first." and "Choose a bulk action first."', false !== strpos( $rbJs, "'Select at least one row first.'" ) && false !== strpos( $rbJs, "'Choose a bulk action first.'" ) );
+check( 'rel bulk: the routes are rel/bulk and rel/untrash, called with the kind\'s route kind', false !== strpos( $rbJs, "R.api('rel/bulk', { body: body })" ) && false !== strpos( $rbJs, "R.api('rel/untrash', { body: { kind: k.route, ids: ids } })" ) );
+check( 'rel bulk: trash asks with window.confirm() first, and a cancel answers null', false !== strpos( $rbJs, 'window.confirm(relBulkConfirm(kind, ids.length, name))' ) && false !== strpos( $rbJs, 'return Promise.resolve(null);' ) );
+check( 'rel bulk: the notice draws its lines with relEsc(), Undo as a button, and takes the focus', false !== strpos( $rbJs, "'<p>' + relEsc(l) + '</p>'" ) && false !== strpos( $rbJs, '<button type="button" class="button" data-undo>Undo</button>' ) && false !== strpos( $rbJs, 'noticeEl.focus()' ) );
+check( 'rel bulk: after a change the selection clears and the list reloads with cicRel.refresh()', 2 <= substr_count( $rbJs, 'R.refresh()' ) );
 
 // ---------- Relationships: the side panel ----------
 $rsJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-panel.js" );

@@ -86,13 +86,14 @@ function cic_rel_page_config(): array {
 	];
 }
 
-/** Loads the app's scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the To link list, Jobs › Saved and New prospects, then the Knowledge tab), style and config, on the screens the app draws (cic_rel_app_here()) only. */
+/** Loads the app's scripts (the lists, their Bulk actions, the side panel, Tasks, the Import and export tab, Plan templates, the To link list, Jobs › Saved and New prospects, then the Knowledge tab), style and config, on the screens the app draws (cic_rel_app_here()) only. */
 function cic_rel_page_assets( string $hook ): void {
 	if ( ! cic_rel_app_here( $hook ) ) {
 		return;
 	}
 	wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION );
 	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true );
+	wp_enqueue_script( 'cic-relationships-bulk', CIC_URL . 'assets/relationships-bulk.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-tasks', CIC_URL . 'assets/relationships-tasks.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true );
@@ -106,7 +107,7 @@ add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );
 
 /**
  * The app's shell, drawn inside a tab of Partners (or Knowledge, Jobs › Saved and New prospects, or Events › Plan templates): the search box, the bars for
- * segments and filters, a count line, the list region and an empty side panel, then a region for each of the other tabs.
+ * segments and filters, the Bulk actions bar and its notice (assets/relationships-bulk.js), a count line, the list region and an empty side panel, then a region for each of the other tabs.
  * The tab rows are the menu's and cic_hub_nav()'s, so the shell has none: relationships.js opens the tab the address
  * names. Without Manage relationships the search finds Organizations only.
  */
@@ -123,6 +124,8 @@ function cic_rel_shell(): void {
 				<input type="search" id="cic-rel-q" class="cic-rel__q" placeholder="<?php echo esc_attr( $search ); ?>" autocomplete="off" spellcheck="false">
 			</div>
 			<div class="cic-rel__bars" id="cic-rel-bars"></div>
+			<div class="cic-rel__bulk" id="cic-rel-bulk" hidden></div>
+			<div class="cic-rel__notice" id="cic-rel-notice" tabindex="-1" aria-live="polite" hidden></div>
 			<p class="cic-rel__count" id="cic-rel-count" role="status"></p>
 			<div class="cic-rel__list" id="cic-rel-list">
 				<p class="cic-rel__empty" id="cic-rel-loading">Loading…</p>
