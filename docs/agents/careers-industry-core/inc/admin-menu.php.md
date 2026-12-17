@@ -320,7 +320,8 @@ Lists Partners' tabs for whoever is signed in, in the menu's order: Organization
 
 - Runs when:
   - test `dev/checks.php`: the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons
-  - test `tests/e2e/specs/43-relationships-page.spec.js`: every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: every Administrator sees the Organizations list, with Trash ({n}) while the Trash holds any; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them
+  - test `tests/e2e/specs/57-bulk-actions.spec.js`: Trash ({n}) opens the Organizations in the Trash
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
@@ -329,6 +330,7 @@ Lists Partners' tabs for whoever is signed in, in the menu's order: Organization
   - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - Reads:
   - request `$_GET[move]`: read when the Organizations tab is drawn: the move screen instead of the list
+  - post `ci_org`: how many are in the Trash, through `wp_count_posts`, for the "Trash ({n})" button
   - post `ci_contact`: how many are in the Trash, through `wp_count_posts`
   - other `CIC_REL_APP_TABS`: the Relationships app's tabs and whether each needs Manage relationships
 - Assumes:

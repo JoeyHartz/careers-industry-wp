@@ -34,6 +34,8 @@ Decides whether the person asking may read the lists or an Organization's panel:
 - Runs when:
   - rest `GET /ci/v1/rel/index`: as its permission_callback
   - rest `GET /ci/v1/rel/org/(?P<id>\d+)`: as its permission_callback
+  - rest `POST /ci/v1/rel/bulk`: as its permission_callback (bulk.php)
+  - rest `POST /ci/v1/rel/untrash`: as its permission_callback (bulk.php)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - response `401 rest_forbidden "Sign in first."`: signed out, or no X-WP-Nonce
@@ -61,6 +63,8 @@ Says how an Organization shows on the site: `'listed'` when it is Listed, `'aske
 Turns an answer, or an error, into the route's response, and tells every browser and cache not to keep it.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
@@ -150,6 +154,7 @@ Makes one lowercase line of words to search, from a list of parts.
 Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`

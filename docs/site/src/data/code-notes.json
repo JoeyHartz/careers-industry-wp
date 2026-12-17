@@ -1762,7 +1762,7 @@
  {
   "id": "org-listed-tick-ignores-decide-result",
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
-  "hash": "ef5a2028a3",
+  "hash": "eccdd3c892",
   "kind": "bug",
   "status": "fixed",
   "summary": "When ticking Listed approves a waiting request, what `cic_org_list_decide` hands back is ignored. If it fails (its lock is busy, 503, or the request went in the meantime), the organization isn't Listed, the box comes back unticked, and staff aren't told why.",
@@ -2472,7 +2472,7 @@
  {
   "id": "help-settings-tab-misses-tabs",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "6931dd44d6",
+  "hash": "a7907c054d",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -2482,7 +2482,7 @@
  {
   "id": "help-dashboard-tab-names-health",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "6931dd44d6",
+  "hash": "a7907c054d",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -4372,11 +4372,11 @@
  {
   "id": "shim-update-post-meta-stores-nothing",
   "unit": "dev/wp_shim.php#update_post_meta",
-  "hash": "8e86374ef5",
+  "hash": "f284282118",
   "kind": "question",
-  "status": "open",
+  "status": "fixed",
   "summary": "The `update_post_meta` stand-in returns true but writes nothing, while `get_post_meta` reads `$GLOBALS['__meta']`, so a value saved through the stand-in can never be read back.",
-  "detail": "Not called by a full checks run today.\n\nEvidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.",
+  "detail": "Not called by a full checks run today.\n\nEvidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.\n\nFixed: in Bulk actions phase 1 (2026-12-17) `update_post_meta` writes to `$GLOBALS['__meta']` while a check sets `$GLOBALS['__meta_write']`, so the Listed and In the Strip checks read back what `cic_org_set_listed` and `cic_org_set_strip` saved. Without the flag it still writes nothing, so other checks are unchanged.",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
  },
  {
@@ -5402,7 +5402,7 @@
  {
   "id": "help-one-person-says-all-accounts",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "6931dd44d6",
+  "hash": "a7907c054d",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -5448,5 +5448,35 @@
   "summary": "The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.",
   "detail": "The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right (\"an Event's page, or a Review Event's own page\").\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).",
   "found": "Coming Soon mode phase 1 docs (2026-12-16)"
+ },
+ {
+  "id": "org-set-listed-misses-requests-past-200",
+  "unit": "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
+  "hash": "1602954c54",
+  "kind": "bug",
+  "status": "open",
+  "summary": "Turning Listed on asks `cic_org_list_requests` whether a request waits, and that reads at most 200 Organizations with a request, so past 200 a waiting request is missed: the Organization is Listed at once (even a Draft) and the request deleted, with no approval email to the Member.",
+  "detail": "`cic_org_list_requests` asks `get_posts` for 200 `ci_org` IDs with the meta `cic_org_list_req`, by ID, then drops those already Listed. An Organization past those 200 isn't in its answer, so `cic_org_set_listed( $oid, true )` takes the no-request branch: it deletes the request and sets `cic_org_listed`, without `cic_org_list_blocked` (a Draft is Listed) or `cic_org_list_decide` (no `org_listing_approved` email, no `org_list_approved` log line). Bulk actions' Turn Listed on asks the same list once (`cic_rel_bulk_route`), so `cic_rel_bulk_judge` doesn't skip such a Draft either. The limit was there before (the edit screen's tick read the same list); Bulk actions make it easier to reach. It only matters with more than 200 Organizations holding a request meta. Reading the one Organization's `cic_org_list_req` directly would avoid it.\n\nEvidence: careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests (`'numberposts' => 200`), #cic_org_set_listed (`$waiting = ! $was && ! empty( cic_org_list_requests()[ $oid ] )`), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org.",
+  "found": "bulk actions phase 1, docs close-out (2026-12-17)"
+ },
+ {
+  "id": "rel-config-trashurl-bulkmax-unread",
+  "unit": "careers-industry-core/inc/relationships/page.php#cic_rel_page_config",
+  "hash": "cdf6b247f8",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`cicRel.trashUrl` and `cicRel.bulkMax` are sent to the page but no script reads them.",
+  "detail": "The plan put them in the config for the Bulk actions script. `relationships-bulk.js` never reads either: the Trash link staff use is the header's \"Trash ({n})\" from `cic_orgs_tabs`, and \"Select all {N} matching\" can select more than `bulkMax`, which the route then refuses with \"Too many at once: choose 5000 or fewer.\" in the notice. Either use them (link the notice to the Trash, warn before Apply) or drop them.\n\nEvidence: careers-industry-core/inc/relationships/page.php#cic_rel_page_config (`'trashUrl'`, `'bulkMax'`); no `trashUrl` or `bulkMax` in careers-industry-core/assets/ or tests/.",
+  "found": "bulk actions phase 1, docs close-out (2026-12-17)"
+ },
+ {
+  "id": "help-orgs-tab-on-every-partners-tab",
+  "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
+  "hash": "a7907c054d",
+  "kind": "question",
+  "status": "open",
+  "summary": "The Partners Help tab \"Organizations\", about the Organizations list's Bulk actions and Trash, also shows on Partners › Contacts, Tasks, Proposals, Import and export and Settings.",
+  "detail": "The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on the Contacts tab read about Organizations' checkboxes, which the Contacts list doesn't have yet. Keying the part by `page` and `tab`, or wording the tab for all of Partners, would avoid it.\n\nEvidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']`), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).",
+  "found": "bulk actions phase 1, docs close-out (2026-12-17)"
  }
 ]

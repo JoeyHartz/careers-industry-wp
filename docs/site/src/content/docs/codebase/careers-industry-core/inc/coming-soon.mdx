@@ -384,12 +384,12 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 **Related.** Calls [`cic_soon_on`](#fn-cic_soon_on) and [`cic_soon_lets_in`](#fn-cic_soon_lets_in). The oEmbed route it points at is refused by [`cic_soon_rest_gate`](#fn-cic_soon_rest_gate).
 </Function>
 
-<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_rest_routes" hash="99e3e70b67">
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_rest_routes" hash="a23a01e047">
 <Summary>The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.</Summary>
 
 **When it runs.** In [`cic_soon_rest_rule`](#fn-cic_soon_rest_rule), for each request the data gate decides, in the test site's `soon-routes` route and in `dev/checks.php`.
 
-**What goes in / what comes out.** Nothing goes in. It hands back an array with one row for each route and method under `ci/v1`, 129 in all. The key is the method in capitals, a space and the route's pattern exactly as the REST server holds it (`GET /ci/v1/reviews/reviewer/(?P<rid>\d+)`). The value is `open` (anyone; the route's own permission callback still applies, and each of these checks a token, a signature, a half-finished sign-in or edit rights), `self` (a signed-in account, besides everyone let in) or `closed` (only people let in). 32 rows are `open` or `self`; the rest are `closed`.
+**What goes in / what comes out.** Nothing goes in. It hands back an array with one row for each route and method under `ci/v1`, 131 in all. The key is the method in capitals, a space and the route's pattern exactly as the REST server holds it (`GET /ci/v1/reviews/reviewer/(?P<rid>\d+)`). The value is `open` (anyone; the route's own permission callback still applies, and each of these checks a token, a signature, a half-finished sign-in or edit rights), `self` (a signed-in account, besides everyone let in) or `closed` (only people let in). 32 rows are `open` or `self`; the rest are `closed`.
 
 <Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_rest_routes">
   <Step lines="1">The function's name, and `: array`.</Step>

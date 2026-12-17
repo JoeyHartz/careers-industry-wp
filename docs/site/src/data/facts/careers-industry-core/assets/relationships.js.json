@@ -125,7 +125,45 @@
    "relEsc",
    "relQuiet",
    "relOrgCounts",
-   "relSince"
+   "relSince",
+   "pickCell",
+   "rowActs"
+  ]
+ },
+ "bulkOn": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.bulk",
+    "note": "set by relationships-bulk.js"
+   }
+  ]
+ },
+ "pickCell": {
+  "calls": [
+   "bulkOn",
+   "relEsc",
+   "careers-industry-core/assets/relationships-bulk.js#isPicked"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `rel bulk` checks of the row markup"
+   }
+  ]
+ },
+ "rowActs": {
+  "calls": [
+   "bulkOn",
+   "relEsc"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `rel bulk` checks of the row markup"
+   }
   ]
  },
  "contactRow": {
@@ -189,6 +227,11 @@
    {
     "kind": "js-event",
     "name": "click on a segment, a type or Show … more; change of the tag or class year select"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships-bulk.js",
+    "note": "`cicRel.render()` when the index loaded before the Bulk actions script ran"
    }
   ],
   "calls": [
@@ -198,12 +241,14 @@
    "filtered",
    "inSeg",
    "rows",
-   "relEsc"
+   "relEsc",
+   "ids",
+   "careers-industry-core/assets/relationships-bulk.js#sync"
   ],
   "writes": [
    {
     "kind": "dom",
-    "name": "#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)"
+    "name": "#cic-rel-count text (role=status, announced; set only when the words change) and #cic-rel-list (not announced)"
    }
   ]
  },
@@ -270,7 +315,8 @@
    "drawBars",
    "render",
    "relEsc",
-   "careers-industry-core/assets/relationships-panel.js#redraw"
+   "careers-industry-core/assets/relationships-panel.js#redraw",
+   "careers-industry-core/assets/relationships-bulk.js#sync"
   ],
   "sends": [
    {
@@ -347,5 +393,6 @@
   "assumes": [
    "`today` is the site's date (cicRel.today)."
   ]
- }
+ },
+ "ids": {}
 }

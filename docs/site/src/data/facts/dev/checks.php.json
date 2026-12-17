@@ -443,5 +443,9 @@
   "assumes": [
    "A function gates its requests when `cic_analytics_on()` appears in its text before its first `wp_remote_`; it doesn't follow calls into other functions."
   ]
- }
+ },
+ "cic_org_list_requests": {"triggers": [{"kind": "test", "name": "dev/checks.php", "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"}], "reads": [{"kind": "global", "name": "$GLOBALS['__sl_req']"}]},
+ "cic_org_list_blocked": {"triggers": [{"kind": "test", "name": "dev/checks.php", "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"}], "reads": [{"kind": "global", "name": "$GLOBALS['__sl_blocked']"}]},
+ "cic_org_list_decide": {"triggers": [{"kind": "test", "name": "dev/checks.php", "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"}], "writes": [{"kind": "global", "name": "$GLOBALS['__sl_decide']"}], "reads": [{"kind": "global", "name": "$GLOBALS['__sl_decide_ret']"}]},
+ "cic_bust_site_data": {"triggers": [{"kind": "test", "name": "dev/checks.php", "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"}], "writes": [{"kind": "global", "name": "$GLOBALS['__sl_bust']"}]}
 }

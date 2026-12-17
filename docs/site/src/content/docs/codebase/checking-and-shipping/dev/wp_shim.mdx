@@ -43,7 +43,9 @@ Several stand-ins keep their data in <Term k="variable">variables</Term> that an
 | `__hooks` | callbacks added to hooks | [`do_action`](#fn-do_action) | [`add_action`](#fn-add_action), [`add_filter`](#fn-add_filter) |
 | `__http` | saved answers for web addresses | [`wp_remote_get`](#fn-wp_remote_get) | nothing |
 | `__mail` | the emails "sent" | nothing | [`wp_mail`](#fn-wp_mail) |
-| `__meta` | post meta | [`get_post_meta`](#fn-get_post_meta) | checks directly |
+| `__meta` | post meta | [`get_post_meta`](#fn-get_post_meta) | checks directly, and [`update_post_meta`](#fn-update_post_meta) while `__meta_write` is set |
+| `__meta_write` | whether [`update_post_meta`](#fn-update_post_meta) writes to `__meta` | [`update_post_meta`](#fn-update_post_meta) | checks directly (the Listed and In the Strip checks) |
+| `__post_type` | each post ID's post type | [`get_post_type`](#fn-get_post_type) | checks directly (the Trash checks) |
 | `__view` | the page being drawn | [`is_front_page`](#fn-is_front_page) and four others under "The page being viewed" | nothing |
 | `__routes` | REST routes' callbacks | nothing | [`register_rest_route`](#fn-register_rest_route) |
 
@@ -70,7 +72,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 
 ### Errors and answers
 
-<Function file="dev/wp_shim.php" name="WP_Error::__construct" hash="01d55a50a0">
+<Function file="dev/wp_shim.php" name="WP_Error::__construct" hash="f0934468b7">
 <Summary>Makes a stand-in for a WordPress error <Term k="object">object</Term>: the code, the message and any extra data, kept as they are given.</Summary>
 
 **When it runs.** Whenever code the checks run writes `new WP_Error( … )`. Plugin functions hand one back when something is wrong. A full run of the checks makes one, and the shim's own [`wp_remote_get`](#fn-wp_remote_get) makes one when it has no saved answer for an address.
@@ -78,15 +80,15 @@ To find which stand-ins the checks really use, every call was counted during a f
 **What goes in / what comes out.** The error's code, its message and optional data. Like any constructor, the method PHP runs to set up a new object, it hands nothing back; the new object keeps the three values as `$c`, `$m` and `$d`. WordPress's real `WP_Error` keeps a list of codes and messages, so it can hold several errors at once. This one holds one.
 
 <Walkthrough file="dev/wp_shim.php" name="WP_Error::__construct">
-  <Step lines="1">This line makes the whole class: three properties, this constructor, and [`get_error_message`](#fn-WP_Error--get_error_message). The constructor stores each of its three arguments in the matching property.</Step>
+  <Step lines="1">This line makes the whole class: three properties, this constructor, [`get_error_message`](#fn-WP_Error--get_error_message) and [`get_error_code`](#fn-WP_Error--get_error_code). The constructor stores each of its three arguments in the matching property.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. WordPress never loads this file, so the live site always uses the real `WP_Error`. Run `php dev/checks.php`.
 
-**Related.** [`get_error_message`](#fn-WP_Error--get_error_message) reads what it stores. [`is_wp_error`](#fn-is_wp_error) recognizes the object. [`wp_remote_get`](#fn-wp_remote_get) makes one.
+**Related.** [`get_error_message`](#fn-WP_Error--get_error_message) and [`get_error_code`](#fn-WP_Error--get_error_code) read what it stores. [`is_wp_error`](#fn-is_wp_error) recognizes the object. [`wp_remote_get`](#fn-wp_remote_get) makes one.
 </Function>
 
-<Function file="dev/wp_shim.php" name="WP_Error::get_error_message" hash="01d55a50a0">
+<Function file="dev/wp_shim.php" name="WP_Error::get_error_message" hash="f0934468b7">
 <Summary>Hands back the error's message, as WordPress's `get_error_message` does.</Summary>
 
 **When it runs.** When code the checks run asks an error for its message, for example to show it or to compare it. A full run of the checks calls it.
@@ -95,6 +97,22 @@ To find which stand-ins the checks really use, every call was counted during a f
 
 <Walkthrough file="dev/wp_shim.php" name="WP_Error::get_error_message">
   <Step lines="1">The same line as the constructor. `get_error_message() { return $this->m; }` hands back the stored message.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Reads what [`WP_Error::__construct`](#fn-WP_Error--__construct) stored.
+</Function>
+
+<Function file="dev/wp_shim.php" name="WP_Error::get_error_code" hash="f0934468b7">
+<Summary>Hands back the error's code, as WordPress's `get_error_code` does.</Summary>
+
+**When it runs.** When code the checks run asks an error which error it is. The Listed checks call it on the error [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed) hands back, and the Bulk actions checks on the 400 errors of [`cic_rel_bulk_input`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_input).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the code stored by [`__construct`](#fn-WP_Error--__construct). The real one hands back the first of its codes, or `''` when it has none; this one has only the one code.
+
+<Walkthrough file="dev/wp_shim.php" name="WP_Error::get_error_code">
+  <Step lines="1">The same line as the constructor. `get_error_code() { return $this->c; }` hands back the stored code.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
@@ -895,9 +913,9 @@ To find which stand-ins the checks really use, every call was counted during a f
   <Step lines="1">`(int)` makes the ID a number, then `?? ''` gives empty text for a missing value.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the checks would notice. [`update_post_meta`](#fn-update_post_meta) doesn't write to this list, so a value saved there can't be read back here. Run `php dev/checks.php`.
+**If you changed this.** Only the checks would notice. [`update_post_meta`](#fn-update_post_meta) writes to this list only while a check sets `$GLOBALS['__meta_write']`, so otherwise a value saved there can't be read back here. Run `php dev/checks.php`.
 
-**Related.** [`update_post_meta`](#fn-update_post_meta) writes nothing it can read.
+**Related.** [`update_post_meta`](#fn-update_post_meta) writes here while `__meta_write` is set.
 </Function>
 
 <Function file="dev/wp_shim.php" name="get_post_status" hash="7f92e71cb1">
@@ -1580,7 +1598,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`_prime_post_caches`](#fn-_prime_post_caches).
 </Function>
 
-<Function file="dev/wp_shim.php" name="post_type_supports" hash="8e86374ef5">
+<Function file="dev/wp_shim.php" name="post_type_supports" hash="f284282118">
 <Summary>Stands in for WordPress's `post_type_supports`. It always says the feature is off.</Summary>
 
 **When it runs.** When code the checks run asks whether a post type has a feature. A full run of the checks never called it when this page was written.
@@ -1596,7 +1614,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`add_post_type_support`](#fn-add_post_type_support) stores nothing for it to find.
 </Function>
 
-<Function file="dev/wp_shim.php" name="is_preview" hash="8e86374ef5">
+<Function file="dev/wp_shim.php" name="is_preview" hash="f284282118">
 <Summary>Stands in for WordPress's `is_preview`. It always says this is not a preview.</Summary>
 
 **When it runs.** When code the checks run asks whether staff are previewing a change. A full run of the checks never called it when this page was written.
@@ -1612,23 +1630,23 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`post_type_supports`](#fn-post_type_supports) shares its line.
 </Function>
 
-<Function file="dev/wp_shim.php" name="update_post_meta" hash="8e86374ef5">
-<Summary>Stands in for WordPress's `update_post_meta`. It says the value was saved, but saves nothing.</Summary>
+<Function file="dev/wp_shim.php" name="update_post_meta" hash="f284282118">
+<Summary>Stands in for WordPress's `update_post_meta`. It says the value was saved, and saves it where [`get_post_meta`](#fn-get_post_meta) reads only while a check asks it to.</Summary>
 
-**When it runs.** When code the checks run saves a value with a post. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run saves a value with a post. The Listed and In the Strip checks call it through [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed) and [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip), with `$GLOBALS['__meta_write']` set.
 
-**What goes in / what comes out.** Any arguments are ignored. It hands back `true`. It does not write to `$GLOBALS['__meta']`, which [`get_post_meta`](#fn-get_post_meta) reads.
+**What goes in / what comes out.** The post's ID, the meta's name and the value. While `$GLOBALS['__meta_write']` is set it writes the value to `$GLOBALS['__meta'][ID][name]`; otherwise it writes nothing. Either way it hands back `true`.
 
 <Walkthrough file="dev/wp_shim.php" name="update_post_meta">
-  <Step lines="1">The third stand-in on the line: `return true;`.</Step>
+  <Step lines="1">The third stand-in on the line. With `__meta_write` set, `(int)` makes the ID a number and the value goes into `__meta`; then `return true;`. The comment at the end of the line says the write happens only while a check sets `__meta_write`.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+**If you changed this.** Only the checks would notice. Writing always would leave values from one check in `__meta` for the next. Run `php dev/checks.php`.
 
-**Related.** [`get_post_meta`](#fn-get_post_meta) can't read what this "saves".
+**Related.** [`get_post_meta`](#fn-get_post_meta) reads what it writes.
 </Function>
 
-<Function file="dev/wp_shim.php" name="get_the_terms" hash="03e6afe21a">
+<Function file="dev/wp_shim.php" name="get_the_terms" hash="6f85ad8e2e">
 <Summary>Stands in for WordPress's `get_the_terms`. It always says a post has no terms.</Summary>
 
 **When it runs.** When code the checks run reads a post's categories or tags. A full run of the checks never called it when this page was written.
@@ -1644,15 +1662,15 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`get_post_type`](#fn-get_post_type) shares its line.
 </Function>
 
-<Function file="dev/wp_shim.php" name="get_post_type" hash="03e6afe21a">
-<Summary>Stands in for WordPress's `get_post_type`. It always says there is no such post.</Summary>
+<Function file="dev/wp_shim.php" name="get_post_type" hash="6f85ad8e2e">
+<Summary>Stands in for WordPress's `get_post_type`: it reads a post's type from a list a check fills in, and says there is no such post otherwise.</Summary>
 
-**When it runs.** When code the checks run asks what kind of post something is. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run asks what kind of post something is. The Trash checks call it through [`cic_rel_untrash_status`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_rel_untrash_status), after setting `$GLOBALS['__post_type']`.
 
-**What goes in / what comes out.** Any arguments are ignored. It hands back `false`.
+**What goes in / what comes out.** The post's ID. It hands back `$GLOBALS['__post_type'][ID]`, or `false` when the list has none for it.
 
 <Walkthrough file="dev/wp_shim.php" name="get_post_type">
-  <Step lines="1">The second stand-in on the line: `return false;`.</Step>
+  <Step lines="1">The second stand-in on the line: `(int)` makes the ID a number, then `?? false` answers for an ID the list doesn't have. The comment at the end of the line says a check fills `__post_type` as `[ id => type ]`.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`.

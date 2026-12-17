@@ -1,0 +1,94 @@
+{
+ "cic_org_members_reason": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trash:` checks, lifted and run for 1 and 3 Members"
+   }
+  ],
+  "assumes": [
+   "`$k` is above 0; the callers ask only when the Organization has Members."
+  ]
+ },
+ "cic_org_trash_refusal": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "pre_trash_post",
+    "note": "through the file's anonymous filter (priority 10, 2 arguments), which `wp_die`s with a 409 in wp-admin and hands back `false` elsewhere"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_org_members_reason",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its post type"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the Organization's Members, through `cic_org_members`"
+   }
+  ]
+ },
+ "cic_org_keep_trash": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "pre_delete_post",
+    "note": "priority 10, 2 arguments"
+   },
+   {
+    "kind": "cron",
+    "name": "wp_scheduled_delete",
+    "note": "WordPress's daily emptying of the Trash, which it refuses for an Organization"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trash:` checks, with and without cron"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/57-bulk-actions.spec.js",
+    "note": "a trashed Organization dated 40 days back survives `wp_scheduled_delete`"
+   }
+  ],
+  "assumes": [
+   "Only cron empties the Trash on its own; staff's Delete Permanently isn't a cron run, so it goes ahead."
+  ]
+ },
+ "cic_rel_untrash_status": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "wp_untrash_post_status",
+    "note": "priority 10, 3 arguments"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `trash:` checks for an Organization, a Contact and other posts"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org, ci_contact",
+    "note": "the post type, through `get_post_type`"
+   }
+  ],
+  "assumes": [
+   "`$previous` is WordPress's `_wp_trash_meta_status`, the state the post had when it was trashed."
+  ]
+ }
+}

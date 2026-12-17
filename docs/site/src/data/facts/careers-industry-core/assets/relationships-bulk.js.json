@@ -1,0 +1,295 @@
+{
+ "relPlural": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+   }
+  ]
+ },
+ "relBulkKind": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+   }
+  ]
+ },
+ "relBulkNotice": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+   }
+  ],
+  "calls": [
+   "relBulkKind",
+   "relPlural"
+  ]
+ },
+ "relBulkConfirm": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+   }
+  ],
+  "calls": [
+   "relBulkKind",
+   "relPlural"
+  ]
+ },
+ "$": {},
+ "$$": {},
+ "num": {},
+ "picked": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "B.sel"
+   }
+  ]
+ },
+ "isPicked": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "as `cicRel.bulk.isPicked`, from `pickCell`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "B.sel"
+   }
+  ]
+ },
+ "pick": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "B.sel"
+   }
+  ]
+ },
+ "nameOf": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.data"
+   }
+  ]
+ },
+ "panelOpen": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-panel"
+   }
+  ]
+ },
+ "bar": {
+  "calls": [
+   "relBulkKind",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.full"
+   }
+  ]
+ },
+ "say": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "50 ms after emptying the message line"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bulk-msg (role=alert)"
+   }
+  ]
+ },
+ "update": {
+  "calls": [
+   "$",
+   "$$",
+   "picked",
+   "isPicked"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bulk (hidden), #cic-rel-pick-all, #cic-rel-bulk-n and its live region, #cic-rel-bulk-every, the rows' .cic-rel__pick"
+   }
+  ]
+ },
+ "clear": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "as `cicRel.bulk.clear()`, when the search, a segment, the type or a filter changes"
+   }
+  ],
+  "calls": [
+   "say",
+   "update"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "B.sel"
+   }
+  ]
+ },
+ "sync": {
+  "calls": [
+   "relBulkKind",
+   "pick",
+   "picked",
+   "bar",
+   "update"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bulk",
+    "note": "the bar, built once per kind"
+   }
+  ]
+ },
+ "notice": {
+  "calls": [
+   "panelOpen",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-notice (aria-live=polite), its Undo button and the focus"
+   }
+  ]
+ },
+ "back": {
+  "calls": [
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the focus"
+   }
+  ]
+ },
+ "busy": {
+  "calls": [
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a .spinner after the button pressed; aria-disabled on it and Apply; aria-busy on its area"
+   }
+  ]
+ },
+ "settle": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.activeElement"
+   }
+  ]
+ },
+ "run": {
+  "calls": [
+   "relBulkKind",
+   "busy",
+   "relBulkNotice",
+   "pick",
+   "update",
+   "notice",
+   "back",
+   "settle",
+   "panelOpen",
+   "careers-industry-core/assets/relationships.js#R.api",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/bulk"
+   }
+  ]
+ },
+ "run.mine": {},
+ "trash": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a row's [data-trash]"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships-panel.js",
+    "note": "as `cicRel.bulk.trash()`, from the panel's Move to Trash"
+   }
+  ],
+  "calls": [
+   "relBulkKind",
+   "relBulkConfirm",
+   "run"
+  ]
+ },
+ "apply": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on #cic-rel-bulk-apply"
+   }
+  ],
+  "calls": [
+   "$",
+   "picked",
+   "say",
+   "nameOf",
+   "trash",
+   "run"
+  ]
+ },
+ "undo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on the notice's [data-undo]"
+   }
+  ],
+  "calls": [
+   "relBulkKind",
+   "busy",
+   "notice",
+   "relBulkNotice",
+   "settle",
+   "back",
+   "panelOpen",
+   "$",
+   "careers-industry-core/assets/relationships.js#R.api",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/untrash"
+   }
+  ]
+ }
+}

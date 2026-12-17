@@ -62,9 +62,9 @@ These write the rows directly. A real move goes through a [Session Change](/doma
 
 ### Running a background task now
 
-**`POST /cron/<hook>`** runs one of the plugin's scheduled tasks at once, with <Term k="wordpress">WordPress</Term>'s `do_action`. On a real site, WordPress runs these on a timer it checks as people visit. The test site turns that timer off (`DISABLE_WP_CRON` in `docker-compose.yml`), so tasks run only when a test asks. That way a test knows exactly when the mail queue is sent or a reminder goes out.
+**`POST /cron/<hook>`** runs one of the plugin's scheduled tasks (or WordPress's daily emptying of the Trash) at once, with <Term k="wordpress">WordPress</Term>'s `do_action`. On a real site, WordPress runs these on a timer it checks as people visit. The test site turns that timer off (`DISABLE_WP_CRON` in `docker-compose.yml`), so tasks run only when a test asks. That way a test knows exactly when the mail queue is sent or a reminder goes out.
 
-Only eight hooks are allowed. Anything else answers 400, "Not a test task.":
+Only nine hooks are allowed. Anything else answers 400, "Not a test task.":
 
 | Hook | What waits there |
 |---|---|
@@ -76,6 +76,7 @@ Only eight hooks are allowed. Anything else answers 400, "Not a test task.":
 | `cic_expo_daily` | The Expo's daily tasks. |
 | `cic_analytics_flush` | Sending the queued analytics events to PostHog, which the test site keeps instead ([`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) runs it). |
 | `cic_analytics_erase` | Asking PostHog to delete the people an Erasure or Account Deletion queued, which the test site keeps instead ([`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) runs it). |
+| `wp_scheduled_delete` | WordPress's own daily emptying of the Trash. It runs with `wp_doing_cron` answering true for that call only, as it would on a real cron run, so [`cic_org_keep_trash`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_keep_trash) and [`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash) see a cron run. Spec `57-bulk-actions` runs it. |
 
 The Expo's hourly job is not on the list: `/expo-tick` runs it instead, with a time the test chooses.
 

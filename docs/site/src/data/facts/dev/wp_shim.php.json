@@ -17,6 +17,15 @@
    }
   ]
  },
+ "WP_Error::get_error_code": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the Listed and Bulk actions checks"
+   }
+  ]
+ },
  "WP_REST_Response::__construct": {},
  "WP_REST_Response::header": {},
  "is_wp_error": {
@@ -394,7 +403,7 @@
    {
     "kind": "global",
     "name": "$GLOBALS['__meta']",
-    "note": "filled by checks directly; `$single` ignored, `''` when missing"
+    "note": "filled by checks directly, or by `update_post_meta` while `__meta_write` is set; `$single` ignored, `''` when missing"
    }
   ]
  },
@@ -554,12 +563,47 @@
  "post_type_supports": {},
  "is_preview": {},
  "update_post_meta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the Listed and In the Strip checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__meta_write']"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__meta']",
+    "note": "only while `__meta_write` is set"
+   }
+  ],
   "assumes": [
-   "Returns `true` but writes nothing, so `get_post_meta` cannot read the value back."
+   "Returns `true` whether or not it wrote."
   ]
  },
  "get_the_terms": {},
- "get_post_type": {},
+ "get_post_type": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the Trash checks, through the lifted `cic_rel_untrash_status`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__post_type']",
+    "note": "`[ id => type ]`, filled by checks directly; `false` when missing"
+   }
+  ]
+ },
  "trailingslashit": {},
  "is_ssl": {},
  "wp_unique_id": {

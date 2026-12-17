@@ -6,7 +6,7 @@ In the Organizations list (and the Contacts list), pressing a name opens a panel
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 92. With facts: 54.
+Documented: 94. With facts: 57.
 
 ## `relFoldOpen`
 
@@ -296,6 +296,8 @@ Builds a route's path from its parts: `path('org', 12)` is `rel/org/12`.
 
 Says whether the panel is showing.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#still`
 - Facts: none recorded yet.
 
 ## `motion`
@@ -317,6 +319,7 @@ Writes one HTML attribute with its value escaped: ` name="value"`.
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#events`
   - `careers-industry-core/assets/relationships-panel.js#knowledge`
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
   - `careers-industry-core/assets/relationships-panel.js#orgFacts`
   - `careers-industry-core/assets/relationships-panel.js#subs`
   - `careers-industry-core/assets/relationships-panel.js#taskRow`
@@ -428,6 +431,7 @@ One `<input>`, with its ID, name, value and type.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - Facts: none recorded yet.
 
 ## `area`
@@ -437,6 +441,8 @@ One `<input>`, with its ID, name, value and type.
 
 One `<textarea>`, with its ID, name, text, placeholder and height.
 
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - Facts: none recorded yet.
 
 ## `sel`
@@ -459,6 +465,7 @@ A labelled field: its label, its control and any help, in a box its refusals are
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - Facts: none recorded yet.
 
 ## `locked`
@@ -526,6 +533,7 @@ The end of a form: a place for a refusal that belongs to no field, then the butt
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - Facts: none recorded yet.
 
 ## `submit`
@@ -537,6 +545,7 @@ A form's main button, the one that sends it.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - Facts: none recorded yet.
 
 ## `log`
@@ -707,25 +716,51 @@ One task in the Tasks fold: its title, due line, chips and buttons, or its form 
 - Id: `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgDetails` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.
+An Organization's Details: Name, Website, Location and Email domains, Save details, the link to the full edit screen, and Move to Trash.
 
-- Facts: none recorded yet.
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#fld`
+  - `careers-industry-core/assets/relationships-panel.js#inp`
+  - `careers-industry-core/assets/relationships-panel.js#area`
+  - `careers-industry-core/assets/relationships-panel.js#formEnd`
+  - `careers-industry-core/assets/relationships-panel.js#submit`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+  - `careers-industry-core/assets/relationships-panel.js#trashBtn`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the full panel's Details form`: Name, Website, Location, Email domains, Save details, Open the full edit screen and Move to Trash
 
 ## `orgFacts`
 
 - Id: `careers-industry-core/assets/relationships-panel.js#orgFacts`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgFacts` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-An Organization's Details as text, for the plain panel: Website, Location and Email domains, and an "Edit details" button to its edit screen.
+An Organization's Details as text, for the plain panel: Website, Location and Email domains, an "Edit details" button to its edit screen, and Move to Trash.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`
 - Calls:
   - `careers-industry-core/assets/relationships-panel.js#locked`
   - `careers-industry-core/assets/relationships-panel.js#attr`
+  - `careers-industry-core/assets/relationships-panel.js#trashBtn`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - output `the plain panel's Details`: Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen
+  - output `the plain panel's Details`: Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen, and Move to Trash
+
+## `trashBtn`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#trashBtn`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-trashBtn` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+An Organization's "Move to Trash" button in its Details.
+
+- Runs when:
+  - test `dev/checks.php`: the rel panel checks read its markup
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#orgDetails`
+  - `careers-industry-core/assets/relationships-panel.js#orgFacts`
+- Sends:
+  - output `<button type="button" class="button button-delete" data-p="trash">Move to Trash</button>`
 
 ## `orgOptions`
 
@@ -1269,3 +1304,16 @@ Draws the open record again from the data it has, keeping what staff typed, unle
   - `careers-industry-core/assets/relationships.js#R.load`
 - Assumes:
   - Not while a save is out (P.busy): its answer draws the panel, and a refusal’s messages go in the form on screen.
+
+## `still`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#still`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-still` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Says whether the panel still shows the record whose Move to Trash was pressed.
+
+- Runs when:
+  - js-event `the answer to a panel's Move to Trash`: through `cicRel.bulk.trash()`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#isOpen`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)

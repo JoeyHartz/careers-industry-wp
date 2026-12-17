@@ -736,19 +736,65 @@
  "orgFacts": {
   "calls": [
    "locked",
-   "attr"
+   "attr",
+   "trashBtn"
   ],
   "sends": [
    {
     "kind": "output",
     "name": "the plain panel's Details",
-    "note": "Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen"
+    "note": "Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen, and Move to Trash"
    }
   ],
   "triggers": [
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js"
+   }
+  ]
+ },
+ "orgDetails": {
+  "calls": [
+   "fld",
+   "inp",
+   "area",
+   "formEnd",
+   "submit",
+   "attr",
+   "trashBtn"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the full panel's Details form",
+    "note": "Name, Website, Location, Email domains, Save details, Open the full edit screen and Move to Trash"
+   }
+  ]
+ },
+ "trashBtn": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<button type=\"button\" class=\"button button-delete\" data-p=\"trash\">Move to Trash</button>"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the rel panel checks read its markup"
+   }
+  ]
+ },
+ "still": {
+  "calls": [
+   "isOpen"
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "the answer to a panel's Move to Trash",
+    "note": "through `cicRel.bulk.trash()`"
    }
   ]
  }

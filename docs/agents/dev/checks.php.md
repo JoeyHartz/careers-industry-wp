@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 49. With facts: 45.
+Documented: 53. With facts: 49.
 
 ## `fn_body`
 
@@ -680,6 +680,60 @@ Lists the headings in a page pattern that are no longer any of a page's wording 
 - Assumes:
   - A heading matches a default only when its text, with entities decoded and spaces trimmed, is exactly a string in that page's defaults.
   - Only `<h2>` headings are compared; eyebrows and paragraphs aren't.
+
+## `cic_org_list_requests`
+
+- Id: `dev/checks.php#cic_org_list_requests`
+- Page: `/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_org_list_requests` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx`)
+
+A stand-in for the waiting requests to be listed: whatever a check put in `$GLOBALS['__sl_req']`.
+
+- Runs when:
+  - test `dev/checks.php`: the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__sl_req']`
+
+## `cic_org_list_blocked`
+
+- Id: `dev/checks.php#cic_org_list_blocked`
+- Page: `/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_org_list_blocked` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx`)
+
+A stand-in for why a request can't be approved yet: the words a check set for that ID.
+
+- Runs when:
+  - test `dev/checks.php`: the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__sl_blocked']`
+
+## `cic_org_list_decide`
+
+- Id: `dev/checks.php#cic_org_list_decide`
+- Page: `/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_org_list_decide` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx`)
+
+A stand-in for approving or declining a request: it records the call and hands back what a check chose.
+
+- Runs when:
+  - test `dev/checks.php`: the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__sl_decide_ret']`
+- Writes:
+  - global `$GLOBALS['__sl_decide']`
+
+## `cic_bust_site_data`
+
+- Id: `dev/checks.php#cic_bust_site_data`
+- Page: `/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_bust_site_data` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx`)
+
+A stand-in for rebuilding the public data: it counts the calls.
+
+- Runs when:
+  - test `dev/checks.php`: the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['__sl_bust']`
 
 ## `inline_script_calls`
 

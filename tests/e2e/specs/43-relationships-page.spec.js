@@ -491,11 +491,16 @@ test('every Administrator sees the Organizations list; Manage relationships adds
   await login(page, 'admin');
   await takePermission(page);
   const menu = () => page.locator('#toplevel_page_cic-orgs .wp-submenu a').evaluateAll((as) => as.map((a) => a.textContent.trim()));
+  // how many Organizations WordPress's own table counts in the Trash (an earlier test here left one there)
+  await page.goto('/wp-admin/edit.php?post_type=ci_org');
+  const count = page.locator('.subsubsub .trash .count');
+  const inTrash = (await count.count()) ? parseInt((await count.innerText()).replace(/\D/g, ''), 10) : 0;
   await page.goto('/wp-admin/');
   expect(await menu()).toEqual(['Organizations', 'Proposals', 'Settings']);
   await openPage(page);
   await expect(page.locator('.wrap h1')).toHaveText('Partners');
-  await expect(page.locator('.wrap .page-title-action')).toHaveText(['Add Organization']);
+  // Add Organization, and Trash ({n}) while the Trash holds any
+  await expect(page.locator('.wrap .page-title-action')).toHaveText(inTrash ? ['Add Organization', `Trash (${inTrash})`] : ['Add Organization']);
   await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Proposals', 'Settings']);
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations by name, email domain or member');
   // the list without relationship data: listing segments, no Contacts
@@ -515,9 +520,10 @@ test('every Administrator sees the Organizations list; Manage relationships adds
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
   await expect(page.locator('#cic-rel [role="tab"], #cic-rel [role="tablist"], #cic-rel h1')).toHaveCount(0); // the menu and the tab row above are the tabs
   await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Import and export', 'Settings']);
-  // only the count line is announced; the list is not read again on each keystroke
+  // only the count line, the Bulk actions count and the Bulk actions notice are announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
-  expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);
+  expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').evaluateAll((els) => els.map((e) => e.id || e.firstElementChild.id)))
+    .toEqual(['cic-rel-bulk-n', 'cic-rel-notice', 'cic-rel-count']);
   await expect(page.locator('#cic-rel-list')).not.toHaveAttribute('aria-live', /.*/);
 });
 
@@ -900,7 +906,7 @@ test('links and keyboard', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   expect(new URL(page.url()).hash).toBe('');
-  const acmeRow = page.locator(`#cic-rel-list [data-open="org"][data-id="${acme.oid}"]`);
+  const acmeRow = page.locator(`#cic-rel-list .cic-rel__name[data-open="org"][data-id="${acme.oid}"]`);
   await expect(acmeRow).toBeFocused();
 
   // opened from the row: the folds staff open stay open next time
@@ -927,7 +933,7 @@ test('links and keyboard', async ({ page }) => {
   await expect(acmeRow).toBeFocused();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cicRelFolds')))).toMatchObject({ 'org:members': true, 'org:contacts': false });
   await openPage(page);
-  await page.locator(`#cic-rel-list [data-open="org"][data-id="${acme.oid}"]`).click();
+  await page.locator(`#cic-rel-list .cic-rel__name[data-open="org"][data-id="${acme.oid}"]`).click();
   await expect(foldButton(panel, 'members')).toHaveAttribute('aria-expanded', 'true');
   await expect(foldButton(panel, 'contacts')).toHaveAttribute('aria-expanded', 'false');
   await expect(foldButton(panel, 'contacts')).toContainText('E2E Relp Dana Lee');

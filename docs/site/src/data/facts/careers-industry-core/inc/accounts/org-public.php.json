@@ -743,6 +743,112 @@
    "Approving an organization that is already Listed still deletes the request and sends `org_listing_approved`."
   ]
  },
+ "cic_org_set_listed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `listed:` checks, lifted and run with stand-ins"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_org_list_requests",
+   "cic_org_list_blocked",
+   "cic_org_list_decide",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "through `cic_org_list_requests`, only when turning it on"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its status, through `cic_org_list_blocked`, when a request waits"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "deleted when off; set to `time()` when on and not set (through `cic_org_list_decide` when a request waits)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted when on and no request waits for a decision, or by `cic_org_list_decide` when it approves one"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted when Listed changed, through `cic_bust_site_data` or `cic_org_list_decide`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_list_approved` line, through `cic_org_list_decide`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "org_listing_approved",
+    "note": "through `cic_org_list_decide`, when it is turned on while a request waits and the Organization is published"
+   },
+   {
+    "kind": "response",
+    "name": "true, false or a WP_Error",
+    "note": "`cic_org_list_blocked` (with `cic_org_list_blocked()`'s sentence), or `cic_org_list_decide`'s error"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person may edit the Organization.",
+   "A request on an Organization past the first 200 that `cic_org_list_requests` reads isn't seen as waiting."
+  ]
+ },
+ "cic_org_set_strip": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `strip:` checks, lifted and run"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_strip"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_strip",
+    "note": "1, or deleted"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted when it changed, through `cic_bust_site_data`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person may edit the Organization."
+  ]
+ },
  "cic_org_logo_remove": {
   "triggers": [
    {

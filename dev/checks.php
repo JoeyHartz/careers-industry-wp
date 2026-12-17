@@ -2823,7 +2823,7 @@ check( 'waitlist: ordered by when each joined (a sign-up again keeps its old row
 $pm_a2 = (string) file_get_contents( "$core/accounts/perms.php" );
 check( 'permissions: a save with no overrides deletes the key, and the list reads only non-empty ones', false !== strpos( $pm_a2, "delete_user_meta( \$uid, 'cic_perm_over' );" ) && false !== strpos( $pm_a2, "'value'   => [ '', 'a:0:{}' ]," ) && false === strpos( $pm_a2, "'meta_compare' => 'EXISTS'" ) );
 $og_a2 = (string) file_get_contents( "$core/accounts/orgs.php" );
-check( 'organization: ticking Listed says why when the waiting request could not be approved', before( $og_a2, "\$res = cic_org_list_decide( \$id, true );", "cic_flash( 'warning', 'Not Listed: ' . \$res->get_error_message() );" ) );
+check( 'organization: ticking Listed says why when the waiting request could not be approved', false !== strpos( fn_body( "$core/accounts/org-public.php", 'cic_org_set_listed' ), 'return cic_org_list_decide( $oid, true );' ) && before( $og_a2, "\$listed = cic_org_set_listed( \$id,", "cic_flash( 'warning', 'Not Listed: ' . \$listed->get_error_message() );" ) );
 $em_a2 = substr( $og_a2, (int) strpos( $og_a2, "if ( empty( \$_GET['cic_empmail'] ) ) {" ), 3000 );
 check( 'work email link: opening it only asks; the button confirms and uses the link up', in_order( strpos( $em_a2, 'if ( ! cic_is_post() ) {' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t, false )" ), strpos( $em_a2, '<form method="post">' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t ) )" ), strpos( $em_a2, "\$r['status'] = 'pending';" ) ) );
 $vf_a5 = substr( $ext26, (int) strpos( $ext26, "if ( empty( \$_GET['cic_verify'] ) ) {" ), 3000 );
@@ -4267,7 +4267,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, bulk, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'bulk', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4467,6 +4467,41 @@ if ( '' !== $ctSrc ) {
 	check( 'contacts: staff deleting a Contact for good is left alone', null === cic_contact_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
 	unset( $GLOBALS['__cron'] );
 	check( 'contacts: the Trash guard is on pre_delete_post with both arguments', false !== strpos( $ctSrc, "add_filter( 'pre_delete_post', 'cic_contact_keep_trash', 10, 2 );" ) );
+	// The Trash rules for Organizations and Contacts (relationships/trash.php): Members guard, kept in the Trash, restored as they were
+	$trFile = "$core/relationships/trash.php";
+	$trSrc  = (string) @file_get_contents( $trFile );
+	check( 'trash: relationships/trash.php exists', '' !== $trSrc );
+	if ( '' !== $trSrc ) {
+		foreach ( [ 'cic_org_members_reason', 'cic_org_keep_trash', 'cic_rel_untrash_status' ] as $fn ) lift( $trFile, $fn );
+		check( 'trash: an Organization with 1 Member says so in the singular', 'has 1 Member: move or remove them first' === cic_org_members_reason( 1 ) );
+		check( 'trash: an Organization with 3 Members says how many', 'has 3 Members: move or remove them first' === cic_org_members_reason( 3 ) );
+		$GLOBALS['__cron'] = true;
+		check( 'trash: cron can\'t delete an Organization for good (the Trash emptying)', false === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org' ] ) );
+		check( 'trash: cron can\'t delete a trashed Organization either', false === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org', 'post_status' => 'trash' ] ) );
+		check( 'trash: cron still deletes an auto-draft Organization (WordPress\'s own cleanup)', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org', 'post_status' => 'auto-draft' ] ) );
+		check( 'trash: cic_org_keep_trash leaves a Contact to cic_contact_keep_trash', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_contact' ] ) );
+		check( 'trash: cron still deletes other posts', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_event' ] ) );
+		$GLOBALS['__cron'] = false;
+		check( 'trash: staff deleting an Organization for good is left alone', null === cic_org_keep_trash( null, (object) [ 'post_type' => 'ci_org' ] ) );
+		unset( $GLOBALS['__cron'] );
+		$GLOBALS['__post_type'] = [ 31 => 'ci_org', 32 => 'ci_contact', 33 => 'ci_event', 34 => 'post' ];
+		check( 'trash: a restored Organization gets back the state it had', 'publish' === cic_rel_untrash_status( 'draft', 31, 'publish' ) && 'private' === cic_rel_untrash_status( 'draft', 31, 'private' ) );
+		check( 'trash: a restored Contact gets back the state it had', 'publish' === cic_rel_untrash_status( 'draft', 32, 'publish' ) && 'pending' === cic_rel_untrash_status( 'draft', 32, 'pending' ) );
+		check( 'trash: other posts are restored as WordPress decides', 'draft' === cic_rel_untrash_status( 'draft', 33, 'publish' ) && 'draft' === cic_rel_untrash_status( 'draft', 34, 'publish' ) );
+		check( 'trash: a previous state of trash or auto-draft isn\'t given back', 'draft' === cic_rel_untrash_status( 'draft', 31, 'trash' ) && 'draft' === cic_rel_untrash_status( 'draft', 32, 'auto-draft' ) );
+		unset( $GLOBALS['__post_type'] );
+		$trRef = fn_body( $trFile, 'cic_org_trash_refusal' );
+		check( 'trash: cic_org_trash_refusal reads the post or ID, answers only for an Organization, and counts its Members', false !== strpos( $trRef, 'get_post( $post )' ) && false !== strpos( $trRef, "'ci_org' !== \$post->post_type" ) && false !== strpos( $trRef, 'count( cic_org_members( $post->ID ) )' ) && false !== strpos( $trRef, 'cic_org_members_reason( $k )' ) );
+		$trGuard = block( $trSrc, "add_filter(\n\t'pre_trash_post'", '(' );
+		check( 'trash: the Members guard is on pre_trash_post with both arguments', (bool) preg_match( '/,\s*10,\s*2\s*\)$/', $trGuard ) && false !== strpos( $trGuard, 'cic_org_trash_refusal( $post )' ) );
+		check( 'trash: the guard stops wp-admin screens with a 409 and a back link, and only there; elsewhere it refuses with false', in_order( strpos( $trGuard, "if ( '' === \$why ) {" ), strpos( $trGuard, 'return $check;' ), strpos( $trGuard, 'if ( is_admin() && ! wp_doing_ajax() ) {' ), strpos( $trGuard, 'wp_die(' ), strpos( $trGuard, 'return false;' ) ) && 1 === substr_count( $trGuard, 'wp_die(' ) && false !== strpos( $trGuard, "'response'  => 409" ) && false !== strpos( $trGuard, "'back_link' => true" ) );
+		check( 'trash: wp-admin\'s refusal names the Organization and the reason', false !== strpos( $trGuard, "'Not moved to the Trash: “' . cic_ptitle( get_post( \$post )->ID ) . '” ' . \$why . '.'" ) );
+		check( 'trash: Delete permanently is left alone (no Members guard on pre_delete_post)', 1 === substr_count( $trSrc, "'pre_delete_post'" ) );
+		check( 'trash: the Organization Trash keeper is on pre_delete_post with both arguments', false !== strpos( $trSrc, "add_filter( 'pre_delete_post', 'cic_org_keep_trash', 10, 2 );" ) );
+		check( 'trash: the restore rule is on wp_untrash_post_status with all three arguments', false !== strpos( $trSrc, "add_filter( 'wp_untrash_post_status', 'cic_rel_untrash_status', 10, 3 );" ) );
+	}
+	$trTabs = fn_body( "$core/admin-menu.php", 'cic_orgs_tabs' );
+	check( 'trash: Partners › Organizations has Add Organization and, when it holds any, the Trash next to its title', false !== strpos( $trTabs, "(int) ( wp_count_posts( 'ci_org' )->trash ?? 0 )" ) && false !== strpos( $trTabs, "[ 'Add Organization', admin_url( 'post-new.php?post_type=ci_org' ) ]" ) && false !== strpos( $trTabs, "[ [ 'Trash (' . \$trash . ')', admin_url( 'edit.php?post_type=ci_org&post_status=trash' ) ] ]" ) );
 	// the post type and taxonomy
 	$ctReg = fn_body( $ctFile, 'cic_contact_register' );
 	$ctPt  = preg_replace( "/\s+/", " ", block( $ctReg, "register_post_type(\n\t\t'ci_contact'", "(" ) );
@@ -5618,14 +5653,14 @@ foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir 
 		}
 	}
 }
-check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/rest.php' ] === $rrIn );
+check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php and, for Bulk actions, bulk.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/bulk.php', 'careers-industry-core/inc/relationships/rest.php' ] === ( function ( $l ) { sort( $l ); return $l; } )( $rrIn ) );
 
 // ---------- Relationships: the Organizations page (lists and search) ----------
 $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, bulk, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'bulk', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 $rpTabs = fn_body( "$core/admin-menu.php", 'cic_orgs_tabs' );
 check( 'rel page: Partners\' tabs are Organizations, Contacts, Tasks, Proposals, Import and export, Settings, the relationship tabs only with cic_rel_can()', false !== strpos( $rpTabs, '$rel  = cic_rel_can();' ) && false !== strpos( $rpTabs, "'orgs' !== \$k && ( ! \$needs || \$rel )" ) && false !== strpos( $rpTabs, "array_flip( [ 'orgs', 'contacts', 'tasks' ] )" ) && (bool) preg_match( "/const CIC_REL_APP_TABS = \[\s*'orgs'     => \[ 'Organizations', false \],\s*'contacts' => \[ 'Contacts', true \],\s*'tasks'    => \[ 'Tasks', true \],\s*'io'       => \[ 'Import and export', true \],\s*\];/", $rpSrc ) );
@@ -5644,7 +5679,7 @@ check( 'rel page: the script cic-relationships-tasks loads after cic-relationshi
 check( 'rel page: the shell has the hidden Import and export region', false !== strpos( $rpP, '<div class="cic-rel__io" id="cic-rel-io" hidden></div>' ) );
 check( 'rel page: a Contact with an account to confirm (and none connected) shows Account to confirm in the list (confirm in the index)', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_index_data' ), '\'confirm\'   => ! (int) $m( \'user\' ) && array_filter( (array) get_post_meta( $p->ID, \'cic_contact_maybe\', true ) ) ? true : false,' ) && false !== strpos( $rpJs, "else if (c.confirm) chips += '<span class=\"cic-rel__chip is-confirm\">Account to confirm</span>';" ) );
 check( 'rel page: the plain list names its segment group Listing', false !== strpos( $rpJs, "aria-label=\"' + (kind === 'contacts' ? 'Contacts' : FULL ? 'Relationship' : 'Listing') + '\">'" ) );
-check( 'rel page: the shell has no heading or tab row of its own (the menu and cic_hub_nav() are the tabs), the search box, the count line as the only live region and the empty panel', false === strpos( $rpP, '<h1' ) && false === strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, "'Search Organizations and Contacts by name, email or employer'" ) && false !== strpos( $rpP, "'Search Organizations by name, email domain or member'" ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && false === strpos( $rpP, 'aria-live' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
+check( 'rel page: the shell has no heading or tab row of its own (the menu and cic_hub_nav() are the tabs), the search box, the count line and the Bulk actions notice as the only live regions and the empty panel', false === strpos( $rpP, '<h1' ) && false === strpos( $rpP, 'role="tablist"' ) && false !== strpos( $rpP, "'Search Organizations and Contacts by name, email or employer'" ) && false !== strpos( $rpP, "'Search Organizations by name, email domain or member'" ) && false !== strpos( $rpP, 'id="cic-rel-count" role="status"' ) && 1 === substr_count( $rpP, 'aria-live' ) && false !== strpos( $rpP, 'id="cic-rel-notice" tabindex="-1" aria-live="polite"' ) && 1 === substr_count( $rpP, 'role="status"' ) && false !== strpos( $rpP, 'id="cic-rel-panel"' ) && false !== strpos( $rpP, 'id="cic-rel-scrim"' ) );
 check( 'rel page: the shell refuses anyone who isn\'t an Administrator, even when called', false !== strpos( $rpP, "current_user_can( 'manage_options' )" ) && false !== strpos( $rpP, 'wp_die(' ) );
 // the pure helpers of relationships.js, lifted and run in node
 $rpFns = '';
@@ -5688,11 +5723,115 @@ check( 'rel page: no property is joined into a string without relEsc() (' . impl
 check( 'rel page: the API sends the nonce, JSON, same-origin credentials and no-store', false !== strpos( $rpJs, "'X-WP-Nonce'" ) && false !== strpos( $rpJs, "credentials: 'same-origin'" ) && false !== strpos( $rpJs, "cache: 'no-store'" ) );
 check( 'rel page: the search waits 150 ms after typing', (bool) preg_match( '/setTimeout\(function \(\) \{[^}]*\}, 150\)/', $rpJs ) );
 
+// ---------- Relationships: Bulk actions on the lists (relationships-bulk.js; phase 1, Organizations) ----------
+$rbFile = "$ROOT/careers-industry-core/assets/relationships-bulk.js";
+$rbJs   = (string) @file_get_contents( $rbFile );
+check( 'rel bulk: assets/relationships-bulk.js exists', '' !== $rbJs );
+$rbSyntax = 1;
+if ( '' !== $rbJs ) {
+	exec( 'node --check ' . escapeshellarg( $rbFile ) . ' 2>&1', $rbSyntaxOut, $rbSyntax );
+}
+check( 'rel bulk: node --check passes on relationships-bulk.js', 0 === $rbSyntax );
+$rbFns = '';
+foreach ( [ 'relPlural', 'relBulkKind', 'relBulkNotice', 'relBulkConfirm' ] as $rbName ) {
+	$rbOne = js_fn_src( $rbJs, $rbName );
+	check( "rel bulk: $rbName() is a top-level function in relationships-bulk.js", '' !== $rbOne );
+	$rbFns .= $rbOne . "\n";
+}
+$rbOut = js_run(
+	$rbFns . 'var A = { id: 1, name: "Acme" }, B = { id: 2, name: "Beta" }; console.log(JSON.stringify({'
+	. 'p1: relPlural(1, "Organization", "Organizations"), p3: relPlural(3, "Organization", "Organizations"),'
+	. 't2: relBulkNotice("orgs", "trash", { changed: [A, B], same: 0, skipped: [] }),'
+	. 't1s: relBulkNotice("orgs", "trash", { changed: [A], same: 0, skipped: [ { id: 3, name: "Acme", reason: "has 2 Members: move or remove them first" } ] }),'
+	. 'f3: relBulkNotice("orgs", "listed-on", { changed: [A, B, { id: 3, name: "C" }], same: 0, skipped: [] }),'
+	. 'f1: relBulkNotice("orgs", "rel", { changed: [A], same: 0, skipped: [] }),'
+	. 'same: relBulkNotice("orgs", "strip-on", { changed: [], same: 2, skipped: [] }),'
+	. 'skip1: relBulkNotice("orgs", "rel", { changed: [], same: 0, skipped: [ { id: 9, name: "X", reason: "you can’t change it" } ] }),'
+	. 'skip2: relBulkNotice("orgs", "rel", { changed: [A], same: 1, skipped: [ { id: 9, name: "X", reason: "you can’t change it" }, { id: 8, name: "Y", reason: "has Members, so it can’t be a Prospect" } ] }),'
+	. 'un2: relBulkNotice("orgs", "untrash", { changed: [A, B], skipped: [] }), un1: relBulkNotice("orgs", "untrash", { changed: [A], skipped: [] }),'
+	. 't0: relBulkNotice("orgs", "trash", { changed: [], same: 0, skipped: [ { id: 3, name: "Acme", reason: "has 1 Member: move or remove them first" } ] }),'
+	. 'c1: relBulkConfirm("orgs", 1, "Acme"), c4: relBulkConfirm("orgs", 4, ""),'
+	. 'menuFull: relBulkKind("orgs").menu.map(function (m) { return m[1]; }), menuPlain: relBulkKind("orgs").menu.filter(function (m) { return !m[2]; }).map(function (m) { return m[1]; }),'
+	. 'route: relBulkKind("orgs").route, none: relBulkKind("tasks")'
+	. '}));'
+);
+check( 'rel bulk: node ran the helpers', is_array( $rbOut ) );
+$rbOut = is_array( $rbOut ) ? $rbOut : [];
+check( 'rel bulk: relPlural says "1 Organization" and "3 Organizations"', '1 Organization' === ( $rbOut['p1'] ?? '' ) && '3 Organizations' === ( $rbOut['p3'] ?? '' ) );
+check( 'rel bulk: trashing 2 says "2 Organizations moved to the Trash." with Undo', [ 'lines' => [ '2 Organizations moved to the Trash.' ], 'undo' => true ] === ( $rbOut['t2'] ?? null ) );
+check( 'rel bulk: trashing 1 with 1 refused names it and its reason on a second line', [ 'lines' => [ '1 Organization moved to the Trash.', '1 not moved to the Trash: Acme (has 2 Members: move or remove them first).' ], 'undo' => true ] === ( $rbOut['t1s'] ?? null ) );
+check( 'rel bulk: a field change says "3 Organizations changed." / "1 Organization changed.", no Undo', [ 'lines' => [ '3 Organizations changed.' ], 'undo' => false ] === ( $rbOut['f3'] ?? null ) && [ 'lines' => [ '1 Organization changed.' ], 'undo' => false ] === ( $rbOut['f1'] ?? null ) );
+check( 'rel bulk: nothing changed (all the same) says "Nothing changed."', [ 'lines' => [ 'Nothing changed.' ], 'undo' => false ] === ( $rbOut['same'] ?? null ) );
+check( 'rel bulk: nothing changed and one skipped adds "1 not changed: X (you can’t change it)."', [ 'lines' => [ 'Nothing changed.', '1 not changed: X (you can’t change it).' ], 'undo' => false ] === ( $rbOut['skip1'] ?? null ) );
+check( 'rel bulk: two skipped are joined with ", "', [ '1 Organization changed.', '2 not changed: X (you can’t change it), Y (has Members, so it can’t be a Prospect).' ] === ( $rbOut['skip2']['lines'] ?? null ) );
+check( 'rel bulk: Undo says "2 Organizations restored." / "1 Organization restored.", with no Undo of its own', [ 'lines' => [ '2 Organizations restored.' ], 'undo' => false ] === ( $rbOut['un2'] ?? null ) && [ '1 Organization restored.' ] === ( $rbOut['un1']['lines'] ?? null ) );
+check( 'rel bulk: a trash that moved nothing has no Undo', [ 'lines' => [ 'Nothing changed.', '1 not moved to the Trash: Acme (has 1 Member: move or remove them first).' ], 'undo' => false ] === ( $rbOut['t0'] ?? null ) );
+check( 'rel bulk: the confirm for one names it, for many counts them', 'Move “Acme” to the Trash? You can restore it from the Trash.' === ( $rbOut['c1'] ?? '' ) && 'Move 4 Organizations to the Trash? You can restore them from the Trash.' === ( $rbOut['c4'] ?? '' ) );
+check( 'rel bulk: the Organizations menu, in order; without Manage relationships the three Relationship ones are not drawn', [ 'Set Relationship to Prospect', 'Set Relationship to Engaged', 'Set Relationship to Dormant', 'Turn Listed on', 'Turn Listed off', 'Put In the Strip', 'Take out of the Strip', 'Move to Trash' ] === ( $rbOut['menuFull'] ?? null ) && [ 'Turn Listed on', 'Turn Listed off', 'Put In the Strip', 'Take out of the Strip', 'Move to Trash' ] === ( $rbOut['menuPlain'] ?? null ) );
+check( 'rel bulk: the list kind orgs calls the routes with kind org; a kind without Bulk actions has no config', 'org' === ( $rbOut['route'] ?? '' ) && array_key_exists( 'none', $rbOut ) && null === $rbOut['none'] );
+check( 'rel bulk: the script cic-relationships-bulk loads right after cic-relationships and before cic-relationships-panel, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-bulk', CIC_URL . 'assets/relationships-bulk.js', [ 'cic-relationships' ], CIC_VERSION, true );\n\twp_enqueue_script( 'cic-relationships-panel'," ) && in_order( strpos( $rpA, "wp_enqueue_script( 'cic-relationships'," ), strpos( $rpA, "'cic-relationships-bulk'" ), strpos( $rpA, "'cic-relationships-panel'" ) ) );
+check( 'rel bulk: the shell has the bar and the notice between the bars and the count line', in_order( strpos( $rpP, 'id="cic-rel-bars"' ), strpos( $rpP, '<div class="cic-rel__bulk" id="cic-rel-bulk" hidden></div>' ), strpos( $rpP, '<div class="cic-rel__notice" id="cic-rel-notice" tabindex="-1" aria-live="polite" hidden></div>' ), strpos( $rpP, 'id="cic-rel-count"' ) ) );
+$rbRow = js_fn_src( $rpJs, 'orgRow' );
+if ( '' === $rbRow && preg_match( '/  function orgRow\(o\) \{.*?\n  \}\n/s', $rpJs, $rbM ) ) {
+	$rbRow = $rbM[0];
+}
+$rbCells = js_fn_src( $rpJs, 'bulkOn' ) . "\n" . js_fn_src( $rpJs, 'pickCell' ) . "\n" . js_fn_src( $rpJs, 'rowActs' );
+$rbCellOut = js_run(
+	js_fn_src( $rpJs, 'relEsc' ) . "\n" . $rbCells . "\n"
+	. 'var BULK = ["orgs"], S = { tab: "orgs" }, R = { bulk: { isPicked: function (k, id) { return k === "orgs" && id === 7; } } };'
+	. 'var out = { box: pickCell("orgs", 7, "A & <B>"), box2: pickCell("orgs", 8, ""), acts: rowActs("orgs", 7, "A & <B>"), acts2: rowActs("orgs", 8, "") };'
+	. 'S.tab = "contacts"; out.offTab = pickCell("orgs", 7, "A") + rowActs("orgs", 7, "A"); out.offKind = pickCell("contacts", 7, "A") + rowActs("contacts", 7, "A");'
+	. 'BULK = ["orgs", "contacts"]; out.contacts = rowActs("contacts", 3, "Dana");'
+	. 'S.tab = "orgs"; R.bulk = null; out.noBulk = pickCell("orgs", 7, "A"); console.log(JSON.stringify(out));'
+);
+check( 'rel bulk: pickCell() draws the cic-rel__pick checkbox (checked from cicRel.bulk.isPicked) with its "Select {name}" label, the name escaped, (No name) for none', '<div class="cic-rel__pickc"><input type="checkbox" class="cic-rel__pick" id="cic-rel-pick-orgs-7" data-pick="orgs" value="7" checked><label class="screen-reader-text" for="cic-rel-pick-orgs-7">Select A &amp; &lt;B&gt;</label></div>' === ( $rbCellOut['box'] ?? '' ) && false !== strpos( $rbCellOut['box2'] ?? '', 'value="8">' ) && false !== strpos( $rbCellOut['box2'] ?? '', '>Select (No name)</label>' ) );
+check( 'rel bulk: rowActs() draws Open | Move to Trash, each with the row\'s name as screen-reader text (WCAG 2.4.6)', '<div class="cic-rel__acts"><button type="button" class="button-link" data-open="org" data-id="7">Open<span class="screen-reader-text"> A &amp; &lt;B&gt;</span></button> | <button type="button" class="button-link button-link-delete" data-trash="orgs" data-id="7" data-name="A &amp; &lt;B&gt;">Move to Trash<span class="screen-reader-text"> A &amp; &lt;B&gt;</span></button></div>' === ( $rbCellOut['acts'] ?? '' ) && false !== strpos( $rbCellOut['acts2'] ?? '', 'Open<span class="screen-reader-text"> (No name)</span>' ) );
+check( 'rel bulk: pickCell() and rowActs() draw nothing off their list\'s tab, for a list not in BULK, or without cicRel.bulk; a Contact\'s opens its panel (phase 2)', '' === ( $rbCellOut['offTab'] ?? 'x' ) && '' === ( $rbCellOut['offKind'] ?? 'x' ) && '' === ( $rbCellOut['noBulk'] ?? 'x' ) && false !== strpos( $rbCellOut['contacts'] ?? '', 'data-open="contact" data-id="3"' ) && false !== strpos( $rbCellOut['contacts'] ?? '', 'data-trash="contacts"' ) );
+check( 'rel bulk: orgRow draws its checkbox and row actions with pickCell() and rowActs(), with no list hard-coded', false !== strpos( $rbRow, "var box = pickCell('orgs', o.id, o.name), acts = rowActs('orgs', o.id, o.name);" ) && false === strpos( $rbRow, "S.tab === 'orgs'" ) && false === strpos( $rbRow, 'cic-rel__pick' ) );
+check( 'rel bulk: contactRow has no checkbox or row actions in this phase', ( function ( $c ) { return '' !== $c && false === strpos( $c, 'cic-rel__pick' ) && false === strpos( $c, 'pickCell(' ) && false === strpos( $c, 'rowActs(' ); } )( js_fn_src( $rpJs, 'contactRow' ) ) );
+$rbRender = preg_match( '/  function render\(\) \{.*?\n  \}\n/s', $rpJs, $rbRm ) ? $rbRm[0] : '';
+check( 'rel bulk: render() hands the open tab\'s kind, the ids drawn and the ids matching to cicRel.bulk.sync(), and \'\' on To link', 2 === substr_count( $rbRender, 'if (R.bulk) R.bulk.sync(' ) && substr_count( $rbRender, 'R.bulk.sync(' ) === substr_count( $rbRender, 'if (R.bulk) R.bulk.sync(' ) && false !== strpos( $rbRender, "if (R.bulk) R.bulk.sync('', [], []);" ) && false !== strpos( $rbRender, 'if (R.bulk) R.bulk.sync(bk, ids(match.slice(0, S.shown)), ids(match));' ) );
+check( 'rel bulk: the search, a segment, a type and a filter clear the selection; Show more does not', false !== strpos( $rpJs, 'timer = setTimeout(function () { S.q = qEl.value; S.shown = PAGE; if (R.bulk) R.bulk.clear(); render(); }, 150);' ) && 2 === substr_count( $rpJs, "if (R.bulk) R.bulk.clear();\n    S.shown = PAGE;" ) && false === strpos( (string) block( $rpJs, "if (t.hasAttribute('data-more')) " ), 'clear()' ) );
+check( 'rel bulk: cicRel.bulk has picked, isPicked, clear, sync, trash and notice', false !== strpos( $rbJs, 'R.bulk = { picked: picked, isPicked: isPicked, clear: clear, sync: sync, trash: trash, notice: notice };' ) );
+check( 'rel bulk: the bar has Select all, the visually hidden Bulk actions menu, Apply, the live count, Select all {N} matching and its alert line', false !== strpos( $rbJs, 'id="cic-rel-pick-all"' ) && false !== strpos( $rbJs, '<label class="screen-reader-text" for="cic-rel-bulk-action">Bulk actions</label><select id="cic-rel-bulk-action"><option value="">Bulk actions</option>' ) && false !== strpos( $rbJs, '<button type="button" class="button" id="cic-rel-bulk-apply">Apply</button>' ) && false !== strpos( $rbJs, 'aria-live="polite"><span id="cic-rel-bulk-n">' ) && false !== strpos( $rbJs, 'class="button-link" id="cic-rel-bulk-every" hidden' ) && false !== strpos( $rbJs, "'Select all ' + " ) && false !== strpos( $rbJs, '<p class="cic-rel__bulk-msg" id="cic-rel-bulk-msg" role="alert"></p>' ) );
+check( 'rel bulk: Apply says "Select at least one row first." and "Choose a bulk action first."', false !== strpos( $rbJs, "'Select at least one row first.'" ) && false !== strpos( $rbJs, "'Choose a bulk action first.'" ) );
+check( 'rel bulk: the routes are rel/bulk and rel/untrash, called with the kind\'s route kind', false !== strpos( $rbJs, "R.api('rel/bulk', { body: body })" ) && false !== strpos( $rbJs, "R.api('rel/untrash', { body: { kind: k.route, ids: ids } })" ) );
+check( 'rel bulk: trash asks with window.confirm() first, and a cancel answers null', false !== strpos( $rbJs, 'window.confirm(relBulkConfirm(kind, ids.length, name))' ) && false !== strpos( $rbJs, 'return Promise.resolve(null);' ) );
+check( 'rel bulk: the notice draws its lines with relEsc(), Undo as a button, and takes the focus', false !== strpos( $rbJs, "'<p>' + relEsc(l) + '</p>'" ) && false !== strpos( $rbJs, '<button type="button" class="button" data-undo>Undo</button>' ) && false !== strpos( $rbJs, 'noticeEl.focus()' ) );
+check( 'rel bulk: after a change the selection clears and the list reloads with cicRel.refresh()', 2 <= substr_count( $rbJs, 'R.refresh()' ) );
+check( 'rel bulk (fix 1): a failed Apply, row trash or Undo says why in the notice without taking the focus, and the focus goes back to the button pressed (Undo kept, with the same records)', false !== strpos( $rbJs, "notice(e.message, null, kind, true, true);\n        if (!panelOpen()) back(from);" ) && false !== strpos( $rbJs, "notice(e.message, u.ids, u.kind, true, true);\n      if (!panelOpen()) back($('[data-undo]', noticeEl));" ) && false !== strpos( $rbJs, "if (!panelOpen() && !stay) noticeEl.focus();" ) && false !== strpos( $rbJs, "var to = el && el.isConnected && el.getClientRects().length ? el : apply && !barEl.hidden ? apply : noticeEl;" ) && false !== strpos( $rbJs, "t.getAttribute('data-name') || '', null, false, t)" ) && false !== strpos( $rbJs, ", null, true, from) : run(kind, p[0], ids, p[1] || '', null, true, from);" ) );
+check( 'rel bulk (fix 2): the count line is written only when its words change; the selected count speaks only for a tick, and the cleared count is set before the notice', false !== strpos( $rpJs, 'if (countEl.textContent !== count) countEl.textContent = count;' ) && false !== strpos( $rbJs, "live.setAttribute('aria-live', spoken ? 'polite' : 'off');" ) && 3 === substr_count( $rbJs, 'update(true);' ) && in_order( strpos( $rbJs, "update(); // the count changes quietly, before the notice speaks" ), strpos( $rbJs, 'if (!mine()) notice(r.lines, r.undo ? changed : null, kind);' ) ) );
+check( 'rel bulk (fix 3): sync() drops picked records that no longer match', false !== strpos( (string) block( $rbJs, 'function sync(kind, drawn, match) ' ), 'pick(B.kind, picked(B.kind).filter(function (id) { return !still[id]; }), false);' ) );
+check( 'rel bulk (fix 4): the list is drawn again when the index answered before relationships-bulk.js ran', false !== strpos( $rbJs, "if (R.data && R.render) R.render();\n})();" ) );
+check( 'rel bulk (fix 5): no trash starts while another Bulk action is under way', false !== strpos( $rbJs, 'if (!relBulkKind(kind) || !ids.length || B.busy) return Promise.resolve(null);' ) );
+check( 'rel bulk (fix 6): choosing an action clears the bar\'s message', false !== strpos( $rbJs, "if (ev.target.id === 'cic-rel-bulk-action') return say('');" ) );
+$rbBusy = js_fn_src( $rbJs, 'busy' );
+check( 'rel bulk (branch fix 4): while a route runs, the control pressed gets WordPress\'s spinner (no words) and aria-disabled (still focusable), Apply aria-disabled, the bar or the control\'s area aria-busy; all cleared after', false !== strpos( $rbBusy, "spin.className = 'spinner is-active cic-rel__spin';" ) && false !== strpos( $rbBusy, "el.insertAdjacentElement('afterend', spin);" ) && false !== strpos( $rbBusy, "area = el && el.isConnected ? (barEl.contains(el) ? barEl : el.parentNode) : null;" ) && false !== strpos( $rbBusy, "area.setAttribute('aria-busy', 'true');" ) && false !== strpos( $rbBusy, "[el, apply].filter(" ) && false !== strpos( $rbBusy, "x.setAttribute('aria-disabled', 'true');" ) && false !== strpos( $rbBusy, "area.removeAttribute('aria-busy');" ) && false !== strpos( $rbBusy, "x.removeAttribute('aria-disabled');" ) && false === strpos( $rbJs, '.disabled = true' ) );
+check( 'rel bulk (branch fix 4): run() marks from busy and clears it on the answer and on an error; Undo marks its button the same way', ( function ( $r, $u ) { return false !== strpos( $r, 'done = busy(from);' ) && 2 === substr_count( $r, 'done();' ) && false !== strpos( $u, 'done = busy(btn);' ) && 2 === substr_count( $u, 'done();' ); } )( js_fn_src( $rbJs, 'run' ), js_fn_src( $rbJs, 'undo' ) ) );
+check( 'rel bulk (branch fix 4): the spinner sits in the line, and a busy row\'s actions stay shown', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" ), '.spinner.cic-rel__spin { float: none;' ) && false !== strpos( (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" ), '.cic-rel__main > .cic-rel__acts[aria-busy="true"] { opacity: 1; }' ) );
+check( 'rel bulk (branch fix 5): the notice (with Undo) is drawn even with a side panel open, unless the panel that asked says it itself; it takes the focus only with no panel open', ( function ( $r ) { return false !== strpos( $r, 'if (!mine()) notice(r.lines, r.undo ? changed : null, kind);' ) && false === strpos( $r, 'if (!panelOpen()) notice(' ) && false !== strpos( $r, "var mine = function () { return typeof own === 'function' && !!own(); };" ); } )( js_fn_src( $rbJs, 'run' ) ) && false !== strpos( $rbJs, 'if (!panelOpen() && !stay) noticeEl.focus();' ) && false !== strpos( $rbJs, "return run(kind, 'trash', ids, '', after, whole, from, own);" ) );
+
 // ---------- Relationships: the side panel ----------
 $rsJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-panel.js" );
 check( 'rel panel: assets/relationships-panel.js exists', '' !== $rsJs );
 check( 'rel panel: the script is enqueued as cic-relationships-panel after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) );
 check( 'rel panel: without Manage relationships an Organization\'s page has only Members, Jobs and proposals, Events and Details as text, and no relationship header', false !== strpos( $rsJs, "var PLAIN = ['members', 'subs', 'events', 'details'];" ) && false !== strpos( $rsJs, "function plain(d) { return !!d && d.kind === 'org' && d.full === false; }" ) && false !== strpos( $rsJs, "if (plain(d)) return '<div class=\"cic-rel-p__head\">' + h + '</div>';" ) && false !== strpos( $rsJs, '(plain(d) ? orgFacts(d) : orgDetails(d))' ) );
+check( 'rel panel: an Organization\'s Move to Trash is a type=button data-p="trash" button after the full edit screen link (full panel) and after Edit details (plain panel), not on a Contact', ( function () use ( $rsJs ) {
+	$od = (string) substr( $rsJs, (int) strpos( $rsJs, 'function orgDetails(' ), 900 );
+	$of = (string) substr( $rsJs, (int) strpos( $rsJs, 'function orgFacts(' ), 600 );
+	$cd = (string) substr( $rsJs, (int) strpos( $rsJs, 'function contactDetails(' ), 4000 );
+	$btn = 'type="button" class="button button-delete" data-p="trash">Move to Trash</button>';
+	return false !== strpos( $rsJs, 'function trashBtn()' ) && false !== strpos( $rsJs, $btn )
+		&& false !== strpos( $od, 'Open the full edit screen</a>\' + trashBtn()' ) && strpos( $od, 'Save details' ) < strpos( $od, 'trashBtn()' )
+		&& false !== strpos( $of, 'Edit details</a> \' + trashBtn()' ) && false === strpos( $cd, 'trashBtn()' );
+} )() );
+check( 'rel panel: the trash click calls R.bulk.trash() with the open record\'s list kind, its name or (No name), after, the button pressed and still(); closes the panel when moved and says "Not moved to the Trash: " with say() in the status line when skipped, an error through say(), each only while the panel still shows that record', ( function () use ( $rsJs ) {
+	$h = (string) substr( $rsJs, (int) strpos( $rsJs, "if (p === 'trash')" ), 1500 );
+	return false !== strpos( $rsJs, "var LIST = { org: 'orgs', contact: 'contacts' };" ) && false !== strpos( $h, "var gone = P.id, kind = P.kind, still = function () { return isOpen() && P.kind === kind && P.id === gone; };" )
+		&& false !== strpos( $h, "R.bulk.trash(LIST[kind], [gone], d.name || '(No name)', function (a) {" ) && false !== strpos( $h, '}, false, t, still).catch(' )
+		&& false !== strpos( $h, 'if (hit) { if (still()) close(); return; }' ) && false === strpos( $h, "'orgs'" ) && 2 === substr_count( $h, 'if (still()) say(' )
+		&& false !== strpos( $h, "say('Not moved to the Trash: ' +" ) && false !== strpos( $h, "'you can’t change it'" ) && false !== strpos( $h, 'say(e.message' ) && false === strpos( $h, 'sorry(' );
+} )() );
 check( 'rel panel: the panel is a modal dialog labelled by its name heading', false !== strpos( $rpP, 'id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name"' ) && false !== strpos( $rsJs, 'id="cic-rel-p-name"' ) );
 check( 'rel panel: the panel has its own status line', false !== strpos( $rsJs, 'class="cic-rel-p__status" role="status"' ) );
 $rsFns = '';
@@ -7524,7 +7663,7 @@ $csRestKeys = [
 	'GET /ci/v1/rel/templates', 'POST /ci/v1/rel/templates', 'POST /ci/v1/rel/templates/(?P<id>\d+)', 'DELETE /ci/v1/rel/templates/(?P<id>\d+)',
 	'POST /ci/v1/rel/templates/(?P<id>\d+)/apply', 'POST /ci/v1/rel/plans', 'GET /ci/v1/rel/export', 'GET /ci/v1/rel/saved',
 	'GET /ci/v1/rel/saved/export', 'POST /ci/v1/rel/saved/prospect', 'GET /ci/v1/rel/knowledge', 'POST /ci/v1/rel/knowledge',
-	'POST /ci/v1/rel/knowledge/(?P<id>\d+)', 'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)', 'POST /ci/v1/rel/import/preview', 'POST /ci/v1/rel/import',
+	'POST /ci/v1/rel/knowledge/(?P<id>\d+)', 'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)', 'POST /ci/v1/rel/import/preview', 'POST /ci/v1/rel/import', 'POST /ci/v1/rel/bulk', 'POST /ci/v1/rel/untrash',
 	'GET /ci/v1/rel/people', 'POST /ci/v1/rel/people/(?P<key>[a-z0-9-]+)', 'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers',
 	'GET /ci/v1/reviews/survey/(?P<sid>\d+)', 'POST /ci/v1/reviews/survey/(?P<sid>\d+)', 'GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)',
 	'GET /ci/v1/reviews/reviewer/(?P<rid>\d+)', 'PATCH /ci/v1/reviews/reviewer/(?P<rid>\d+)', 'DELETE /ci/v1/reviews/reviewer/(?P<rid>\d+)',
@@ -7575,7 +7714,7 @@ $csRestOpen = [
 ];
 if ( function_exists( 'cic_soon_rest_routes' ) ) {
 	$csRows = cic_soon_rest_routes();
-	check( 'coming soon REST: the inventory has 129 rows', 129 === count( $csRestKeys ) && 129 === count( array_unique( $csRestKeys ) ) );
+	check( 'coming soon REST: the inventory has 131 rows', 131 === count( $csRestKeys ) && 131 === count( array_unique( $csRestKeys ) ) );
 	check( 'coming soon REST: cic_soon_rest_routes() holds exactly the inventory\'s 129 rows, in its order', $csRestKeys === array_keys( $csRows ) );
 	check( 'coming soon REST: every decision is open, self or closed', [] === array_diff( array_values( $csRows ), [ 'open', 'self', 'closed' ] ) );
 	check( 'coming soon REST: the open and self rows are exactly the 32 the inventory lists', 32 === count( $csRestOpen ) && $csRestOpen === array_filter( $csRows, fn( $d ) => 'closed' !== $d ) );
@@ -7628,6 +7767,153 @@ check( 'coming soon REST no-store: cic_soon_rest_no_store runs late on rest_post
 check( 'coming soon REST no-store: unchanged while the mode is off; otherwise every REST answer is Cache-Control: no-store', (bool) preg_match( '/^function cic_soon_rest_no_store\( \$response, \$server, \$request \) \{\s*if \( ! cic_soon_on\(\) \|\| ! \$response instanceof WP_HTTP_Response \) \{\s*return \$response;\s*\}\s*\$response->header\( \'Cache-Control\', \'no-store\' \);\s*return \$response;\s*\}$/', $csNs ) );
 $csJs = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
 check( 'coming soon REST: the Job board\'s list sends the REST nonce while the mode is on, and fetches as before otherwise', false !== strpos( block( $csJs, 'function loadFeed() {' ), "var h = {};\n      if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;\n      var get = function (u) { return (ACCT.soon && CI.nonce ? fetch(u, { credentials: 'same-origin', headers: h }) : fetch(u)).then(" ) );
+
+// Listed and In the Strip as shared functions (accounts/org-public.php): the edit screen and the bulk route change them the same way
+$slFile = "$core/accounts/org-public.php";
+foreach ( [ 'cic_org_set_listed', 'cic_org_set_strip' ] as $fn ) lift( $slFile, $fn );
+if ( ! function_exists( 'cic_org_list_requests' ) ) { function cic_org_list_requests(): array { return $GLOBALS['__sl_req'] ?? []; } }
+if ( ! function_exists( 'cic_org_list_blocked' ) ) { function cic_org_list_blocked( int $oid ): string { return $GLOBALS['__sl_blocked'][ $oid ] ?? ''; } }
+if ( ! function_exists( 'cic_org_list_decide' ) ) { function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) { $GLOBALS['__sl_decide'][] = [ $oid, $approve ]; return $GLOBALS['__sl_decide_ret'] ?? true; } }
+if ( ! function_exists( 'cic_bust_site_data' ) ) { function cic_bust_site_data() { $GLOBALS['__sl_bust'] = ( $GLOBALS['__sl_bust'] ?? 0 ) + 1; } }
+$slReset = function ( array $meta = [], array $req = [], array $blocked = [], $ret = true ) {
+	$GLOBALS['__meta_write']   = true;
+	$GLOBALS['__meta']         = [ 70 => $meta ];
+	$GLOBALS['__sl_req']       = $req;
+	$GLOBALS['__sl_blocked']   = $blocked;
+	$GLOBALS['__sl_decide']    = [];
+	$GLOBALS['__sl_decide_ret'] = $ret;
+	$GLOBALS['__sl_bust']      = 0;
+};
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, not Listed, no request waiting: changed, Listed now, a stale request removed, data busted once', true === $slR && (int) ( $GLOBALS['__meta'][70]['cic_org_listed'] ?? 0 ) > 0 && ! isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) && 1 === $GLOBALS['__sl_bust'] && [] === $GLOBALS['__sl_decide'] );
+$slReset( [ 'cic_org_listed' => 1234 ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, already Listed: false, the time kept, nothing busted', false === $slR && 1234 === $GLOBALS['__meta'][70]['cic_org_listed'] && 0 === $GLOBALS['__sl_bust'] );
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ], [ 70 => [ 'by' => 5, 'at' => 1 ] ], [ 70 => 'Acme isn’t published.' ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, a request waiting, not published: a cic_org_list_blocked WP_Error with cic_org_list_blocked()\'s words, nothing written, nobody told', $slR instanceof WP_Error && 'cic_org_list_blocked' === $slR->get_error_code() && 'Acme isn’t published.' === $slR->get_error_message() && ! isset( $GLOBALS['__meta'][70]['cic_org_listed'] ) && isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) && [] === $GLOBALS['__sl_decide'] && 0 === $GLOBALS['__sl_bust'] );
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ], [ 70 => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, a request waiting, published: the request is approved through cic_org_list_decide( $oid, true ), which writes and busts', true === $slR && [ [ 70, true ] ] === $GLOBALS['__sl_decide'] && ! isset( $GLOBALS['__meta'][70]['cic_org_listed'] ) && 0 === $GLOBALS['__sl_bust'] );
+$slErr = new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+$slReset( [], [ 70 => [ 'by' => 5, 'at' => 1 ] ], [], $slErr );
+check( 'listed: cic_org_list_decide()\'s WP_Error is passed through', $slErr === cic_org_set_listed( 70, true ) );
+$slReset( [ 'cic_org_listed' => 1234, 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, false );
+check( 'listed: off, Listed: changed, Listed gone, busted once, a request left alone', true === $slR && ! isset( $GLOBALS['__meta'][70]['cic_org_listed'] ) && 1 === $GLOBALS['__sl_bust'] && isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) );
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, false );
+check( 'listed: off, not Listed: false, nothing busted, a request left alone', false === $slR && 0 === $GLOBALS['__sl_bust'] && isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) && [] === $GLOBALS['__sl_decide'] );
+$slReset();
+check( 'strip: on, not In the Strip: changed, set to 1, busted once', true === cic_org_set_strip( 70, true ) && 1 === $GLOBALS['__meta'][70]['cic_org_strip'] && 1 === $GLOBALS['__sl_bust'] );
+check( 'strip: on, already In the Strip: false, still 1, not busted again', false === cic_org_set_strip( 70, true ) && 1 === $GLOBALS['__meta'][70]['cic_org_strip'] && 1 === $GLOBALS['__sl_bust'] );
+check( 'strip: off, In the Strip: changed, gone, busted', true === cic_org_set_strip( 70, false ) && ! isset( $GLOBALS['__meta'][70]['cic_org_strip'] ) && 2 === $GLOBALS['__sl_bust'] );
+check( 'strip: off, not In the Strip: false, not busted', false === cic_org_set_strip( 70, false ) && 2 === $GLOBALS['__sl_bust'] );
+unset( $GLOBALS['__meta_write'], $GLOBALS['__sl_req'], $GLOBALS['__sl_blocked'], $GLOBALS['__sl_decide'], $GLOBALS['__sl_decide_ret'], $GLOBALS['__sl_bust'] );
+$GLOBALS['__meta'] = [];
+$slSave = fn_body( "$core/accounts/orgs.php", 'cic_org_save_public_fields' );
+check( 'edit screen: cic_org_save_public_fields sets Listed and In the Strip through the shared functions, not by hand', false !== strpos( $slSave, "\$listed = cic_org_set_listed( \$id, ! empty( \$_POST['cic_org_listed'] ) );" ) && false !== strpos( $slSave, "cic_org_set_strip( \$id, ! empty( \$_POST['cic_org_strip'] ) );" ) && false === strpos( $slSave, "'cic_org_list_req'" ) && false === strpos( $slSave, 'cic_org_list_decide(' ) && false === strpos( $slSave, "update_post_meta( \$id, 'cic_org_strip'" ) );
+check( 'edit screen: a refused Listed keeps both flashes word for word, the blocked one for cic_org_list_blocked', in_order( strpos( $slSave, "if ( is_wp_error( \$listed ) && 'cic_org_list_blocked' === \$listed->get_error_code() ) {" ), strpos( $slSave, "cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( \$id ) . ' The Member’s request is still waiting.' );" ), strpos( $slSave, '} elseif ( is_wp_error( $listed ) ) {' ), strpos( $slSave, "cic_flash( 'warning', 'Not Listed: ' . \$listed->get_error_message() );" ) ) );
+check( 'edit screen: the save still logs org_public_saved and busts the site data after Listed and In the Strip', in_order( strpos( $slSave, 'cic_org_set_listed(' ), strpos( $slSave, 'cic_org_set_strip(' ), strpos( $slSave, "cic_log( 'org_public_saved', \$id, get_the_title( \$id ) );" ), strrpos( $slSave, 'cic_bust_site_data();' ) ) );
+
+// Bulk actions (relationships/bulk.php): POST rel/bulk and rel/untrash change many Organizations the way one is changed, and say which weren't
+$bkFile = "$core/relationships/bulk.php";
+$bkSrc  = (string) @file_get_contents( $bkFile );
+check( 'bulk: relationships/bulk.php exists', '' !== $bkSrc );
+check( 'bulk: the loader loads bulk right after rest', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), "'contacts-admin', 'rest', 'bulk', 'page' ]" ) );
+$bkCfg = fn_body( "$core/relationships/page.php", 'cic_rel_page_config' );
+check( 'bulk: the page config has the Trash link and the most a bulk action takes', false !== strpos( $bkCfg, "'trashUrl'    => admin_url( 'edit.php?post_type=ci_org&post_status=trash' )," ) && false !== strpos( $bkCfg, "'bulkMax'     => cic_rel_bulk_max()," ) );
+if ( '' !== $bkSrc ) {
+	lift( "$core/relationships/trash.php", 'cic_org_members_reason' );
+	foreach ( [ 'cic_rel_bulk_max', 'cic_rel_bulk_kinds', 'cic_rel_bulk_reasons', 'cic_rel_bulk_judge', 'cic_rel_bulk_input' ] as $fn ) lift( $bkFile, $fn );
+	check( 'bulk: at most 5000 at once', 5000 === cic_rel_bulk_max() );
+	$bkWhy = cic_rel_bulk_reasons();
+	check( 'bulk: the skip reasons are the Wording\'s, word for word', [ 'no longer exists', 'you can’t change it', 'is a Partner while it has a Partnership level', 'has Members, so it can’t be a Prospect', 'isn’t published: publish it, then turn Listed on' ] === array_values( $bkWhy ) );
+	$bkF = fn( array $f = [] ) => $f + [ 'exists' => true, 'can' => true, 'level' => '', 'members' => 0, 'waiting' => false, 'published' => true, 'value' => '' ];
+	$bkCases = [
+		[ 'gone beats not allowed', 'rel', [ 'exists' => false, 'can' => false, 'level' => 'Gold' ], 'no longer exists' ],
+		[ 'gone on a trash', 'trash', [ 'exists' => false, 'members' => 2 ], 'no longer exists' ],
+		[ 'not allowed beats the Partnership level', 'rel', [ 'can' => false, 'level' => 'Gold', 'value' => 'prospect', 'members' => 2 ], 'you can’t change it' ],
+		[ 'not allowed beats Members on a trash', 'trash', [ 'can' => false, 'members' => 2 ], 'you can’t change it' ],
+		[ 'not allowed beats Listed refused', 'listed-on', [ 'can' => false, 'waiting' => true, 'published' => false ], 'you can’t change it' ],
+		[ 'not allowed on Strip', 'strip-on', [ 'can' => false ], 'you can’t change it' ],
+		[ 'rel with a Partnership level: Partner stays (before Prospect with Members)', 'rel', [ 'level' => 'Gold', 'value' => 'prospect', 'members' => 2 ], 'is a Partner while it has a Partnership level' ],
+		[ 'rel with a level to Dormant', 'rel', [ 'level' => 'Silver', 'value' => 'dormant' ], 'is a Partner while it has a Partnership level' ],
+		[ 'rel Prospect with Members', 'rel', [ 'value' => 'prospect', 'members' => 1 ], 'has Members, so it can’t be a Prospect' ],
+		[ 'rel Prospect without Members', 'rel', [ 'value' => 'prospect' ], '' ],
+		[ 'rel Dormant with Members', 'rel', [ 'value' => 'dormant', 'members' => 3 ], '' ],
+		[ 'rel Engaged with Members', 'rel', [ 'value' => 'engaged', 'members' => 3 ], '' ],
+		[ 'Listed on, a request waiting, a Draft', 'listed-on', [ 'waiting' => true, 'published' => false ], 'isn’t published: publish it, then turn Listed on' ],
+		[ 'Listed on, a request waiting, Published', 'listed-on', [ 'waiting' => true ], '' ],
+		[ 'Listed on, no request waiting, a Draft', 'listed-on', [ 'published' => false ], '' ],
+		[ 'Listed off, a request waiting, a Draft', 'listed-off', [ 'waiting' => true, 'published' => false ], '' ],
+		[ 'trash with 1 Member', 'trash', [ 'members' => 1 ], 'has 1 Member: move or remove them first' ],
+		[ 'trash with 2 Members', 'trash', [ 'members' => 2 ], 'has 2 Members: move or remove them first' ],
+		[ 'trash without Members', 'trash', [], '' ],
+		[ 'trash ignores a Partnership level', 'trash', [ 'level' => 'Gold' ], '' ],
+		[ 'untrash in the Trash', 'untrash', [ 'members' => 2 ], '' ],
+		[ 'untrash not in the Trash', 'untrash', [ 'exists' => false ], 'no longer exists' ],
+		[ 'untrash without delete_post', 'untrash', [ 'can' => false ], 'you can’t change it' ],
+		[ 'Strip on', 'strip-on', [ 'members' => 2, 'level' => 'Gold', 'waiting' => true, 'published' => false ], '' ],
+		[ 'Strip off', 'strip-off', [ 'members' => 2 ], '' ],
+	];
+	foreach ( $bkCases as [ $label, $act, $f, $want ] ) check( "bulk judge: $label", $want === cic_rel_bulk_judge( $act, $bkF( $f ) ) );
+	check( 'bulk judge: a Relationship the panel\'s rule wouldn\'t store (Partner, not a Relationship) is you can\'t change it', 'you can’t change it' === cic_rel_bulk_judge( 'rel', $bkF( [ 'value' => 'partner' ] ) ) && 'you can’t change it' === cic_rel_bulk_judge( 'rel', $bkF( [ 'value' => 'friend' ] ) ) );
+	$bkJudge = fn_body( $bkFile, 'cic_rel_bulk_judge' );
+	check( 'bulk judge: a Relationship is judged by cic_rel_clean_choice(), not a copy of its rules (Decision 8)', false !== strpos( $bkJudge, 'if ( cic_rel_clean_choice( $value, $level, $members ) === $value ) {' ) && false === strpos( $bkJudge, "'prospect' === ( \$f['value']" ) );
+	$bkBad = fn( $r, string $msg ) => $r instanceof WP_Error && 'cic_rel_bulk_bad' === $r->get_error_code() && $msg === $r->get_error_message() && [ 'status' => 400 ] === $r->d;
+	$bkChoose = 'Choose a bulk action first.';
+	$bkSelect = 'Select at least one row first.';
+	check( 'bulk input: an unknown kind is refused (contact is phase 2\'s; the lists\' orgs isn\'t the route\'s)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contact', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'orgs', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => [ 'org' ], 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: an unknown or missing action is refused, untrash and delete too', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'delete', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'untrash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => '', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: rel needs Prospect, Engaged or Dormant (never Partner)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'partner', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'Engaged', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: the kind and action are checked before the ids', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'x', 'ids' => [] ] ), $bkChoose ) );
+	check( 'bulk input: no ids, or none that is a number above 0', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [] ] ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash' ] ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => '5' ] ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [ 0, '0', 'x', [ 5 ], null, true ] ] ), $bkSelect ) );
+	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'dormant', 'ids' => [ '3', 3, 5, 0, '5', 'x', 9 ] ] );
+	check( 'bulk input: ids are absint\'d, zeros dropped, duplicates dropped, in the order they came', [ 'kind' => 'org', 'action' => 'rel', 'value' => 'dormant', 'ids' => [ 3, 5, 9 ] ] === $bkR );
+	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'strip-on', 'value' => 'prospect', 'ids' => [ 4 ] ] );
+	check( 'bulk input: a value is only rel\'s', is_array( $bkR ) && '' === $bkR['value'] && 'strip-on' === $bkR['action'] );
+	check( 'bulk input: every Organization action is taken', 6 === count( array_filter( [ 'listed-on', 'listed-off', 'strip-on', 'strip-off', 'trash' ], fn( $a ) => is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => $a, 'ids' => [ 1 ] ] ) ) ) ) + ( is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'prospect', 'ids' => [ 1 ] ] ) ) ? 1 : 0 ) );
+	check( 'bulk input: 5000 ids are taken', is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => range( 1, 5000 ) ] ) ) );
+	check( 'bulk input: 5001 ids are too many', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => range( 1, 5001 ) ] ), 'Too many at once: choose 5000 or fewer.' ) );
+	check( 'bulk input: the cap counts ids after duplicates go', [ 1, 2 ] === ( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => array_merge( array_fill( 0, 6000, 1 ), [ 2 ] ) ] )['ids'] ?? null ) );
+	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [ 7, 7 ] ], true );
+	check( 'bulk input: untrash takes a kind and ids, with no action of its own', [ 'kind' => 'org', 'action' => 'untrash', 'value' => '', 'ids' => [ 7 ] ] === $bkR );
+	check( 'bulk input: untrash has the same errors and cap', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contact', 'ids' => [ 7 ] ], true ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [] ], true ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => range( 1, 5001 ) ], true ), 'Too many at once: choose 5000 or fewer.' ) );
+	check( 'bulk kinds: Organizations only for now, as ci_org through cic_rel_bulk_org', [ 'org' ] === array_keys( cic_rel_bulk_kinds() ) && 'ci_org' === cic_rel_bulk_kinds()['org']['type'] && 'cic_rel_bulk_org' === cic_rel_bulk_kinds()['org']['one'] );
+	// The routes and one record, from the source
+	$bkReg = fn_body( $bkFile, 'cic_rel_bulk_routes' );
+	check( 'bulk routes: registered on rest_api_init', false !== strpos( $bkSrc, "add_action( 'rest_api_init', 'cic_rel_bulk_routes' );" ) );
+	foreach ( [ '/rel/bulk' => 'cic_rel_bulk_route', '/rel/untrash' => 'cic_rel_untrash_route' ] as $bkPath => $bkCb ) {
+		$bkOne = block( $bkReg, "'$bkPath'", '[' );
+		check( "bulk routes: POST $bkPath, signed-in Administrators only (cic_rel_rest_read), answered by $bkCb", false !== strpos( $bkReg, "\$ns,\n\t\t'$bkPath'," ) && false !== strpos( $bkOne, "'methods'             => 'POST'," ) && false !== strpos( $bkOne, "'permission_callback' => 'cic_rel_rest_read'," ) && false !== strpos( $bkOne, "'callback'            => '$bkCb'," ) );
+	}
+	check( 'bulk routes: in ci/v1', false !== strpos( $bkReg, "\$ns = 'ci/v1';" ) );
+	$bkRoute = fn_body( $bkFile, 'cic_rel_bulk_route' );
+	$bkUn    = fn_body( $bkFile, 'cic_rel_untrash_route' );
+	$bkOrg   = fn_body( $bkFile, 'cic_rel_bulk_org' );
+	check( 'bulk route: checks the request, answers errors and the result through cic_rel_private()', in_order( strpos( $bkRoute, 'cic_rel_bulk_input(' ), strpos( $bkRoute, 'return cic_rel_private( $in );' ), strrpos( $bkRoute, "return cic_rel_private(\n\t\t[" ) ) );
+	check( 'bulk route: asks for the waiting requests once, not per record', 1 === substr_count( $bkRoute, 'cic_org_list_requests()' ) && in_order( strpos( $bkRoute, 'cic_org_list_requests()' ), strpos( $bkRoute, 'foreach ( $in[\'ids\'] as $id )' ) ) );
+	check( 'bulk route: answers kind, action, changed, same and skipped', (bool) preg_match( "/'kind'\s+=> \\\$in\['kind'\],\s*'action'\s+=> \\\$in\['action'\],\s*'changed'\s+=> \\\$changed,\s*'same'\s+=> \\\$same,\s*'skipped'\s+=> \\\$skipped,/", $bkRoute ) );
+	check( 'untrash route: checks the request as an untrash, answers through cic_rel_private()', in_order( strpos( $bkUn, 'cic_rel_bulk_input(' ), strpos( $bkUn, 'return cic_rel_private( $in );' ), strrpos( $bkUn, "return cic_rel_private(\n\t\t[" ) ) && false !== strpos( $bkUn, "],\n\t\ttrue\n\t);" ) );
+	check( 'untrash route: only a record in the Trash of the kind\'s type, with delete_post for it, through cic_rel_bulk_judge, restored by wp_untrash_post()', false !== strpos( $bkUn, "'trash' === get_post_status( \$id ) && \$type === get_post_type( \$id )" ) && false !== strpos( $bkUn, "current_user_can( 'delete_post', \$id )" ) && in_order( strpos( $bkUn, "cic_rel_bulk_judge(\n\t\t\t'untrash'," ), strpos( $bkUn, 'wp_untrash_post( $id )' ) ) );
+	check( 'bulk org: a record the page shows (not in the Trash, not an auto-draft)', false !== strpos( $bkOrg, "cic_rel_is( \$oid, 'ci_org' )" ) );
+	check( 'bulk org: rel needs Manage relationships and edit_post; Listed and Strip edit_post; trash delete_post', false !== strpos( $bkOrg, "current_user_can( 'delete_post', \$oid )" ) && false !== strpos( $bkOrg, "current_user_can( 'edit_post', \$oid ) && ( 'rel' !== \$action || cic_rel_can() )" ) && false !== strpos( $bkOrg, "'trash' === \$action ? current_user_can( 'delete_post', \$oid ) :" ) );
+	check( 'bulk org: the level from cic_org_details() and the Members counted once for the facts (and again only after a refused trash)', false !== strpos( $bkOrg, "cic_org_details( \$oid )['level']" ) && 2 === substr_count( $bkOrg, 'count( cic_org_members( $oid ) )' ) && 1 === substr_count( $bkOrg, 'cic_org_details(' ) );
+	check( 'bulk org: judged before anything is changed', in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'cic_rel_set(' ) ) && in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'wp_trash_post(' ) ) && in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'cic_org_set_listed(' ) ) && in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'cic_org_set_strip(' ) ) );
+	check( 'bulk org: rel goes through cic_rel_clean_choice() and cic_rel_set(), as the panel\'s save does', false !== strpos( $bkOrg, "cic_rel_set( \$oid, cic_rel_clean_choice( \$value, \$f['level'], \$f['members'] ) )" ) );
+	check( 'bulk org: Listed and In the Strip through the edit screen\'s functions, a change logged as its save is', false !== strpos( $bkOrg, "cic_org_set_listed( \$oid, 'listed-on' === \$action )" ) && false !== strpos( $bkOrg, "cic_org_set_strip( \$oid, 'strip-on' === \$action )" ) && false !== strpos( $bkOrg, "cic_log( 'org_public_saved', \$oid, get_the_title( \$oid ) );" ) );
+	check( 'bulk org: a Listed refused for not being published says so; another refusal gives its message', false !== strpos( $bkOrg, "'cic_org_list_blocked' === \$done->get_error_code() ? \$why['publish'] : \$done->get_error_message()" ) );
+	check( 'bulk org: published is cic_org_list_blocked()\'s answer, the rule Listed is approved by, read for Turn Listed on only', false !== strpos( $bkOrg, "\$f['published'] = '' === cic_org_list_blocked( \$oid );" ) && false === strpos( $bkOrg, "'publish' === get_post_status( \$oid )" ) );
+	check( 'bulk org: trash moves to the Trash with wp_trash_post(); a refusal is the Members reason, counted again', in_order( strpos( $bkOrg, 'if ( ! wp_trash_post( $oid ) ) {' ), strpos( $bkOrg, '= count( cic_org_members( $oid ) );' ), strpos( $bkOrg, 'cic_org_members_reason( $k )' ) ) );
+	check( 'bulk org: never trashes where WordPress would delete for good instead (EMPTY_TRASH_DAYS 0)', in_order( strpos( $bkOrg, "defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS" ), strpos( $bkOrg, 'wp_trash_post(' ) ) );
+	check( 'bulk: nothing is deleted for good', false === strpos( $bkSrc, 'wp_delete_post(' ) );
+	check( 'bulk: names decoded, (No name) for an empty one, \'\' when there is no record', false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), 'wp_specialchars_decode( cic_ptitle( $id ), ENT_QUOTES )' ) && false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), "'(No name)'" ) );
+}
+$bkHelp = (string) file_get_contents( "$core/admin-help.php" );
+check( 'bulk: Partners › Organizations has a help tab, Organizations, that explains Bulk actions and the Trash', false !== strpos( $bkHelp, "'cic-orgs'        => [\n\t\t\t'Organizations' => '<p>Every Organization, with a search box and filters." ) && false !== strpos( $bkHelp, '<b>Select all</b> then offers to select every one that matches.' ) && false !== strpos( $bkHelp, 'An Organization with Members can’t be moved to the Trash: move or remove its Members first.' ) && false !== strpos( $bkHelp, 'The Trash isn’t emptied on its own.</p>' ) );
+check( 'bulk: the Help says select, never tick (docs/voice.md)', false !== strpos( $bkHelp, 'To change many at once, select their checkboxes (or <b>Select all</b>)' ) && false !== strpos( $bkHelp, 'NetID students can be approved together: select them and use <b>Approve selected</b>.' ) && ! preg_match( '/\btick/i', $bkHelp ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

@@ -32,6 +32,38 @@
 .cic-rel__empty { margin: 0; padding: 16px 14px; background: var(--cic-card); border: 1px solid var(--cic-rule); }
 .cic-rel__more { margin: 12px 0 0; }
 
+/* Bulk actions (relationships-bulk.js): the bar above the count line, a checkbox before each row that can be picked, the
+   row actions under its name, and the notice that says what a Bulk action did. Checkboxes and the bar's controls are at
+   least 24 px targets; the bar wraps, so nothing scrolls sideways at 320 px. */
+.cic-rel__bulk[hidden], .cic-rel__notice[hidden] { display: none; }
+.cic-rel__bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.cic-rel__all { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; font-weight: 600; cursor: pointer; }
+.cic-rel__bulk-do { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cic-rel__bulk-do select { min-width: 0; max-width: 100%; }
+.cic-rel__bulk-n { color: var(--cic-muted); }
+.cic-rel__bulk-msg { flex-basis: 100%; margin: 0; color: var(--cic-bad); font-weight: 600; }
+.cic-rel__bulk-msg:empty { display: none; }
+#wpbody-content #cic-rel input.cic-rel__pick, #wpbody-content #cic-rel #cic-rel-pick-all { width: 24px; height: 24px; min-width: 24px; margin: 0; vertical-align: middle; }
+.cic-rel__row.is-pick { justify-content: flex-start; }
+.cic-rel__row.is-pick .cic-rel__main { flex: 1; }
+.cic-rel__row.is-pick .cic-rel__side { margin-left: auto; }
+.cic-rel__pickc { flex: none; display: flex; align-items: flex-start; }
+.cic-rel__main > .cic-rel__acts { margin-top: 4px; color: var(--cic-muted); opacity: 0; }
+.cic-rel__row:hover .cic-rel__acts, .cic-rel__row:focus-within .cic-rel__acts { opacity: 1; }
+.cic-rel__acts .button-link { vertical-align: middle; }
+/* While a Bulk action's route runs (relationships-bulk.js busy()): WordPress's spinner after the control pressed, kept in
+   the line; that control and Apply are aria-disabled, and a row's actions stay shown while they are busy. */
+.cic-rel__main > .cic-rel__acts[aria-busy="true"] { opacity: 1; }
+.spinner.cic-rel__spin { float: none; margin: 0 0 0 4px; vertical-align: middle; }
+#cic-rel [aria-disabled="true"], #cic-rel-panel [aria-disabled="true"] { cursor: progress; }
+@media (max-width: 782px), (hover: none) {
+	.cic-rel__main > .cic-rel__acts { opacity: 1; }
+}
+.cic-rel__notice { margin: 8px 0 12px; padding: 4px 14px; border: 1px solid var(--cic-rule); border-left: 4px solid var(--cic-ok); border-radius: 4px; background: var(--cic-card); color: var(--cic-ink); scroll-margin-top: 48px; overflow-wrap: anywhere; }
+.cic-rel__notice.is-bad { border-left-color: var(--cic-bad); }
+.cic-rel__notice p { margin: 8px 0; }
+.cic-rel__notice:focus { box-shadow: 0 0 0 2px var(--cic-focus); outline: 2px solid transparent; }
+
 /* A name or an Organization that opens its panel: a button that reads as a link */
 .cic-rel__name, .cic-rel__link { padding: 0; border: 0; background: none; color: var(--cic-link); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .cic-rel__name { font-size: 14px; font-weight: 600; }
@@ -151,6 +183,10 @@ html.cic-rel-locked { overflow: hidden; }
 	.cic-rel__filters select { flex: 1 1 140px; min-width: 0; }
 	.cic-rel__row { flex-direction: column; gap: 6px; }
 	.cic-rel__side { max-width: none; text-align: left; }
+	/* a row that can be picked keeps its checkbox on the left, with the name and the side stacked beside it */
+	.cic-rel__row.is-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+	.cic-rel__row.is-pick .cic-rel__side { grid-column: 2; margin-left: 0; }
+	.cic-rel__bulk-do select { flex: 1 1 180px; }
 	/* the panel fills the screen, over the admin bar; its inputs are 16 px and its buttons easy to tap */
 	.cic-rel__panel { top: 0; z-index: 100000; width: 100%; box-shadow: none; }
 	.cic-rel-p__bar { padding-left: 16px; }

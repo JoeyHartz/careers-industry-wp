@@ -288,7 +288,12 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-    "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them"
+    "note": "every Administrator sees the Organizations list, with Trash ({n}) while the Trash holds any; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/57-bulk-actions.spec.js",
+    "note": "Trash ({n}) opens the Organizations in the Trash"
    }
   ],
   "calls": [
@@ -301,6 +306,11 @@
     "kind": "request",
     "name": "$_GET[move]",
     "note": "read when the Organizations tab is drawn: the move screen instead of the list"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "how many are in the Trash, through `wp_count_posts`, for the \"Trash ({n})\" button"
    },
    {
     "kind": "post",

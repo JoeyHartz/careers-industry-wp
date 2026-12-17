@@ -423,6 +423,7 @@ Asks the site for the REST API nonce of whoever is signed in, the code the site'
   - `tests/e2e/specs/43-relationships-page.spec.js#rel`
   - `tests/e2e/specs/50-analytics.spec.js#member`
   - `tests/e2e/specs/50-analytics.spec.js#who`
+  - `tests/e2e/specs/57-bulk-actions.spec.js#bulk`
 - Sends:
   - http `GET /wp-admin/admin-ajax.php?action=rest-nonce`
 - Assumes:

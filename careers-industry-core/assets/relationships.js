@@ -120,6 +120,8 @@ function relClassLine(c) {
       : [['all', 'All'], ['listed', 'Listed'], ['asked', 'Asked to be listed']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]
   };
+  // the lists whose rows can be selected for Bulk actions (relationships-bulk.js); phase 2 adds contacts, and contactRow() calls pickCell() and rowActs()
+  var BULK = ['orgs'];
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
   var EMPTY = {
     search: FULL ? 'No Organization or Contact matches that search. Check the spelling, or search by email or employer.' : 'No Organization matches that search. Check the spelling, or search by email domain or member.',
@@ -158,6 +160,8 @@ function relClassLine(c) {
    * One Organization's row: its name (which opens its page), type and location; its Relationship, level and quiet chips
    * with Manage relationships, then Listed (or Asked to be listed) and In the Strip; on the right, its Contacts (with
    * Manage relationships) and Members, jobs and proposals (relOrgCounts()), then the last touchpoint (with Manage relationships).
+   * On the Organizations tab (searching there included) the row can be selected for Bulk actions: pickCell() before it
+   * and rowActs() under its name.
    */
   function orgRow(o) {
     var sub = [TYPE[o.type] || TYPE.employer, o.loc].filter(Boolean).join(' · '), chips = '';
@@ -168,12 +172,40 @@ function relClassLine(c) {
     }
     if (o.listed) chips += '<span class="cic-rel__chip is-site">' + (o.listed === 'listed' ? 'Listed' : 'Asked to be listed') + '</span>';
     if (o.strip) chips += '<span class="cic-rel__chip is-site">In the Strip</span>';
-    var counts = relOrgCounts(o, FULL);
-    return '<li class="cic-rel__row" data-kind="orgs"><div class="cic-rel__main">' +
-      '<button type="button" class="cic-rel__name" data-open="org" data-id="' + relEsc(o.id) + '">' + relEsc(o.name || '(No name)') + '</button>' +
-      '<div class="cic-rel__sub">' + relEsc(sub) + '</div>' + (chips ? '<div class="cic-rel__chips">' + chips + '</div>' : '') + '</div>' +
+    var counts = relOrgCounts(o, FULL), id = relEsc(o.id), name = relEsc(o.name || '(No name)');
+    var box = pickCell('orgs', o.id, o.name), acts = rowActs('orgs', o.id, o.name);
+    return '<li class="cic-rel__row' + (box ? ' is-pick' : '') + '" data-kind="orgs">' + box + '<div class="cic-rel__main">' +
+      '<button type="button" class="cic-rel__name" data-open="org" data-id="' + id + '">' + name + '</button>' +
+      '<div class="cic-rel__sub">' + relEsc(sub) + '</div>' + (chips ? '<div class="cic-rel__chips">' + chips + '</div>' : '') + acts + '</div>' +
       '<div class="cic-rel__side">' + (counts ? '<div>' + relEsc(counts) + '</div>' : '') +
       (FULL ? '<div class="cic-rel__last">' + relEsc(relSince(o.last, TODAY)) + '</div>' : '') + '</div></li>';
+  }
+
+  /** Whether a row of the list kind can be selected for Bulk actions: the open tab is that list and it has them (BULK). */
+  function bulkOn(kind) {
+    return !!R.bulk && S.tab === kind && BULK.indexOf(kind) !== -1;
+  }
+
+  /**
+   * The checkbox before a row of the list kind ('orgs', 'contacts'), ticked when cicRel.bulk has it picked, with its
+   * visually hidden "Select {name}" label; '' when bulkOn(kind) is false.
+   */
+  function pickCell(kind, id, name) {
+    if (!bulkOn(kind)) return '';
+    var i = relEsc(id), n = relEsc(name || '(No name)'), box = 'cic-rel-pick-' + relEsc(kind) + '-' + i;
+    return '<div class="cic-rel__pickc"><input type="checkbox" class="cic-rel__pick" id="' + box + '" data-pick="' + relEsc(kind) + '" value="' + i + '"' + (R.bulk.isPicked(kind, id) ? ' checked' : '') + '>' +
+      '<label class="screen-reader-text" for="' + box + '">Select ' + n + '</label></div>';
+  }
+
+  /**
+   * The row actions under a row's name, Open | Move to Trash (relationships-bulk.js moves it), each with the row's name as
+   * screen-reader text so every row's buttons have their own name; '' when bulkOn(kind) is false.
+   */
+  function rowActs(kind, id, name) {
+    if (!bulkOn(kind)) return '';
+    var i = relEsc(id), n = relEsc(name || '(No name)'), sr = '<span class="screen-reader-text"> ' + n + '</span>';
+    return '<div class="cic-rel__acts"><button type="button" class="button-link" data-open="' + (kind === 'orgs' ? 'org' : 'contact') + '" data-id="' + i + '">Open' + sr + '</button> | ' +
+      '<button type="button" class="button-link button-link-delete" data-trash="' + relEsc(kind) + '" data-id="' + i + '" data-name="' + n + '">Move to Trash' + sr + '</button></div>';
   }
 
   /** One Contact's row. The Organization is a button that opens its panel, when it is in the list. */
@@ -244,21 +276,29 @@ function relClassLine(c) {
     barsEl.classList.toggle('is-idle', !!S.q.trim());
   }
 
+  /** The ids of a list's records. */
+  function ids(list) { return list.map(function (x) { return x.id; }); }
+
   /**
    * Draws the count line and the list from the state: one search over both lists, or the open tab's segment and filters.
    * The Contacts tab's To link segment is handed to cicRel.people.show() (relationships-people.js), which draws both.
+   * Then tells cicRel.bulk (relationships-bulk.js) the open tab's kind when it has Bulk actions (BULK), else '', which
+   * hides the bar, with the ids drawn and the ids matching: the list the count line counts (while searching, the open
+   * tab's kind's matches).
    */
   function render() {
     if (!S.data || own(S.tab)) return;
     syncBars();
-    var q = S.q.trim(), html, count;
+    var q = S.q.trim(), html, count, bk = BULK.indexOf(S.tab) !== -1 ? S.tab : '', match = [];
     if (!q && S.tab === 'contacts' && S.seg.contacts === 'tolink') {
+      if (R.bulk) R.bulk.sync('', [], []);
       if (R.people && typeof R.people.show === 'function') R.people.show(listEl, countEl);
       return;
     }
     if (q) {
       var os = S.data.orgs.filter(function (x) { return relMatch(x.find, q); });
       var cs = S.data.contacts.filter(function (x) { return relMatch(x.find, q); }), n = os.length + cs.length;
+      match = S.tab === 'orgs' ? os : S.tab === 'contacts' ? cs : [];
       count = n + (n === 1 ? ' match' : ' matches') + ' for “' + q + '”';
       html = n ? (os.length ? '<h2 class="cic-rel__h">Organizations</h2>' + rows('orgs', os) : '') + (cs.length ? '<h2 class="cic-rel__h">Contacts</h2>' + rows('contacts', cs) : '')
         : '<p class="cic-rel__empty">' + relEsc(EMPTY.search) + '</p>';
@@ -267,9 +307,11 @@ function relClassLine(c) {
       var list = filtered(kind).filter(function (x) { return inSeg(kind, seg, x); }), shown = list.length;
       count = shown + ' of ' + total + (kind === 'orgs' ? ' Organizations' : ' Contacts');
       html = list.length ? rows(kind, list) : '<p class="cic-rel__empty">' + relEsc(EMPTY[kind]) + '</p>';
+      match = list;
     }
-    countEl.textContent = count;
+    if (countEl.textContent !== count) countEl.textContent = count; // the same words again (a reload after a Bulk action) aren't announced again
     listEl.innerHTML = html;
+    if (R.bulk) R.bulk.sync(bk, ids(match.slice(0, S.shown)), ids(match));
   }
 
   /**
@@ -326,6 +368,7 @@ function relClassLine(c) {
       return S.data;
     }, function () {
       countEl.textContent = FAIL; // the count line is the page's live region, so the failure is announced
+      if (R.bulk) R.bulk.sync('', [], []);
       listEl.innerHTML = '<p class="cic-rel__empty">' + relEsc(FAIL) + '</p>';
     });
   };
@@ -346,7 +389,7 @@ function relClassLine(c) {
   var timer;
   qEl.addEventListener('input', function () {
     clearTimeout(timer);
-    timer = setTimeout(function () { S.q = qEl.value; S.shown = PAGE; render(); }, 150);
+    timer = setTimeout(function () { S.q = qEl.value; S.shown = PAGE; if (R.bulk) R.bulk.clear(); render(); }, 150);
   });
 
   root.addEventListener('click', function (ev) {
@@ -365,6 +408,7 @@ function relClassLine(c) {
     if (S.q.trim()) { qEl.value = ''; S.q = ''; }
     if (t.hasAttribute('data-seg')) S.seg[S.tab] = t.getAttribute('data-seg');
     else S.type = t.getAttribute('data-type');
+    if (R.bulk) R.bulk.clear();
     S.shown = PAGE;
     render();
   });
@@ -374,6 +418,7 @@ function relClassLine(c) {
     if (!f) return;
     S[f] = ev.target.value;
     if (S.q.trim()) { qEl.value = ''; S.q = ''; }
+    if (R.bulk) R.bulk.clear();
     S.shown = PAGE;
     render();
   });

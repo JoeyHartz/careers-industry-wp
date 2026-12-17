@@ -221,6 +221,8 @@ function relFormValues(form) {
   var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'subs', 'events', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
   // an Organization's page for an Administrator without Manage relationships (its panel's full is false)
   var PLAIN = ['members', 'subs', 'events', 'details'];
+  // a record's kind as the lists (and cicRel.bulk) name them; Move to Trash is drawn on Organizations only for now
+  var LIST = { org: 'orgs', contact: 'contacts' };
   var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', subs: 'Proposals', events: 'Events', details: 'Details' };
   var KP = 'admin.php?page=cic-knowledge'; // the Knowledge menu's address, from this page's own
   var KPK = (R.kp && R.kp.kinds) || {};
@@ -511,14 +513,17 @@ function relFormValues(form) {
       fld('Website', 'cic-rel-p-d-site', 'site', inp('cic-rel-p-d-site', 'site', d.site, 'url')) +
       fld('Location', 'cic-rel-p-d-loc', 'loc', inp('cic-rel-p-d-loc', 'loc', d.loc)) +
       fld('Email domains', 'cic-rel-p-d-domains', 'domains', area('cic-rel-p-d-domains', 'domains', (d.domains || []).join('\n'), '', 3), 'One per line. People who sign up with these get matched to this Organization.') +
-      formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>') + '</form>';
+      formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>' + trashBtn()) + '</form>';
   }
 
   /** An Organization's details as text, for the plain panel: changes are made on its full edit screen. */
   function orgFacts(d) {
     return locked('Website', d.site) + locked('Location', d.loc) + locked('Email domains', (d.domains || []).join(', ')) +
-      '<p><a class="button cic-rel-p__edit"' + attr('href', d.edit) + '>Edit details</a></p>';
+      '<p><a class="button cic-rel-p__edit"' + attr('href', d.edit) + '>Edit details</a> ' + trashBtn() + '</p>';
   }
+
+  /** An Organization's Move to Trash: a plain button, so it never submits the details form (the click asks first, see the click handler). */
+  function trashBtn() { return '<button type="button" class="button button-delete" data-p="trash">Move to Trash</button>'; }
 
   /** The Organization select: "None" and every Organization in the index, and the Contact's own if it isn't there. */
   function orgOptions(d) {
@@ -963,6 +968,20 @@ function relFormValues(form) {
       var f = t.closest('[data-fold]').getAttribute('data-fold'), on = !P.open[f];
       setFold(f, on);
       return remember(f, on);
+    }
+    if (p === 'trash') {
+      // window.confirm() inside bulk.trash() is the question, so typed() isn't asked; moved: the panel closes (only while
+      // it still shows this record: another may have been opened while the route ran) and the list's notice (with Undo)
+      // takes the focus. Not moved, or an error: the panel says why while it still shows this record, else the notice does.
+      var gone = P.id, kind = P.kind, still = function () { return isOpen() && P.kind === kind && P.id === gone; };
+      return R.bulk.trash(LIST[kind], [gone], d.name || '(No name)', function (a) {
+        var hit = (a.changed || []).some(function (c) { return parseInt(c.id, 10) === gone; });
+        if (hit) { if (still()) close(); return; }
+        var no = (a.skipped || [])[0];
+        if (still()) say('Not moved to the Trash: ' + (no && no.reason ? no.reason : 'you can’t change it') + '.');
+      }, false, t, still).catch(function (e) {
+        if (still()) say(e.message);
+      });
     }
     if (p === 'log') return reveal('log', 'cic-rel-p-tp-summary');
     if (p === 'note') return reveal('notes', 'cic-rel-p-note');

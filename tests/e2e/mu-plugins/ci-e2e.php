@@ -7680,6 +7680,168 @@ add_action(
 				},
 			]
 		);
+		// Spec 57 (Bulk actions). bulk-reset POST: deletes for good every post (any type, any status, the Trash too) and
+		// account marked cic_e2e_bulk, takes Manage relationships from everyone and empties the captured mail; { deleted }.
+		// bulk-seed POST { orgs: [ { name, status?, relationship?, level?, listed?, strip?, members?: int, request?: bool } ],
+		// count?, prefix? }: Organizations marked cic_e2e_bulk, each with members throwaway accounts (e2e.bulk.{id}.{n}@example.com,
+		// linked by cic_org_link()) and, with request, a waiting request to be listed by the first of them; with count, that
+		// many plain Published Organizations named "{prefix} 001"…; { ids, members: [ [uids] ] } (the count's ids follow the orgs').
+		// bulk-org GET ?id=: { status, rel, listed, strip, req }. bulk-trash-age POST { id }: its Trash time 40 days back, so
+		// WordPress's daily emptying of the Trash (cron/wp_scheduled_delete) would take it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/bulk-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$made = get_posts(
+						[
+							'post_type'   => array_values( get_post_types() ), // 'any' would leave out the types kept from search
+							'post_status' => array_keys( get_post_stati() ),
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_bulk', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						]
+					);
+					foreach ( $made as $id ) {
+						wp_delete_post( $id, true );
+					}
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( get_users(
+						[
+							'meta_key' => 'cic_e2e_bulk', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+							'fields'   => 'ID',
+						]
+					) as $uid ) {
+						wp_delete_user( (int) $uid );
+					}
+					delete_metadata( 'user', 0, 'cic_rel_manage', '', true );
+					ci_e2e_mail_clear();
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'deleted' => count( $made ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/bulk-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$orgs   = is_array( $r['orgs'] ) ? $r['orgs'] : [];
+					$prefix = sanitize_text_field( (string) ( $r['prefix'] ?: 'E2E Bulk' ) );
+					for ( $i = 1; $i <= min( 500, (int) $r['count'] ); $i++ ) {
+						$orgs[] = [ 'name' => $prefix . ' ' . str_pad( (string) $i, 3, '0', STR_PAD_LEFT ) ];
+					}
+					$ids     = [];
+					$members = [];
+					foreach ( $orgs as $o ) {
+						$id = wp_insert_post(
+							[
+								'post_type'   => 'ci_org',
+								'post_status' => in_array( $o['status'] ?? '', [ 'draft', 'pending', 'private' ], true ) ? $o['status'] : 'publish',
+								'post_title'  => sanitize_text_field( (string) ( $o['name'] ?? '' ) ),
+							],
+							true
+						);
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_post_meta( $id, 'cic_e2e_bulk', 1 );
+						update_post_meta( $id, 'cic_type', 'employer' );
+						if ( ! empty( $o['relationship'] ) ) {
+							update_post_meta( $id, 'cic_relationship', sanitize_key( (string) $o['relationship'] ) );
+						}
+						if ( ! empty( $o['level'] ) ) {
+							update_post_meta( $id, 'cic_org_level', sanitize_text_field( (string) $o['level'] ) );
+						}
+						if ( ! empty( $o['listed'] ) ) {
+							update_post_meta( $id, 'cic_org_listed', time() );
+						}
+						if ( ! empty( $o['strip'] ) ) {
+							update_post_meta( $id, 'cic_org_strip', 1 );
+						}
+						$uids = [];
+						for ( $n = 1; $n <= (int) ( $o['members'] ?? 0 ); $n++ ) {
+							$uid = wp_insert_user(
+								[
+									'user_login' => 'e2ebulk' . $id . '_' . $n,
+									'user_email' => 'e2e.bulk.' . $id . '.' . $n . '@example.com',
+									'user_pass'  => wp_generate_password(),
+									'first_name' => 'Bulk' . $n,
+									'role'       => 'ci_employer',
+								]
+							);
+							if ( is_wp_error( $uid ) ) {
+								return $uid;
+							}
+							update_user_meta( $uid, 'cic_e2e_bulk', 1 );
+							cic_org_link( $uid, $id );
+							$uids[] = (int) $uid;
+						}
+						if ( ! empty( $o['request'] ) ) {
+							update_post_meta(
+								$id,
+								'cic_org_list_req',
+								[
+									'by' => $uids[0] ?? 0,
+									'at' => time(),
+								]
+							);
+						}
+						$ids[]     = (int) $id;
+						$members[] = $uids;
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'ids'     => $ids,
+							'members' => $members,
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/bulk-org',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					clean_post_cache( $id );
+					$req = get_post_meta( $id, 'cic_org_list_req', true );
+					return new WP_REST_Response(
+						[
+							'status' => (string) get_post_status( $id ),
+							'rel'    => cic_org_relationship( $id ),
+							'listed' => (bool) (int) get_post_meta( $id, 'cic_org_listed', true ),
+							'strip'  => (bool) get_post_meta( $id, 'cic_org_strip', true ),
+							'req'    => is_array( $req ) && $req,
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/bulk-trash-age',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( 'trash' !== get_post_status( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'Not in the Trash.', [ 'status' => 400 ] );
+					}
+					update_post_meta( $id, '_wp_trash_meta_time', time() - 40 * DAY_IN_SECONDS );
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
 		// Run a background task now (the mail queue, the job feed refresh) instead of waiting for WP-Cron.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -7688,11 +7850,18 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily', 'cic_analytics_flush', 'cic_analytics_erase' ];
+					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily', 'cic_analytics_flush', 'cic_analytics_erase', 'wp_scheduled_delete' ];
 					if ( ! in_array( $r['hook'], $allowed, true ) ) {
 						return new WP_Error( 'ci_e2e', 'Not a test task.', [ 'status' => 400 ] );
 					}
+					$cron = 'wp_scheduled_delete' === $r['hook']; // WordPress's emptying of the Trash, run as cron runs it (wp_doing_cron())
+					if ( $cron ) {
+						add_filter( 'wp_doing_cron', '__return_true' );
+					}
 					do_action( $r['hook'] );
+					if ( $cron ) {
+						remove_filter( 'wp_doing_cron', '__return_true' );
+					}
 					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]

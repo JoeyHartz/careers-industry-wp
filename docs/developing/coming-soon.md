@@ -38,7 +38,7 @@
 
 ## Route inventory
 
-Every route and method under `ci/v1` on the test site (plugin and theme), as `cic_soon_rest_routes()` holds it, in its order (`dev/checks.php` checks the order, the 129 rows and the 32 open or self ones). `open`: anyone (the route's own permission callback still applies). `self`: a signed-in account that isn't let in, besides everyone let in. `closed`: only people let in.
+Every route and method under `ci/v1` on the test site (plugin and theme), as `cic_soon_rest_routes()` holds it, in its order (`dev/checks.php` checks the order, the 131 rows and the 32 open or self ones). `open`: anyone (the route's own permission callback still applies). `self`: a signed-in account that isn't let in, besides everyone let in. `closed`: only people let in.
 
 | Method | Route | Decision | Why |
 | --- | --- | --- | --- |
@@ -124,6 +124,8 @@ Every route and method under `ci/v1` on the test site (plugin and theme), as `ci
 | DELETE | `/ci/v1/rel/knowledge/(?P<id>\d+)` | closed | Relationships: staff only |
 | POST | `/ci/v1/rel/import/preview` | closed | Relationships: staff only |
 | POST | `/ci/v1/rel/import` | closed | Relationships: staff only |
+| POST | `/ci/v1/rel/bulk` | closed | Relationships: staff only |
+| POST | `/ci/v1/rel/untrash` | closed | Relationships: staff only |
 | GET | `/ci/v1/rel/people` | closed | Relationships: staff only |
 | POST | `/ci/v1/rel/people/(?P<key>[a-z0-9-]+)` | closed | Relationships: staff only |
 | POST | `/ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers` | closed | Public Reviewer sign-up (Decision 5) |

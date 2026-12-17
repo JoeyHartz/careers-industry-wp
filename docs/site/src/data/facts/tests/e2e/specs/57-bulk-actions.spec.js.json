@@ -1,0 +1,48 @@
+{
+ "permission": {
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "through Settings › Administration"
+   }
+  ]
+ },
+ "seed": {
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/bulk-seed"
+   }
+  ]
+ },
+ "org": {
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/bulk-org"
+   }
+  ]
+ },
+ "find": {},
+ "row": {},
+ "lines": {},
+ "apply": {},
+ "confirmNext": {},
+ "openPanel": {},
+ "bulk": {
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/bulk",
+    "note": "or another `rel/` route, with X-WP-Nonce"
+   }
+  ]
+ },
+ "hold": {},
+ "focused": {},
+ "axe": {}
+}

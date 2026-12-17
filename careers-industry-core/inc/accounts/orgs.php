@@ -329,29 +329,13 @@ function cic_org_save_public_fields( int $id, string $type ): void {
 	} else {
 		delete_post_meta( $id, 'cic_org_level' );
 	}
-	if ( empty( $_POST['cic_org_listed'] ) ) {
-		delete_post_meta( $id, 'cic_org_listed' );
-	} else {
-		$waiting = ! (int) get_post_meta( $id, 'cic_org_listed', true ) && ! empty( cic_org_list_requests()[ $id ] );
-		if ( $waiting && cic_org_list_blocked( $id ) ) { // not published: approving would tell the Member "listed" untruly
-			cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( $id ) . ' The Member’s request is still waiting.' );
-		} elseif ( $waiting ) {
-			$res = cic_org_list_decide( $id, true ); // Listed answers a waiting request: it's approved, and the Member is told
-			if ( is_wp_error( $res ) ) {
-				cic_flash( 'warning', 'Not Listed: ' . $res->get_error_message() );
-			}
-		} else {
-			if ( ! (int) get_post_meta( $id, 'cic_org_listed', true ) ) {
-				update_post_meta( $id, 'cic_org_listed', time() );
-			}
-			delete_post_meta( $id, 'cic_org_list_req' );
-		}
+	$listed = cic_org_set_listed( $id, ! empty( $_POST['cic_org_listed'] ) ); // a waiting request is approved, and the Member is told
+	if ( is_wp_error( $listed ) && 'cic_org_list_blocked' === $listed->get_error_code() ) {
+		cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( $id ) . ' The Member’s request is still waiting.' );
+	} elseif ( is_wp_error( $listed ) ) {
+		cic_flash( 'warning', 'Not Listed: ' . $listed->get_error_message() );
 	}
-	if ( empty( $_POST['cic_org_strip'] ) ) {
-		delete_post_meta( $id, 'cic_org_strip' );
-	} else {
-		update_post_meta( $id, 'cic_org_strip', 1 );
-	}
+	cic_org_set_strip( $id, ! empty( $_POST['cic_org_strip'] ) );
 	$ticks = array_values( array_intersect( array_keys( CIC_ORG_TICKS ), array_map( 'sanitize_key', (array) wp_unslash( $_POST['cic_org_ticks'] ?? [] ) ) ) );
 	if ( $ticks ) {
 		update_post_meta( $id, 'cic_org_ticks', $ticks );

@@ -487,15 +487,20 @@
     "kind": "hook",
     "name": "save_post_ci_org",
     "note": "after the nonce `cic_org_save` and `manage_options` are checked"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `edit screen:` checks that Listed and In the Strip go through `cic_org_set_listed` and `cic_org_set_strip` and the two warnings keep their words"
    }
   ],
   "calls": [
    "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details",
    "careers-industry-core/inc/helpers.php#cic_flash",
-   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
-   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip",
    "careers-industry-core/inc/accounts/core.php#cic_log",
    "careers-industry-core/inc/site-data.php#cic_bust_site_data"
   ],
@@ -516,12 +521,13 @@
    },
    {
     "kind": "post-meta",
-    "name": "cic_org_listed"
+    "name": "cic_org_listed",
+    "note": "through `cic_org_set_listed`"
    },
    {
     "kind": "post-meta",
     "name": "cic_org_list_req",
-    "note": "on every organization, through `cic_org_list_requests`"
+    "note": "on every organization, through `cic_org_set_listed` and `cic_org_list_requests`"
    }
   ],
   "writes": [
@@ -538,17 +544,17 @@
    {
     "kind": "post-meta",
     "name": "cic_org_listed",
-    "note": "deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)"
+    "note": "through `cic_org_set_listed`: deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)"
    },
    {
     "kind": "post-meta",
     "name": "cic_org_list_req",
-    "note": "deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one"
+    "note": "through `cic_org_set_listed`: deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one"
    },
    {
     "kind": "post-meta",
     "name": "cic_org_strip",
-    "note": "1, or deleted"
+    "note": "through `cic_org_set_strip`: 1, or deleted"
    },
    {
     "kind": "post-meta",
@@ -586,7 +592,8 @@
   "assumes": [
    "The caller has checked the nonce and that the person is staff.",
    "When `cic_org_list_decide` hands back an error (busy, or the request has gone), staff see \"Not Listed: \" and its message, and the box stays unticked.",
-   "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with \"Lots of requests right now…\"."
+   "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with \"Lots of requests right now…\".",
+   "`cic_org_set_listed` and `cic_org_set_strip` may also bust the site data; the bust at the end runs anyway."
   ]
  },
  "cic_emp_req": {

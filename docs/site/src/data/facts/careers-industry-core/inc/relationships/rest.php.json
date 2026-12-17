@@ -40,7 +40,9 @@
  "cic_rel_rest_read": {
   "triggers": [
    { "kind": "rest", "name": "GET /ci/v1/rel/index", "note": "as its permission_callback" },
-   { "kind": "rest", "name": "GET /ci/v1/rel/org/(?P<id>\\d+)", "note": "as its permission_callback" }
+   { "kind": "rest", "name": "GET /ci/v1/rel/org/(?P<id>\\d+)", "note": "as its permission_callback" },
+   { "kind": "rest", "name": "POST /ci/v1/rel/bulk", "note": "as its permission_callback (bulk.php)" },
+   { "kind": "rest", "name": "POST /ci/v1/rel/untrash", "note": "as its permission_callback (bulk.php)" }
   ],
   "sends": [
    { "kind": "response", "name": "401 rest_forbidden \"Sign in first.\"", "note": "signed out, or no X-WP-Nonce" },

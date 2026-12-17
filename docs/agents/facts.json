@@ -1090,6 +1090,549 @@
     }
    ]
   },
+  "careers-industry-core/assets/relationships-bulk.js#$": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-$",
+   "pageHash": "2c8e68cb93",
+   "summary": "The first element a selector finds, in the page or in `r`.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#apply",
+    "careers-industry-core/assets/relationships-bulk.js#back",
+    "careers-industry-core/assets/relationships-bulk.js#busy",
+    "careers-industry-core/assets/relationships-bulk.js#undo",
+    "careers-industry-core/assets/relationships-bulk.js#update"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#$$": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-$$",
+   "pageHash": "0c2c1ed4ea",
+   "summary": "Every element a selector finds, in the page or in `r`, as a plain list.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#update"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#apply": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "apply",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-apply",
+   "pageHash": "40556cb317",
+   "summary": "Apply: the chosen Bulk action on the selected records, or why not.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on #cic-rel-bulk-apply"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#$",
+    "careers-industry-core/assets/relationships-bulk.js#picked",
+    "careers-industry-core/assets/relationships-bulk.js#say",
+    "careers-industry-core/assets/relationships-bulk.js#nameOf",
+    "careers-industry-core/assets/relationships-bulk.js#trash",
+    "careers-industry-core/assets/relationships-bulk.js#run"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#back": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "back",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-back",
+   "pageHash": "1770669ab0",
+   "summary": "After a failure, puts the focus back where the person was.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "the focus"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#bar": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "bar",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-bar",
+   "pageHash": "ad2a189162",
+   "summary": "Builds the Bulk actions bar for a list.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.full"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#sync"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#busy": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "busy",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-busy",
+   "pageHash": "14125595da",
+   "summary": "Shows that a route call is under way: a spinner after the button pressed, which, with Apply, is marked `aria-disabled`, and its area `aria-busy`.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "a .spinner after the button pressed; aria-disabled on it and Apply; aria-busy on its area"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#clear": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "clear",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-clear",
+   "pageHash": "b26129b5a3",
+   "summary": "Empties the selection of every list and the bar's message.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "as `cicRel.bulk.clear()`, when the search, a segment, the type or a filter changes"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#say",
+    "careers-industry-core/assets/relationships-bulk.js#update"
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "B.sel"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#isPicked": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "isPicked",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-isPicked",
+   "pageHash": "13de9e1667",
+   "summary": "Whether a record is selected.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "as `cicRel.bulk.isPicked`, from `pickCell`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "B.sel"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#update",
+    "careers-industry-core/assets/relationships.js#pickCell"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#nameOf": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "nameOf",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-nameOf",
+   "pageHash": "3f5b0ea1f4",
+   "summary": "A record's name, from the index `relationships.js` loaded.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.data"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#apply"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#notice": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "notice",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-notice",
+   "pageHash": "8c4dcf6abf",
+   "summary": "Shows the notice above the list, with Undo when given the IDs to bring back.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#panelOpen",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-notice (aria-live=polite), its Undo button and the focus"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#num": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "num",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-num",
+   "pageHash": "27d9495fc4",
+   "summary": "Makes an ID a whole number, or 0.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-bulk.js#panelOpen": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "panelOpen",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-panelOpen",
+   "pageHash": "54c18824cd",
+   "summary": "Whether the side panel is open.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-panel"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#notice",
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#pick": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "pick",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-pick",
+   "pageHash": "00150ac237",
+   "summary": "Adds IDs to a list's selection, or takes them out.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "global",
+     "name": "B.sel"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#sync"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#picked": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "picked",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-picked",
+   "pageHash": "70a0d5c5b0",
+   "summary": "The IDs selected in a list, as numbers.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "B.sel"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#apply",
+    "careers-industry-core/assets/relationships-bulk.js#sync",
+    "careers-industry-core/assets/relationships-bulk.js#update"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#relBulkConfirm": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "relBulkConfirm",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkConfirm",
+   "pageHash": "e9caef7fdd",
+   "summary": "The question asked before moving to the Trash: one by its name, more by their count.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships-bulk.js#relPlural"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#trash"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#relBulkKind": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "relBulkKind",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkKind",
+   "pageHash": "1439890442",
+   "summary": "A list's Bulk actions: the kind the routes take, its words for one and many, and its menu. `null` for a list without Bulk actions.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#bar",
+    "careers-industry-core/assets/relationships-bulk.js#relBulkConfirm",
+    "careers-industry-core/assets/relationships-bulk.js#relBulkNotice",
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#sync",
+    "careers-industry-core/assets/relationships-bulk.js#trash",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#relBulkNotice": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "relBulkNotice",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkNotice",
+   "pageHash": "1a6c6b281f",
+   "summary": "The notice's words for a route's answer, and whether it gets Undo.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships-bulk.js#relPlural"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#relPlural": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "relPlural",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-relPlural",
+   "pageHash": "d9b16a05d2",
+   "summary": "A count and its word: \"1 Organization\", \"3 Organizations\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "cut out with js_fn_src() and run with node by the `rel bulk` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkConfirm",
+    "careers-industry-core/assets/relationships-bulk.js#relBulkNotice"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#run": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "run",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-run",
+   "pageHash": "06ff23a3d5",
+   "summary": "Posts a Bulk action to `rel/bulk`, then shows what happened and reloads the list.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships-bulk.js#busy",
+    "careers-industry-core/assets/relationships-bulk.js#relBulkNotice",
+    "careers-industry-core/assets/relationships-bulk.js#pick",
+    "careers-industry-core/assets/relationships-bulk.js#update",
+    "careers-industry-core/assets/relationships-bulk.js#notice",
+    "careers-industry-core/assets/relationships-bulk.js#back",
+    "careers-industry-core/assets/relationships-bulk.js#settle",
+    "careers-industry-core/assets/relationships-bulk.js#panelOpen",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/bulk"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#apply",
+    "careers-industry-core/assets/relationships-bulk.js#trash"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#run.mine": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "run.mine",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-run-mine",
+   "pageHash": "e2001ecca5",
+   "summary": "Whether the side panel that asked says what happened itself.",
+   "hasFacts": true
+  },
+  "careers-industry-core/assets/relationships-bulk.js#say": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "say",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-say",
+   "pageHash": "0443bd9a4c",
+   "summary": "Says why Apply did nothing, in the bar's alert line.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "timer",
+     "name": "50 ms after emptying the message line"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-bulk-msg (role=alert)"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#apply",
+    "careers-industry-core/assets/relationships-bulk.js#clear"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#settle": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "settle",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-settle",
+   "pageHash": "70cf6e2927",
+   "summary": "Brings the focused notice back into view once the list has loaded again.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "document.activeElement"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#sync": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "sync",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-sync",
+   "pageHash": "70ceef49f2",
+   "summary": "Takes what `relationships.js` drew: the open list's kind, the rows drawn and the records that match.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships-bulk.js#pick",
+    "careers-industry-core/assets/relationships-bulk.js#picked",
+    "careers-industry-core/assets/relationships-bulk.js#bar",
+    "careers-industry-core/assets/relationships-bulk.js#update"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-bulk",
+     "note": "the bar, built once per kind"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#R.load",
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#trash": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "trash",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-trash",
+   "pageHash": "6033813f96",
+   "summary": "Moves records to the Trash after asking first.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a row's [data-trash]"
+    },
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships-panel.js",
+     "note": "as `cicRel.bulk.trash()`, from the panel's Move to Trash"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships-bulk.js#relBulkConfirm",
+    "careers-industry-core/assets/relationships-bulk.js#run"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#apply"
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#undo": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "undo",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-undo",
+   "pageHash": "1c04312f64",
+   "summary": "Undo: brings back from the Trash what the last Move to Trash moved.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on the notice's [data-undo]"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#relBulkKind",
+    "careers-industry-core/assets/relationships-bulk.js#busy",
+    "careers-industry-core/assets/relationships-bulk.js#notice",
+    "careers-industry-core/assets/relationships-bulk.js#relBulkNotice",
+    "careers-industry-core/assets/relationships-bulk.js#settle",
+    "careers-industry-core/assets/relationships-bulk.js#back",
+    "careers-industry-core/assets/relationships-bulk.js#panelOpen",
+    "careers-industry-core/assets/relationships-bulk.js#$",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/untrash"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-bulk.js#update": {
+   "file": "careers-industry-core/assets/relationships-bulk.js",
+   "name": "update",
+   "page": "/codebase/careers-industry-core/assets/relationships-bulk/#fn-update",
+   "pageHash": "5412fc17e9",
+   "summary": "Draws the bar from the state: shown or hidden, Select all's tick, the count, \"Select all \\{N\\} matching\", and the rows' ticks.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-bulk.js#$",
+    "careers-industry-core/assets/relationships-bulk.js#$$",
+    "careers-industry-core/assets/relationships-bulk.js#picked",
+    "careers-industry-core/assets/relationships-bulk.js#isPicked"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-bulk (hidden), #cic-rel-pick-all, #cic-rel-bulk-n and its live region, #cic-rel-bulk-every, the rows' .cic-rel__pick"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#clear",
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#sync"
+   ]
+  },
   "careers-industry-core/assets/relationships-import.js#$": {
    "file": "careers-industry-core/assets/relationships-import.js",
    "name": "$",
@@ -2812,7 +3355,10 @@
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-area",
    "pageHash": "df068d3b97",
    "summary": "One `<textarea>`, with its ID, name, text, placeholder and height.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#orgDetails"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#attr": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -2824,6 +3370,7 @@
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#events",
     "careers-industry-core/assets/relationships-panel.js#knowledge",
+    "careers-industry-core/assets/relationships-panel.js#orgDetails",
     "careers-industry-core/assets/relationships-panel.js#orgFacts",
     "careers-industry-core/assets/relationships-panel.js#subs",
     "careers-industry-core/assets/relationships-panel.js#taskRow"
@@ -3082,7 +3629,8 @@
    "summary": "A labelled field: its label, its control and any help, in a box its refusals are added to.",
    "hasFacts": false,
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+    "careers-industry-core/assets/relationships-panel.js#contactDetails",
+    "careers-industry-core/assets/relationships-panel.js#orgDetails"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#focusKey": {
@@ -3145,7 +3693,8 @@
    "summary": "The end of a form: a place for a refusal that belongs to no field, then the buttons.",
    "hasFacts": false,
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+    "careers-industry-core/assets/relationships-panel.js#contactDetails",
+    "careers-industry-core/assets/relationships-panel.js#orgDetails"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#head": {
@@ -3167,7 +3716,8 @@
    "summary": "One `<input>`, with its ID, name, value and type.",
    "hasFacts": false,
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+    "careers-industry-core/assets/relationships-panel.js#contactDetails",
+    "careers-industry-core/assets/relationships-panel.js#orgDetails"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#isOpen": {
@@ -3176,7 +3726,10 @@
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-isOpen",
    "pageHash": "3c60263be8",
    "summary": "Says whether the panel is showing.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#still"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#items": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -3432,16 +3985,32 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "orgDetails",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgDetails",
-   "pageHash": "b6f3b8b100",
-   "summary": "An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.",
-   "hasFacts": false
+   "pageHash": "b660946e63",
+   "summary": "An Organization's Details: Name, Website, Location and Email domains, Save details, the link to the full edit screen, and Move to Trash.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#fld",
+    "careers-industry-core/assets/relationships-panel.js#inp",
+    "careers-industry-core/assets/relationships-panel.js#area",
+    "careers-industry-core/assets/relationships-panel.js#formEnd",
+    "careers-industry-core/assets/relationships-panel.js#submit",
+    "careers-industry-core/assets/relationships-panel.js#attr",
+    "careers-industry-core/assets/relationships-panel.js#trashBtn"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the full panel's Details form",
+     "note": "Name, Website, Location, Email domains, Save details, Open the full edit screen and Move to Trash"
+    }
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#orgFacts": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "orgFacts",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgFacts",
-   "pageHash": "732080e4b6",
-   "summary": "An Organization's Details as text, for the plain panel: Website, Location and Email domains, and an \"Edit details\" button to its edit screen.",
+   "pageHash": "2b5f0d47f3",
+   "summary": "An Organization's Details as text, for the plain panel: Website, Location and Email domains, an \"Edit details\" button to its edit screen, and Move to Trash.",
    "hasFacts": true,
    "triggers": [
     {
@@ -3451,13 +4020,14 @@
    ],
    "calls": [
     "careers-industry-core/assets/relationships-panel.js#locked",
-    "careers-industry-core/assets/relationships-panel.js#attr"
+    "careers-industry-core/assets/relationships-panel.js#attr",
+    "careers-industry-core/assets/relationships-panel.js#trashBtn"
    ],
    "sends": [
     {
      "kind": "output",
      "name": "the plain panel's Details",
-     "note": "Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen"
+     "note": "Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen, and Move to Trash"
     }
    ]
   },
@@ -4139,6 +4709,24 @@
     "careers-industry-core/assets/relationships-panel.js#reload"
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#still": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "still",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-still",
+   "pageHash": "794bc1ef5d",
+   "summary": "Says whether the panel still shows the record whose Move to Trash was pressed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "the answer to a panel's Move to Trash",
+     "note": "through `cicRel.bulk.trash()`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#isOpen"
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#submit": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "submit",
@@ -4147,7 +4735,8 @@
    "summary": "A form's main button, the one that sends it.",
    "hasFacts": false,
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+    "careers-industry-core/assets/relationships-panel.js#contactDetails",
+    "careers-industry-core/assets/relationships-panel.js#orgDetails"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#subs": {
@@ -4320,6 +4909,31 @@
    "pageHash": "06485285cd",
    "summary": "The body of \"Touchpoints\": each one's date, line, what happened, who logged it and Delete; or \"Nothing logged yet.\"",
    "hasFacts": false
+  },
+  "careers-industry-core/assets/relationships-panel.js#trashBtn": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "trashBtn",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-trashBtn",
+   "pageHash": "6fab48dab9",
+   "summary": "An Organization's \"Move to Trash\" button in its Details.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the rel panel checks read its markup"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "<button type=\"button\" class=\"button button-delete\" data-p=\"trash\">Move to Trash</button>"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#orgDetails",
+    "careers-industry-core/assets/relationships-panel.js#orgFacts"
+   ]
   },
   "careers-industry-core/assets/relationships-panel.js#typed": {
    "file": "careers-industry-core/assets/relationships-panel.js",
@@ -6775,6 +7389,8 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo",
     "careers-industry-core/assets/relationships-knowledge.js#load",
     "careers-industry-core/assets/relationships-knowledge.js#remove",
     "careers-industry-core/assets/relationships-knowledge.js#save",
@@ -6791,7 +7407,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "R.load",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-R-load",
-   "pageHash": "5868c4b2a4",
+   "pageHash": "97374f986a",
    "summary": "Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.",
    "hasFacts": true,
    "triggers": [
@@ -6805,7 +7421,8 @@
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#render",
     "careers-industry-core/assets/relationships.js#relEsc",
-    "careers-industry-core/assets/relationships-panel.js#redraw"
+    "careers-industry-core/assets/relationships-panel.js#redraw",
+    "careers-industry-core/assets/relationships-bulk.js#sync"
    ],
    "writes": [
     {
@@ -6870,6 +7487,8 @@
     "The search, segment, filters and rows shown live in the state, which a load doesn't reset."
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#run",
+    "careers-industry-core/assets/relationships-bulk.js#undo",
     "careers-industry-core/assets/relationships-panel.js#contact",
     "careers-industry-core/assets/relationships-panel.js#details~2",
     "careers-industry-core/assets/relationships-panel.js#log~2",
@@ -6880,6 +7499,25 @@
     "careers-industry-core/assets/relationships-panel.js#task",
     "careers-industry-core/assets/relationships-panel.js#task-edit",
     "careers-industry-core/assets/relationships-saved.js#add"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#bulkOn": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "bulkOn",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-bulkOn",
+   "pageHash": "eeefb2cf5b",
+   "summary": "Says whether a list's rows get a checkbox and row actions for Bulk actions: its tab is open and it is one of the lists with Bulk actions.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.bulk",
+     "note": "set by relationships-bulk.js"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#pickCell",
+    "careers-industry-core/assets/relationships.js#rowActs"
    ]
   },
   "careers-industry-core/assets/relationships.js#contactRow": {
@@ -6978,6 +7616,17 @@
     "careers-industry-core/assets/relationships.js#R.open"
    ]
   },
+  "careers-industry-core/assets/relationships.js#ids": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "ids",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-ids",
+   "pageHash": "2030f81423",
+   "summary": "The IDs of a list of records, in the same order.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
   "careers-industry-core/assets/relationships.js#inSeg": {
    "file": "careers-industry-core/assets/relationships.js",
    "name": "inSeg",
@@ -6997,14 +7646,16 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "orgRow",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow",
-   "pageHash": "e2adb78b97",
-   "summary": "Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and \"90+ days quiet\" (with Manage relationships), how it shows on the site, and on the right its counts and last touchpoint.",
+   "pageHash": "171918729e",
+   "summary": "Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and \"90+ days quiet\" (with Manage relationships), how it shows on the site, and on the right its counts and last touchpoint. On the Organizations tab it also has a checkbox for Bulk actions and the row actions \"Open | Move to Trash\".",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships.js#relEsc",
     "careers-industry-core/assets/relationships.js#relQuiet",
     "careers-industry-core/assets/relationships.js#relOrgCounts",
-    "careers-industry-core/assets/relationships.js#relSince"
+    "careers-industry-core/assets/relationships.js#relSince",
+    "careers-industry-core/assets/relationships.js#pickCell",
+    "careers-industry-core/assets/relationships.js#rowActs"
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships.js#rows"
@@ -7021,6 +7672,29 @@
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#render",
     "careers-industry-core/assets/relationships.js#showTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#pickCell": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "pickCell",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-pickCell",
+   "pageHash": "d671da6824",
+   "summary": "The checkbox before a row, for Bulk actions, with a label only screen readers read: \"Select\" and the record's name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `rel bulk` checks of the row markup"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#bulkOn",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships-bulk.js#isPicked"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#orgRow"
    ]
   },
   "careers-industry-core/assets/relationships.js#relClassLine": {
@@ -7138,6 +7812,8 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-bulk.js#bar",
+    "careers-industry-core/assets/relationships-bulk.js#notice",
     "careers-industry-core/assets/relationships-knowledge.js#field",
     "careers-industry-core/assets/relationships-knowledge.js#frame",
     "careers-industry-core/assets/relationships-knowledge.js#links",
@@ -7178,7 +7854,9 @@
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#drawBars.opt",
     "careers-industry-core/assets/relationships.js#orgRow",
+    "careers-industry-core/assets/relationships.js#pickCell",
     "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#rowActs",
     "careers-industry-core/assets/relationships.js#rows"
    ]
   },
@@ -7307,8 +7985,8 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "render",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
-   "pageHash": "67125abbbc",
-   "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's \"To link\" segment it hands to `cicRel.people.show()`.",
+   "pageHash": "a56eabbc87",
+   "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's \"To link\" segment it hands to `cicRel.people.show()`. Then it tells the Bulk actions script which rows it drew and which match.",
    "hasFacts": true,
    "triggers": [
     {
@@ -7318,6 +7996,11 @@
     {
      "kind": "js-event",
      "name": "click on a segment, a type or Show … more; change of the tag or class year select"
+    },
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships-bulk.js",
+     "note": "`cicRel.render()` when the index loaded before the Bulk actions script ran"
     }
    ],
    "calls": [
@@ -7327,17 +8010,41 @@
     "careers-industry-core/assets/relationships.js#filtered",
     "careers-industry-core/assets/relationships.js#inSeg",
     "careers-industry-core/assets/relationships.js#rows",
-    "careers-industry-core/assets/relationships.js#relEsc"
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#ids",
+    "careers-industry-core/assets/relationships-bulk.js#sync"
    ],
    "writes": [
     {
      "kind": "dom",
-     "name": "#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)"
+     "name": "#cic-rel-count text (role=status, announced; set only when the words change) and #cic-rel-list (not announced)"
     }
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships.js#R.load",
     "careers-industry-core/assets/relationships.js#showTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#rowActs": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "rowActs",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-rowActs",
+   "pageHash": "77b910270f",
+   "summary": "The row actions under a row's name: \"Open | Move to Trash\", each with the record's name for screen readers.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `rel bulk` checks of the row markup"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#bulkOn",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#orgRow"
    ]
   },
   "careers-industry-core/assets/relationships.js#rows": {
@@ -10937,6 +11644,7 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting",
@@ -11225,6 +11933,7 @@
     "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
     "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_copy",
@@ -15300,6 +16009,7 @@
     "careers-industry-core/inc/accounts/orgs.php#cic_org_front",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields",
     "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
     "careers-industry-core/inc/relationships/import.php#cic_imp_values",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
@@ -15452,8 +16162,10 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_queue_listing",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields",
-    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields"
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide": {
@@ -15546,7 +16258,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields"
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop": {
@@ -15627,7 +16339,9 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_queue",
     "careers-industry-core/inc/accounts/admin.php#cic_pending_count",
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
-    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields"
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_logo": {
@@ -15943,6 +16657,132 @@
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_apply",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
+   ]
+  },
+  "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed": {
+   "file": "careers-industry-core/inc/accounts/org-public.php",
+   "name": "cic_org_set_listed",
+   "page": "/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed",
+   "pageHash": "1602954c54",
+   "summary": "Turns an Organization's Listed on or off, as staff do on its edit screen or with Bulk actions. Turning it on while a Member's request to be listed waits approves the request, which emails the Member, and is refused while the Organization isn't published.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `listed:` checks, lifted and run with stand-ins"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide",
+    "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_listed"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_list_req",
+     "note": "through `cic_org_list_requests`, only when turning it on"
+    },
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "its status, through `cic_org_list_blocked`, when a request waits"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_listed",
+     "note": "deleted when off; set to `time()` when on and not set (through `cic_org_list_decide` when a request waits)"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_list_req",
+     "note": "deleted when on and no request waits for a decision, or by `cic_org_list_decide` when it approves one"
+    },
+    {
+     "kind": "transient",
+     "name": "cic_site_data",
+     "note": "deleted when Listed changed, through `cic_bust_site_data` or `cic_org_list_decide`"
+    },
+    {
+     "kind": "table",
+     "name": "wp_cic_log",
+     "note": "an `org_list_approved` line, through `cic_org_list_decide`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "email",
+     "name": "org_listing_approved",
+     "note": "through `cic_org_list_decide`, when it is turned on while a request waits and the Organization is published"
+    },
+    {
+     "kind": "response",
+     "name": "true, false or a WP_Error",
+     "note": "`cic_org_list_blocked` (with `cic_org_list_blocked()`'s sentence), or `cic_org_list_decide`'s error"
+    }
+   ],
+   "assumes": [
+    "The caller has checked the person may edit the Organization.",
+    "A request on an Organization past the first 200 that `cic_org_list_requests` reads isn't seen as waiting."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org"
+   ]
+  },
+  "careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip": {
+   "file": "careers-industry-core/inc/accounts/org-public.php",
+   "name": "cic_org_set_strip",
+   "page": "/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip",
+   "pageHash": "aa54618ac7",
+   "summary": "Puts an Organization In the Strip, the logo strip on the public pages, or takes it out.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `strip:` checks, lifted and run"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_strip"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_strip",
+     "note": "1, or deleted"
+    },
+    {
+     "kind": "transient",
+     "name": "cic_site_data",
+     "note": "deleted when it changed, through `cic_bust_site_data`"
+    }
+   ],
+   "assumes": [
+    "The caller has checked the person may edit the Organization."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org"
    ]
   },
   "careers-industry-core/inc/accounts/org-public.php#cic_org_unlist": {
@@ -16719,9 +17559,11 @@
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal"
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields": {
@@ -16891,7 +17733,7 @@
    "file": "careers-industry-core/inc/accounts/orgs.php",
    "name": "cic_org_save_public_fields",
    "page": "/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields",
-   "pageHash": "ef5a2028a3",
+   "pageHash": "eccdd3c892",
    "summary": "Saves what `cic_org_public_fields` showed: the details, the Partnership level, Listed, In the Strip and the ticks. Ticking Listed while a Member's request waits approves the request.",
    "hasFacts": true,
    "triggers": [
@@ -16899,15 +17741,20 @@
      "kind": "hook",
      "name": "save_post_ci_org",
      "note": "after the nonce `cic_org_save` and `manage_options` are checked"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `edit screen:` checks that Listed and In the Strip go through `cic_org_set_listed` and `cic_org_set_strip` and the two warnings keep their words"
     }
    ],
    "calls": [
     "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details",
     "careers-industry-core/inc/helpers.php#cic_flash",
-    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
-    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip",
     "careers-industry-core/inc/accounts/core.php#cic_log",
     "careers-industry-core/inc/site-data.php#cic_bust_site_data"
    ],
@@ -16928,12 +17775,13 @@
     },
     {
      "kind": "post-meta",
-     "name": "cic_org_listed"
+     "name": "cic_org_listed",
+     "note": "through `cic_org_set_listed`"
     },
     {
      "kind": "post-meta",
      "name": "cic_org_list_req",
-     "note": "on every organization, through `cic_org_list_requests`"
+     "note": "on every organization, through `cic_org_set_listed` and `cic_org_list_requests`"
     }
    ],
    "writes": [
@@ -16950,17 +17798,17 @@
     {
      "kind": "post-meta",
      "name": "cic_org_listed",
-     "note": "deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)"
+     "note": "through `cic_org_set_listed`: deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)"
     },
     {
      "kind": "post-meta",
      "name": "cic_org_list_req",
-     "note": "deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one"
+     "note": "through `cic_org_set_listed`: deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one"
     },
     {
      "kind": "post-meta",
      "name": "cic_org_strip",
-     "note": "1, or deleted"
+     "note": "through `cic_org_set_strip`: 1, or deleted"
     },
     {
      "kind": "post-meta",
@@ -16998,7 +17846,8 @@
    "assumes": [
     "The caller has checked the nonce and that the person is staff.",
     "When `cic_org_list_decide` hands back an error (busy, or the request has gone), staff see \"Not Listed: \" and its message, and the box stays unticked.",
-    "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with \"Lots of requests right now…\"."
+    "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with \"Lots of requests right now…\".",
+    "`cic_org_set_listed` and `cic_org_set_strip` may also bust the site data; the bust at the end runs anyway."
    ]
   },
   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all": {
@@ -20698,7 +21547,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "6931dd44d6",
+   "pageHash": "a7907c054d",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20716,6 +21565,11 @@
      "kind": "test",
      "name": "dev/checks.php",
      "note": "the `trends` check that a help tab named Trends exists"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `bulk:` check that Partners › Organizations has a help tab, Organizations, that explains Bulk actions and the Trash"
     }
    ],
    "calls": [
@@ -20723,10 +21577,11 @@
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_url"
    ],
    "assumes": [
-    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-pathways`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
+    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-orgs` (Partners), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-pathways`, `cic-settings`. A screen without a part, like `cic-knowledge` or `cic-inquiries`, gets no Help tabs. A part shows on every tab of its screen, so Partners' Organizations tab shows on Contacts, Tasks and Settings too.",
     "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tabs name Jobs' tabs and Application tracking's and Trends' views the same way, without reading `cic_jobs_tabs`, and the Pathways tab names the Pathways screen's tabs and buttons in its own words.",
     "Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.",
     "The \"One person\" tab says to open someone from All accounts, the Accounts tab that lists every account.",
+    "The Partners tab describes the Organizations list's Bulk actions, row actions and Trash in its own words; it doesn't read `relationships-bulk.js` or `bulk.php`, so a change there needs it changed by hand.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
     "`dev/checks.php` reads this file's text for what the Help says about the Webtools calendar."
    ]
@@ -21713,7 +22568,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_orgs_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs",
-   "pageHash": "4e5f89bd55",
+   "pageHash": "7ecef4b06d",
    "summary": "Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Import and export, Settings. The relationship tabs are only for people with Manage relationships.",
    "hasFacts": true,
    "triggers": [
@@ -21725,7 +22580,12 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/43-relationships-page.spec.js",
-     "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them"
+     "note": "every Administrator sees the Organizations list, with Trash ({n}) while the Trash holds any; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js",
+     "note": "Trash ({n}) opens the Organizations in the Trash"
     }
    ],
    "calls": [
@@ -21738,6 +22598,11 @@
      "kind": "request",
      "name": "$_GET[move]",
      "note": "read when the Organizations tab is drawn: the move screen instead of the list"
+    },
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "how many are in the Trash, through `wp_count_posts`, for the \"Trash ({n})\" button"
     },
     {
      "kind": "post",
@@ -25385,7 +26250,7 @@
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_rest_routes",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes",
-   "pageHash": "99e3e70b67",
+   "pageHash": "a23a01e047",
    "summary": "The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.",
    "hasFacts": true,
    "triggers": [
@@ -53195,6 +54060,307 @@
     }
    ]
   },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_input",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_input",
+   "pageHash": "2e46f3e30e",
+   "summary": "Checks a request's kind, action, value and IDs, and cleans the IDs: the four as an array, or the 400 error to answer.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `bulk input:` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_max"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "kind, action, value, ids"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "400 cic_rel_bulk_bad",
+     "note": "\"Choose a bulk action first.\", \"Select at least one row first.\" or \"Too many at once: choose 5000 or fewer.\""
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_judge",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_judge",
+   "pageHash": "190b83959b",
+   "summary": "Decides whether an action may be done to one record, from what is known about it: `''` when it may, else the reason it is skipped.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `bulk judge:` table of cases"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+    "careers-industry-core/inc/relationships/trash.php#cic_org_members_reason"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_kinds",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_kinds",
+   "pageHash": "f250f2cbde",
+   "summary": "The kinds of record the routes change, each with its post type, its Bulk actions and the function that changes one record.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `bulk` checks, lifted and run"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_max": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_max",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_max",
+   "pageHash": "4a98456597",
+   "summary": "The most records one Bulk action takes: 5000.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `bulk` checks, lifted and run"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_name",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_name",
+   "pageHash": "4cb7f7907c",
+   "summary": "A record's name as the answers give it: decoded, \"(No name)\" when empty, `''` when there is no record of that type.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "its type and title"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_org",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org",
+   "pageHash": "cb038e48cd",
+   "summary": "Does one Bulk action to one Organization, as the single change does, and says whether it changed, was so already, or was skipped and why.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
+    "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+    "careers-industry-core/inc/relationships/trash.php#cic_org_members_reason",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip",
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_listed, cic_org_level"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_org",
+     "note": "its Members, through `cic_org_members`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship",
+     "note": "through `cic_rel_set`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_listed, cic_org_list_req, cic_org_strip",
+     "note": "through `cic_org_set_listed` and `cic_org_set_strip`"
+    },
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "moved to the Trash with `wp_trash_post`"
+    },
+    {
+     "kind": "table",
+     "name": "wp_cic_log",
+     "note": "`org_public_saved` for a changed Listed or Strip; `org_relationship` through `cic_rel_set`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "email",
+     "name": "org_listing_approved",
+     "note": "through `cic_org_set_listed`, when Turn Listed on approves a waiting request"
+    }
+   ],
+   "assumes": [
+    "The route has checked the person is a signed-in Administrator; this checks the capability for the one record."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_reasons",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_reasons",
+   "pageHash": "ced69b7a48",
+   "summary": "The words for why a record was skipped, as staff read them after its name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `bulk` checks, lifted and run"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route"
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_route",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_route",
+   "pageHash": "8c9144daf3",
+   "summary": "Answers `POST ci/v1/rel/bulk`: does the action to each record in turn and says which changed, how many were so already, and which were skipped and why.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/bulk"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "{ kind, action, changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }",
+     "note": "through `cic_rel_private` (no-store); or a 400"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_routes": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_bulk_routes",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_routes",
+   "pageHash": "5444eb32c0",
+   "summary": "Registers the two routes, `POST ci/v1/rel/bulk` and `POST ci/v1/rel/untrash`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "rest_api_init"
+    }
+   ],
+   "assumes": [
+    "Both routes take `cic_rel_rest_read` (any signed-in Administrator); each record is checked for its own capability in the callbacks."
+   ]
+  },
+  "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route": {
+   "file": "careers-industry-core/inc/relationships/bulk.php",
+   "name": "cic_rel_untrash_route",
+   "page": "/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_untrash_route",
+   "pageHash": "b0344602a0",
+   "summary": "Answers `POST ci/v1/rel/untrash`, the notice's Undo: brings records back from the Trash, each as it was.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/untrash"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "restored with `wp_untrash_post`, to the state `cic_rel_untrash_status` gives"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "{ kind, changed: [ { id, name } ], skipped: [ { id, name, reason } ] }",
+     "note": "through `cic_rel_private`; or a 400"
+    }
+   ]
+  },
   "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values": {
    "file": "careers-industry-core/inc/relationships/connect.php",
    "name": "cic_contact_account_values",
@@ -55064,6 +56230,7 @@
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_add",
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
     "careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap",
@@ -57214,8 +58381,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "52b8f7ceaa",
-   "summary": "Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the \"To link\" list, Jobs › Saved and New prospects, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.",
+   "pageHash": "5d0504012a",
+   "summary": "Loads the app's styles and its nine scripts (the lists, their Bulk actions, the side panel, Tasks, the Import and export tab, Plan templates, the \"To link\" list, Jobs › Saved and New prospects, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -57235,12 +58402,12 @@
     },
     {
      "kind": "output",
-     "name": "the page's other scripts: relationships-panel, -tasks, -import, -plans, -people, -saved and -knowledge (handles cic-relationships-…)",
-     "note": "each after relationships.js, the knowledge script last"
+     "name": "the page's other scripts: relationships-bulk, -panel, -tasks, -import, -plans, -people, -saved and -knowledge (handles cic-relationships-…)",
+     "note": "each after relationships.js, the Bulk actions script first, the knowledge script last"
     },
     {
      "kind": "output",
-     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, full, plans, io, kp }",
+     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, full, trashUrl, bulkMax, plans, io, kp }",
      "note": "an inline script before relationships.js, with JSON_HEX_TAG"
     }
    ],
@@ -57252,8 +58419,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
-   "pageHash": "f95d44f867",
-   "summary": "Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for Knowledge, the kinds of page and the Events and Expos a page can link to.",
+   "pageHash": "cdf6b247f8",
+   "summary": "Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, the address of the Organizations in the Trash and the most one Bulk action takes, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for Knowledge, the kinds of page and the Events and Expos a page can link to.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/core.php#cic_rel_can",
@@ -57262,7 +58429,8 @@
     "careers-industry-core/inc/relationships/tasks.php#cic_task_expos",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_templates",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_events",
-    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos"
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_max"
    ],
    "reads": [
     {
@@ -57281,8 +58449,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_shell",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell",
-   "pageHash": "0200c762c3",
-   "summary": "Prints the app's frame inside a tab of Partners (or Knowledge, Jobs › Saved and New prospects, or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the Tasks, Import and export, Plan templates, saved jobs and Knowledge regions, and the empty side panel.",
+   "pageHash": "aeb79fb2dd",
+   "summary": "Prints the app's frame inside a tab of Partners (or Knowledge, Jobs › Saved and New prospects, or Events › Plan templates): the search box, empty places for the segments, the Bulk actions bar and its notice, the count line and the list, the Tasks, Import and export, Plan templates, saved jobs and Knowledge regions, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -57303,6 +58471,10 @@
      "kind": "test",
      "name": "tests/e2e/specs/43-relationships-page.spec.js",
      "note": "the list tests, with and without Manage relationships"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
     }
    ],
    "calls": [
@@ -57311,7 +58483,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the app's frame: search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, the hidden tasks, io, plans, saved and knowledge regions, #cic-rel-scrim, #cic-rel-panel",
+     "name": "the app's frame: search box, #cic-rel-bars, the hidden #cic-rel-bulk and #cic-rel-notice (aria-live=polite, tabindex=-1; filled by relationships-bulk.js), #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, the hidden tasks, io, plans, saved and knowledge regions, #cic-rel-scrim, #cic-rel-panel",
      "note": "no heading or tab row: cic_hub() prints those"
     }
    ],
@@ -59537,6 +60709,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/import.php#cic_imp_plan_org",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
    ]
@@ -59730,6 +60904,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_rel_box_save",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_default",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted",
@@ -60155,6 +61330,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
     "careers-industry-core/inc/relationships/import.php#cic_imp_by_id",
     "careers-industry-core/inc/relationships/import.php#cic_imp_event_name",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
@@ -60408,6 +61584,8 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save",
@@ -61147,6 +62325,16 @@
      "kind": "rest",
      "name": "GET /ci/v1/rel/org/(?P<id>\\d+)",
      "note": "as its permission_callback"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/bulk",
+     "note": "as its permission_callback (bulk.php)"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/untrash",
+     "note": "as its permission_callback (bulk.php)"
     }
    ],
    "sends": [
@@ -64147,6 +65335,127 @@
     "careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_clean",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_clean"
+   ]
+  },
+  "careers-industry-core/inc/relationships/trash.php#cic_org_keep_trash": {
+   "file": "careers-industry-core/inc/relationships/trash.php",
+   "name": "cic_org_keep_trash",
+   "page": "/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_keep_trash",
+   "pageHash": "937149f3e4",
+   "summary": "Keeps trashed Organizations until staff delete them permanently: WordPress's daily emptying of the Trash is refused for an Organization.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "pre_delete_post",
+     "note": "priority 10, 2 arguments"
+    },
+    {
+     "kind": "cron",
+     "name": "wp_scheduled_delete",
+     "note": "WordPress's daily emptying of the Trash, which it refuses for an Organization"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trash:` checks, with and without cron"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js",
+     "note": "a trashed Organization dated 40 days back survives `wp_scheduled_delete`"
+    }
+   ],
+   "assumes": [
+    "Only cron empties the Trash on its own; staff's Delete Permanently isn't a cron run, so it goes ahead."
+   ]
+  },
+  "careers-industry-core/inc/relationships/trash.php#cic_org_members_reason": {
+   "file": "careers-industry-core/inc/relationships/trash.php",
+   "name": "cic_org_members_reason",
+   "page": "/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason",
+   "pageHash": "6a8a3e6ab1",
+   "summary": "Says why an Organization with Members can't be moved to the Trash: \"has 1 Member: move or remove them first\" or \"has \\{k\\} Members: move or remove them first\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trash:` checks, lifted and run for 1 and 3 Members"
+    }
+   ],
+   "assumes": [
+    "`$k` is above 0; the callers ask only when the Organization has Members."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge",
+    "careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org",
+    "careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal"
+   ]
+  },
+  "careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal": {
+   "file": "careers-industry-core/inc/relationships/trash.php",
+   "name": "cic_org_trash_refusal",
+   "page": "/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_trash_refusal",
+   "pageHash": "83da5af576",
+   "summary": "Says why a post can't be moved to the Trash, or `''` when it can: an Organization that still has Members can't.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "pre_trash_post",
+     "note": "through the file's anonymous filter (priority 10, 2 arguments), which `wp_die`s with a 409 in wp-admin and hands back `false` elsewhere"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/trash.php#cic_org_members_reason",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_members"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "its post type"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_org",
+     "note": "the Organization's Members, through `cic_org_members`"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/trash.php#cic_rel_untrash_status": {
+   "file": "careers-industry-core/inc/relationships/trash.php",
+   "name": "cic_rel_untrash_status",
+   "page": "/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_rel_untrash_status",
+   "pageHash": "6f3ef3e69b",
+   "summary": "Gives a restored Organization or Contact back the state it had when it was trashed, where WordPress would restore it as a Draft.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "wp_untrash_post_status",
+     "note": "priority 10, 3 arguments"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `trash:` checks for an Organization, a Contact and other posts"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org, ci_contact",
+     "note": "the post type, through `get_post_type`"
+    }
+   ],
+   "assumes": [
+    "`$previous` is WordPress's `_wp_trash_meta_status`, the state the post had when it was trashed."
    ]
   },
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions": {
@@ -71533,6 +72842,8 @@
     "careers-industry-core/inc/accounts/org-public.php#cic_org_logo_remove",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
+    "careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_unlist",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create",
@@ -108372,6 +109683,27 @@
     "Always `America/Chicago`."
    ]
   },
+  "dev/checks.php#cic_bust_site_data": {
+   "file": "dev/checks.php",
+   "name": "cic_bust_site_data",
+   "page": "/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_bust_site_data",
+   "pageHash": "83dc4c3b8d",
+   "summary": "A stand-in for rebuilding the public data: it counts the calls.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__sl_bust']"
+    }
+   ]
+  },
   "dev/checks.php#cic_event_rev": {
    "file": "dev/checks.php",
    "name": "cic_event_rev",
@@ -108612,6 +109944,75 @@
    "pageHash": "2ba207dd1a",
    "summary": "A stand-in for the Relationship rule: an Organization is a Prospect when its ID is in `$GLOBALS['__prospects']`.",
    "hasFacts": false
+  },
+  "dev/checks.php#cic_org_list_blocked": {
+   "file": "dev/checks.php",
+   "name": "cic_org_list_blocked",
+   "page": "/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_org_list_blocked",
+   "pageHash": "351f76ece6",
+   "summary": "A stand-in for why a request can't be approved yet: the words a check set for that ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__sl_blocked']"
+    }
+   ]
+  },
+  "dev/checks.php#cic_org_list_decide": {
+   "file": "dev/checks.php",
+   "name": "cic_org_list_decide",
+   "page": "/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_org_list_decide",
+   "pageHash": "a35f78b2b5",
+   "summary": "A stand-in for approving or declining a request: it records the call and hands back what a check chose.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__sl_decide_ret']"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__sl_decide']"
+    }
+   ]
+  },
+  "dev/checks.php#cic_org_list_requests": {
+   "file": "dev/checks.php",
+   "name": "cic_org_list_requests",
+   "page": "/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-cic_org_list_requests",
+   "pageHash": "ddbeb49178",
+   "summary": "A stand-in for the waiting requests to be listed: whatever a check put in `$GLOBALS['__sl_req']`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `listed:` and `strip:` checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__sl_req']"
+    }
+   ]
   },
   "dev/checks.php#cic_org_ways_all": {
    "file": "dev/checks.php",
@@ -109268,7 +110669,7 @@
    "file": "dev/wp_shim.php",
    "name": "WP_Error::__construct",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-WP_Error--__construct",
-   "pageHash": "01d55a50a0",
+   "pageHash": "f0934468b7",
    "summary": "Makes a stand-in for a WordPress error object: the code, the message and any extra data, kept as they are given.",
    "hasFacts": true,
    "triggers": [
@@ -109282,11 +110683,26 @@
     "dev/wp_shim.php#wp_remote_get"
    ]
   },
+  "dev/wp_shim.php#WP_Error::get_error_code": {
+   "file": "dev/wp_shim.php",
+   "name": "WP_Error::get_error_code",
+   "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-WP_Error--get_error_code",
+   "pageHash": "f0934468b7",
+   "summary": "Hands back the error's code, as WordPress's `get_error_code` does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the Listed and Bulk actions checks"
+    }
+   ]
+  },
   "dev/wp_shim.php#WP_Error::get_error_message": {
    "file": "dev/wp_shim.php",
    "name": "WP_Error::get_error_message",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-WP_Error--get_error_message",
-   "pageHash": "01d55a50a0",
+   "pageHash": "f0934468b7",
    "summary": "Hands back the error's message, as WordPress's `get_error_message` does.",
    "hasFacts": true,
    "triggers": [
@@ -109697,7 +111113,7 @@
     {
      "kind": "global",
      "name": "$GLOBALS['__meta']",
-     "note": "filled by checks directly; `$single` ignored, `''` when missing"
+     "note": "filled by checks directly, or by `update_post_meta` while `__meta_write` is set; `$single` ignored, `''` when missing"
     }
    ]
   },
@@ -109713,9 +111129,23 @@
    "file": "dev/wp_shim.php",
    "name": "get_post_type",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-get_post_type",
-   "pageHash": "03e6afe21a",
-   "summary": "Stands in for WordPress's `get_post_type`. It always says there is no such post.",
-   "hasFacts": true
+   "pageHash": "6f85ad8e2e",
+   "summary": "Stands in for WordPress's `get_post_type`: it reads a post's type from a list a check fills in, and says there is no such post otherwise.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the Trash checks, through the lifted `cic_rel_untrash_status`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__post_type']",
+     "note": "`[ id => type ]`, filled by checks directly; `false` when missing"
+    }
+   ]
   },
   "dev/wp_shim.php#get_posts": {
    "file": "dev/wp_shim.php",
@@ -109788,7 +111218,7 @@
    "file": "dev/wp_shim.php",
    "name": "get_the_terms",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-get_the_terms",
-   "pageHash": "03e6afe21a",
+   "pageHash": "6f85ad8e2e",
    "summary": "Stands in for WordPress's `get_the_terms`. It always says a post has no terms.",
    "hasFacts": true
   },
@@ -109929,7 +111359,7 @@
    "file": "dev/wp_shim.php",
    "name": "is_preview",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-is_preview",
-   "pageHash": "8e86374ef5",
+   "pageHash": "f284282118",
    "summary": "Stands in for WordPress's `is_preview`. It always says this is not a preview.",
    "hasFacts": true
   },
@@ -110007,7 +111437,7 @@
    "file": "dev/wp_shim.php",
    "name": "post_type_supports",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-post_type_supports",
-   "pageHash": "8e86374ef5",
+   "pageHash": "f284282118",
    "summary": "Stands in for WordPress's `post_type_supports`. It always says the feature is off.",
    "hasFacts": true
   },
@@ -110240,11 +111670,31 @@
    "file": "dev/wp_shim.php",
    "name": "update_post_meta",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-update_post_meta",
-   "pageHash": "8e86374ef5",
-   "summary": "Stands in for WordPress's `update_post_meta`. It says the value was saved, but saves nothing.",
+   "pageHash": "f284282118",
+   "summary": "Stands in for WordPress's `update_post_meta`. It says the value was saved, and saves it where `get_post_meta` reads only while a check asks it to.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the Listed and In the Strip checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__meta_write']"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__meta']",
+     "note": "only while `__meta_write` is set"
+    }
+   ],
    "assumes": [
-    "Returns `true` but writes nothing, so `get_post_meta` cannot read the value back."
+    "Returns `true` whether or not it wrote."
    ]
   },
   "dev/wp_shim.php#update_post_thumbnail_cache": {
@@ -111223,7 +112673,8 @@
     "tests/e2e/specs/42-contacts.spec.js#formNonce",
     "tests/e2e/specs/43-relationships-page.spec.js#rel",
     "tests/e2e/specs/50-analytics.spec.js#member",
-    "tests/e2e/specs/50-analytics.spec.js#who"
+    "tests/e2e/specs/50-analytics.spec.js#who",
+    "tests/e2e/specs/57-bulk-actions.spec.js#bulk"
    ]
   },
   "tests/e2e/helpers.js#runCron": {
@@ -126950,6 +128401,139 @@
     }
    ]
   },
+  "tests/e2e/specs/57-bulk-actions.spec.js#apply": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "apply",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-apply",
+   "pageHash": "5b504259c6",
+   "summary": "Chooses a Bulk action by its words and presses Apply.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#axe": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "axe",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-axe",
+   "pageHash": "f85ebd1320",
+   "summary": "Runs axe on the app for WCAG 2 A and AA, and lists the problems.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#bulk": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "bulk",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-bulk",
+   "pageHash": "13dddc119e",
+   "summary": "Posts to `ci/v1/rel/bulk` (or another `rel/` route) as the signed-in page, with its REST nonce.",
+   "hasFacts": true,
+   "calls": [
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/bulk",
+     "note": "or another `rel/` route, with X-WP-Nonce"
+    }
+   ]
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#confirmNext": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "confirmNext",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-confirmNext",
+   "pageHash": "de737a4b24",
+   "summary": "Accepts the next confirm, after checking its question.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#find": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "find",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-find",
+   "pageHash": "7a97f54774",
+   "summary": "Opens the Organizations list and searches it.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#focused": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "focused",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-focused",
+   "pageHash": "5862c1872c",
+   "summary": "The ID of the element that has the focus.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#hold": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "hold",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-hold",
+   "pageHash": "d297e0b9a5",
+   "summary": "Holds every `rel/bulk` request back until the test lets it go, so the test can see the page while the route runs.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#lines": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "lines",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-lines",
+   "pageHash": "a69104208a",
+   "summary": "The notice's lines, without its Undo button.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#openPanel": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "openPanel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-openPanel",
+   "pageHash": "1f2a9cdcdc",
+   "summary": "Opens an Organization's panel from its name, with its Details fold open, where Move to Trash is.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#org": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "org",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-org",
+   "pageHash": "3012783e37",
+   "summary": "What an Organization holds now, from the `bulk-org` helper route.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/bulk-org"
+    }
+   ]
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#permission": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "permission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-permission",
+   "pageHash": "adacc0c07f",
+   "summary": "Gives or takes Manage relationships for `admin`, on Settings › Administration, as spec 43 does.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "through Settings › Administration"
+    }
+   ]
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#row": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "row",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-row",
+   "pageHash": "630ac001ca",
+   "summary": "An Organization's row in the list, by its exact name.",
+   "hasFacts": true
+  },
+  "tests/e2e/specs/57-bulk-actions.spec.js#seed": {
+   "file": "tests/e2e/specs/57-bulk-actions.spec.js",
+   "name": "seed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/#fn-seed",
+   "pageHash": "3ccae63e1f",
+   "summary": "Makes the test's Organizations through the `bulk-seed` helper route.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/bulk-seed"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -130804,7 +132388,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "6931dd44d6",
+   "hash": "a7907c054d",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -130814,7 +132398,7 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "6931dd44d6",
+   "hash": "a7907c054d",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -130822,9 +132406,19 @@
    "found": "admin redesign step 1 (2026-12-14)"
   },
   {
+   "id": "help-orgs-tab-on-every-partners-tab",
+   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
+   "hash": "a7907c054d",
+   "kind": "question",
+   "status": "open",
+   "summary": "The Partners Help tab \"Organizations\", about the Organizations list's Bulk actions and Trash, also shows on Partners › Contacts, Tasks, Proposals, Import and export and Settings.",
+   "detail": "The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on the Contacts tab read about Organizations' checkboxes, which the Contacts list doesn't have yet. Keying the part by `page` and `tab`, or wording the tab for all of Partners, would avoid it.\n\nEvidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']`), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).",
+   "found": "bulk actions phase 1, docs close-out (2026-12-17)"
+  },
+  {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "6931dd44d6",
+   "hash": "a7907c054d",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -131374,7 +132968,7 @@
   {
    "id": "org-listed-tick-ignores-decide-result",
    "unit": "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
-   "hash": "ef5a2028a3",
+   "hash": "eccdd3c892",
    "kind": "bug",
    "status": "fixed",
    "summary": "When ticking Listed approves a waiting request, what `cic_org_list_decide` hands back is ignored. If it fails (its lock is busy, 503, or the request went in the meantime), the organization isn't Listed, the box comes back unticked, and staff aren't told why.",
@@ -131400,6 +132994,16 @@
    "summary": "The message after a move says \"Moved N organizations\", but N counts the entries moved, not organizations: two old entries moved onto one organization say \"Moved 2 organizations\".",
    "detail": "tests/e2e/specs/32-partner-orgs.spec.js expects \"Moved 3 organizations\" for three entries going to three different organizations, so it doesn't catch it.\n\nEvidence: careers-industry-core/inc/accounts/org-move.php:286-288 (`$n = count( $plan )`, one item per entry, then `'organization' : 'organizations'`); org-move.php:250-259 builds `$plan` from every entry, and several may pick the same organization.",
    "found": "batch 3 (Accounts)"
+  },
+  {
+   "id": "org-set-listed-misses-requests-past-200",
+   "unit": "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
+   "hash": "1602954c54",
+   "kind": "bug",
+   "status": "open",
+   "summary": "Turning Listed on asks `cic_org_list_requests` whether a request waits, and that reads at most 200 Organizations with a request, so past 200 a waiting request is missed: the Organization is Listed at once (even a Draft) and the request deleted, with no approval email to the Member.",
+   "detail": "`cic_org_list_requests` asks `get_posts` for 200 `ci_org` IDs with the meta `cic_org_list_req`, by ID, then drops those already Listed. An Organization past those 200 isn't in its answer, so `cic_org_set_listed( $oid, true )` takes the no-request branch: it deletes the request and sets `cic_org_listed`, without `cic_org_list_blocked` (a Draft is Listed) or `cic_org_list_decide` (no `org_listing_approved` email, no `org_list_approved` log line). Bulk actions' Turn Listed on asks the same list once (`cic_rel_bulk_route`), so `cic_rel_bulk_judge` doesn't skip such a Draft either. The limit was there before (the edit screen's tick read the same list); Bulk actions make it easier to reach. It only matters with more than 200 Organizations holding a request meta. Reading the one Organization's `cic_org_list_req` directly would avoid it.\n\nEvidence: careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests (`'numberposts' => 200`), #cic_org_set_listed (`$waiting = ! $was && ! empty( cic_org_list_requests()[ $oid ] )`), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org.",
+   "found": "bulk actions phase 1, docs close-out (2026-12-17)"
   },
   {
    "id": "org-website-non-ascii-gets-http",
@@ -131900,6 +133504,16 @@
    "summary": "careers-industry-core/README.md says \"A sample draft is added for Featured portfolios\" (one), and careers-industry/README.md says activation adds \"a sample Featured portfolios draft\", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.",
    "detail": "Evidence: careers-industry-core/README.md, Collections › Starter content: \"A sample draft is added for Featured portfolios. … replace its details\"; careers-industry/README.md:14 (\"plus a sample Featured portfolios draft\"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "rel-config-trashurl-bulkmax-unread",
+   "unit": "careers-industry-core/inc/relationships/page.php#cic_rel_page_config",
+   "hash": "cdf6b247f8",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`cicRel.trashUrl` and `cicRel.bulkMax` are sent to the page but no script reads them.",
+   "detail": "The plan put them in the config for the Bulk actions script. `relationships-bulk.js` never reads either: the Trash link staff use is the header's \"Trash ({n})\" from `cic_orgs_tabs`, and \"Select all {N} matching\" can select more than `bulkMax`, which the route then refuses with \"Too many at once: choose 5000 or fewer.\" in the notice. Either use them (link the notice to the Trash, warn before Apply) or drop them.\n\nEvidence: careers-industry-core/inc/relationships/page.php#cic_rel_page_config (`'trashUrl'`, `'bulkMax'`); no `trashUrl` or `bulkMax` in careers-industry-core/assets/ or tests/.",
+   "found": "bulk actions phase 1, docs close-out (2026-12-17)"
   },
   {
    "id": "release-plan-no-version-format-check",
@@ -132754,11 +134368,11 @@
   {
    "id": "shim-update-post-meta-stores-nothing",
    "unit": "dev/wp_shim.php#update_post_meta",
-   "hash": "8e86374ef5",
+   "hash": "f284282118",
    "kind": "question",
-   "status": "open",
+   "status": "fixed",
    "summary": "The `update_post_meta` stand-in returns true but writes nothing, while `get_post_meta` reads `$GLOBALS['__meta']`, so a value saved through the stand-in can never be read back.",
-   "detail": "Not called by a full checks run today.\n\nEvidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.",
+   "detail": "Not called by a full checks run today.\n\nEvidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.\n\nFixed: in Bulk actions phase 1 (2026-12-17) `update_post_meta` writes to `$GLOBALS['__meta']` while a check sets `$GLOBALS['__meta_write']`, so the Listed and In the Strip checks read back what `cic_org_set_listed` and `cic_org_set_strip` saved. Without the flag it still writes nothing, so other checks are unchanged.",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
   },
   {
