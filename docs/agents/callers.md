@@ -10482,6 +10482,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/account.js#renderTab`
 
+## `careers-industry/assets/js/account.js#avatar`
+
+- `careers-industry/assets/js/account.js#photoSec`
+- `careers-industry/assets/js/account.js#renderAccount`
+
 ## `careers-industry/assets/js/account.js#busy`
 
 - `careers-industry/assets/js/account.js#done`
@@ -10573,6 +10578,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#advRow`
 - `careers-industry/assets/js/account.js#advisingTab`
 - `careers-industry/assets/js/account.js#appsTab`
+- `careers-industry/assets/js/account.js#avatar`
 - `careers-industry/assets/js/account.js#ciBoxes`
 - `careers-industry/assets/js/account.js#ciGroups`
 - `careers-industry/assets/js/account.js#ciMine`
@@ -10689,9 +10695,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/assets/js/account.js#initials`
 
+- `careers-industry/assets/js/account.js#avatar`
 - `careers-industry/assets/js/account.js#orgPublic`
-- `careers-industry/assets/js/account.js#profile2`
-- `careers-industry/assets/js/account.js#renderAccount`
 
 ## `careers-industry/assets/js/account.js#inqItem`
 
@@ -10811,6 +10816,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#renderSetup`
 - `careers-industry/assets/js/account.js#renderSignin`
 - `careers-industry/assets/js/account.js#renderWaiting`
+
+## `careers-industry/assets/js/account.js#photoSec`
+
+- `careers-industry/assets/js/account.js#profile2`
+- `careers-industry/assets/js/account.js#profileTab`
 
 ## `careers-industry/assets/js/account.js#profile2`
 
@@ -10942,6 +10952,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#orgTab`
 - `careers-industry/assets/js/account.js#overview2`
 - `careers-industry/assets/js/account.js#overviewTab`
+- `careers-industry/assets/js/account.js#photoSec`
 - `careers-industry/assets/js/account.js#profile2`
 - `careers-industry/assets/js/account.js#profileTab`
 - `careers-industry/assets/js/account.js#propsTab`

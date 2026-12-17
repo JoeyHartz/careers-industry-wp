@@ -2,8 +2,11 @@
 /**
  * Public alumni profiles. Alumni choose to show their profile on the Alumni page once it's complete
  * (name, program, graduation year and a photo), and switch each other detail on or off. No review needed.
- * Partner profiles are never public. Photos are stored privately and served only while the profile is public
- * (or to the alum and Administrators).
+ * Partner profiles are never public.
+ *
+ * Every Approved account can add one photo, shown on its own account page; an alum's is also the one on the
+ * Alumni page. Photos are stored privately and served to the account and Administrators, and to everyone only
+ * while an alum's profile is public.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -256,8 +259,8 @@ add_action(
 				'permission_callback' => $user,
 				'callback'            => function ( WP_REST_Request $q ) {
 					$uid = get_current_user_id();
-					if ( cic_user_kind( $uid ) !== 'alumni' ) {
-						return cic_bad( 'Photos are for alumni profiles.' );
+					if ( cic_user_status( $uid ) !== 'approved' ) {
+						return cic_bad( 'You can add a photo once Industry Relations approves your account.' );
 					}
 					if ( $q->get_param( 'remove' ) ) {
 						cic_photo_remove( $uid );

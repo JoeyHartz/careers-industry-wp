@@ -4,7 +4,7 @@ The third part of account.js. Loading the account, choosing what to draw for eac
 
 Page: `/codebase/careers-industry/assets/js/account/account-and-tabs/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/account-and-tabs.mdx`)
 
-Documented: 125. With facts: 125.
+Documented: 127. With facts: 127.
 
 ## `tabsFor`
 
@@ -80,12 +80,14 @@ Starts Your Account: sends someone signed out to Sign In, and otherwise asks the
 - Id: `careers-industry/assets/js/account.js#renderAccount`
 - Page: `/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/account-and-tabs.mdx`)
 
-Draws the whole account page: whichever step a new or blocked account is at, or the heading, the person's name and badge, the tab row, and the open tab.
+Draws the whole account page: whichever step a new or blocked account is at, or the heading, the person's name and photo or badge, the tab row, and the open tab.
 
 - Runs when:
   - js-event `visibilitychange (coming back)`
   - js-event `click on [data-ac]`
   - js-event `submit on ac- forms`
+  - js-event `change on [data-ax-photo]`: after the photo is saved
+  - js-event `click on [data-ax]`: `photo-del`, after the photo is removed
 - Calls:
   - `careers-industry/assets/js/account.js#renderBlocked`
   - `careers-industry/assets/js/account.js#renderWaiting`
@@ -97,7 +99,7 @@ Draws the whole account page: whichever step a new or blocked account is at, or 
   - `careers-industry/assets/js/account.js#tabFromHash`
   - `careers-industry/assets/js/account.js#heroSub`
   - `careers-industry/assets/js/account.js#esc`
-  - `careers-industry/assets/js/account.js#initials`
+  - `careers-industry/assets/js/account.js#avatar`
   - `careers-industry/assets/js/account.js#phead`
   - `careers-industry/assets/js/account.js#tabCount`
   - `careers-industry/assets/js/account.js#renderTab`
@@ -505,6 +507,38 @@ Makes a role's small program badge: ID, GD, UI/UX or ID+GD.
 - Sends:
   - output `returned HTML`: span.tag
 
+## `avatar`
+
+- Id: `careers-industry/assets/js/account.js#avatar`
+- Page: `/codebase/careers-industry/assets/js/account/overview/#fn-avatar` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/overview.mdx`)
+
+Draws a person's photo as a circle, or a badge with their initials when they have no photo.
+
+- Calls:
+  - `careers-industry/assets/js/account.js#initials`
+  - `careers-industry/assets/js/account.js#esc`
+- Called by:
+  - `careers-industry/assets/js/account.js#photoSec`
+  - `careers-industry/assets/js/account.js#renderAccount`
+- Sends:
+  - output `returned HTML`: an `img.ac-av.lg`, or a `span.ac-av.lg` with the initials
+
+## `photoSec`
+
+- Id: `careers-industry/assets/js/account.js#photoSec`
+- Page: `/codebase/careers-industry/assets/js/account/overview/#fn-photoSec` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/overview.mdx`)
+
+Draws the Your photo section of the Profile tab: the photo or initials, Upload photo or Replace photo, and Remove.
+
+- Calls:
+  - `careers-industry/assets/js/account.js#sec`
+  - `careers-industry/assets/js/account.js#avatar`
+- Called by:
+  - `careers-industry/assets/js/account.js#profile2`
+  - `careers-industry/assets/js/account.js#profileTab`
+- Sends:
+  - output `returned HTML`: the Your photo section
+
 ## `sec`
 
 - Id: `careers-industry/assets/js/account.js#sec`
@@ -527,6 +561,7 @@ Wraps part of a tab in a section with a heading and an optional line of introduc
   - `careers-industry/assets/js/account.js#orgTab`
   - `careers-industry/assets/js/account.js#overview2`
   - `careers-industry/assets/js/account.js#overviewTab`
+  - `careers-industry/assets/js/account.js#photoSec`
   - `careers-industry/assets/js/account.js#profile2`
   - `careers-industry/assets/js/account.js#profileTab`
   - `careers-industry/assets/js/account.js#propsTab`
@@ -1250,14 +1285,14 @@ Draws a group of tick boxes with a legend, ticking those already chosen.
 - Id: `careers-industry/assets/js/account.js#profile2`
 - Page: `/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/partner-tabs.mdx`)
 
-Draws the Profile tab for anyone but a student: a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.
+Draws the Profile tab for anyone but a student: a photo and a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.
 
 - Calls:
+  - `careers-industry/assets/js/account.js#photoSec`
   - `careers-industry/assets/js/account.js#esc`
   - `careers-industry/assets/js/account.js#sec`
   - `careers-industry/assets/js/account.js#field`
   - `careers-industry/assets/js/account.js#deleteSec`
-  - `careers-industry/assets/js/account.js#initials`
   - `careers-industry/assets/js/account.js#years`
 - Called by:
   - `careers-industry/assets/js/account.js#renderTab`
@@ -1763,6 +1798,7 @@ Makes text safe to put in a page: the five characters that mean something in HTM
   - `careers-industry/assets/js/account.js#advRow`
   - `careers-industry/assets/js/account.js#advisingTab`
   - `careers-industry/assets/js/account.js#appsTab`
+  - `careers-industry/assets/js/account.js#avatar`
   - `careers-industry/assets/js/account.js#ciBoxes`
   - `careers-industry/assets/js/account.js#ciGroups`
   - `careers-industry/assets/js/account.js#ciMine`
@@ -1964,9 +2000,8 @@ Writes a file's size in KB, or in MB once it is over one megabyte.
 Makes a person's or organization's initials, for the round badge shown when there is no picture.
 
 - Called by:
+  - `careers-industry/assets/js/account.js#avatar`
   - `careers-industry/assets/js/account.js#orgPublic`
-  - `careers-industry/assets/js/account.js#profile2`
-  - `careers-industry/assets/js/account.js#renderAccount`
 - Assumes:
   - PURE.
 
@@ -2463,11 +2498,12 @@ Known quirks:
 - Id: `careers-industry/assets/js/account.js#profileTab`
 - Page: `/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/student-tabs.mdx`)
 
-Draws a student's Profile tab: their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.
+Draws a student's Profile tab: their photo, their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.
 
 - Runs when:
   - test `tests/e2e/specs/38-career-interests.spec.js`: counts the five sharing boxes and ticks the Career Interests one
 - Calls:
+  - `careers-industry/assets/js/account.js#photoSec`
   - `careers-industry/assets/js/account.js#sec`
   - `careers-industry/assets/js/account.js#esc`
   - `careers-industry/assets/js/account.js#field`

@@ -56,7 +56,7 @@ Most parts start with a comment that names them.
 ### Header
 
 - **`.acct-btn`** is the header's pill-shaped button: navy with light text, at least as tall as `--touch` (44 pixels, a size easy to tap). Pointing at it turns it orange. Signed out, it is a link to the Sign In page.
-- **`.acct-btn.in`** is the same button once signed in: in the card color (white in light mode), with the person's initials in a round orange badge, **`.ac-av`**, on its left. `.ac-av.lg` is a bigger badge, 56 pixels across.
+- **`.acct-btn.in`** is the same button once signed in: in the card color (white in light mode), with the person's initials in a round orange badge, **`.ac-av`**, on its left. `.ac-av.lg` is a bigger badge, 56 pixels across, used at the top of the account page. There it may be the person's photo, an `img` with the same classes; `img.ac-av` crops the photo to fill the circle (`object-fit: cover`) instead of stretching it.
 - **`[aria-current="page"]`** draws an orange line under the button while the visitor is on the account, Sign In or Create an Account page. `ci_account_button` adds that <Term k="attribute">attribute</Term> on those three pages.
 - **`.nav .nav-acct`** is the account link inside the menu panel. It is hidden on wide windows. The media query at 600 pixels swaps them: on a phone the header's button and menu are hidden, and the account link (with Sign out after it, as `.nav-out`, in orange) shows in the menu panel instead, each one a 56-pixel-tall row.
 
@@ -141,9 +141,9 @@ The comment calls this "Stage 2": the pages for partners and alumni.
 - **`.ax-terms`** is the grey box holding the terms a partner agrees to.
 - **`.ax-box`** is a wider dialog (720 pixels), and **`.ax-x`** its close button in the corner.
 
-### Alumni photo and public profile
+### Your photo and an alum's public profile
 
-**`.ax-photo`** is the photo on an alum's profile, round and 120 pixels across, or their initials in a badge of the same size when they have none. Its file box is hidden as on `.ac-file`, with the focus outline on its label. This is the photo of a [Public Alumni Profile](/domain-words/#public-alumni-profile).
+**`.ax-photo`** is the Your photo section on every Profile tab: the photo, round and 120 pixels across, or the initials in a badge of the same size when there is none. Its file box is hidden as on `.ac-file`, with the focus outline on its label. An alum's photo is also the photo of their [Public Alumni Profile](/domain-words/#public-alumni-profile).
 
 ### Administrator dashboard
 

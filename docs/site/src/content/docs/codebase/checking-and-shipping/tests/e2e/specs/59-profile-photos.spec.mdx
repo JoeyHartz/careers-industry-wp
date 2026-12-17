@@ -1,0 +1,119 @@
+---
+title: 59-profile-photos.spec.js
+description: The profile photo spec. Students, faculty and partners add and remove a photo that shows at the top of their own account page, nobody else can open it, and an account waiting for approval can't add one.
+source: tests/e2e/specs/59-profile-photos.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Every Approved account can add one photo from its Profile tab. The photo shows at the top of the person's own account page, in place of the round badge with their initials, and nobody else sees it there. An alum's photo is also the one on their [Public Alumni Profile](/domain-words/#public-alumni-profile), which other specs check. This <Term k="file">file</Term>'s three <Term k="end-to-end-test">end-to-end tests</Term> check a student, a faculty member and a partner can add and remove a photo, that a student's photo opens for nobody else, and that an account still waiting for approval is refused.
+
+<Code file="tests/e2e/specs/59-profile-photos.spec.js" />
+
+## Where it fits
+
+- It loads `login`, `restNonce` and `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), and the picture `tests/e2e/fixtures/logo.png`, a PNG 64 pixels square.
+- The upload goes to `POST /ci/v1/me/photo` in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), which saves the photo with [`cic_photo_store`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_store) and hands the photo out through its `template_redirect` hook. The account page draws it with [`photoSec`](/codebase/careers-industry/assets/js/account/overview/#fn-photoSec) and [`avatar`](/codebase/careers-industry/assets/js/account/overview/#fn-avatar).
+- The test site's `pending-account` route, in `tests/e2e/mu-plugins/ci-e2e.php`, puts an account back to waiting for approval and approves it again.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists no shard for it, so it runs in shard 6, with every spec not listed.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [accounts tour](/learn/05-features/04-accounts/) explains a student's account page.
+
+## What runs when the file loads
+
+`LOGO` is the full path to the test picture, built from the folder this file is in.
+
+## The tests
+
+### A student adds a photo, sees it on their account, and removes it
+
+1. It starts watching for script errors, signs in as `student3` and uploads the picture with [`upload`](#fn-upload).
+2. The top of the account page must now show an `img` with the class `ac-av`. It opens the account page again, on the Overview tab, and the photo must still be there: the server saved it, and the address in the account data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data)) points at it.
+3. It asks for the photo's address as the student. The answer must be `200`, a JPEG (`image/jpeg`, though the upload was a PNG, because [`cic_photo_store`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_store) saves every photo as a JPEG), and must tell the browser not to keep it (`no-store`), because a student's photo is never public.
+4. In a second browser page it signs in as `student2` and asks for the same address: `404`. It clears that page's sign-in and asks again: `404`.
+5. Back on the Profile tab, it removes the photo with [`remove`](#fn-remove). The top of the page must have no `img` and must show the initials badge again, and the old address must now answer `404`.
+6. No script error happened.
+
+### Faculty and partners can add a photo too
+
+For `faculty2`, then the partner `employer3`, it signs in, uploads the picture with [`upload`](#fn-upload), checks the photo shows at the top of the page, and removes it with [`remove`](#fn-remove). It is the test that shows the route takes accounts other than an alum's.
+
+### An account waiting for approval can't add a photo
+
+1. It puts the partner `employer5` back to waiting for approval with [`pend`](#fn-pend), and checks the route says so (`pending`).
+2. Signed in as `employer5`, it sends the picture straight to `POST /wp-json/ci/v1/me/photo`, with the REST nonce the account page would send. An account waiting for approval sees a waiting page with no Profile tab, so the test can't use the button. The answer must be `400`, with "You can add a photo once Industry Relations approves your account."
+3. Whether that passed or not (`finally`), it approves the account again with `pend(false)` and checks the status is `approved`, so the specs after it find `employer5` as they expect.
+
+## Functions
+
+<Function file="tests/e2e/specs/59-profile-photos.spec.js" name="upload" hash="4aa4ead404">
+<Summary>Uploads the test picture from the Profile tab's Upload photo button, and waits until the photo is saved and shown.</Summary>
+
+**When it runs.** In the first two tests, once for each account.
+
+**What goes in / what comes out.** The Playwright page, already signed in. It hands back nothing, and fails the test if the upload fails.
+
+<Walkthrough file="tests/e2e/specs/59-profile-photos.spec.js" name="upload">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">It opens the Profile tab and waits for the Your photo heading.</Step>
+  <Step lines="4-7">It puts the picture in the hidden file box `#up-photo`, which uploads at once, and at the same time waits for the `POST` to `/me/photo`. Waiting for both together means the answer can't come before the test starts listening.</Step>
+  <Step lines="8">The upload must have succeeded.</Step>
+  <Step lines="9">Remove must show, which it does only once the account has been drawn again with a photo.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test here uses it. If the Your photo heading or the file box's id changed on the account page, it would fail at its first or second step.
+
+**Related.** Called by the first two tests.
+</Function>
+
+<Function file="tests/e2e/specs/59-profile-photos.spec.js" name="remove" hash="029add2386">
+<Summary>Presses Remove on the Your photo section, accepts the question it asks, and waits until the photo is gone.</Summary>
+
+**When it runs.** In the first two tests, after each upload.
+
+**What goes in / what comes out.** The Playwright page, on the Profile tab with a photo. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/59-profile-photos.spec.js" name="remove">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">It says yes to the next question the browser asks (`window.confirm`), before pressing the button that asks it.</Step>
+  <Step lines="3">It presses Remove.</Step>
+  <Step lines="4">The upload button's label must read Upload photo again, which it does only once the photo is gone.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If the account page stopped asking before removing, `page.once` would wait for a question that never comes, and the next one the browser asks would be accepted for it.
+
+**Related.** Called by the first two tests.
+</Function>
+
+<Function file="tests/e2e/specs/59-profile-photos.spec.js" name="pend" hash="50c9e40be6">
+<Summary>Puts `employer5` back to waiting for approval, or approves it again, through the test site's `pending-account` route.</Summary>
+
+**When it runs.** In the third test, at its start and in its `finally`.
+
+**What goes in / what comes out.** `on`: true to make the account wait, false to approve it again. It hands back the route's answer, the account's `kind` and `status`.
+
+<Walkthrough file="tests/e2e/specs/59-profile-photos.spec.js" name="pend">
+  <Step lines="1">It sends `POST /wp-json/ci-e2e/v1/pending-account` with `login=employer5` and `on` as `1` or `0`, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** If the account were not approved again, later specs that sign in as `employer5` would find a waiting account.
+
+**Related.** The route is in `tests/e2e/mu-plugins/ci-e2e.php`. Spec 25 has its own `pend` for the same route.
+</Function>
+
+## If you changed this
+
+- **Who may upload.** If the route went back to alumni only, the second test would get `400` and fail. If it let any signed-in account upload, the third would get `200`.
+- **Who may see a photo.** If the `template_redirect` hook in `alumni.php` sent a student's photo to anyone signed in, step 4 of the first test would get `200`.
+- **The account page.** If the top of the page kept the initials after an upload, step 2 of the first test would fail. The page draws the whole account again after an upload or a removal so the top changes too.

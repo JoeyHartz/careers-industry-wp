@@ -8,6 +8,7 @@
 .acct-btn[aria-current="page"] { box-shadow: 0 3px 0 var(--orange); }
 .ac-av { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--orange); color: var(--on-bright); font: 800 12px/1 var(--sans); letter-spacing: .02em; flex: none; }
 .ac-av.lg { width: 56px; height: 56px; font-size: 18px; }
+img.ac-av { object-fit: cover; }
 .nav .nav-acct { display: none !important; }
 @media (max-width: 600px) {
   .acct-btn, .acct-menu { display: none; }

@@ -14781,7 +14781,7 @@
    "name": "cic_private_dir",
    "page": "/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir",
    "pageHash": "467042759c",
-   "summary": "Finds, and makes if needed, the private folder where students' files and alumni photos are kept, and hands back its path, or an empty string when there is nowhere to write.",
+   "summary": "Finds, and makes if needed, the private folder where students' files and account photos are kept, and hands back its path, or an empty string when there is nowhere to write.",
    "hasFacts": true,
    "triggers": [
     {
@@ -18640,7 +18640,7 @@
    "file": "careers-industry-core/inc/accounts/policies.php",
    "name": "cic_policy_privacy_html",
    "page": "/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_privacy_html",
-   "pageHash": "608fa10314",
+   "pageHash": "e3879e5c3e",
    "summary": "Writes the privacy notice's first wording, as WordPress blocks: what the site collects (including what PostHog records), who can see it, the services it uses, cookies, how long it keeps things, the choices people have, and who to ask.",
    "hasFacts": true,
    "calls": [
@@ -19361,7 +19361,7 @@
    "file": "careers-industry-core/inc/accounts/rest.php",
    "name": "cic_me_data",
    "page": "/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data",
-   "pageHash": "f5ee2fbd9f",
+   "pageHash": "e9480ad2cc",
    "summary": "Builds everything the account page needs for one person: their tabs, who they are, their profile and files, what they share, their saved jobs and applications, their sign-ups, appointments and inquiries, what they may do, and the lists of choices the page's forms offer.",
    "hasFacts": true,
    "triggers": [
@@ -74350,6 +74350,29 @@
     "careers-industry/assets/js/account.js#renderTab"
    ]
   },
+  "careers-industry/assets/js/account.js#avatar": {
+   "file": "careers-industry/assets/js/account.js",
+   "name": "avatar",
+   "page": "/codebase/careers-industry/assets/js/account/overview/#fn-avatar",
+   "pageHash": "a3549a1405",
+   "summary": "Draws a person's photo as a circle, or a badge with their initials when they have no photo.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/account.js#initials",
+    "careers-industry/assets/js/account.js#esc"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "returned HTML",
+     "note": "an `img.ac-av.lg`, or a `span.ac-av.lg` with the initials"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#photoSec",
+    "careers-industry/assets/js/account.js#renderAccount"
+   ]
+  },
   "careers-industry/assets/js/account.js#busy": {
    "file": "careers-industry/assets/js/account.js",
    "name": "busy",
@@ -75056,6 +75079,7 @@
     "careers-industry/assets/js/account.js#advRow",
     "careers-industry/assets/js/account.js#advisingTab",
     "careers-industry/assets/js/account.js#appsTab",
+    "careers-industry/assets/js/account.js#avatar",
     "careers-industry/assets/js/account.js#ciBoxes",
     "careers-industry/assets/js/account.js#ciGroups",
     "careers-industry/assets/js/account.js#ciMine",
@@ -75372,9 +75396,8 @@
     "PURE."
    ],
    "calledBy": [
-    "careers-industry/assets/js/account.js#orgPublic",
-    "careers-industry/assets/js/account.js#profile2",
-    "careers-industry/assets/js/account.js#renderAccount"
+    "careers-industry/assets/js/account.js#avatar",
+    "careers-industry/assets/js/account.js#orgPublic"
    ]
   },
   "careers-industry/assets/js/account.js#inqItem": {
@@ -76535,19 +76558,42 @@
     "careers-industry/assets/js/account.js#renderWaiting"
    ]
   },
+  "careers-industry/assets/js/account.js#photoSec": {
+   "file": "careers-industry/assets/js/account.js",
+   "name": "photoSec",
+   "page": "/codebase/careers-industry/assets/js/account/overview/#fn-photoSec",
+   "pageHash": "4dfead646d",
+   "summary": "Draws the Your photo section of the Profile tab: the photo or initials, Upload photo or Replace photo, and Remove.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/account.js#sec",
+    "careers-industry/assets/js/account.js#avatar"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "returned HTML",
+     "note": "the Your photo section"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#profile2",
+    "careers-industry/assets/js/account.js#profileTab"
+   ]
+  },
   "careers-industry/assets/js/account.js#profile2": {
    "file": "careers-industry/assets/js/account.js",
    "name": "profile2",
    "page": "/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2",
-   "pageHash": "9c3e1697ce",
-   "summary": "Draws the Profile tab for anyone but a student: a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.",
+   "pageHash": "e7ea9ff178",
+   "summary": "Draws the Profile tab for anyone but a student: a photo and a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.",
    "hasFacts": true,
    "calls": [
+    "careers-industry/assets/js/account.js#photoSec",
     "careers-industry/assets/js/account.js#esc",
     "careers-industry/assets/js/account.js#sec",
     "careers-industry/assets/js/account.js#field",
     "careers-industry/assets/js/account.js#deleteSec",
-    "careers-industry/assets/js/account.js#initials",
     "careers-industry/assets/js/account.js#years"
    ],
    "reads": [
@@ -76587,8 +76633,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "profileTab",
    "page": "/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab",
-   "pageHash": "d467282cb0",
-   "summary": "Draws a student's Profile tab: their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.",
+   "pageHash": "31b71a62b1",
+   "summary": "Draws a student's Profile tab: their photo, their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.",
    "hasFacts": true,
    "triggers": [
     {
@@ -76598,6 +76644,7 @@
     }
    ],
    "calls": [
+    "careers-industry/assets/js/account.js#photoSec",
     "careers-industry/assets/js/account.js#sec",
     "careers-industry/assets/js/account.js#esc",
     "careers-industry/assets/js/account.js#field",
@@ -76868,8 +76915,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "renderAccount",
    "page": "/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount",
-   "pageHash": "222aa2b468",
-   "summary": "Draws the whole account page: whichever step a new or blocked account is at, or the heading, the person's name and badge, the tab row, and the open tab.",
+   "pageHash": "77a43ac62e",
+   "summary": "Draws the whole account page: whichever step a new or blocked account is at, or the heading, the person's name and photo or badge, the tab row, and the open tab.",
    "hasFacts": true,
    "triggers": [
     {
@@ -76883,6 +76930,16 @@
     {
      "kind": "js-event",
      "name": "submit on ac- forms"
+    },
+    {
+     "kind": "js-event",
+     "name": "change on [data-ax-photo]",
+     "note": "after the photo is saved"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on [data-ax]",
+     "note": "`photo-del`, after the photo is removed"
     }
    ],
    "calls": [
@@ -76896,7 +76953,7 @@
     "careers-industry/assets/js/account.js#tabFromHash",
     "careers-industry/assets/js/account.js#heroSub",
     "careers-industry/assets/js/account.js#esc",
-    "careers-industry/assets/js/account.js#initials",
+    "careers-industry/assets/js/account.js#avatar",
     "careers-industry/assets/js/account.js#phead",
     "careers-industry/assets/js/account.js#tabCount",
     "careers-industry/assets/js/account.js#renderTab"
@@ -77802,6 +77859,7 @@
     "careers-industry/assets/js/account.js#orgTab",
     "careers-industry/assets/js/account.js#overview2",
     "careers-industry/assets/js/account.js#overviewTab",
+    "careers-industry/assets/js/account.js#photoSec",
     "careers-industry/assets/js/account.js#profile2",
     "careers-industry/assets/js/account.js#profileTab",
     "careers-industry/assets/js/account.js#propsTab",
@@ -129083,6 +129141,71 @@
    "summary": "The Contacts tab's \"Trash (\\{n\\})\" count in the header.",
    "hasFacts": true
   },
+  "tests/e2e/specs/59-profile-photos.spec.js#pend": {
+   "file": "tests/e2e/specs/59-profile-photos.spec.js",
+   "name": "pend",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/59-profile-photosspec/#fn-pend",
+   "pageHash": "50c9e40be6",
+   "summary": "Puts `employer5` back to waiting for approval, or approves it again, through the test site's `pending-account` route.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/59-profile-photos.spec.js",
+     "note": "an account waiting for approval can’t add a photo"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/pending-account"
+    }
+   ]
+  },
+  "tests/e2e/specs/59-profile-photos.spec.js#remove": {
+   "file": "tests/e2e/specs/59-profile-photos.spec.js",
+   "name": "remove",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/59-profile-photosspec/#fn-remove",
+   "pageHash": "029add2386",
+   "summary": "Presses Remove on the Your photo section, accepts the question it asks, and waits until the photo is gone.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/59-profile-photos.spec.js",
+     "note": "the first two tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/me/photo",
+     "note": "with `remove`, from the account page's Remove button"
+    }
+   ]
+  },
+  "tests/e2e/specs/59-profile-photos.spec.js#upload": {
+   "file": "tests/e2e/specs/59-profile-photos.spec.js",
+   "name": "upload",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/59-profile-photosspec/#fn-upload",
+   "pageHash": "4aa4ead404",
+   "summary": "Uploads the test picture from the Profile tab's Upload photo button, and waits until the photo is saved and shown.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/59-profile-photos.spec.js",
+     "note": "the first two tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/me/photo",
+     "note": "from the account page's file box"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -130757,7 +130880,7 @@
   {
    "id": "account-sharing-form-says-partners-open-soon",
    "unit": "careers-industry/assets/js/account.js#profileTab",
-   "hash": "d467282cb0",
+   "hash": "31b71a62b1",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The sharing form always says \"Partner and alumni accounts open soon. Until then, only ID and GD faculty and Industry Relations can see what you share.\", whatever CI.acct.extOpen says. Invited partners and alumni with directory access can already see shared profiles.",
@@ -133897,7 +134020,7 @@
   {
    "id": "privacy-notice-omits-posthog",
    "unit": "careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html",
-   "hash": "608fa10314",
+   "hash": "e3879e5c3e",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The privacy notice's \"Services we use\" and \"Cookies\" parts don't mention PostHog, which the site loads on front-end pages, with its cookie, once a Project API key is saved in Settings › Analytics.",
@@ -134767,7 +134890,7 @@
   {
    "id": "senior-banner-month-test-always-true",
    "unit": "careers-industry-core/inc/accounts/rest.php#cic_me_data",
-   "hash": "f5ee2fbd9f",
+   "hash": "e9480ad2cc",
    "kind": "dead-code",
    "status": "open",
    "summary": "`seniorBanner` is `cic_is_senior( $uid ) && (int) wp_date( 'n' ) >= 1`. Every month number is 1 or more, so the second test is always true and `seniorBanner` always equals `senior`.",

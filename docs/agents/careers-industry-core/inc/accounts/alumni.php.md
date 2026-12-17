@@ -1,6 +1,6 @@
 # careers-industry-core/inc/accounts/alumni.php
 
-Public Alumni Profiles. What an alum chose to show, when a profile is complete enough to be public, the cards on the Alumni page, and the profile photo, stored privately and served only while the profile is public.
+Public Alumni Profiles. What an alum chose to show, when a profile is complete enough to be public, the cards on the Alumni page, and the photo any Approved account can add, stored privately and served to everyone only while an alum's profile is public.
 
 An alum with an account can show their profile on the site's Alumni page: a Public Alumni Profile. They switch it on from their account page, once it has a name, a program, a graduation year and a photo. They also choose which other details show, and the ways they will help students. Nobody reviews it first. Partners' profiles are never public.
 

@@ -19,6 +19,7 @@ This part of [`account.js`](/codebase/careers-industry/assets/js/account/) holds
 
 - **The job board's roles** ([`loadJobs`](#fn-loadJobs), [`jobByKey`](#fn-jobByKey), [`tag`](#fn-tag)). A student's saved jobs are kept as keys; the roles themselves come from the job board, so the account can show their details and notice which are no longer listed.
 - **Three small helpers every tab draws with**: a section ([`sec`](#fn-sec)), an empty-state box ([`empty`](#fn-empty)) and a number with its label ([`stat`](#fn-stat)).
+- **The account's photo** ([`avatar`](#fn-avatar), [`photoSec`](#fn-photoSec)). Every Approved account can add one photo. It shows at the top of their own account page and nowhere else, except that an alum's is also the photo on their [Public Alumni Profile](/domain-words/#public-alumni-profile).
 - **The My Expo card** ([`myExpoCard`](#fn-myExpoCard)): a link to [My Expo](/domain-words/#my-expo) for anyone taking part in the current [Expo](/domain-words/#expo), until it ends.
 - **The Return Invitations switch** ([`expoInvitesCard`](#fn-expoInvitesCard)): "Don't invite me to future Illinois Design Expos", the one promotional email anyone can turn off. A [Return Invitation](/domain-words/#return-invitation) goes only to people who took part in the last Expo.
 - **A student's Overview** ([`overviewTab`](#fn-overviewTab)): four numbers, the two cards above, Next steps, and New roles they haven't saved.
@@ -93,6 +94,42 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **If you changed this.** The badge's color comes from its class in the theme's [`site.css`](/codebase/careers-industry/assets/css/site/), the same badges the job board shows.
 
 **Related.** Called by [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="avatar" hash="a3549a1405">
+<Summary>Draws a person's photo as a circle, or a badge with their initials when they have no photo.</Summary>
+
+**When it runs.** For the top of the account page ([`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount)) and for the Your photo section ([`photoSec`](#fn-photoSec)).
+
+**What goes in / what comes out.** The person (`D.user`, of which it reads `photo` and `name`) and the photo's `alt` text, the words a screen reader says in place of the picture. It hands back an `img` or a `span`, both with the classes `ac-av lg`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="avatar">
+  <Step lines="1">With a photo address, an `img` 120 pixels square, with the `alt` given. The top of the page passes `''`, because the name is written beside it and a screen reader would say it twice. Without one, the initials from [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials) in a `span` hidden from screen readers (`aria-hidden`).</Step>
+</Walkthrough>
+
+**If you changed this.** Both places that show the photo change together. The badge's size comes from `account.css` (`.ac-av.lg`, and `.ax-photo` in the Your photo section), not from the `width` and `height` here, which only reserve space while the picture loads. `img.ac-av` has `object-fit: cover`, so a photo fills the circle without stretching. The end-to-end test "a student adds a photo, sees it on their account, and removes it" in [`59-profile-photos.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/59-profile-photosspec/) checks the photo replaces the initials, and that removing it brings them back.
+
+**Related.** Uses [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="photoSec" hash="4dfead646d">
+<Summary>Draws the Your photo section of the Profile tab: the photo or initials, Upload photo or Replace photo, and Remove.</Summary>
+
+**When it runs.** At the top of every Profile tab: a student's ([`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab)) and everyone else's ([`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2)).
+
+**What goes in / what comes out.** The person (`D.user`, of which it reads `kind`, `photo` and `name`). It hands back the section's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="photoSec">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The heading, Your photo, and its introduction. An alum reads that a photo is needed for a public profile. Everyone else reads that it shows on their account page and only they and Industry Relations can see it. Both say a head-and-shoulders photo works best and that it is cropped square.</Step>
+  <Step lines="3">The photo, or the initials, from [`avatar`](#fn-avatar), with the `alt` text "Your photo".</Step>
+  <Step lines="4">A file box for JPG, PNG and WebP images (`data-ax-photo`), with a label that looks like a button: Upload photo, or Replace photo once there is one. Remove (`data-ax="photo-del"`) when there is a photo. Then a place for an upload's error, `#photo-err`, which a screen reader reads out when it changes (`aria-live`).</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Profile tab changes. The buttons are answered elsewhere: choosing a file uploads it at once to `POST /me/photo` (see [Create an account](/codebase/careers-industry/assets/js/account/join/#what-this-part-listens-for)), and Remove asks first, then sends the same address with `remove`. The server keeps the photo in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), and refuses an account that isn't Approved yet.
+
+**Related.** Uses [`sec`](#fn-sec) and [`avatar`](#fn-avatar).
 </Function>
 
 <Function file="careers-industry/assets/js/account.js" name="sec" hash="5f98ecd1fc">
