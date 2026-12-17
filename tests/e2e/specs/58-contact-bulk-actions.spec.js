@@ -28,7 +28,7 @@ test.afterAll(async ({ request }) => {
   await reset(request);
 });
 
-/** Ticks or unticks Manage relationships for the signed-in admin on Settings › Administration (as spec 57 does). */
+/** Selects or clears Manage relationships for the signed-in admin on Settings › Administration (as spec 57 does). */
 async function permission(page, on) {
   await page.goto(PERMS);
   const box = page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]');
@@ -80,7 +80,7 @@ function lines(page) {
   return page.locator('#cic-rel-notice > p:not(:has([data-undo]))');
 }
 
-/** Ticks a Contact's checkbox. */
+/** Selects a Contact's checkbox. */
 async function pick(page, id) {
   await page.check(`#cic-rel-pick-contacts-${id}`);
 }
@@ -238,9 +238,16 @@ test('the Organization chosen stays chosen when the last tagged Contact leaves a
   const two = await make(request, { name: 'E2E Contact Bulk Keep Two' });
   await login(page, 'admin');
   await permission(page, true);
+  // the bug needs the index to lose its last Tag, but other specs' Contacts on a shared site may hold Tags: the index the
+  // page loads keeps only this spec's e2e-cbulk- Tags, so trashing the one tagged Contact always leaves it with none
+  await page.route('**/ci/v1/rel/index*', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const res = await route.fetch();
+    const d = await res.json();
+    await route.fulfill({ response: res, json: { ...d, tags: (d.tags || []).filter((t) => String(t).startsWith('e2e-cbulk-')) } });
+  });
   await find(page, 'E2E Contact Bulk Keep');
-  // the one tagged Contact holds the only Tag in the list
-  expect(await page.evaluate(() => window.cicRel.data.tags)).toEqual(['e2e-cbulk-only']);
+  expect(await page.evaluate(() => window.cicRel.data.tags), 'the index offers only this spec’s one Tag').toEqual(['e2e-cbulk-only']);
   await pick(page, one);
   await pick(page, two);
   await choose(page, 'Set Organization', 'E2E Contact Bulk Org Kept');
@@ -410,6 +417,8 @@ test('the list with Contacts picked, Set Organization chosen and a notice showin
   for (const id of ids) await pick(page, id);
   await choose(page, 'Set Organization', 'No Organization');
   await expect(page.locator('#cic-rel-bulk-n')).toHaveText('2 selected');
+  await expect(page.locator('#cic-rel-notice')).toBeVisible();
+  await expect(lines(page)).toHaveText(['2 Contacts changed.']);
 
   const axe = async () => {
     await page.addScriptTag({ content: AXE });
