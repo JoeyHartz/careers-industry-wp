@@ -468,6 +468,135 @@ test.describe('data gate', () => {
     await expect(page.locator('#job-list > *:not(.skel)').first()).toBeVisible();
   });
 
+  // The sign-in and link flows, end to end, with the mode on: each one's REST calls are open (or self) and still check
+  // their own token, signature or half-finished sign-in.
+
+  test('a partner signs up, confirms their email and sets up two-step verification, and lands on their account page', async ({ request }) => {
+    await soon(request, true);
+    await request.delete(E2E + 'limits');
+    const PASS = 'Partner-soon-e2e-Pass1!';
+    const email = 'pat.soon.' + uniq() + '@acme-e2e.example';
+    const join = await request.post('/wp-json/ci/v1/auth/join', { data: { role: 'employer', first: 'Pat', last: 'Soon', email, title: 'Design Lead', org: 'Acme', password: PASS, agree: true } });
+    expect(join.status(), await join.text()).toBe(201);
+    // the email's link confirms it (the button posts to the same address)
+    const verify = await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message));
+    const ok = await request.post(linkIn(verify, /cic_verify=/), { maxRedirects: 0 });
+    expect(ok.status(), await ok.text()).toBeLessThan(400);
+    let r = await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: PASS } });
+    expect(r.status(), await r.text()).toBe(200);
+    expect((await r.json()).step).toBe('setup');
+    // two-step by email: the emailed code
+    r = await request.post('/wp-json/ci/v1/auth/setup', { data: { method: 'email' } });
+    expect(r.status(), await r.text()).toBe(200);
+    const codeMail = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.message.replace(/<[^>]+>/g, ' ')) && !/cic_verify=/.test(x.message));
+    const code = codeMail.message.replace(/<[^>]+>/g, ' ').match(/\b(\d{6})\b/)[1];
+    r = await request.post('/wp-json/ci/v1/auth/setup/confirm', { data: { code } });
+    expect(r.status(), await r.text()).toBe(200);
+    // a waiting account is sent to its account page, not the page it asked for
+    const done = await r.json();
+    expect(done.account).toBe(true);
+    expect(new URL(done.to).pathname).toBe('/account/');
+    // signed in and waiting: its own account (self), and none of the site's data
+    const headers = { 'X-WP-Nonce': await restNonce(request) };
+    const me = await request.get('/wp-json/ci/v1/me', { headers });
+    expect(me.status(), await me.text()).toBe(200);
+    expect((await me.json()).user).toMatchObject({ email, kind: 'pending' });
+    await isRefused(await request.get('/wp-json/ci/v1/events', { headers }), 'GET events, waiting partner');
+  });
+
+  test('an invitation’s link opens Create an Account as itself, answers the invitation, and signs up with it', async ({ browser, page, request }) => {
+    await soon(request, true);
+    await request.delete(E2E + 'limits');
+    // an Administrator invites an alum, as the account page's Invite tab does
+    const email = 'soon.invitee.' + uniq() + '@example.com';
+    await login(page, 'admin');
+    const sent = await page.request.post('/wp-json/ci/v1/me/invite', { headers: { 'X-WP-Nonce': await restNonce(page) }, data: { email, role: 'alumni', note: '' } });
+    expect(sent.status(), await sent.text()).toBe(200);
+    const m = await waitForMail(request, (x) => x.to.includes(email) && /invite=/.test(x.message));
+    const link = new URL(linkIn(m, /invite=/));
+    const token = link.searchParams.get('invite');
+    expect(token).toMatch(/^[A-Za-z0-9]{32}$/);
+    // signed out, the link opens Create an Account with the invitation, not the coming-soon page
+    const ctx = await browser.newContext();
+    const anon = await ctx.newPage();
+    const res = await anon.goto(link.pathname + link.search);
+    expect(res.status()).toBe(200);
+    await expect(anon.locator('h1').first()).not.toHaveText(H1);
+    await expect(anon.locator('.ac-note')).toContainText('invited you to join as an alum');
+    await expect(anon.locator('#ax-join input[type=email]')).toHaveValue(email);
+    // the invitation route answers it
+    const inv = await anon.request.get('/wp-json/ci/v1/auth/invite?' + new URLSearchParams({ t: token }));
+    expect(inv.status(), await inv.text()).toBe(200);
+    expect(await inv.json()).toMatchObject({ email, role: 'alumni' });
+    // and the sign-up with it is made
+    const joined = await anon.request.post('/wp-json/ci/v1/auth/join', { data: { role: 'alumni', first: 'Ivy', last: 'Soon', email, program: 'gd', year: 2019, password: 'invite-soon-e2e-Pass1!', agree: true, invite: token } });
+    expect(joined.status(), await joined.text()).toBe(201);
+    await ctx.close();
+  });
+
+  test('a student signs in from the coming-soon page, and their account page and the Job board load', async ({ browser, request }) => {
+    await soon(request, true);
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await isSoonPage(page, 'before sign-in');
+    await Promise.all([page.waitForURL(/\/sign-in\//), page.locator('.cs-card a', { hasText: 'Sign in' }).click()]);
+    await page.getByRole('link', { name: 'sign in with a site account' }).click();
+    await sendLoginForm(page, USERS.student[0], USERS.student[1]);
+    await expect(page).toHaveURL(new URL('/', page.url()).href);
+    // the account page reads the account (GET me, with the nonce)
+    await page.goto('/account/');
+    await expect(page.locator('.ac-tabs')).toBeVisible();
+    await expect(page.locator('#view')).not.toContainText('Your account didn’t load.');
+    // the Job board lists jobs
+    await page.goto('/jobs/');
+    await expect(page.locator('#feed-status')).toHaveClass(/\blive\b/);
+    await expect(page.locator('#job-list > *:not(.skel)').first()).toBeVisible();
+    await ctx.close();
+  });
+
+  test('signed out, a Reviewer’s link draws their own sign-up and times', async ({ page, request }) => {
+    await soon(request, true);
+    await page.goto(withQuery(REV.url, { r: REV.r, t: REV.t }));
+    // reviews/reviewer/{rid} answered: the Reviewer's sign-up and their times box
+    await expect(page.locator('.rev-mine')).toContainText('You\'re reviewing');
+    await expect(page.locator('.rev-mine .rev-avail')).toBeVisible();
+    await expect(page.locator('#rev-box')).not.toContainText('This page’s times couldn’t be loaded.');
+    await expect(page.locator('#rev-box')).not.toContainText('This link doesn\'t work.');
+  });
+
+  test('signed out, a Session Survey link draws its questions, and the answers are taken', async ({ browser, request, baseURL }) => {
+    await soon(request, true);
+    await request.delete(E2E + 'limits');
+    // a review with the Reviewer's link's sign-up that ended two hours ago, and its survey email, as spec 22 makes one;
+    // its student is the waiting account (deleted after), so no fixture student is left holding a review spec 22 counts
+    const sid = (await (await request.post(E2E + 'rev-session', { data: { reviewer: REV.r, student: PEND_ID, slot: Math.floor(Date.now() / 1000) + 5 * 86400 } })).json()).id;
+    expect(sid).toBeGreaterThan(0);
+    expect((await request.post(E2E + 'rev-age/' + sid, { data: { ts: Math.floor(Date.now() / 1000) - 7200 } })).ok()).toBeTruthy();
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => /^How was/.test(x.subject) && new RegExp('survey=' + sid + '(?!\\d)').test(x.message) && /w=reviewer/.test(x.message));
+    const link = linkIn(m, /survey=/);
+    const ctx = await browser.newContext({ baseURL });
+    try {
+      const rp = await ctx.newPage();
+      const res = await rp.goto(link);
+      expect(res.headers()['cache-control']).toContain('no-store');
+      await expect(rp.locator('h1').first()).not.toHaveText(H1);
+      const form = rp.locator('#rev-survey form');
+      await expect(form).toContainText('Did the student attend?');
+      await form.getByRole('group', { name: 'Did the student attend?' }).getByLabel('Yes', { exact: true }).check();
+      await form.getByRole('group', { name: 'How prepared was the student?' }).getByLabel('4', { exact: true }).check();
+      await form.getByLabel('Notes for the student', { exact: false }).fill('Strong process work');
+      await form.getByRole('button', { name: 'Send answers' }).click();
+      await expect(rp.locator('#rev-survey')).toContainText('Thank you');
+      await rp.goto(link);
+      await expect(rp.locator('#rev-survey')).toContainText('already');
+    } finally {
+      await ctx.close();
+    }
+  });
+
   test('signed out: feeds, embeds, the sitemap and the Event calendar file answer the coming-soon page, and oEmbed discovery and the sitemap line are gone', async ({ request }) => {
     await soon(request, true);
     for (const path of ['/feed/', '/comments/feed/', '/?feed=rss2', '/sign-in/feed/', '/sign-in/embed/', '/wp-sitemap.xml', EV.url + '?ics=1']) {
