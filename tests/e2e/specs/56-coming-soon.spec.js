@@ -359,3 +359,108 @@ test('mode on: an email link with a bad token gets its handler’s own answer on
   expect(advHtml).toContain('Link not valid');
   expect(advHtml).not.toContain('coming soon');
 });
+
+// Coming Soon mode (phase 2, the data gate). While it is on, the REST API answers only people let in, except the routes
+// that check a token, a signature, a half-finished sign-in or edit rights (open), and the account page's own routes for a
+// signed-in account (self). Everything else, WordPress's own routes included, is refused with 401 cic_coming_soon.
+test.describe('data gate', () => {
+  const REFUSED = { code: 'cic_coming_soon', message: 'This site isn’t open yet.', data: { status: 401 } };
+
+  /** The response is the data gate's refusal: 401, cic_coming_soon, no-store, and nothing of the test Event. */
+  async function isRefused(r, what) {
+    expect(r.status(), what).toBe(401);
+    expect(r.headers()['cache-control'], what).toContain('no-store');
+    const text = await r.text();
+    expect(JSON.parse(text), what).toEqual(REFUSED);
+    expect(text, what).not.toContain(EV.title);
+  }
+
+  test.beforeAll(async ({ request }) => {
+    await soon(request, true);
+  });
+
+  test.afterAll(async ({ request }) => {
+    await soon(request, false);
+  });
+
+  test('signed out: the site’s data, WordPress’s own routes, OPTIONS and a batch are refused', async ({ request, baseURL }) => {
+    await soon(request, true);
+    for (const path of ['/wp-json/ci/v1/events', '/wp-json/ci/v1/jobs', '/wp-json/wp/v2/pages', '/wp-json/', '/wp-json/ci/v1', '/?rest_route=/ci/v1/events', '/wp-json/oembed/1.0/embed?url=' + encodeURIComponent(new URL('/', baseURL).href)]) {
+      await isRefused(await request.get(path), 'GET ' + path);
+    }
+    await isRefused(await request.fetch('/wp-json/ci/v1/me', { method: 'OPTIONS' }), 'OPTIONS /wp-json/ci/v1/me');
+    await isRefused(await request.post('/wp-json/batch/v1', { data: { requests: [{ method: 'POST', path: '/ci/v1/auth/invite' }, { method: 'POST', path: '/ci/v1/events' }] } }), 'POST /wp-json/batch/v1');
+  });
+
+  test('signed out: the open routes still answer as themselves, each checking its own token or signature', async ({ request }) => {
+    await soon(request, true);
+    // sign-in: a wrong password gets sign-in's own answer
+    const s = await request.post('/wp-json/ci/v1/auth/signin', { data: { email: 'nobody.soon.' + uniq() + '@example.com', password: 'not-the-password' } });
+    expect(s.status()).toBeGreaterThanOrEqual(400);
+    expect(s.status()).toBeLessThan(500);
+    expect((await s.json()).code).not.toBe('cic_coming_soon');
+    // the Expo survey link: its signature
+    const sv = await request.get('/wp-json/ci/v1/expo/survey?' + new URLSearchParams({ survey: String(SURVEY.id), sig: SURVEY.sig }));
+    expect(sv.status(), await sv.text()).toBe(200);
+    const svBad = await request.get('/wp-json/ci/v1/expo/survey?' + new URLSearchParams({ survey: String(SURVEY.id), sig: 'bad' }));
+    expect(svBad.status()).not.toBe(200);
+    expect((await svBad.json()).code).not.toBe('cic_coming_soon');
+    // the Reviewer link: its token
+    const rv = await request.get('/wp-json/ci/v1/reviews/reviewer/' + REV.r + '?' + new URLSearchParams({ t: REV.t }));
+    expect(rv.status(), await rv.text()).toBe(200);
+    const rvBad = await request.get('/wp-json/ci/v1/reviews/reviewer/' + REV.r + '?' + new URLSearchParams({ t: 'a'.repeat(REV.t.length) }));
+    expect(rvBad.status()).toBe(401);
+    expect((await rvBad.json()).code).toBe('cic_rev_forbidden');
+  });
+
+  test('a new route starts closed', async ({ request }) => {
+    await soon(request, true);
+    await isRefused(await request.get('/wp-json/ci-e2e-probe/v1/new'), 'mode on');
+    await soon(request, false);
+    const r = await request.get('/wp-json/ci-e2e-probe/v1/new');
+    expect(r.status()).toBe(200);
+    expect(await r.json()).toEqual({ ok: true });
+    await soon(request, true);
+  });
+
+  test('every route under ci/ has a decision, and every decision a route', async ({ request }) => {
+    const r = await request.get(E2E + 'soon-routes');
+    expect(r.ok(), await r.text()).toBeTruthy();
+    expect(await r.json()).toEqual({ undecided: [], stale: [] });
+  });
+
+  test('the account waiting for approval reads its own account, and nothing else', async ({ browser, request }) => {
+    await soon(request, true);
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/wp-login.php');
+    await sendLoginForm(page, PEND.login, PEND.pass);
+    const nonce = await restNonce(page);
+    expect(nonce).not.toBe('0');
+    const headers = { 'X-WP-Nonce': nonce };
+    const me = await page.request.get('/wp-json/ci/v1/me', { headers });
+    expect(me.status(), await me.text()).toBe(200);
+    await isRefused(await page.request.get('/wp-json/ci/v1/events', { headers }), 'GET events');
+    await isRefused(await page.request.post('/wp-json/ci/v1/me/profile', { headers, data: {} }), 'POST me/profile');
+    await ctx.close();
+  });
+
+  test('an Approved student reads the site’s data with the REST nonce, and the Job board loads its list', async ({ page, request }) => {
+    await soon(request, true);
+    await login(page, 'student');
+    const nonce = await restNonce(page);
+    const ev = await page.request.get('/wp-json/ci/v1/events', { headers: { 'X-WP-Nonce': nonce } });
+    expect(ev.status(), await ev.text()).toBe(200);
+    // a cookie without the nonce is signed out to WordPress
+    await isRefused(await page.request.get('/wp-json/ci/v1/events'), 'GET events without the nonce');
+    await page.goto('/jobs/');
+    await expect(page.locator('#feed-status')).toHaveClass(/\blive\b/);
+    await expect(page.locator('#job-list > *:not(.skel)').first()).toBeVisible();
+  });
+
+  test('mode off: the site’s data answers everyone again', async ({ request }) => {
+    await soon(request, false);
+    const r = await request.get('/wp-json/ci/v1/events');
+    expect(r.status()).toBe(200);
+  });
+});

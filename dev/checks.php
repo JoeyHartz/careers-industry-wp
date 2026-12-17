@@ -7497,6 +7497,131 @@ if ( function_exists( 'cic_soon_other_query' ) ) {
 }
 check( 'coming soon gate: the open pages and the account page pass only when the query asks for no other content', false !== strpos( $csGate, '$page  = ! cic_soon_other_query( $_GET ) && $id > 0 &&' ) );
 
+/* Coming Soon mode: the REST gate. */
+foreach ( [ 'cic_soon_rest_routes', 'cic_soon_rest_rule' ] as $csFn ) {
+	try { lift( $csF, $csFn ); } catch ( Throwable $e ) { check( "coming soon REST: $csFn exists in coming-soon.php (" . $e->getMessage() . ')', false ); }
+}
+// the route inventory (docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md), in its order
+$csRestKeys = [
+	'GET /ci/v1', 'GET /ci/v1/jobs', 'GET /ci/v1/events', 'GET /ci/v1/advising', 'POST /ci/v1/advising/request', 'POST /ci/v1/inquiry',
+	'POST /ci/v1/auth/join', 'POST /ci/v1/auth/resend', 'POST /ci/v1/auth/signin', 'POST /ci/v1/auth/verify', 'POST /ci/v1/auth/email-code',
+	'POST /ci/v1/auth/setup', 'POST /ci/v1/auth/setup/confirm', 'POST /ci/v1/auth/lost-2fa', 'POST /ci/v1/auth/forgot', 'POST /ci/v1/auth/reset',
+	'POST /ci/v1/me/password', 'POST /ci/v1/me/2fa', 'POST /ci/v1/me/emp-request', 'POST /ci/v1/me/org', 'POST /ci/v1/me/org/logo',
+	'POST /ci/v1/me/org/listing', 'POST /ci/v1/me/invite', 'GET /ci/v1/auth/invite', 'POST /ci/v1/me/jobs', 'POST /ci/v1/me/jobs/close',
+	'POST /ci/v1/me/proposals', 'POST /ci/v1/me/proposals/withdraw', 'POST /ci/v1/directory/terms', 'GET /ci/v1/directory',
+	'GET /ci/v1/directory/(?P<id>\d+)', 'POST /ci/v1/me/career-interests', 'POST /ci/v1/me/photo', 'POST /ci/v1/me/public', 'GET /ci/v1/me',
+	'POST /ci/v1/me/onboard', 'POST /ci/v1/me/agree', 'POST /ci/v1/me/profile', 'POST /ci/v1/me/file', 'POST /ci/v1/me/file/remove',
+	'POST /ci/v1/me/share', 'POST /ci/v1/me/saved', 'POST /ci/v1/me/apps', 'POST /ci/v1/signups', 'POST /ci/v1/me/delete',
+	'POST /ci/v1/me/advising/cancel', 'POST /ci/v1/me/advising/move', 'POST /ci/v1/me/inquiry/followup', 'GET /ci/v1/me/admin', 'GET /ci/v1/rel/index',
+	'GET /ci/v1/rel/org/(?P<id>\d+)', 'POST /ci/v1/rel/org/(?P<id>\d+)', 'GET /ci/v1/rel/contact/(?P<id>\d+)', 'POST /ci/v1/rel/contact/(?P<id>\d+)',
+	'POST /ci/v1/rel/contacts', 'POST /ci/v1/rel/touchpoints', 'DELETE /ci/v1/rel/touchpoints/(?P<id>\d+)', 'POST /ci/v1/rel/notes',
+	'POST /ci/v1/rel/notes/(?P<id>\d+)', 'DELETE /ci/v1/rel/notes/(?P<id>\d+)', 'GET /ci/v1/rel/tasks', 'POST /ci/v1/rel/tasks',
+	'GET /ci/v1/rel/tasks/feed', 'POST /ci/v1/rel/tasks/feed', 'POST /ci/v1/rel/tasks/(?P<id>\d+)', 'DELETE /ci/v1/rel/tasks/(?P<id>\d+)',
+	'GET /ci/v1/rel/templates', 'POST /ci/v1/rel/templates', 'POST /ci/v1/rel/templates/(?P<id>\d+)', 'DELETE /ci/v1/rel/templates/(?P<id>\d+)',
+	'POST /ci/v1/rel/templates/(?P<id>\d+)/apply', 'POST /ci/v1/rel/plans', 'GET /ci/v1/rel/export', 'GET /ci/v1/rel/saved',
+	'GET /ci/v1/rel/saved/export', 'POST /ci/v1/rel/saved/prospect', 'GET /ci/v1/rel/knowledge', 'POST /ci/v1/rel/knowledge',
+	'POST /ci/v1/rel/knowledge/(?P<id>\d+)', 'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)', 'POST /ci/v1/rel/import/preview', 'POST /ci/v1/rel/import',
+	'GET /ci/v1/rel/people', 'POST /ci/v1/rel/people/(?P<key>[a-z0-9-]+)', 'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers',
+	'GET /ci/v1/reviews/survey/(?P<sid>\d+)', 'POST /ci/v1/reviews/survey/(?P<sid>\d+)', 'GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)',
+	'GET /ci/v1/reviews/reviewer/(?P<rid>\d+)', 'PATCH /ci/v1/reviews/reviewer/(?P<rid>\d+)', 'DELETE /ci/v1/reviews/reviewer/(?P<rid>\d+)',
+	'POST /ci/v1/reviews/reviewer/(?P<rid>\d+)/copy', 'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book',
+	'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist', 'DELETE /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist',
+	'PATCH /ci/v1/reviews/session/(?P<sid>\d+)', 'DELETE /ci/v1/reviews/session/(?P<sid>\d+)', 'POST /ci/v1/reviews/reviewer/(?P<rid>\d+)/terms',
+	'GET /ci/v1/reviews/session/(?P<sid>\d+)/portfolio', 'GET /ci/v1/expo/rep', 'GET /ci/v1/expo', 'GET /ci/v1/expo/me', 'GET /ci/v1/expo/attendees',
+	'POST /ci/v1/expo/registration', 'PATCH /ci/v1/expo/registration', 'POST /ci/v1/expo/registration/withdraw', 'POST /ci/v1/expo/attend',
+	'DELETE /ci/v1/expo/attend', 'POST /ci/v1/expo/registration/logo', 'GET /ci/v1/expo/pitches', 'POST /ci/v1/expo/pitches',
+	'PATCH /ci/v1/expo/pitches/(?P<id>\d+)', 'POST /ci/v1/expo/pitches/(?P<id>\d+)/withdraw', 'GET /ci/v1/expo/my', 'GET /ci/v1/expo/my.ics',
+	'GET /ci/v1/expo/program-times', 'POST /ci/v1/expo/choose', 'DELETE /ci/v1/expo/choose', 'GET /ci/v1/expo/panel', 'POST /ci/v1/expo/panel',
+	'GET /ci/v1/expo/survey', 'POST /ci/v1/expo/survey', 'GET /ci/v1/expo/optout', 'POST /ci/v1/expo/optout', 'POST /ci/v1/me/expo-invites',
+	'GET /ci/v1/expo/survey/ratings', 'POST /ci/v1/expo/panel/mine', 'GET /ci/v1/guide-history/(?P<id>\d+)', 'POST /ci/v1/snapshot'
+];
+$csRestOpen = [
+	'POST /ci/v1/auth/join' => 'open',
+	'POST /ci/v1/auth/resend' => 'open',
+	'POST /ci/v1/auth/signin' => 'open',
+	'POST /ci/v1/auth/verify' => 'open',
+	'POST /ci/v1/auth/email-code' => 'open',
+	'POST /ci/v1/auth/setup' => 'open',
+	'POST /ci/v1/auth/setup/confirm' => 'open',
+	'POST /ci/v1/auth/lost-2fa' => 'open',
+	'POST /ci/v1/auth/forgot' => 'open',
+	'POST /ci/v1/auth/reset' => 'open',
+	'GET /ci/v1/auth/invite' => 'open',
+	'POST /ci/v1/me/career-interests' => 'self',
+	'GET /ci/v1/me' => 'self',
+	'POST /ci/v1/me/onboard' => 'self',
+	'POST /ci/v1/me/agree' => 'self',
+	'GET /ci/v1/reviews/survey/(?P<sid>\d+)' => 'open',
+	'POST /ci/v1/reviews/survey/(?P<sid>\d+)' => 'open',
+	'GET /ci/v1/reviews/reviewer/(?P<rid>\d+)' => 'open',
+	'PATCH /ci/v1/reviews/reviewer/(?P<rid>\d+)' => 'open',
+	'DELETE /ci/v1/reviews/reviewer/(?P<rid>\d+)' => 'open',
+	'POST /ci/v1/reviews/reviewer/(?P<rid>\d+)/copy' => 'open',
+	'DELETE /ci/v1/reviews/session/(?P<sid>\d+)' => 'open',
+	'POST /ci/v1/reviews/reviewer/(?P<rid>\d+)/terms' => 'open',
+	'GET /ci/v1/reviews/session/(?P<sid>\d+)/portfolio' => 'open',
+	'GET /ci/v1/expo/rep' => 'open',
+	'GET /ci/v1/expo/panel' => 'open',
+	'POST /ci/v1/expo/panel' => 'open',
+	'GET /ci/v1/expo/survey' => 'open',
+	'POST /ci/v1/expo/survey' => 'open',
+	'GET /ci/v1/expo/optout' => 'open',
+	'POST /ci/v1/expo/optout' => 'open',
+	'POST /ci/v1/snapshot' => 'open',
+];
+if ( function_exists( 'cic_soon_rest_routes' ) ) {
+	$csRows = cic_soon_rest_routes();
+	check( 'coming soon REST: the inventory has 129 rows', 129 === count( $csRestKeys ) && 129 === count( array_unique( $csRestKeys ) ) );
+	check( 'coming soon REST: cic_soon_rest_routes() holds exactly the inventory\'s 129 rows, in its order', $csRestKeys === array_keys( $csRows ) );
+	check( 'coming soon REST: every decision is open, self or closed', [] === array_diff( array_values( $csRows ), [ 'open', 'self', 'closed' ] ) );
+	check( 'coming soon REST: the open and self rows are exactly the 32 the inventory lists', 32 === count( $csRestOpen ) && $csRestOpen === array_filter( $csRows, fn( $d ) => 'closed' !== $d ) );
+	check( 'coming soon REST: every key is a capital method, a space and a /ci/v1 pattern', [] === array_filter( array_keys( $csRows ), fn( $k ) => ! preg_match( '#^(GET|POST|PATCH|DELETE) /ci/v1(/|$)#', $k ) ) );
+}
+if ( function_exists( 'cic_soon_rest_rule' ) && function_exists( 'cic_soon_rest_routes' ) ) {
+	$csFx = [
+		'/ci/v1/me'                            => [ 'GET' ],
+		'/ci/v1/me/profile'                    => [ 'POST' ],
+		'/ci/v1/auth/signin'                   => [ 'POST' ],
+		'/ci/v1/auth/invite'                   => [ 'GET' ],
+		'/ci/v1/expo/rep'                      => [ 'GET' ],
+		'/ci/v1/reviews/(?P<slug>[a-z0-9-]+)'  => [ 'GET' ],
+		'/ci/v1/reviews/reviewer/(?P<rid>\d+)' => [ 'GET', 'PATCH', 'DELETE' ],
+		'/ci/v1/reviews/session/(?P<sid>\d+)'  => [ 'PATCH', 'DELETE' ],
+		'/wp/v2/pages'                         => [ 'GET', 'POST' ],
+	];
+	foreach ( [
+		[ 'GET', '/ci/v1/me', 'self' ],
+		[ 'POST', '/ci/v1/me/profile', 'closed' ],
+		[ 'POST', '/ci/v1/auth/signin', 'open' ],
+		[ 'HEAD', '/ci/v1/expo/rep', 'open' ],
+		[ 'GET', '/CI/V1/AUTH/INVITE', 'open' ],
+		[ 'GET', '/ci/v1/reviews/reviewer/12', 'open' ],
+		[ 'PATCH', '/ci/v1/reviews/session/3', 'closed' ],
+		[ 'DELETE', '/ci/v1/reviews/session/3', 'open' ],
+		[ 'GET', '/ci/v1/reviews/session/3', 'closed' ],
+		[ 'GET', '/ci/v1/reviews/portfolio-review-night', 'closed' ],
+		[ 'GET', '/ci/v1/nope', 'closed' ],
+		[ 'GET', '/wp/v2/pages', 'closed' ],
+		[ 'OPTIONS', '/ci/v1/me', 'closed' ],
+		[ 'GET', '/ci/v1/me/extra', 'closed' ],
+	] as [ $csM, $csP, $csWantRule ] ) {
+		check( "coming soon REST rule: $csM $csP is $csWantRule", $csWantRule === cic_soon_rest_rule( $csM, $csP, $csFx ) );
+	}
+	check( 'coming soon REST rule: the strictest wins (an open pattern and a second, matching pattern with no row: closed)', 'closed' === cic_soon_rest_rule( 'GET', '/ci/v1/expo/rep', [ '/ci/v1/expo/rep' => [ 'GET' ], '/ci/v1/expo/(?P<x>[a-z]+)' => [ 'GET' ] ] ) );
+	check( 'coming soon REST rule: no routes at all is closed', 'closed' === cic_soon_rest_rule( 'GET', '/ci/v1/me', [] ) );
+}
+$csRg = fn_body( $csF, 'cic_soon_rest_gate' );
+check( 'coming soon REST gate: cic_soon_rest_gate runs first on rest_pre_dispatch (priority 0, 3 arguments)', false !== strpos( $csSrc, "add_filter( 'rest_pre_dispatch', 'cic_soon_rest_gate', 0, 3 );" ) );
+check( 'coming soon REST gate: cic_soon_rest_gate( $result, $server, $request ) exists', (bool) preg_match( '/^function cic_soon_rest_gate\( \$result, \$server, \$request \) \{/', $csRg ) );
+check( 'coming soon REST gate: an earlier answer, the mode off and someone let in each return $result, before anything is decided', (bool) preg_match( '/^function cic_soon_rest_gate\( \$result, \$server, \$request \) \{\s*if \( ! empty\( \$result \) \) \{\s*return \$result;\s*\}\s*if \( ! cic_soon_on\(\) \) \{\s*return \$result;\s*\}\s*if \( cic_soon_lets_in\( get_current_user_id\(\) \) \) \{\s*return \$result;\s*\}/', $csRg ) );
+check( 'coming soon REST gate: the decision is cic_soon_rest_rule() from the request\'s method and route, through the cic_soon_rest_rule filter', false !== strpos( $csRg, "apply_filters( 'cic_soon_rest_rule', cic_soon_rest_rule( \$request->get_method(), \$request->get_route(), \$routes ), \$request )" ) );
+check( 'coming soon REST gate: the routes are $server->get_routes() with each handler\'s methods keys', false !== strpos( $csRg, '$server->get_routes()' ) && false !== strpos( $csRg, "array_keys( (array) ( \$h['methods'] ?? [] ) )" ) );
+check( 'coming soon REST gate: open passes for everyone, self only for someone signed in', (bool) preg_match( "/if \\( 'open' === \\\$rule \\|\\| \\( 'self' === \\\$rule && is_user_logged_in\\(\\) \\) \\) \\{\\s*return \\\$result;\\s*\\}/", $csRg ) );
+check( 'coming soon REST gate: everything else is refused: cic_coming_soon, 401, This site isn’t open yet., no-store', false !== strpos( $csRg, "rest_convert_error_to_response( new WP_Error( 'cic_coming_soon', 'This site isn’t open yet.', [ 'status' => 401 ] ) )" ) && false !== strpos( $csRg, "->header( 'Cache-Control', 'no-store' );" ) );
+check( 'coming soon REST gate: the tests run in order: earlier answer, mode, let in, decide, refuse', in_order( strpos( $csRg, '! empty( $result )' ), strpos( $csRg, 'cic_soon_on()' ), strpos( $csRg, 'cic_soon_lets_in(' ), strpos( $csRg, 'cic_soon_rest_rule(' ), strpos( $csRg, 'rest_convert_error_to_response(' ) ) );
+$csJs = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+check( 'coming soon REST: the Job board\'s list sends the REST nonce while the mode is on, and fetches as before otherwise', false !== strpos( block( $csJs, 'function loadFeed() {' ), "var h = {};\n      if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;\n      var get = function (u) { return (ACCT.soon && CI.nonce ? fetch(u, { credentials: 'same-origin', headers: h }) : fetch(u)).then(" ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

@@ -440,6 +440,9 @@ add_filter(
 	2
 );
 
+/* Coming Soon mode: the test helpers (ci-e2e/v1) answer whatever the mode, so a spec can turn it on and off. */
+add_filter( 'cic_soon_rest_rule', fn( $rule, $req ) => 0 === strpos( $req->get_route(), '/ci-e2e/v1/' ) ? 'open' : $rule, 10, 2 );
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -3275,6 +3278,51 @@ add_action(
 					update_option( 'cic_acct', $o );
 					return new WP_REST_Response( [ 'soon' => (int) ! empty( cic_acct_opts()['soon'] ) ] );
 				},
+			]
+		);
+		// Coming Soon mode's routes: every route and method registered under ci/ with no row in cic_soon_rest_routes()
+		// (undecided), and every row whose route and method aren't registered (stale), each sorted. { undecided, stale }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/soon-routes',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$rows = cic_soon_rest_routes();
+					$have = [];
+					foreach ( rest_get_server()->get_routes() as $pattern => $handlers ) {
+						if ( 0 !== strpos( (string) $pattern, '/ci/' ) ) {
+							continue;
+						}
+						foreach ( (array) $handlers as $h ) {
+							foreach ( array_keys( (array) ( $h['methods'] ?? [] ) ) as $m ) {
+								$have[ $m . ' ' . $pattern ] = true;
+							}
+						}
+					}
+					$undecided = array_keys( array_diff_key( $have, $rows ) );
+					$stale     = array_keys( array_diff_key( $rows, $have ) );
+					sort( $undecided );
+					sort( $stale );
+					return new WP_REST_Response(
+						[
+							'undecided' => $undecided,
+							'stale'     => $stale,
+						]
+					);
+				},
+			]
+		);
+		// A route no row decides (its own namespace, which the test site's cic_soon_rest_rule filter doesn't open): closed
+		// while Coming Soon mode is on. { ok: true }.
+		register_rest_route(
+			'ci-e2e-probe/v1',
+			'/new',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => fn() => new WP_REST_Response( [ 'ok' => true ] ),
 			]
 		);
 		// The account soonpend (password soonpend-e2e-Pass1!), made or put back as new: waiting for approval (ci_pending,

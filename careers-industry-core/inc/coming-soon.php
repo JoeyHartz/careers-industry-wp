@@ -5,8 +5,9 @@
  *
  * This file holds the setting's reader, the rule for who is let in, and the rules for the addresses that carry a token
  * (which to strip before an address is passed on, and which link kind a request is), the coming-soon page, the page
- * gate that sends it (cic_soon_gate(), first on template_redirect), and the trim of window.CI on the pages it lets
- * through (cic_soon_front_data()).
+ * gate that sends it (cic_soon_gate(), first on template_redirect), the trim of window.CI on the pages it lets
+ * through (cic_soon_front_data()), and the REST gate (cic_soon_rest_gate(), first on rest_pre_dispatch) with its table of
+ * routes (cic_soon_rest_routes()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -398,6 +399,219 @@ function cic_soon_gate(): void {
 	cic_soon_render();
 }
 add_action( 'template_redirect', 'cic_soon_gate', 0 );
+
+/**
+ * PURE. Who may use each REST route under ci/ while Coming Soon mode is on, keyed '<METHOD> <route pattern>' with the
+ * pattern exactly as the REST server holds it: 'open' (anyone; the route's own permission callback still applies, and
+ * each of these checks a token, a signature, a half-finished sign-in or edit rights), 'self' (any signed-in account,
+ * besides everyone let in) or 'closed' (only people let in). A route with no row is closed (cic_soon_rest_rule()).
+ */
+function cic_soon_rest_routes(): array {
+	return [
+		'GET /ci/v1'                                      => 'closed', // The namespace index: lists every route
+		'GET /ci/v1/jobs'                                 => 'closed',
+		'GET /ci/v1/events'                               => 'closed',
+		'GET /ci/v1/advising'                             => 'closed',
+		'POST /ci/v1/advising/request'                    => 'closed',
+		'POST /ci/v1/inquiry'                             => 'closed',
+		'POST /ci/v1/auth/join'                           => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/resend'                         => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/signin'                         => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/verify'                         => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/email-code'                     => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/setup'                          => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/setup/confirm'                  => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/lost-2fa'                       => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/forgot'                         => 'open', // Sign-in and sign-up
+		'POST /ci/v1/auth/reset'                          => 'open', // Sign-in and sign-up
+		'POST /ci/v1/me/password'                         => 'closed',
+		'POST /ci/v1/me/2fa'                              => 'closed',
+		'POST /ci/v1/me/emp-request'                      => 'closed',
+		'POST /ci/v1/me/org'                              => 'closed',
+		'POST /ci/v1/me/org/logo'                         => 'closed',
+		'POST /ci/v1/me/org/listing'                      => 'closed',
+		'POST /ci/v1/me/invite'                           => 'closed',
+		'GET /ci/v1/auth/invite'                          => 'open', // Sign-in and sign-up
+		'POST /ci/v1/me/jobs'                             => 'closed',
+		'POST /ci/v1/me/jobs/close'                       => 'closed',
+		'POST /ci/v1/me/proposals'                        => 'closed',
+		'POST /ci/v1/me/proposals/withdraw'               => 'closed',
+		'POST /ci/v1/directory/terms'                     => 'closed',
+		'GET /ci/v1/directory'                            => 'closed',
+		'GET /ci/v1/directory/(?P<id>\d+)'                => 'closed',
+		'POST /ci/v1/me/career-interests'                 => 'self', // The account page asks a new student for career interests
+		'POST /ci/v1/me/photo'                            => 'closed',
+		'POST /ci/v1/me/public'                           => 'closed',
+		'GET /ci/v1/me'                                   => 'self', // The account page reads its own account
+		'POST /ci/v1/me/onboard'                          => 'self', // A new NetID account sets up on its account page
+		'POST /ci/v1/me/agree'                            => 'self', // The account page asks to agree to the privacy notice and terms
+		'POST /ci/v1/me/profile'                          => 'closed',
+		'POST /ci/v1/me/file'                             => 'closed',
+		'POST /ci/v1/me/file/remove'                      => 'closed',
+		'POST /ci/v1/me/share'                            => 'closed',
+		'POST /ci/v1/me/saved'                            => 'closed',
+		'POST /ci/v1/me/apps'                             => 'closed',
+		'POST /ci/v1/signups'                             => 'closed',
+		'POST /ci/v1/me/delete'                           => 'closed',
+		'POST /ci/v1/me/advising/cancel'                  => 'closed',
+		'POST /ci/v1/me/advising/move'                    => 'closed',
+		'POST /ci/v1/me/inquiry/followup'                 => 'closed',
+		'GET /ci/v1/me/admin'                             => 'closed',
+		'GET /ci/v1/rel/index'                            => 'closed',
+		'GET /ci/v1/rel/org/(?P<id>\d+)'                  => 'closed',
+		'POST /ci/v1/rel/org/(?P<id>\d+)'                 => 'closed',
+		'GET /ci/v1/rel/contact/(?P<id>\d+)'              => 'closed',
+		'POST /ci/v1/rel/contact/(?P<id>\d+)'             => 'closed',
+		'POST /ci/v1/rel/contacts'                        => 'closed',
+		'POST /ci/v1/rel/touchpoints'                     => 'closed',
+		'DELETE /ci/v1/rel/touchpoints/(?P<id>\d+)'       => 'closed',
+		'POST /ci/v1/rel/notes'                           => 'closed',
+		'POST /ci/v1/rel/notes/(?P<id>\d+)'               => 'closed',
+		'DELETE /ci/v1/rel/notes/(?P<id>\d+)'             => 'closed',
+		'GET /ci/v1/rel/tasks'                            => 'closed',
+		'POST /ci/v1/rel/tasks'                           => 'closed',
+		'GET /ci/v1/rel/tasks/feed'                       => 'closed',
+		'POST /ci/v1/rel/tasks/feed'                      => 'closed',
+		'POST /ci/v1/rel/tasks/(?P<id>\d+)'               => 'closed',
+		'DELETE /ci/v1/rel/tasks/(?P<id>\d+)'             => 'closed',
+		'GET /ci/v1/rel/templates'                        => 'closed',
+		'POST /ci/v1/rel/templates'                       => 'closed',
+		'POST /ci/v1/rel/templates/(?P<id>\d+)'           => 'closed',
+		'DELETE /ci/v1/rel/templates/(?P<id>\d+)'         => 'closed',
+		'POST /ci/v1/rel/templates/(?P<id>\d+)/apply'     => 'closed',
+		'POST /ci/v1/rel/plans'                           => 'closed',
+		'GET /ci/v1/rel/export'                           => 'closed',
+		'GET /ci/v1/rel/saved'                            => 'closed',
+		'GET /ci/v1/rel/saved/export'                     => 'closed',
+		'POST /ci/v1/rel/saved/prospect'                  => 'closed',
+		'GET /ci/v1/rel/knowledge'                        => 'closed',
+		'POST /ci/v1/rel/knowledge'                       => 'closed',
+		'POST /ci/v1/rel/knowledge/(?P<id>\d+)'           => 'closed',
+		'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)'         => 'closed',
+		'POST /ci/v1/rel/import/preview'                  => 'closed',
+		'POST /ci/v1/rel/import'                          => 'closed',
+		'GET /ci/v1/rel/people'                           => 'closed',
+		'POST /ci/v1/rel/people/(?P<key>[a-z0-9-]+)'      => 'closed',
+		'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers' => 'closed', // Public Reviewer sign-up: closed while the mode is on
+		'GET /ci/v1/reviews/survey/(?P<sid>\d+)'          => 'open', // Session Survey link: its signature (cic_rev_survey_ok)
+		'POST /ci/v1/reviews/survey/(?P<sid>\d+)'         => 'open', // Session Survey link: its signature (cic_rev_survey_ok)
+		'GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)'         => 'closed', // A Review Event's details; the Reviewer link reads reviews/reviewer instead
+		'GET /ci/v1/reviews/reviewer/(?P<rid>\d+)'        => 'open', // Reviewer link: the token or the sign-up's owner (cic_rev_rest_can)
+		'PATCH /ci/v1/reviews/reviewer/(?P<rid>\d+)'      => 'open', // Reviewer link: the token or the sign-up's owner (cic_rev_rest_can)
+		'DELETE /ci/v1/reviews/reviewer/(?P<rid>\d+)'     => 'open', // Reviewer link: the token or the sign-up's owner (cic_rev_rest_can)
+		'POST /ci/v1/reviews/reviewer/(?P<rid>\d+)/copy'  => 'open', // Reviewer link: the token or the sign-up's owner (cic_rev_rest_can)
+		'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book'   => 'closed',
+		'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist' => 'closed',
+		'DELETE /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist' => 'closed',
+		'PATCH /ci/v1/reviews/session/(?P<sid>\d+)'       => 'closed',
+		'DELETE /ci/v1/reviews/session/(?P<sid>\d+)'      => 'open', // Reviewer link cancels a review: the token, the owner or staff (cic_rev_rest_session_can)
+		'POST /ci/v1/reviews/reviewer/(?P<rid>\d+)/terms' => 'open', // Reviewer link: the token or the sign-up's owner (cic_rev_rest_can)
+		'GET /ci/v1/reviews/session/(?P<sid>\d+)/portfolio' => 'open', // A Reviewer without an account opens the portfolio: the token
+		'GET /ci/v1/expo/rep'                             => 'open', // Expo Representative link: its token
+		'GET /ci/v1/expo'                                 => 'closed',
+		'GET /ci/v1/expo/me'                              => 'closed',
+		'GET /ci/v1/expo/attendees'                       => 'closed',
+		'POST /ci/v1/expo/registration'                   => 'closed',
+		'PATCH /ci/v1/expo/registration'                  => 'closed',
+		'POST /ci/v1/expo/registration/withdraw'          => 'closed',
+		'POST /ci/v1/expo/attend'                         => 'closed',
+		'DELETE /ci/v1/expo/attend'                       => 'closed',
+		'POST /ci/v1/expo/registration/logo'              => 'closed',
+		'GET /ci/v1/expo/pitches'                         => 'closed',
+		'POST /ci/v1/expo/pitches'                        => 'closed',
+		'PATCH /ci/v1/expo/pitches/(?P<id>\d+)'           => 'closed',
+		'POST /ci/v1/expo/pitches/(?P<id>\d+)/withdraw'   => 'closed',
+		'GET /ci/v1/expo/my'                              => 'closed',
+		'GET /ci/v1/expo/my.ics'                          => 'closed',
+		'GET /ci/v1/expo/program-times'                   => 'closed',
+		'POST /ci/v1/expo/choose'                         => 'closed',
+		'DELETE /ci/v1/expo/choose'                       => 'closed',
+		'GET /ci/v1/expo/panel'                           => 'open', // Panelist invitation link: its signature
+		'POST /ci/v1/expo/panel'                          => 'open', // Panelist invitation link: its signature
+		'GET /ci/v1/expo/survey'                          => 'open', // Expo survey link: its signature
+		'POST /ci/v1/expo/survey'                         => 'open', // Expo survey link: its signature
+		'GET /ci/v1/expo/optout'                          => 'open', // Expo opt-out link and one-click unsubscribe: its signature
+		'POST /ci/v1/expo/optout'                         => 'open', // Expo opt-out link and one-click unsubscribe: its signature
+		'POST /ci/v1/me/expo-invites'                     => 'closed',
+		'GET /ci/v1/expo/survey/ratings'                  => 'closed',
+		'POST /ci/v1/expo/panel/mine'                     => 'closed',
+		'GET /ci/v1/guide-history/(?P<id>\d+)'            => 'closed',
+		'POST /ci/v1/snapshot'                            => 'open', // Snapshot capture; its permission callback needs edit rights on the page
+	];
+}
+
+/**
+ * PURE. The decision for a REST request while Coming Soon mode is on: the strictest ('closed', then 'self', then 'open')
+ * among every route in $routes (pattern => its handlers' methods, from the REST server) whose pattern matches $path as
+ * WordPress matches it (case-insensitive) and that has a handler for $method (HEAD counts as GET). A matching route with
+ * no row in cic_soon_rest_routes(), and no match at all, are 'closed'.
+ * $path is the request's route (WP_REST_Request::get_route()), e.g. /ci/v1/me.
+ */
+function cic_soon_rest_rule( string $method, string $path, array $routes ): string {
+	$method = strtoupper( $method );
+	if ( 'HEAD' === $method ) {
+		$method = 'GET';
+	}
+	$rows = cic_soon_rest_routes();
+	$rank = [
+		'open'   => 0,
+		'self'   => 1,
+		'closed' => 2,
+	];
+	$best = null;
+	foreach ( $routes as $pattern => $methods ) {
+		$pattern = (string) $pattern;
+		if ( ! preg_match( '@^' . $pattern . '$@i', $path ) ) {
+			continue;
+		}
+		if ( ! in_array( $method, array_map( 'strtoupper', (array) $methods ), true ) ) {
+			continue;
+		}
+		$rule = $rows[ $method . ' ' . $pattern ] ?? 'closed';
+		if ( ! isset( $rank[ $rule ] ) ) {
+			$rule = 'closed';
+		}
+		if ( null === $best || $rank[ $rule ] > $rank[ $best ] ) {
+			$best = $rule;
+		}
+	}
+	return $best ?? 'closed';
+}
+
+/**
+ * The REST gate (first on rest_pre_dispatch, so before WordPress answers OPTIONS, and for each request in a batch):
+ * while Coming Soon mode is on, a request from someone not let in (cic_soon_lets_in()) gets its route's decision
+ * (cic_soon_rest_rule(), through the cic_soon_rest_rule filter). Open passes for everyone, self for someone signed in
+ * (as WordPress decides it: a cookie without the REST nonce is signed out), and everything else is refused: 401
+ * cic_coming_soon, no-store. Unchanged while the mode is off, for someone let in, and when an earlier filter answered.
+ */
+function cic_soon_rest_gate( $result, $server, $request ) {
+	if ( ! empty( $result ) ) {
+		return $result;
+	}
+	if ( ! cic_soon_on() ) {
+		return $result;
+	}
+	if ( cic_soon_lets_in( get_current_user_id() ) ) {
+		return $result;
+	}
+	$routes = [];
+	foreach ( $server->get_routes() as $pattern => $handlers ) {
+		$methods = [];
+		foreach ( (array) $handlers as $h ) {
+			$methods = array_merge( $methods, array_keys( (array) ( $h['methods'] ?? [] ) ) );
+		}
+		$routes[ $pattern ] = array_values( array_unique( $methods ) );
+	}
+	$rule = apply_filters( 'cic_soon_rest_rule', cic_soon_rest_rule( $request->get_method(), $request->get_route(), $routes ), $request );
+	if ( 'open' === $rule || ( 'self' === $rule && is_user_logged_in() ) ) {
+		return $result;
+	}
+	$res = rest_convert_error_to_response( new WP_Error( 'cic_coming_soon', 'This site isn’t open yet.', [ 'status' => 401 ] ) );
+	$res->header( 'Cache-Control', 'no-store' );
+	return $res;
+}
+add_filter( 'rest_pre_dispatch', 'cic_soon_rest_gate', 0, 3 );
 
 /**
  * Where sign-in lands while Coming Soon mode is on (after the accounts filter at 20): an Administrator keeps WordPress's

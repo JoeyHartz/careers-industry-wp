@@ -144,7 +144,10 @@ window.CI_SITE = function (CI_IN) {
     try {
       // the site's own copy, cached by the browser for the 5 minutes the server allows; the raw feed only without WordPress
       // (the server already falls back to its last good copy, and visitors' browsers shouldn't call GitHub directly)
-      var get = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+      // while Coming Soon mode is on, the list is for people let in: send the REST nonce, so WordPress knows who is asking
+      var h = {};
+      if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
+      var get = function (u) { return (ACCT.soon && CI.nonce ? fetch(u, { credentials: 'same-origin', headers: h }) : fetch(u)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
       (REST ? get(REST + 'jobs') : get(FEED))
         .then(function (data) { if (Array.isArray(data)) finish(data, 'live'); else fail(); })
         .catch(fail);
