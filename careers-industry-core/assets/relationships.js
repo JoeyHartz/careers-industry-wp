@@ -286,7 +286,7 @@ function relClassLine(c) {
       html = list.length ? rows(kind, list) : '<p class="cic-rel__empty">' + relEsc(EMPTY[kind]) + '</p>';
       match = list;
     }
-    countEl.textContent = count;
+    if (countEl.textContent !== count) countEl.textContent = count; // the same words again (a reload after a Bulk action) aren't announced again
     listEl.innerHTML = html;
     if (R.bulk) R.bulk.sync(bk, ids(match.slice(0, S.shown)), ids(match));
   }

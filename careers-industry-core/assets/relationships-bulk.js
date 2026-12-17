@@ -119,12 +119,16 @@ function relBulkConfirm(kind, n, name) {
   /**
    * Shows the bar for the open list (hidden when it has no Bulk actions or no rows), and sets the rows' checkboxes, Select
    * all (ticked when every row drawn is picked, part-ticked when some are), the count and Select all {N} matching (after
-   * Select all, when more match than are drawn and not all of them are picked).
+   * Select all, when more match than are drawn and not all of them are picked). The count is a live region only when
+   * spoken is true (the person ticked something); a redraw, a cleared selection after Apply or Undo, a new search or a
+   * pruned selection changes it quietly, so the count line and the notice speak alone.
    */
-  function update() {
+  function update(spoken) {
     var on = !!B.kind && B.drawn.length > 0;
     barEl.hidden = !on;
     if (!on) return;
+    var live = $('.cic-rel__bulk-n', barEl);
+    if (live.getAttribute('aria-live') !== (spoken ? 'polite' : 'off')) live.setAttribute('aria-live', spoken ? 'polite' : 'off');
     var kind = B.kind, n = picked(kind).length, d = B.drawn.filter(function (id) { return isPicked(kind, id); }).length;
     var all = $('#cic-rel-pick-all', barEl), every = $('#cic-rel-bulk-every', barEl);
     all.checked = d > 0 && d === B.drawn.length;
@@ -147,12 +151,18 @@ function relBulkConfirm(kind, n, name) {
 
   /**
    * Called by relationships.js after every draw: the open list's kind ('' when it has no Bulk actions, which hides the
-   * bar), the ids of the rows drawn and the ids of every record matching.
+   * bar), the ids of the rows drawn and the ids of every record matching. A picked record that no longer matches (its
+   * panel moved it out of the segment, say) leaves the selection, so Apply never reaches a row the list doesn't show.
    */
   function sync(kind, drawn, match) {
     B.kind = relBulkKind(kind) ? kind : '';
     B.drawn = (drawn || []).map(num);
     B.match = (match || []).map(num);
+    if (B.kind && B.sel[B.kind]) {
+      var still = {};
+      B.match.forEach(function (id) { still[id] = true; });
+      pick(B.kind, picked(B.kind).filter(function (id) { return !still[id]; }), false);
+    }
     if (B.kind && B.drew !== B.kind) {
       barEl.innerHTML = bar(B.kind);
       B.drew = B.kind;
@@ -163,16 +173,23 @@ function relBulkConfirm(kind, n, name) {
   /**
    * Shows the notice above the list: text (a line, or the lines) and, with undoIds, an Undo button that brings those
    * records of kind (the open list's by default) back from the Trash. bad marks a failure. It takes the focus unless the
-   * side panel is open.
+   * side panel is open or stay is true (a failure puts the focus back on the button pressed instead).
    */
-  function notice(text, undoIds, kind, bad) {
+  function notice(text, undoIds, kind, bad, stay) {
     var lines = [].concat(text || []);
     B.undo = undoIds && undoIds.length ? { kind: kind || B.kind || 'orgs', ids: undoIds.map(num) } : null;
     noticeEl.className = 'cic-rel__notice' + (bad ? ' is-bad' : '');
     noticeEl.innerHTML = lines.map(function (l) { return '<p>' + relEsc(l) + '</p>'; }).join('') +
       (B.undo ? '<p><button type="button" class="button" data-undo>Undo</button></p>' : '');
     noticeEl.hidden = false;
-    if (!panelOpen()) noticeEl.focus();
+    if (!panelOpen() && !stay) noticeEl.focus();
+  }
+
+  /** After a failure: the focus goes back to the button pressed when it is still there, else to Apply, else the notice. */
+  function back(el) {
+    var apply = $('#cic-rel-bulk-apply', barEl);
+    var to = el && el.isConnected ? el : apply && !barEl.hidden ? apply : noticeEl;
+    to.focus();
   }
 
   /** Once the list has loaded again, brings the focused notice back into view (cicRel.refresh() keeps the scroll). */
@@ -183,9 +200,10 @@ function relBulkConfirm(kind, n, name) {
   /**
    * Calls POST rel/bulk, then runs after( answer ), shows the notice (with Undo after a trash that moved any), takes the
    * changed records out of the selection (all of it when whole), and reloads the list. Answers the route's answer; on an
-   * error the notice says its message and the promise rejects with it.
+   * error the notice says its message, the focus goes back to from (the button pressed; back()) and the promise rejects
+   * with it. With the side panel open the list draws nothing: the panel says what happened.
    */
-  function run(kind, action, ids, value, after, whole) {
+  function run(kind, action, ids, value, after, whole, from) {
     var k = relBulkKind(kind), body = { kind: k.route, action: action, ids: ids };
     if (value) body.value = value;
     B.busy = true;
@@ -194,11 +212,15 @@ function relBulkConfirm(kind, n, name) {
       if (typeof after === 'function') after(a);
       var r = relBulkNotice(kind, action, a), changed = (a.changed || []).map(function (c) { return num(c.id); });
       if (whole) B.sel[kind] = {}; else pick(kind, changed, false);
+      update(); // the count changes quietly, before the notice speaks
       if (!panelOpen()) notice(r.lines, r.undo ? changed : null, kind);
       return R.refresh().then(function () { settle(); return a; });
     }, function (e) {
       B.busy = false;
-      if (!panelOpen()) notice(e.message, null, kind, true);
+      if (!panelOpen()) {
+        notice(e.message, null, kind, true, true);
+        back(from);
+      }
       throw e;
     });
   }
@@ -206,28 +228,33 @@ function relBulkConfirm(kind, n, name) {
   /**
    * Moves records of a list to the Trash, after window.confirm() asks (by name for one): POST rel/bulk with action
    * trash, then after( answer ) (the panel closes itself there), the notice with Undo, and the list reloaded. Answers a
-   * Promise of the route's answer, or of null when the question is cancelled; it rejects with the route's Error.
+   * Promise of the route's answer, or of null when the question is cancelled (or another Bulk action is under way); it
+   * rejects with the route's Error. whole (Apply) clears the whole selection; from is the button pressed, for the focus
+   * on a failure.
    */
-  function trash(kind, ids, name, after, whole) {
+  function trash(kind, ids, name, after, whole, from) {
     ids = (ids || []).map(num).filter(Boolean);
-    if (!relBulkKind(kind) || !ids.length) return Promise.resolve(null);
+    if (!relBulkKind(kind) || !ids.length || B.busy) return Promise.resolve(null);
     if (!window.confirm(relBulkConfirm(kind, ids.length, name))) return Promise.resolve(null);
-    return run(kind, 'trash', ids, '', after, whole);
+    return run(kind, 'trash', ids, '', after, whole, from);
   }
 
   /** Apply: the chosen Bulk action on the picked records, or why not (focus stays on Apply). */
   function apply() {
-    var kind = B.kind, ids = picked(kind), v = ($('#cic-rel-bulk-action', barEl) || {}).value || '';
+    var from = $('#cic-rel-bulk-apply', barEl), kind = B.kind, ids = picked(kind), v = ($('#cic-rel-bulk-action', barEl) || {}).value || '';
     if (!kind || B.busy) return;
     if (!ids.length) return say('Select at least one row first.');
     if (!v) return say('Choose a bulk action first.');
     say('');
     var p = v.split(':');
-    var go = p[0] === 'trash' ? trash(kind, ids, ids.length === 1 ? nameOf(kind, ids[0]) : '', null, true) : run(kind, p[0], ids, p[1] || '', null, true);
+    var go = p[0] === 'trash' ? trash(kind, ids, ids.length === 1 ? nameOf(kind, ids[0]) : '', null, true, from) : run(kind, p[0], ids, p[1] || '', null, true, from);
     go.catch(function () {}); // the notice says what went wrong
   }
 
-  /** Undo: POST rel/untrash with the records the last trash moved, then the restored notice and the list reloaded. */
+  /**
+   * Undo: POST rel/untrash with the records the last trash moved, then the restored notice and the list reloaded. On a
+   * failure the notice says why and keeps Undo, with the same records, and the focus goes back to it.
+   */
   function undo(btn) {
     var u = B.undo, k = u && relBulkKind(u.kind);
     if (!k || B.busy) return;
@@ -240,7 +267,8 @@ function relBulkConfirm(kind, n, name) {
       return R.refresh().then(settle);
     }, function (e) {
       B.busy = false;
-      notice(e.message, null, u.kind, true);
+      notice(e.message, u.ids, u.kind, true, true);
+      back($('[data-undo]', noticeEl));
     });
   }
 
@@ -249,21 +277,22 @@ function relBulkConfirm(kind, n, name) {
     if (!c.classList || !c.classList.contains('cic-rel__pick')) return;
     pick(c.getAttribute('data-pick'), [num(c.value)], c.checked);
     say('');
-    update();
+    update(true);
   });
 
   listEl.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-trash]');
     if (!t || !listEl.contains(t)) return;
-    trash(t.getAttribute('data-trash'), [t.getAttribute('data-id')], t.getAttribute('data-name') || '').catch(function () {});
+    trash(t.getAttribute('data-trash'), [t.getAttribute('data-id')], t.getAttribute('data-name') || '', null, false, t).catch(function () {});
   });
 
   barEl.addEventListener('change', function (ev) {
+    if (ev.target.id === 'cic-rel-bulk-action') return say(''); // an action chosen: "Choose a bulk action first." no longer holds
     if (ev.target.id !== 'cic-rel-pick-all') return;
     if (ev.target.checked) pick(B.kind, B.drawn, true);
     else B.sel[B.kind] = {};
     say('');
-    update();
+    update(true);
   });
 
   barEl.addEventListener('click', function (ev) {
@@ -272,7 +301,7 @@ function relBulkConfirm(kind, n, name) {
     if (t.id === 'cic-rel-bulk-apply') return apply();
     if (t.id === 'cic-rel-bulk-every') {
       pick(B.kind, B.match, true);
-      update();
+      update(true);
       $('#cic-rel-pick-all', barEl).focus(); // the button hides once every one is picked
     }
   });
@@ -283,4 +312,6 @@ function relBulkConfirm(kind, n, name) {
   });
 
   R.bulk = { picked: picked, isPicked: isPicked, clear: clear, sync: sync, trash: trash, notice: notice };
+  // the index can answer before this file runs: then the list was drawn without checkboxes or the bar, so draw it again
+  if (R.data && R.render) R.render();
 })();
