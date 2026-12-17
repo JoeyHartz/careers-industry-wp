@@ -6,8 +6,8 @@
  * This file holds the setting's reader, the rule for who is let in, and the rules for the addresses that carry a token
  * (which to strip before an address is passed on, and which link kind a request is), the coming-soon page, the page
  * gate that sends it (cic_soon_gate(), first on template_redirect), the trim of window.CI on the pages it lets
- * through (cic_soon_front_data()), and the REST gate (cic_soon_rest_gate(), first on rest_pre_dispatch) with its table of
- * routes (cic_soon_rest_routes()).
+ * through (cic_soon_front_data()), the REST gate (cic_soon_rest_gate(), first on rest_pre_dispatch) with its table of
+ * routes (cic_soon_rest_routes()), and no-store on every REST answer while the mode is on (cic_soon_rest_no_store()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -612,6 +612,21 @@ function cic_soon_rest_gate( $result, $server, $request ) {
 	return $res;
 }
 add_filter( 'rest_pre_dispatch', 'cic_soon_rest_gate', 0, 3 );
+
+/**
+ * rest_post_dispatch (late, after each route has set its own headers, and before WordPress sends them): while Coming Soon
+ * mode is on, every REST answer is Cache-Control: no-store, replacing a public one (the Job board's list), so a shared
+ * cache never keeps what someone let in was given. WordPress's own no-cache headers for a signed-in request say the same,
+ * but a host can turn those off. Unchanged while the mode is off.
+ */
+function cic_soon_rest_no_store( $response, $server, $request ) {
+	if ( ! cic_soon_on() || ! $response instanceof WP_HTTP_Response ) {
+		return $response;
+	}
+	$response->header( 'Cache-Control', 'no-store' );
+	return $response;
+}
+add_filter( 'rest_post_dispatch', 'cic_soon_rest_no_store', 999, 3 );
 
 /**
  * Where sign-in lands while Coming Soon mode is on (after the accounts filter at 20): an Administrator keeps WordPress's

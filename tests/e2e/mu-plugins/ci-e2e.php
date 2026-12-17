@@ -442,6 +442,9 @@ add_filter(
 
 /* Coming Soon mode: the test helpers (ci-e2e/v1) answer whatever the mode, so a spec can turn it on and off. */
 add_filter( 'cic_soon_rest_rule', fn( $rule, $req ) => 0 === strpos( $req->get_route(), '/ci-e2e/v1/' ) ? 'open' : $rule, 10, 2 );
+// A REST request with the header X-CI-No-Nocache gets no WordPress no-cache headers, as on a host that turns them off,
+// so spec 56 sees the Cache-Control the site itself sends.
+add_filter( 'rest_send_nocache_headers', fn( $send ) => empty( $_SERVER['HTTP_X_CI_NO_NOCACHE'] ) ? $send : false, 99 );
 
 add_action(
 	'rest_api_init',

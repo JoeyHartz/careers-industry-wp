@@ -451,6 +451,16 @@ test.describe('data gate', () => {
     const nonce = await restNonce(page);
     const ev = await page.request.get('/wp-json/ci/v1/events', { headers: { 'X-WP-Nonce': nonce } });
     expect(ev.status(), await ev.text()).toBe(200);
+    // the Job board's list, as a let-in account reads it, is never kept by a shared cache
+    const jobs = await page.request.get('/wp-json/ci/v1/jobs', { headers: { 'X-WP-Nonce': nonce } });
+    expect(jobs.status(), await jobs.text()).toBe(200);
+    expect(jobs.headers()['cache-control']).toContain('no-store');
+    expect(jobs.headers()['cache-control']).not.toContain('public');
+    // and so by the gate itself, not only by WordPress's no-cache headers for a signed-in request (which a host can turn off)
+    const bare = await page.request.get('/wp-json/ci/v1/jobs', { headers: { 'X-WP-Nonce': nonce, 'X-CI-No-Nocache': '1' } });
+    expect(bare.status(), await bare.text()).toBe(200);
+    expect(bare.headers()['cache-control']).toContain('no-store');
+    expect(bare.headers()['cache-control']).not.toContain('public');
     // a cookie without the nonce is signed out to WordPress
     await isRefused(await page.request.get('/wp-json/ci/v1/events'), 'GET events without the nonce');
     await page.goto('/jobs/');
@@ -462,5 +472,9 @@ test.describe('data gate', () => {
     await soon(request, false);
     const r = await request.get('/wp-json/ci/v1/events');
     expect(r.status()).toBe(200);
+    // the Job board's list keeps its public cache header, as before the mode existed
+    const jobs = await request.get('/wp-json/ci/v1/jobs');
+    expect(jobs.status()).toBe(200);
+    expect(jobs.headers()['cache-control']).toContain('public');
   });
 });
