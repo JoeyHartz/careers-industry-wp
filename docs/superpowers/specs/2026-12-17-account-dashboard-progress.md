@@ -59,3 +59,53 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Task 4: complete (0d9870e..ee7c183, docs check pass)
 - Checked at ee7c183: `php dev/checks.php` — All 4393 checks passed; `vendor/bin/phpcs -q` — exit 0; the `site` job's commands — pass; docs check — pass
 - Next: phase 2 (this phase opens no pull request)
+
+## Phase 2: Inquiries and the two fixes
+
+- Date: 2026-12-17
+- Pull request: pending
+- Status: DONE
+
+### Shipped
+
+- The Advising & inquiries tab's Recent inquiries lists up to 8: every New inquiry first, oldest first, each with a `New` pill (`.ac-pill.pending`), then the newest answered ones; the intro reads "{n} not answered yet. Replies go by email; these open the full message." with `cic_inq_new_count()`, Home's New Inquiries number; each Open link is named "Open {title}" (checked at 18abb67: `61-account-tabs` with 60, 51, 04, 11, 34, 44 passed).
+- To review's labels read "Employer Partner" and "Community Partner" (`cic_dash_role_label()`); code note `dash-role-labels-lowercase-partner` fixed (checked: `61-account-tabs` test 2, `dev/checks.php`).
+- An Event whose sign-ups were all cancelled leaves the Event sign-ups tab and doesn't take one of its 12 places (`cic_dash_events()` counts only confirmed and waiting rows in its query); code note `dash-events-lists-all-cancelled` fixed (checked: `61-account-tabs` test 3).
+- `GET ci/v1/me/admin`'s `inquiries` is `{ recent: [ { title, at, url, new } ], new }`; `month` is gone. `cic_dash_decode()` is the route's one way of decoding titles (phase 1's parked item).
+- A delete for good of an inquiry (privacy erasure) clears the New count's cache (`deleted_post` in `inquiries-admin.php`), so Home's number and the tab's pills agree at once (from the branch review).
+- Docs: entries, facts, stamps, a page for spec 61, `docs/agents/` regenerated (checked at 89bd71a: docs check passes, coverage 100%).
+- Release 1.69.0 (minor); Accounts 1.3.0, Editing and admin 1.0.5.
+
+### Rulings
+
+- Ruling: small plan — run in the controller's session — two pattern-following tasks; one fresh reviewer read the whole branch — cost if wrong: a finding a per-task reviewer would have caught.
+- Ruling: "answered" means every inquiry not New by `cic_inq_new_count()`'s rule (Replied and Closed alike) — the brief's word, and Home's count — cost if wrong: Closed ones would leave the list.
+- Ruling: the list reads only `private` and `publish` inquiries, as the count does, instead of `'any'` — the number and the New rows can't disagree — cost if wrong: an inquiry saved as a draft leaves the list.
+- Ruling: the New pill is `.ac-pill.pending` (orange, Decision 13's "waiting on you") — cost if wrong: a class name.
+- Ruling: `cic_dash_decode()` replaces the route's inline decoding — phase 2 changed the route anyway — cost if wrong: none.
+- Ruling: "Community Partner" is checked by `dev/checks.php` only — the test site has no community partner account — cost if wrong: none, a pure lookup.
+- Ruling: `account.js`'s own `KIND_LABEL` and the Organization type line stay lowercase "partner" — Decision 8 names `cic_dash_role_label()` only — cost if wrong: a later copy sweep.
+- Ruling: the inquiries' Open chip gets `aria-label="Open {title}"` — Global constraint 5 — cost if wrong: none.
+- Ruling: the branch review's Should (a delete for good left the New count's 5-minute cache stale) is fixed in `inquiries-admin.php`, outside the plan's files — it only makes Home's number fresher, Home's HTML is unchanged — cost if wrong: none.
+
+### Parked or left over
+
+- Minor: a post with two `ci_inq_status` meta rows would be counted twice and listed in both groups (the count has the same join); `update_post_meta` keeps one row, so left as is.
+- Nice: `account.js` `KIND_LABEL` "Employer partner" / "Community partner" and the Organization section's type line use a lowercase p.
+- Nice (from phase 1, still open): `A.attention || []` fallbacks; `tk.due > 6` repeats PHP's `$max`; no spec for coming.empty or tasks.empty; the route check in `dev/checks.php` counts `cic_dash_advising()` to the end of `dashboard.php`.
+
+### For the next phase
+
+- None: this is the program's last phase.
+
+### Resume
+
+- Branch: claude/affectionate-darwin-whfndl
+- Plan: docs/superpowers/plans/2026-12-17-account-dashboard-phase-2-inquiries-and-the-two-fixes.md
+- Base: 60100826bfab1044c4b03603f8e4742c5deb7c34
+- Pull request: none
+- Task 1: complete (6010082..bffcc6b)
+- Task 2: complete (bffcc6b..7bd63fb)
+- Branch review: 0 Must, 1 Should fixed (f8e0a1d), 2 Nice fixed
+- Task 3: complete (5e951ad..89bd71a, docs check pass)
+- Next: ship
