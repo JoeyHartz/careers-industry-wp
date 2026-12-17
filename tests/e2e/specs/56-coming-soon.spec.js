@@ -84,6 +84,7 @@ async function sendLoginForm(page, user, pass) {
 let EV = null; // the test Event: { id, url }
 let REV = null; // the Reviewer link: { url (the Review Event page), r, t }
 let SURVEY = null; // the Expo survey link: { id, sig }
+let REV_EV = 0; // an Event with its own Review Event (deleted after, with its Reviewer and Review Session)
 let PEND_ID = 0;
 let HERO = ''; // the home page's hero heading, read with the mode off
 let EVENTS_H1 = ''; // the Fairs & Events page's heading, read with the mode off
@@ -136,6 +137,20 @@ test.beforeAll(async ({ request, browser }) => {
 test.afterAll(async ({ request, browser }) => {
   await soon(request, false); // always: every other spec expects the site open
   if (REV) await request.post(E2E + 'rev-status/' + REV.r + '?status=withdrawn');
+  if (REV_EV) {
+    // as spec 35 deletes an Event with records: cancel it, trash it, then delete it for good from the Trash's screen
+    expect((await request.post(E2E + 'event-cancel', { data: { id: REV_EV } })).ok()).toBeTruthy();
+    const page = await browser.newPage();
+    await login(page, 'admin');
+    const del = await page.request.delete('/wp-json/wp/v2/ci_event/' + REV_EV, { headers: { 'X-WP-Nonce': await restNonce(page) } });
+    expect(del.status(), await del.text()).toBe(200);
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&delete=' + REV_EV);
+    await page.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page.locator('.notice').filter({ hasText: 'Deleted “' })).toBeVisible();
+    await page.close();
+    expect((await (await request.get(E2E + 'event-rev?id=' + REV_EV)).json()).row).toBeNull();
+    await runCron(request, 'cic_acct_mailq'); // send the cancellation now, so it waits in no later spec's queue
+  }
   if (PEND_ID) await request.post(E2E + 'contact-delete-user', { data: { id: PEND_ID } });
   if (EV) {
     const page = await browser.newPage();
@@ -565,6 +580,34 @@ test.describe('data gate', () => {
     await expect(page.locator('.rev-mine .rev-avail')).toBeVisible();
     await expect(page.locator('#rev-box')).not.toContainText('This page’s times couldn’t be loaded.');
     await expect(page.locator('#rev-box')).not.toContainText('This link doesn\'t work.');
+  });
+
+  test('signed out, a Reviewer’s link on an Event’s own Review Event opens on that Event’s page, and nowhere else', async ({ page, request }) => {
+    await soon(request, true);
+    await request.delete(E2E + 'limits');
+    // an Event with booking, which owns its Review Event (as spec 35 makes one), and an approved Reviewer on it with a
+    // review for the waiting account (deleted after), so no fixture student is left holding a review
+    const e = await (await request.post(E2E + 'event', { data: { title: 'Coming soon reviews ' + uniq(), date: day(14), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', booking: '1' } })).json();
+    expect(e.error).toBe('');
+    REV_EV = e.id;
+    const row = (await (await request.get(E2E + 'event-rev?id=' + e.id)).json()).row;
+    expect(row).toMatchObject({ uid: 'event-' + e.id, status: 'active' });
+    const seed = await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: PEND.login } });
+    expect(seed.ok(), await seed.text()).toBeTruthy();
+    const link = new URL((await seed.json()).link);
+    expect(link.pathname).toBe(new URL(e.url).pathname); // the Reviewer's own link is on the Event's page
+    const q = { r: link.searchParams.get('r'), t: link.searchParams.get('t') };
+    // on the Event's page: the page itself, never cached, drawing the Reviewer's own sign-up
+    const good = withQuery(link.pathname, q);
+    const r = await request.get(good);
+    expect(r.status()).toBe(200);
+    expect(r.headers()['cache-control']).toContain('no-store');
+    expect(await r.text()).not.toContain(H1.replace('&', '&amp;'));
+    await page.goto(good);
+    await expect(page.locator('.rev-mine')).toContainText('You\'re reviewing');
+    await expect(page.locator('#rev-box')).not.toContainText('This link doesn\'t work.');
+    // the same r and t on another Event's page (ours has no Review Event): the coming-soon page
+    await isSoonResponse(await request.get(withQuery(new URL(EV.url).pathname, q)), 'Event Reviewer link on another Event');
   });
 
   test('signed out, a Session Survey link draws its questions, and the answers are taken', async ({ browser, request, baseURL }) => {
