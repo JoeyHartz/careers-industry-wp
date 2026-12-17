@@ -323,6 +323,8 @@ test('mode on: a Reviewer’s link opens only on its Review Event page and with 
   await isSoonResponse(await request.get(withQuery(REV.url, { r: REV.r, t: 'a'.repeat(REV.t.length) })), 'wrong t');
   await isSoonResponse(await request.get(withQuery('/jobs/', { r: REV.r, t: REV.t })), 'on /jobs/');
   await isSoonResponse(await request.get(withQuery('/jobs/', { ci_rev: REV.url.replace(/\/$/, '').split('/').pop(), r: REV.r, t: REV.t })), 'on /jobs/ with ci_rev');
+  // the right token on another Event's page (ours has no Review Event): the coming-soon page, not that Event
+  await isSoonResponse(await request.get(withQuery(new URL(EV.url).pathname, { r: REV.r, t: REV.t })), 'on another Event');
   // the Expo survey link on My Expo opens the survey; a changed signature gets the coming-soon page
   await page.goto(withQuery(MY_EXPO, { survey: String(SURVEY.id), sig: SURVEY.sig }));
   await expect(page.locator('[data-ci-sec="expo.survey"] .expo-sv-hi')).toContainText('a few questions about');
@@ -577,6 +579,9 @@ test.describe('data gate', () => {
     await runCron(request, 'cic_acct_mailq');
     const m = await waitForMail(request, (x) => /^How was/.test(x.subject) && new RegExp('survey=' + sid + '(?!\\d)').test(x.message) && /w=reviewer/.test(x.message));
     const link = linkIn(m, /survey=/);
+    // the same link's survey, w and t on another Event's page (ours has no Review Event): the coming-soon page
+    const sq = new URL(link).searchParams;
+    await isSoonResponse(await request.get(withQuery(new URL(EV.url).pathname, { survey: sq.get('survey'), w: sq.get('w'), t: sq.get('t') })), 'survey on another Event');
     const ctx = await browser.newContext({ baseURL });
     try {
       const rp = await ctx.newPage();

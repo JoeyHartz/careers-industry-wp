@@ -283,11 +283,13 @@ function cic_soon_render(): void {
 }
 
 /**
- * Whether this request is a page-drawn private link that checks out, on its own kind of page: a Reviewer's link or a
- * Session Survey link on a Review Event's page (the token or signature its page checks), an Expo survey, a
+ * Whether this request is a page-drawn private link that checks out, on its own kind of page: a Reviewer's link on the
+ * page of that Reviewer's own Review Event, or a Session Survey link on the page of the Review Event its Review Session
+ * belongs to (the token or signature its page checks; the page is an Event's single page showing its own Review Event,
+ * cic_event_rev(), or the Reviews page with a live Review Event, cic_rev_requested()), an Expo survey, a
  * Representative's link, a Panelist's invitation or an Expo opt-out on the Expo page or a page under it. Only the
- * checks run: nothing is answered or changed. A missing check function, a value sent as a list and a link on another
- * kind of page all fail.
+ * checks run: nothing is answered or changed. A missing check function, a value sent as a list, a link on another kind
+ * of page and a Reviewer or survey link on another Review Event's page (or an Event with none) all fail.
  */
 function cic_soon_link_ok(): bool {
 	$kind = cic_soon_link_kind( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a signed link, checked below
@@ -310,23 +312,39 @@ function cic_soon_link_ok(): bool {
 		$v[ $k ] = sanitize_text_field( wp_unslash( $_GET[ $k ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 	if ( 'reviewer' === $kind || 'rev-survey' === $kind ) {
-		// an Event's page, or a Review Event's own page: a live Review Event (cic_rev_requested()) on the Reviews page
-		$rp = function_exists( 'cic_rev_page' ) ? cic_rev_page() : null;
-		$on = is_singular( 'ci_event' ) || ( $rp && function_exists( 'cic_rev_requested' ) && null !== cic_rev_requested() && (int) get_queried_object_id() === (int) $rp[0] );
-		if ( ! $on ) {
+		// the Review Event on this page: an Event's own (cic_event_rev()) on its single page, or a live Review Event
+		// (cic_rev_requested()) on the Reviews page; any other page has none
+		$rp   = function_exists( 'cic_rev_page' ) ? cic_rev_page() : null;
+		$here = null;
+		if ( is_singular( 'ci_event' ) ) {
+			$here = function_exists( 'cic_event_rev' ) ? cic_event_rev( (int) get_queried_object_id() ) : null;
+		} elseif ( $rp && function_exists( 'cic_rev_requested' ) && (int) get_queried_object_id() === (int) $rp[0] ) {
+			$here = cic_rev_requested();
+		}
+		if ( ! is_array( $here ) || '' === (string) $here['id'] ) {
 			return false;
 		}
 		if ( 'reviewer' === $kind ) {
-			// the token alone (uid 0, so nothing is claimed: opening a page never writes), or a sign-up this account already owns
+			// only the Reviewer's own Review Event's page; then the token alone (uid 0, so nothing is claimed: opening a page
+			// never writes), or a sign-up this account already owns
 			$rid = absint( $v['r'] );
+			$r   = function_exists( 'cic_rev_reviewer' ) ? cic_rev_reviewer( $rid ) : null;
+			if ( ! is_array( $r ) || (string) $r['event_id'] !== (string) $here['id'] ) {
+				return false;
+			}
 			$uid = get_current_user_id();
 			if ( function_exists( 'cic_rev_reviewer_can' ) && cic_rev_reviewer_can( $rid, 0, $v['t'] ) ) {
 				return true;
 			}
-			$r = $uid > 0 && function_exists( 'cic_rev_reviewer' ) ? cic_rev_reviewer( $rid ) : null;
-			return is_array( $r ) && (int) $r['user_id'] === $uid;
+			return $uid > 0 && (int) $r['user_id'] === $uid;
 		}
-		return function_exists( 'cic_rev_survey_ok' ) && cic_rev_survey_ok( absint( $v['survey'] ), $v['w'], $v['t'] );
+		// only the page of the Review Event the survey's Review Session belongs to; then its signature
+		$sid = absint( $v['survey'] );
+		$s   = function_exists( 'cic_rev_session' ) ? cic_rev_session( $sid ) : null;
+		if ( ! is_array( $s ) || (string) $s['event_id'] !== (string) $here['id'] ) {
+			return false;
+		}
+		return function_exists( 'cic_rev_survey_ok' ) && cic_rev_survey_ok( $sid, $v['w'], $v['t'] );
 	}
 	// the Expo page or a page under it, as the Expo's own no-store rule tests it (expo/reps.php)
 	$page = function_exists( 'cic_expo_page' ) ? cic_expo_page() : null;
