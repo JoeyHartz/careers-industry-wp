@@ -1,0 +1,119 @@
+---
+title: trash.php
+description: The Trash rules for Organizations and Contacts. An Organization with Members is never moved to the Trash, a trashed Organization stays there until staff delete it, and a restored Organization or Contact gets back the state it had.
+source: careers-industry-core/inc/relationships/trash.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff move [Organizations](/domain-words/#organization) and [Contacts](/domain-words/#contact) to WordPress's Trash, one at a time or with Bulk actions, and bring them back from it. This <Term k="file">file</Term> holds the three rules that make the Trash safe for them:
+
+- **An Organization with [Members](/domain-words/#member) is never moved to the Trash**, from any screen or <Term k="route">route</Term>. Its Members would be left pointing at a record nobody can see. In wp-admin the refusal is said on a page of its own, "Not moved to the Trash: “Acme” has 2 Members: move or remove them first."; anywhere else the move just doesn't happen, and the caller says why.
+- **Nothing deletes on its own.** WordPress empties its Trash once a day, deleting what has been there more than 30 days. A trashed Organization stays until staff delete it permanently, as a trashed Contact already did ([`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash)).
+- **A restored record comes back as it was.** WordPress restores any post as a [Draft](/domain-words/#draft); a restored Organization or Contact gets back the state it had when it was trashed, so a [Published](/domain-words/#published) one is published again.
+
+Delete permanently is left as WordPress does it: an Organization with Members can't be in the Trash, so it can't be deleted from there either.
+
+## Where it fits
+
+- The plugin's main file loads it among the Relationships files, right after `contacts.php`. Its rules run whether the Relationships module is on or off.
+- [`bulk.php`](/codebase/careers-industry-core/inc/relationships/bulk/) moves Organizations to the Trash with `wp_trash_post`, which this file's guard can refuse, and names the reason with [`cic_org_members_reason`](#fn-cic_org_members_reason). Its Undo route restores them with `wp_untrash_post`, which [`cic_rel_untrash_status`](#fn-cic_rel_untrash_status) answers.
+- Members are counted with `cic_org_members` in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/): the accounts whose user meta `cic_org` is the Organization.
+- The guard is written like the one in [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) that keeps a Pathway with Role Titles, and the restore rule like the one in [`events/store.php`](/codebase/careers-industry-core/inc/events/store/) for Events.
+
+## Before reading this
+
+A <Term k="filter">filter</Term> is a <Term k="hook">hook</Term> that hands a value through each function and uses what comes back. Each rule here answers one of WordPress's filters about trashing, deleting or restoring a post. [Partners](/learn/05-features/07-partners/) explains Organizations and their Members.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it adds three filters:
+
+| Filter | Function | Why |
+|---|---|---|
+| `pre_trash_post`, with both <Term k="argument">arguments</Term> | an anonymous function | Refuses to move an Organization with Members to the Trash. |
+| `pre_delete_post`, with both arguments | [`cic_org_keep_trash`](#fn-cic_org_keep_trash) | Stops WordPress's daily emptying of the Trash from deleting an Organization. |
+| `wp_untrash_post_status`, with all three arguments | [`cic_rel_untrash_status`](#fn-cic_rel_untrash_status) | Restores an Organization or Contact to the state it had. |
+
+The `pre_trash_post` filter has no name of its own, so it has no entry below. WordPress calls it with `$check` (`null` unless an earlier filter decided) and the post about to be trashed. It asks [`cic_org_trash_refusal`](#fn-cic_org_trash_refusal) why the post can't be trashed. With no reason it hands `$check` back unchanged. With a reason, on a wp-admin screen that isn't a background (AJAX) request (WordPress's own list's Trash link, the edit screen's Move to Trash), it stops with `wp_die`: the page "Not moved to the Trash: “\{name\}” \{reason\}.", the response code 409 and a link back. Anywhere else, the REST routes Bulk actions use included, it hands back `false`, and `wp_trash_post` then trashes nothing and answers `false`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/trash.php" name="cic_org_members_reason" hash="6a8a3e6ab1">
+<Summary>Says why an Organization with Members can't be moved to the Trash: "has 1 Member: move or remove them first" or "has \{k\} Members: move or remove them first".</Summary>
+
+**When it runs.** In [`cic_org_trash_refusal`](#fn-cic_org_trash_refusal), and in `bulk.php`'s [`cic_rel_bulk_judge`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_judge) and [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org) when a Bulk action's move to the Trash is skipped.
+
+**What goes in / what comes out.** `$k`, how many Members. It hands back the reason, which staff read after the Organization's name. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/trash.php" name="cic_org_members_reason">
+  <Step lines="1">The name and the count.</Step>
+  <Step lines="2">"has 1 Member" for one, else "has" and the count and "Members", then ": move or remove them first".</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The words show in wp-admin's refusal page, in the Bulk actions notice ("1 not moved to the Trash: Acme (has 2 Members: move or remove them first).") and in the side panel's status line. `dev/checks.php` checks both forms; spec 57 reads them on the list, in the panel and on WordPress's screens.
+
+**Related.** Called by [`cic_org_trash_refusal`](#fn-cic_org_trash_refusal), [`cic_rel_bulk_judge`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_judge) and [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/trash.php" name="cic_org_trash_refusal" hash="83da5af576">
+<Summary>Says why a post can't be moved to the Trash, or `''` when it can: an Organization that still has Members can't.</Summary>
+
+**When it runs.** In the file's `pre_trash_post` filter, each time WordPress is about to move any post to the Trash.
+
+**What goes in / what comes out.** `$post`, a post or its ID. It hands back [`cic_org_members_reason`](#fn-cic_org_members_reason)'s words for an Organization with Members, and `''` for one without, or for anything that isn't an Organization.
+
+<Walkthrough file="careers-industry-core/inc/relationships/trash.php" name="cic_org_trash_refusal">
+  <Step lines="1-2">The name. `get_post` turns an ID into the post, and leaves a post as it is.</Step>
+  <Step lines="3-5">No post, or a post that isn't an Organization (`ci_org`): `''`, so every other post type is trashed as before.</Step>
+  <Step lines="6">`$k`, how many Members it has, counted from `cic_org_members` in `accounts/orgs.php`.</Step>
+  <Step lines="7-8">With any, the reason; with none, `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The guard on every screen and route follows it. `dev/checks.php` reads it as text: it reads the post or ID, answers only for an Organization, and counts its Members. Spec 57 tries to trash an Organization with Members from the list, the panel and WordPress's own screens.
+
+**Related.** Uses [`cic_org_members_reason`](#fn-cic_org_members_reason) and `cic_org_members` in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). Called by the file's `pre_trash_post` filter.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/trash.php" name="cic_org_keep_trash" hash="937149f3e4">
+<Summary>Keeps trashed Organizations until staff delete them permanently: WordPress's daily emptying of the Trash is refused for an Organization.</Summary>
+
+**When it runs.** On WordPress's `pre_delete_post` filter, before any post is deleted for good. WordPress's <Term k="cron">cron</Term> task `wp_scheduled_delete` deletes posts that have been in the Trash longer than `EMPTY_TRASH_DAYS` (30 days unless the site sets it), and that is what this stops.
+
+**What goes in / what comes out.** `$delete`, what earlier filters decided (`null` to go ahead), and `$post`, the post about to be deleted. It hands back `false`, which makes WordPress keep the post, for an Organization while cron is running, unless it is an `auto-draft`; otherwise `$delete` unchanged.
+
+<Walkthrough file="careers-industry-core/inc/relationships/trash.php" name="cic_org_keep_trash">
+  <Step lines="1">The name and the two inputs.</Step>
+  <Step lines="2-4">An Organization, while the request is a cron run (`wp_doing_cron`): refused. An `auto-draft` is let through: WordPress's own cron cleanup (`wp_delete_auto_drafts`) clears the unsaved drafts each visit to Add Organization leaves, and they hold no data.</Step>
+  <Step lines="5-6">Anything else, including staff pressing Delete Permanently, goes ahead as before.</Step>
+</Walkthrough>
+
+**If you changed this.** An Organization staff moved to the Trash would be deleted for good about a month later, with no one choosing to; the Help tab on Partners says the Trash isn't emptied on its own. `dev/checks.php` runs it with and without cron, for an Organization (saved, trashed and auto-draft), a Contact and another post. Spec 57 dates a trashed Organization 40 days back, runs `wp_scheduled_delete` and sees it still in the Trash.
+
+**Related.** The twin of [`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash), which does the same for Contacts.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/trash.php" name="cic_rel_untrash_status" hash="6f3ef3e69b">
+<Summary>Gives a restored Organization or Contact back the state it had when it was trashed, where WordPress would restore it as a Draft.</Summary>
+
+**When it runs.** On WordPress's `wp_untrash_post_status` filter, each time a post is restored from the Trash: from WordPress's own Trash table, and from the Undo of a Bulk action ([`cic_rel_untrash_route`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_untrash_route)).
+
+**What goes in / what comes out.** `$status`, the state WordPress chose (`draft`), `$id`, the post's ID, and `$previous`, the state it had when it was trashed. It hands back `$previous` for an Organization or a Contact whose previous state was `publish`, `future`, `draft`, `pending` or `private`; otherwise `$status` unchanged.
+
+<Walkthrough file="careers-industry-core/inc/relationships/trash.php" name="cic_rel_untrash_status">
+  <Step lines="1">The name and the three inputs.</Step>
+  <Step lines="2">A `ci_org` or `ci_contact` with one of those five states gets it back. Any other post, or a previous state such as `trash` or `auto-draft`, keeps WordPress's choice.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A restored Organization would come back as a Draft: off the public pages and out of the lists' Published counts, until staff published it again. `dev/checks.php` runs it for an Organization, a Contact, other posts, and the states that aren't given back. Spec 57 checks that Undo brings back a Published Organization as Published.
+
+**Related.** Written like the Events rule in [`events/store.php`](/codebase/careers-industry-core/inc/events/store/). Answers the `wp_untrash_post` call in [`cic_rel_untrash_route`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_untrash_route).
+</Function>

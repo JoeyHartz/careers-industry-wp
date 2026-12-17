@@ -92,7 +92,7 @@ The Member asks to be Listed. Staff type "Not yet, sorry." in the row's note box
 
 ### Ticking Listed on the edit screen while a request waits approves it and emails the Member
 
-The Member asks, and [`staffList`](#fn-staffList) ticks Listed on the edit screen and saves. Bea still gets the "listed" email, and `GET me` shows `listed: true` and `request: null`. `cic_org_save_public_fields` sees the waiting request and hands it to `cic_org_list_decide`, so the Member hears the same news either way.
+The Member asks, and [`staffList`](#fn-staffList) ticks Listed on the edit screen and saves. Bea still gets the "listed" email, and `GET me` shows `listed: true` and `request: null`. `cic_org_save_public_fields` turns Listed on through `cic_org_set_listed`, which sees the waiting request and hands it to `cic_org_list_decide`, so the Member hears the same news either way.
 
 ### Asking to be removed unlists at once and tells staff
 

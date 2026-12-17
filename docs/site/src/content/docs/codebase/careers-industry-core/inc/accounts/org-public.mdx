@@ -439,7 +439,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_requests" hash="3759b0cb50">
 <Summary>Lists the organizations with a request to be Listed waiting, oldest request first, with who asked and when.</Summary>
 
-**When it runs.** Wherever staff see what waits: Accounts › Needs review ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's To review card and the account page's staff dashboard (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
+**When it runs.** Wherever staff see what waits: Accounts › Needs review ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's To review card and the account page's staff dashboard (`cic_dash_queue` in `accounts/dashboard.php`). [`cic_org_set_listed`](#fn-cic_org_set_listed) asks it whether turning Listed on answers a waiting request, from the edit screen and from Bulk actions, where [`cic_rel_bulk_route`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_route) asks once for every Organization of a Turn Listed on.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID, each with `by`, the account that asked, and `at`, when.
 
@@ -452,9 +452,9 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="24-25">It hands back the array.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see a different queue, and the count beside the Accounts menu would change with it.
+**If you changed this.** Staff would see a different queue, and the count beside the Accounts menu would change with it. Turning Listed on reads it to know whether a request waits, so an Organization it leaves out is Listed without the request being approved.
 
-**Related.** Called by [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), `cic_dash_queue` in `accounts/dashboard.php` and `cic_org_save_public_fields` in `accounts/orgs.php`.
+**Related.** Called by [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), `cic_dash_queue` in `accounts/dashboard.php`, [`cic_org_set_listed`](#fn-cic_org_set_listed) and [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org) and [`cic_rel_bulk_route`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_route) in `relationships/bulk.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_reqs_by" hash="130fa97663">
@@ -499,7 +499,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_blocked" hash="0f7218d5fe">
 <Summary>Says why a request to be Listed can't be approved yet, or gives an empty string when it can. Only a published organization shows on the public page.</Summary>
 
-**When it runs.** Before staff approve: [`cic_org_list_decide`](#fn-cic_org_list_decide) asks it, and so does `cic_org_save_public_fields` in `accounts/orgs.php` when staff tick Listed. `cic_org_public_fields` in `accounts/orgs.php` and [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing) show the reason beside the request.
+**When it runs.** Before staff approve: [`cic_org_list_decide`](#fn-cic_org_list_decide) asks it, and so does [`cic_org_set_listed`](#fn-cic_org_set_listed) when staff turn Listed on, on the edit screen or with Bulk actions (where [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org) asks it too, to skip a Draft before trying). `cic_org_public_fields` in `accounts/orgs.php` and [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing) show the reason beside the request.
 
 **What goes in / what comes out.** The organization's ID. It hands back a sentence for staff, or `''`.
 
@@ -511,7 +511,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **If you changed this.** Staff could approve a request for an organization that won't show, and the Member would be told it is Listed when it isn't on the page. The end-to-end test "a request for an organization that isn’t published can’t be approved until it is" checks it.
 
-**Related.** Uses `cic_ptitle` in `core.php`. Called by [`cic_org_list_decide`](#fn-cic_org_list_decide), [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing), and `cic_org_public_fields` and `cic_org_save_public_fields` in `accounts/orgs.php`.
+**Related.** Uses `cic_ptitle` in `core.php`. Called by [`cic_org_list_decide`](#fn-cic_org_list_decide), [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing), [`cic_org_set_listed`](#fn-cic_org_set_listed), `cic_org_public_fields` and `cic_org_save_public_fields` in `accounts/orgs.php`, and [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_page_url" hash="934ec98074">
@@ -602,7 +602,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_decide" hash="b5f019dd52">
 <Summary>Staff approve or decline a waiting request to be Listed. Approving lists the organization now, and is refused while it isn't published. The Member who asked is emailed.</Summary>
 
-**When it runs.** When staff press Approve or Decline beside a request, on the Accounts screens or the organization's edit screen ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions)). Also when staff tick Listed on the edit screen while a request waits (`cic_org_save_public_fields` in `accounts/orgs.php`), which counts as approving it.
+**When it runs.** When staff press Approve or Decline beside a request, on the Accounts screens or the organization's edit screen ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions)). Also when staff turn Listed on while a request waits, on the edit screen or with Bulk actions ([`cic_org_set_listed`](#fn-cic_org_set_listed)), which counts as approving it.
 
 **What goes in / what comes out.** The organization's ID, `$approve` (true to approve), and an optional note from staff. It hands back `true`, or a `WP_Error`: "There’s no request waiting.", the reason from [`cic_org_list_blocked`](#fn-cic_org_list_blocked), or 503 when the lock was busy.
 
@@ -624,7 +624,50 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **If you changed this.** Staff decisions and the emails Members get would change. Approving an organization that is Listed already still sends "is now listed". The end-to-end tests "asking to be listed waits in Needs review; approving lists it and emails the Member", "declining a listing request clears it and emails the Member the note", "ticking Listed on the edit screen while a request waits approves it and emails the Member" and "Enter in the note never approves a request to be listed" check it.
 
-**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_list_blocked`](#fn-cic_org_list_blocked), `cic_bust_site_data` in `site-data.php`, `cic_ptitle` and `cic_log` in `core.php`, `cic_email` and `cic_email_note` in `emails.php`, [`cic_org_page_url`](#fn-cic_org_page_url) and `cic_account_url` in `signin.php`. Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) and `cic_org_save_public_fields` in `accounts/orgs.php`.
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_list_blocked`](#fn-cic_org_list_blocked), `cic_bust_site_data` in `site-data.php`, `cic_ptitle` and `cic_log` in `core.php`, `cic_email` and `cic_email_note` in `emails.php`, [`cic_org_page_url`](#fn-cic_org_page_url) and `cic_account_url` in `signin.php`. Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) and [`cic_org_set_listed`](#fn-cic_org_set_listed).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_set_listed" hash="1602954c54">
+<Summary>Turns an Organization's Listed on or off, as staff do on its edit screen or with Bulk actions. Turning it on while a Member's request to be listed waits approves the request, which emails the Member, and is refused while the Organization isn't published.</Summary>
+
+**When it runs.** When staff save an Organization's edit screen (`cic_org_save_public_fields` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields)), and for each Organization of a Bulk action "Turn Listed on" or "Turn Listed off" ([`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org)).
+
+**What goes in / what comes out.** `$oid`, the Organization's ID, and `$on`, true to turn Listed on. It hands back `true` when it changed Listed, `false` when Listed was already so, or a `WP_Error`: `cic_org_list_blocked`, with [`cic_org_list_blocked`](#fn-cic_org_list_blocked)'s sentence, when a request waits but the Organization isn't published, or the error [`cic_org_list_decide`](#fn-cic_org_list_decide) handed back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_set_listed">
+  <Step lines="1">The name, the Organization and the choice.</Step>
+  <Step lines="2">`$was`: whether it is Listed now (the post meta `cic_org_listed` holds a time).</Step>
+  <Step lines="3-9">Turning it off: the meta is deleted. When it was Listed, the public data is rebuilt (`cic_bust_site_data` in `site-data.php`). It hands back whether it was Listed, so `true` means it changed. A waiting request is left alone.</Step>
+  <Step lines="10">Turning it on: `$waiting` is true when it isn't Listed and a Member's request waits for it ([`cic_org_list_requests`](#fn-cic_org_list_requests), which reads at most 200 Organizations).</Step>
+  <Step lines="11-13">A request waits but the Organization isn't published: the `cic_org_list_blocked` error, and nothing changes. Approving would tell the Member their Organization is listed when the page can't show it.</Step>
+  <Step lines="14-16">A request waits and it is published: `cic_org_list_decide( $oid, true )` approves it. That sets Listed, deletes the request, rebuilds the public data, logs `org_list_approved` and emails the Member. Its answer is handed back as it is: `true`, or its error.</Step>
+  <Step lines="17">No request waits: any leftover request is deleted.</Step>
+  <Step lines="18-20">Already Listed: `false`.</Step>
+  <Step lines="21-24">Otherwise Listed is set to the time now, the public data is rebuilt, and it hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The edit screen and Bulk actions both change Listed through this function, so they keep the same rule. Turning Listed on is the only way staff answer a request by ticking, so the Member's email depends on the waiting test. `dev/checks.php` lifts it and runs it with stand-ins for `cic_org_list_requests`, `cic_org_list_blocked`, `cic_org_list_decide` and `cic_bust_site_data`: on with nothing waiting, already on, a request waiting on a draft, a request waiting on a published one, `cic_org_list_decide`'s error passed through, and off with and without Listed. Spec 57 turns Listed on in bulk and checks that a Draft with a waiting request is skipped.
+
+**Related.** Uses [`cic_org_list_requests`](#fn-cic_org_list_requests), [`cic_org_list_blocked`](#fn-cic_org_list_blocked), [`cic_org_list_decide`](#fn-cic_org_list_decide) and `cic_bust_site_data`. Called by `cic_org_save_public_fields` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields) and [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_set_strip" hash="aa54618ac7">
+<Summary>Puts an Organization In the Strip, the logo strip on the public pages, or takes it out.</Summary>
+
+**When it runs.** When staff save an Organization's edit screen (`cic_org_save_public_fields` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields)), and for each Organization of a Bulk action "Put In the Strip" or "Take out of the Strip" ([`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org)).
+
+**What goes in / what comes out.** `$oid`, the Organization's ID, and `$on`, true to put it in. It hands back `true` when that changed it, `false` when it was so already.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_set_strip">
+  <Step lines="1-2">The name. `$was`: whether the post meta `cic_org_strip` is set now.</Step>
+  <Step lines="3-7">Sets `cic_org_strip` to 1, or deletes it.</Step>
+  <Step lines="8-10">Nothing changed: `false`.</Step>
+  <Step lines="11-13">Otherwise the public data is rebuilt (`cic_bust_site_data` in `site-data.php`), so the strip shows the change, and it hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The edit screen and Bulk actions both use it. `dev/checks.php` runs it four ways (on and off, each when it was so already and when it wasn't) and counts the rebuilds.
+
+**Related.** Uses `cic_bust_site_data`. Called by `cic_org_save_public_fields` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields) and [`cic_rel_bulk_org`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_org).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo_remove" hash="e80f9435f4">
