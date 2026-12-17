@@ -5803,10 +5803,10 @@ check( 'rel panel: an Organization\'s Move to Trash is a type=button data-p="tra
 		&& false !== strpos( $od, 'Open the full edit screen</a>\' + trashBtn()' ) && strpos( $od, 'Save details' ) < strpos( $od, 'trashBtn()' )
 		&& false !== strpos( $of, 'Edit details</a> \' + trashBtn()' ) && false === strpos( $cd, 'trashBtn()' );
 } )() );
-check( 'rel panel: the trash click calls R.bulk.trash( \'orgs\', [ P.id ], name, after ), closes the panel when moved and says "Not moved to the Trash: " with sorry() when skipped, an error through sorry()', ( function () use ( $rsJs ) {
+check( 'rel panel: the trash click calls R.bulk.trash( \'orgs\', [ P.id ], name, after ), closes the panel when moved and says "Not moved to the Trash: " with say() in the status line when skipped, an error through say()', ( function () use ( $rsJs ) {
 	$h = (string) substr( $rsJs, (int) strpos( $rsJs, "if (p === 'trash')" ), 1200 );
 	return false !== strpos( $h, "R.bulk.trash('orgs', [P.id], d.name" ) && false !== strpos( $h, 'close()' )
-		&& false !== strpos( $h, "sorry('Not moved to the Trash: ' +" ) && false !== strpos( $h, 'sorry(e.message' );
+		&& false !== strpos( $h, "say('Not moved to the Trash: ' +" ) && false !== strpos( $h, "'you can’t change it'" ) && false !== strpos( $h, 'say(e.message' ) && false === strpos( $h, 'sorry(' );
 } )() );
 check( 'rel panel: the panel is a modal dialog labelled by its name heading', false !== strpos( $rpP, 'id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name"' ) && false !== strpos( $rsJs, 'id="cic-rel-p-name"' ) );
 check( 'rel panel: the panel has its own status line', false !== strpos( $rsJs, 'class="cic-rel-p__status" role="status"' ) );

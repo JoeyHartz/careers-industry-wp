@@ -974,9 +974,9 @@ function relFormValues(form) {
         var hit = (a.changed || []).some(function (c) { return parseInt(c.id, 10) === gone; });
         if (hit) return close();
         var no = (a.skipped || [])[0];
-        if (isOpen() && P.id === gone) sorry('Not moved to the Trash: ' + (no && no.reason ? no.reason : 'it can’t be moved') + '.');
+        if (isOpen() && P.id === gone) say('Not moved to the Trash: ' + (no && no.reason ? no.reason : 'you can’t change it') + '.');
       }).catch(function (e) {
-        if (isOpen() && P.id === gone) sorry(e.message);
+        if (isOpen() && P.id === gone) say(e.message);
       });
     }
     if (p === 'log') return reveal('log', 'cic-rel-p-tp-summary');
