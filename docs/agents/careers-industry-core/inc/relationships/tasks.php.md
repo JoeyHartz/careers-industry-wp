@@ -161,7 +161,7 @@ Says when a task is due, or when it was done: "Due today", "Due tomorrow", "Due 
 - Calls:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
   - `careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list`
 
@@ -439,7 +439,7 @@ Lists tasks as rows, open ones by due date and those done in the last 30 days, f
 - Calls:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`

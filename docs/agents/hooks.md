@@ -1493,6 +1493,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_links` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_measures` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue` (from the route callback, for Administrators only (`manage_options`))
+- `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded` (from the route callback, only when `cic_rel_can()` says the Administrator has Manage relationships)
+- `GET /ci/v1/me/admin`: `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards` (from the route callback, given the `$queue` and `$advising` it read, for the `attention` key)
+- `GET /ci/v1/me/admin`: `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows` (from the route callback, with 8 and the `$advising` it read, for `coming.rows`)
 - `GET /ci/v1/rel/contact/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact`
 - `GET /ci/v1/rel/export`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
@@ -3312,6 +3315,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/59-profile-photos.spec.js`: `tests/e2e/specs/59-profile-photos.spec.js#pend` (an account waiting for approval can’t add a photo)
 - `tests/e2e/specs/59-profile-photos.spec.js`: `tests/e2e/specs/59-profile-photos.spec.js#remove` (the first two tests)
 - `tests/e2e/specs/59-profile-photos.spec.js`: `tests/e2e/specs/59-profile-photos.spec.js#upload` (the first two tests)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#givePermission` (My tasks)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#make` (My tasks)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#openOverview` (every test)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#pending` (Needs attention, and My tasks around the accessibility check)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#row` (My tasks)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#texts` (every test)
+- `tests/e2e/specs/60-account-overview.spec.js`: `tests/e2e/specs/60-account-overview.spec.js#tile` (Needs attention)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

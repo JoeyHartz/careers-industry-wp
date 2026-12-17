@@ -1,0 +1,193 @@
+---
+title: 60-account-overview.spec.js
+description: The end-to-end tests of an Administrator's account page Overview. It shows WordPress Home's Needs attention, Coming up and My tasks from the same data, with the same numbers, rows and links; My tasks only with Manage relationships; and the Overview meets WCAG 2 AA in light and dark mode.
+source: tests/e2e/specs/60-account-overview.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+An Administrator's account page on the site opens on an Overview. Its top half shows the same three lists as Home, the first screen staff see in the <Term k="wordpress">WordPress</Term> admin: Needs attention, Coming up and My tasks. Both pages get them from the same <Term k="function">functions</Term>, so they should always agree. This <Term k="file">file</Term>'s three <Term k="end-to-end-test">end-to-end tests</Term> open Home, read what it shows, then open the account page and check the Overview shows the same.
+
+<Code file="tests/e2e/specs/60-account-overview.spec.js" />
+
+## Where it fits
+
+- The account page asks `GET /ci/v1/me/admin`, in the plugin's [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), for its data. Its `attention`, `coming` and `tasks` come from [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) and [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows), the functions Home draws. The Overview is drawn by [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab), with [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat), [`comingRow`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-comingRow) and [`taskRow`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-taskRow).
+- It loads `login`, `restNonce`, `day`, `uniq` and `ourPhpErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), and the accessibility checker axe from `axe-core`.
+- The test site's helper routes make what the tests need: `pending-account` ([routes for accounts](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)), `event` ([routes for Events](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)), and `relp-mark`, `relp-force-delete`, `task-make` and `task-reset` ([routes for partners](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)).
+- [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks Home itself; this file checks only that the account page matches it.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists no shard for it, so it runs in shard 6, with every spec not listed.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) explains Home's three lists.
+
+## What runs when the file loads
+
+`AXE` holds the accessibility checker's script, read once. The tests run one after another (`serial`), because they share the admin's Manage relationships, which `task-reset` takes away. `R` is the start of the test site's helper routes, `HOME` the address of Home and `PERMS` Settings › Administration. After the last test, `task-reset` removes the tasks this file made and the admin's Manage relationships, whatever happened.
+
+## The tests
+
+### Needs attention: the same tiles as Home
+
+1. It runs `task-reset`, so the admin has no Manage relationships, and puts the partner `employer5` back to waiting for approval with [`pending`](#fn-pending), so To review has something waiting.
+2. Signed in as `admin`, it opens Home and reads each card's label and number. The first three labels must be To review, Advising Requests and New Inquiries, and To review must be above 0.
+3. It opens the account page with [`openOverview`](#fn-openOverview). The Needs attention region must be the `section` with the id `ac-attn`, named by one heading. Its tiles must have Home's labels and numbers, in Home's order.
+4. With [`tile`](#fn-tile): To review must link to `#review`, and Advising Requests and New Inquiries to `#advising`. Each tile whose number is above 0 must have the class `is-due` (the orange edge), and each other tile must not.
+5. Without Manage relationships there must be no My tasks heading, and `GET /ci/v1/me/admin`, asked with the REST nonce, must answer `200` with `tasks` as `null`.
+6. The old Overview is gone: no "This week" heading and no Event sign-ups tile. No PHP error was logged.
+7. Whether that passed or not (`finally`), it approves `employer5` again.
+
+### Coming up: the same rows as Home
+
+1. It makes a Published Event for tomorrow, 7:00 to 8:00 am, with the `event` route, titled with a new word, `&` and the markup `<i>co</i>`. `relp-mark` marks it so `relp-force-delete` may remove it later.
+2. On Home, the Event's title must be among Coming up's titles.
+3. On the account page, the Coming up box (`#ac-coming`) must have its heading, and its titles must be exactly Home's, in the same order.
+4. The Event's row must show its title as text, with no `i` element made from it; link to the Event's edit screen; say `7:00 am` and `Event`; and say "0 people", since it takes sign-ups and has none. All events must link to Events.
+5. No PHP error was logged. Whether that passed or not (`finally`), it deletes the Event for good, so it doesn't crowd the Events lists other specs check.
+
+### My tasks: the same six tasks as Home; WCAG 2 AA
+
+1. It runs `task-reset`, signs in as `admin` and gives the admin Manage relationships with [`givePermission`](#fn-givePermission).
+2. With [`make`](#fn-make) it makes nine tasks: one overdue by 2 days, one due today, six due in 1 to 5 days, and one due in 30 days.
+3. On Home, My tasks must list six, the overdue one first, and its link must read "All my tasks (8 due)": the task due in 30 days isn't due this week.
+4. On the account page, the My tasks box (`#ac-tasks`) must have its heading and six rows, with Home's titles in Home's order. With [`row`](#fn-row): the overdue task's pill must have the class `pending` and read "Overdue since…", today's `confirmed` and "Due today", and the first of the soon ones `closed`. The task due in 30 days must not show. The first six tasks must each link to `#task-` and their ID on Partners › Tasks, and All my tasks (8 due) must link there too.
+5. It follows the overdue task's link. Partners › Tasks must open with the task's row, `#task-` and its ID, holding its edit form with its title.
+6. It puts `employer5` back to waiting again, so a tile has something waiting. In light mode and then dark mode, it opens the Overview, waits for My tasks and a tile with `is-due`, waits for the sections' fade-in to end, and runs axe for WCAG 2 A and AA. Whether that passed or not, it approves `employer5` again.
+7. No axe problem was found in either mode, and no PHP error was logged.
+
+## Functions
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in admin Manage relationships, on Settings › Administration, as 51-home does.</Summary>
+
+**When it runs.** At the start of the third test.
+
+**What goes in / what comes out.** The Playwright page, signed in as `admin`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="givePermission">
+  <Step lines="1-2">The function's name. It opens Settings › Administration.</Step>
+  <Step lines="3">It ticks Manage relationships on the line for `admin@example.com`.</Step>
+  <Step lines="4">It presses the form's button and waits for the page to load again.</Step>
+  <Step lines="5-6">The notice must say "Saved.". The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If Settings › Administration's list or button changed, this would fail at its second or third step. `task-reset` takes the permission away again.
+
+**Related.** Called by the third test.
+</Function>
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="openOverview" hash="51e1ed0933">
+<Summary>Opens the account page, and waits for the dashboard's data and for the Overview drawn from it.</Summary>
+
+**When it runs.** In each test, and twice more in the third, once for each color mode.
+
+**What goes in / what comes out.** The Playwright page, signed in as `admin`. It hands back nothing, and fails the test if the data doesn't come.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="openOverview">
+  <Step lines="1-2">The function's name. It starts waiting for the answer from `ci/v1/me/admin` before opening the page, so it can't miss it.</Step>
+  <Step lines="3-4">It opens `/account/`, and the answer must be a success.</Step>
+  <Step lines="5-6">The Needs attention box (`#ac-attn`) must show, which it does only once the Overview is drawn. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If the Overview's Needs attention lost its id `ac-attn`, every test would fail here.
+
+**Related.** Called by every test.
+</Function>
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="pending" hash="9a15ceb9a5">
+<Summary>Puts `employer5` back to waiting for approval, or approves it again, through the test site's `pending-account` route.</Summary>
+
+**When it runs.** In the first test, at its start and in its `finally`, and in the third, around the accessibility check.
+
+**What goes in / what comes out.** The Playwright request context and `on`: true to make the account wait, false to approve it again. It hands back nothing, and fails the test if the route fails or the account's status isn't the one asked for.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="pending">
+  <Step lines="1-2">The function's name. It sends `POST /wp-json/ci-e2e/v1/pending-account` with `login=employer5` and `on` as `1` or `0`.</Step>
+  <Step lines="3">The route must have answered with success; if not, its text is shown.</Step>
+  <Step lines="4-5">The account's status must be `pending` or `approved`, as asked. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If the account were not approved again, later specs that sign in as `employer5` would find a waiting account. Spec 59 has `pend` for the same route.
+
+**Related.** Called by the first and third tests.
+</Function>
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="texts" hash="5d2e1191f8">
+<Summary>Reads the text of each element a locator finds, without the spaces around it.</Summary>
+
+**When it runs.** Wherever a test compares Home's list with the Overview's.
+
+**What goes in / what comes out.** A Playwright locator. It hands back a list of texts, in page order.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="texts">
+  <Step lines="1">`allInnerTexts` reads every element's text, and `trim` takes the spaces off each.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the trim, spaces around a text on one page and not the other would make two equal lists differ.
+
+**Related.** Called by every test.
+</Function>
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="tile" hash="721b6e2ae7">
+<Summary>Finds the Needs attention tile whose bold label is exactly the one given.</Summary>
+
+**When it runs.** In the first test.
+
+**What goes in / what comes out.** The label, like "To review". It hands back a locator for the tile.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="tile">
+  <Step lines="1">It keeps the tiles holding a `b` whose whole text is the label. `^` and `$` stop "To review" from matching a longer label.</Step>
+</Walkthrough>
+
+**If you changed this.** If a label held a character with a meaning in a regular expression, like `(`, it would have to be escaped first. None of today's do.
+
+**Related.** Used by the first test.
+</Function>
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="make" hash="f7a0d077de">
+<Summary>Makes one Staff task for the admin, titled "E2E Task Account" and a word, due on the day given, and hands back its ID.</Summary>
+
+**When it runs.** Nine times at the start of the third test.
+
+**What goes in / what comes out.** The word for the title and the due date, as `YYYY-MM-DD`. It hands back the new task's ID.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="make">
+  <Step lines="1-2">The function's name. It sends `POST /wp-json/ci-e2e/v1/task-make` with the title and due date.</Step>
+  <Step lines="3">The route must have answered with success; if not, its text is shown.</Step>
+  <Step lines="4-5">It hands back the ID from the answer. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The titles start "E2E Task", which is how `task-reset` knows to delete them.
+
+**Related.** Used by the third test.
+</Function>
+
+<Function file="tests/e2e/specs/60-account-overview.spec.js" name="row" hash="f50aba07a9">
+<Summary>Finds the My tasks row whose link is exactly "E2E Task Account" and the word given.</Summary>
+
+**When it runs.** In the third test.
+
+**What goes in / what comes out.** The word, like "overdue". It hands back a locator for the row.
+
+<Walkthrough file="tests/e2e/specs/60-account-overview.spec.js" name="row">
+  <Step lines="1">It keeps the rows holding a link named exactly that title, so "soon 1" doesn't match "soon 10".</Step>
+</Walkthrough>
+
+**If you changed this.** If [`taskRow`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-taskRow) stopped making the title a link, no row would match.
+
+**Related.** Used by the third test.
+</Function>
+
+## If you changed this
+
+- **What Home counts or lists.** The tests read Home first and compare, so a change to [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) or [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows) changes both pages and still passes. A change that made the account page work out its own numbers would fail the first test as soon as they differed from Home's.
+- **Decoding.** If the `me/admin` address stopped decoding Coming up's titles, the Event's `&` would show as `&#038;` and the second test would fail.
+- **Who sees My tasks.** If `tasks` were sent without Manage relationships, the first test would fail.

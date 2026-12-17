@@ -281,5 +281,20 @@
   "assumes": [
    "The twelve addresses are written by hand; nothing checks the screens and tabs exist."
   ]
+ },
+ "cic_dash_task_rows_decoded": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, only when `cic_rel_can()` says the Administrator has Manage relationships"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_home_task_rows"
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships: `cic_home_task_rows` lists the signed-in person's tasks without asking."
+  ]
  }
 }

@@ -1173,7 +1173,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.
 
-  Evidence: account.css:230-233 override the weights in the font shorthands at 89 (.ac-sec > h2, 800), 95 (.ac-stat .v, 800), 107 (.ac-item h3, 700) and 128 (.ac-empty b, 700); account.js:332 (stat).
+  Evidence: account.css's block at the end (`.ac-stat .v { font-weight: 300 !important; }`, `.ac-item h3, .ac-sec h2 { font-weight: 500 !important; }`, `.ac-empty b { font-weight: 500 !important; }`) overrides the weights in the earlier font shorthands of `.ac-sec > h2` (800), `.ac-stat .v` (800), `.ac-item h3` (700) and `.ac-empty b` (700); account.js#stat draws `.ac-stat .v`.
 - `tabsFor`, **dead-code, open** (`account-fallback-tab-lists-unused-and-drifted`, found batch 6 (theme JavaScript)): The fallback tab lists in tabsFor and tabsFor2 run only when D.tabs is empty, which cic_me_data never sends for a signed-in account. They have also drifted from cic_account_tabs: the student fallback has no Portfolio reviews tab, and tabsFor2 adds Portfolio reviews for booked sessions without the approved-Reviewer check.
 
   Evidence: careers-industry/assets/js/account.js:105-109 and 1070-1085. careers-industry-core/inc/accounts/rest.php:13-91 (cic_account_tabs) and rest.php:109 (`'tabs' => array_map(..., cic_account_tabs( $uid ))`, empty only when the user can't be found).
@@ -2439,13 +2439,15 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 
   Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.
-- `cic_home_attention`, **text-mismatch, fixed** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
+- `cic_home_attention_cards`, **text-mismatch, fixed** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
 
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
   Evidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
 
   Fixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: "To confirm, or asking to withdraw" (admin-menu.php#cic_home_attention).
+
+  In account dashboard phase 1 (2026-12-17) the cards' data moved again, to cic_home_attention_cards, which Home's cic_home_attention draws and the account page's Overview shows as tiles; the Table Registrations line is unchanged (admin-menu.php#cic_home_attention_cards).
 - `cic_settings_hub`, **comment-mismatch, fixed** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
 
   The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.

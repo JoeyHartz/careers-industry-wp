@@ -84,7 +84,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
 <Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_dash" hash="7e8b79e097">
 <Summary>Says what Home shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.</Summary>
 
-**When it runs.** When an Administrator opens Home. [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php` calls it, and draws the Table Registrations card only when there is a current Expo.
+**When it runs.** When an Administrator opens Home or their account page. [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) in `admin-menu.php` calls it, and adds the Table Registrations card only when there is a current Expo.
 
 **What goes in / what comes out.** Nothing. It hands back `[ 'expo' => ID, 'need' => count ]`, both 0 with no current Expo.
 
@@ -99,5 +99,5 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
 
 **If you changed this.** The Table Registrations card's number would follow, and its line, "To confirm, or asking to withdraw". The end-to-end test `24-expo-registrations`, "the dashboard counts the Table Registrations waiting for staff", checks it.
 
-**Related.** Uses `cic_expo_current` and [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts). Called by [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php`.
+**Related.** Uses `cic_expo_current` and [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts). Called by [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) in `admin-menu.php`.
 </Function>

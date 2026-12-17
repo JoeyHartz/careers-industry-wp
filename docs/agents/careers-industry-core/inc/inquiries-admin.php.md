@@ -66,7 +66,7 @@ Counts the inquiries that are still New, keeping the count for up to 5 minutes.
   - filter `views_edit-ci_inquiry`: the count beside New above the list
   - test `tests/e2e/specs/11-admin-workflow.spec.js`: the menu badge is shown for a new inquiry
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - Reads:
   - transient `cic_inq_new`
   - table `wp_posts`: `ci_inquiry` posts that are `private` or `publish`, in one SQL count

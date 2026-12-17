@@ -9282,7 +9282,7 @@
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page",
     "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
@@ -12458,7 +12458,7 @@
     "Returns empty lists when `advising.php` is not loaded (`cic_adv_req` missing). A confirmed appointment more than 21 days away is left out."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards",
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows"
    ]
   },
@@ -12677,7 +12677,7 @@
     "Each list is read in full every time; nothing is cached. Entries are sorted by `since` only, so ties keep the order the five lists were read in."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards"
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label": {
@@ -12692,6 +12692,27 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue"
+   ]
+  },
+  "careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded": {
+   "file": "careers-industry-core/inc/accounts/dashboard.php",
+   "name": "cic_dash_task_rows_decoded",
+   "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded",
+   "pageHash": "197c3ff1e3",
+   "summary": "Home's \"My tasks\" for the account page: the tasks of cic_home_task_rows, with each title and what it is about turned back into plain text.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/me/admin",
+     "note": "from the route callback, only when `cic_rel_can()` says the Administrator has Manage relationships"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows"
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships: `cic_home_task_rows` lists the signed-in person's tasks without asking."
    ]
   },
   "careers-industry-core/inc/accounts/directory.php#cic_dir_card": {
@@ -21805,10 +21826,10 @@
     "careers-industry-core/inc/admin-menu.php#cic_content_page",
     "careers-industry-core/inc/admin-menu.php#cic_content_recent",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards",
     "careers-industry-core/inc/admin-menu.php#cic_home_coming",
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
-    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
+    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows",
     "careers-industry-core/inc/admin-menu.php#cic_hub_nav",
     "careers-industry-core/inc/admin-menu.php#cic_org_admin_url",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
@@ -22196,19 +22217,12 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_home_attention",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention",
-   "pageHash": "41c68675bf",
-   "summary": "Home's \"Needs attention\": one card for each list that waits for staff, with how many wait, each card opening that list.",
+   "pageHash": "400af3e716",
+   "summary": "Home's \"Needs attention\": draws each card of cic_home_attention_cards, with how many wait, each card opening its list.",
    "hasFacts": true,
    "calls": [
-    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
-    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
-    "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count",
-    "careers-industry-core/inc/reviews/admin.php#cic_rev_dash",
-    "careers-industry-core/inc/expo/admin.php#cic_expo_dash",
-    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
-    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
-    "careers-industry-core/inc/admin-menu.php#cic_dash_card",
-    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards",
+    "careers-industry-core/inc/admin-menu.php#cic_dash_card"
    ],
    "sends": [
     {
@@ -22218,24 +22232,55 @@
     }
    ],
    "assumes": [
-    "Called only for Administrators, by `cic_dashboard_page`.",
-    "The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says."
+    "Called only for Administrators, by `cic_dashboard_page`."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_home_attention_cards",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards",
+   "pageHash": "f3aa3a440f",
+   "summary": "The cards of Home's \"Needs attention\" as data: one for each list that waits for staff, with how many wait, a line under the number, and where it leads. Home and the account page's Overview both show these.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/me/admin",
+     "note": "from the route callback, given the `$queue` and `$advising` it read, for the `attention` key"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
+    "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count",
+    "careers-industry-core/inc/reviews/admin.php#cic_rev_dash",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_dash",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "assumes": [
+    "Called only for Administrators: by `cic_home_attention` on Home, and by the `me/admin` route, which only Administrators may open.",
+    "`$queue` and `$adv`, when given, are what `cic_dash_queue` and `cic_dash_advising` hand back.",
+    "The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_home_coming": {
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_home_coming",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming",
-   "pageHash": "4e5b5695c5",
+   "pageHash": "215f4a14ad",
    "summary": "Home's \"Coming up\" table: when, what and how many people, for each row of cic_home_coming_rows, each opening its own screen.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
-    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
-    "careers-industry-core/inc/events.php#cic_ev_tz"
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
    ],
    "sends": [
     {
@@ -22252,9 +22297,16 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_home_coming_rows",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows",
-   "pageHash": "1cc2f6ca5a",
-   "summary": "What Home's \"Coming up\" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first.",
+   "pageHash": "96528d8649",
+   "summary": "What Home's \"Coming up\" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first, each with its day and time already written. The account page's Overview lists the same rows.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/me/admin",
+     "note": "from the route callback, with 8 and the `$advising` it read, for `coming.rows`"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/events/store.php#cic_events_query",
     "careers-industry-core/inc/events/store.php#cic_event_facts",
@@ -22263,7 +22315,8 @@
     "careers-industry-core/inc/expo/expos.php#cic_expo_current",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
-    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/events.php#cic_ev_tz"
    ],
    "reads": [
     {
@@ -22273,18 +22326,19 @@
     }
    ],
    "assumes": [
-    "Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them."
+    "Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them.",
+    "`$adv`, when given, is what `cic_dash_advising` hands back."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_home_coming"
    ]
   },
-  "careers-industry-core/inc/admin-menu.php#cic_home_tasks": {
+  "careers-industry-core/inc/admin-menu.php#cic_home_task_rows": {
    "file": "careers-industry-core/inc/admin-menu.php",
-   "name": "cic_home_tasks",
-   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks",
-   "pageHash": "eb575ef615",
-   "summary": "Home's \"My tasks\": your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with a colored pill saying when.",
+   "name": "cic_home_task_rows",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows",
+   "pageHash": "5d4017edba",
+   "summary": "Home's \"My tasks\" as data: your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with when it is due, how urgent, and a link to it on Partners › Tasks. The account page's Overview lists the same tasks.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
@@ -22297,6 +22351,24 @@
      "name": "ci_task",
      "note": "the signed-in person's open Staff tasks, through `cic_task_list`"
     }
+   ],
+   "assumes": [
+    "The caller has checked the person has Manage relationships: `cic_dashboard_page` and the `me/admin` route call it only when `cic_rel_can()` says so."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded",
+    "careers-industry-core/inc/admin-menu.php#cic_home_tasks"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_home_tasks": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_home_tasks",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks",
+   "pageHash": "0fded47961",
+   "summary": "Home's \"My tasks\": draws the tasks of cic_home_task_rows as a table, each with a colored pill saying when it is due.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows"
    ],
    "sends": [
     {
@@ -27790,7 +27862,7 @@
     "careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_when",
     "careers-industry-core/inc/accounts/signups.php#cic_test_event_ts",
-    "careers-industry-core/inc/admin-menu.php#cic_home_coming",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events.php#cic_events_for_lists",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
@@ -32789,7 +32861,7 @@
     "`admin.php?page=cic-events&tab=expo`, with `expo=<ID>` when `$expo_id` is not 0, then `$args`."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards",
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin",
@@ -33060,7 +33132,7 @@
     "`need` counts Table Registrations waiting to confirm and asking to withdraw; `expo` is 0 when there is no current Expo."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards"
    ]
   },
   "careers-industry-core/inc/expo/admin.php#cic_expo_date_passed": {
@@ -49479,7 +49551,7 @@
     "The saved count is cleared on every save of an inquiry and every status change, but not when an inquiry is deleted for good, so it can lag up to 5 minutes then."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards"
    ]
   },
   "careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status": {
@@ -64341,7 +64413,7 @@
     "careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date"
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
+    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
     "careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list"
    ]
@@ -64460,7 +64532,7 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
+    "careers-industry-core/inc/admin-menu.php#cic_home_task_rows",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
@@ -66350,7 +66422,7 @@
     "`people` counts upcoming Review Events with a Reviewer waiting, not Reviewers; `need` counts events that are moved or have one waiting."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards"
    ]
   },
   "careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text": {
@@ -74057,7 +74129,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "adminTab",
    "page": "/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab",
-   "pageHash": "a40390d83d",
+   "pageHash": "1260444835",
    "summary": "Draws whichever tab of the Administrator's dashboard is open, from `A`.",
    "hasFacts": true,
    "calls": [
@@ -74068,13 +74140,16 @@
     "careers-industry/assets/js/account.js#advRow",
     "careers-industry/assets/js/account.js#inqRow",
     "careers-industry/assets/js/account.js#evRow",
+    "careers-industry/assets/js/account.js#comingRow",
+    "careers-industry/assets/js/account.js#taskRow",
     "careers-industry/assets/js/account.js#ago",
     "careers-industry/assets/js/account.js#stat"
    ],
    "reads": [
     {
      "kind": "global",
-     "name": "A"
+     "name": "A",
+     "note": "the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview"
     },
     {
      "kind": "global",
@@ -74762,6 +74837,30 @@
     "careers-industry/assets/js/account.js#openModal"
    ]
   },
+  "careers-industry/assets/js/account.js#comingRow": {
+   "file": "careers-industry/assets/js/account.js",
+   "name": "comingRow",
+   "page": "/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-comingRow",
+   "pageHash": "b351683c36",
+   "summary": "Draws one row of the Overview's Coming up: when, what kind, its title as a link, and how many people.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/account.js#esc"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "returned HTML",
+     "note": "div.ac-item"
+    }
+   ],
+   "assumes": [
+    "The row's title comes decoded from the server: it is escaped here."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#adminTab"
+   ]
+  },
   "careers-industry/assets/js/account.js#deleteSec": {
    "file": "careers-industry/assets/js/account.js",
    "name": "deleteSec",
@@ -75086,6 +75185,7 @@
     "careers-industry/assets/js/account.js#ciGroups",
     "careers-industry/assets/js/account.js#ciMine",
     "careers-industry/assets/js/account.js#ciMine.chips",
+    "careers-industry/assets/js/account.js#comingRow",
     "careers-industry/assets/js/account.js#dirNames",
     "careers-industry/assets/js/account.js#drawDir",
     "careers-industry/assets/js/account.js#evRow",
@@ -75134,7 +75234,8 @@
     "careers-industry/assets/js/account.js#securityTab",
     "careers-industry/assets/js/account.js#siErr",
     "careers-industry/assets/js/account.js#stat",
-    "careers-industry/assets/js/account.js#syncHeaderAvatar"
+    "careers-industry/assets/js/account.js#syncHeaderAvatar",
+    "careers-industry/assets/js/account.js#taskRow"
    ]
   },
   "careers-industry/assets/js/account.js#evRow": {
@@ -78128,8 +78229,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "stat",
    "page": "/codebase/careers-industry/assets/js/account/overview/#fn-stat",
-   "pageHash": "daad116dda",
-   "summary": "Draws one of the big numbers at the top of an Overview, as a link to the tab it counts.",
+   "pageHash": "e9ddd07619",
+   "summary": "Draws one of the big numbers at the top of an Overview, as a link to the tab or list it counts.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/account.js#esc"
@@ -78138,7 +78239,7 @@
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "a.ac-stat"
+     "note": "a.ac-stat, with `is-due` when `due` is true"
     }
    ],
    "calledBy": [
@@ -78417,6 +78518,37 @@
    ],
    "calledBy": [
     "careers-industry/assets/js/account.js#jobRow"
+   ]
+  },
+  "careers-industry/assets/js/account.js#taskRow": {
+   "file": "careers-industry/assets/js/account.js",
+   "name": "taskRow",
+   "page": "/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-taskRow",
+   "pageHash": "6abac216ff",
+   "summary": "Draws one of the Overview's My tasks: a pill saying when it is due, what it is about, and its title as a link to the task on Partners › Tasks.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/account.js#esc"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "URGENCY",
+     "note": "the pill class for each `urgency`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "returned HTML",
+     "note": "div.ac-item"
+    }
+   ],
+   "assumes": [
+    "The task's title and what it is about come decoded from the server: they are escaped here."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#adminTab"
    ]
   },
   "careers-industry/assets/js/account.js#toast": {
@@ -129242,6 +129374,137 @@
     }
    ]
   },
+  "tests/e2e/specs/60-account-overview.spec.js#givePermission": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-givePermission",
+   "pageHash": "1a504267bd",
+   "summary": "Gives the signed-in admin Manage relationships, on Settings › Administration, as 51-home does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "My tasks"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "the admin's, through Settings › Administration's form"
+    }
+   ]
+  },
+  "tests/e2e/specs/60-account-overview.spec.js#make": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "make",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-make",
+   "pageHash": "f7a0d077de",
+   "summary": "Makes one Staff task for the admin, titled \"E2E Task Account\" and a word, due on the day given, and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "My tasks"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/task-make"
+    }
+   ]
+  },
+  "tests/e2e/specs/60-account-overview.spec.js#openOverview": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "openOverview",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-openOverview",
+   "pageHash": "51e1ed0933",
+   "summary": "Opens the account page, and waits for the dashboard's data and for the Overview drawn from it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "every test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ac-attn"
+    }
+   ]
+  },
+  "tests/e2e/specs/60-account-overview.spec.js#pending": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "pending",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-pending",
+   "pageHash": "9a15ceb9a5",
+   "summary": "Puts `employer5` back to waiting for approval, or approves it again, through the test site's `pending-account` route.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "Needs attention, and My tasks around the accessibility check"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/pending-account",
+     "note": "`login=employer5`"
+    }
+   ]
+  },
+  "tests/e2e/specs/60-account-overview.spec.js#row": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "row",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-row",
+   "pageHash": "f50aba07a9",
+   "summary": "Finds the My tasks row whose link is exactly \"E2E Task Account\" and the word given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "My tasks"
+    }
+   ]
+  },
+  "tests/e2e/specs/60-account-overview.spec.js#texts": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "texts",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-texts",
+   "pageHash": "5d2e1191f8",
+   "summary": "Reads the text of each element a locator finds, without the spaces around it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "every test"
+    }
+   ]
+  },
+  "tests/e2e/specs/60-account-overview.spec.js#tile": {
+   "file": "tests/e2e/specs/60-account-overview.spec.js",
+   "name": "tile",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/#fn-tile",
+   "pageHash": "721b6e2ae7",
+   "summary": "Finds the Needs attention tile whose bold label is exactly the one given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/60-account-overview.spec.js",
+     "note": "Needs attention"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -130836,11 +131099,11 @@
   {
    "id": "account-css-weights-overridden",
    "unit": "careers-industry/assets/js/account.js#stat",
-   "hash": "daad116dda",
+   "hash": "e9ddd07619",
    "kind": "dead-code",
    "status": "open",
    "summary": "`account.css`'s block 'weights: big numbers light, titles medium' uses `!important` to set font-weight 300 on `.ac-stat .v` and 500 on `.ac-item h3`, `.ac-sec h2` and `.ac-empty b`. So the 800 and 700 weights the same file sets earlier never apply.",
-   "detail": "CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.\n\nEvidence: account.css:230-233 override the weights in the font shorthands at 89 (.ac-sec > h2, 800), 95 (.ac-stat .v, 800), 107 (.ac-item h3, 700) and 128 (.ac-empty b, 700); account.js:332 (stat).",
+   "detail": "CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.\n\nEvidence: account.css's block at the end (`.ac-stat .v { font-weight: 300 !important; }`, `.ac-item h3, .ac-sec h2 { font-weight: 500 !important; }`, `.ac-empty b { font-weight: 500 !important; }`) overrides the weights in the earlier font shorthands of `.ac-sec > h2` (800), `.ac-stat .v` (800), `.ac-item h3` (700) and `.ac-empty b` (700); account.js#stat draws `.ac-stat .v`.",
    "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
@@ -131615,12 +131878,12 @@
   },
   {
    "id": "dashboard-cards-miscount",
-   "unit": "careers-industry-core/inc/admin-menu.php#cic_home_attention",
-   "hash": "41c68675bf",
+   "unit": "careers-industry-core/inc/admin-menu.php#cic_home_attention_cards",
+   "hash": "f3aa3a440f",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Two cards on Home miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
-   "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.\n\nFixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: \"To confirm, or asking to withdraw\" (admin-menu.php#cic_home_attention).",
+   "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.\n\nFixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: \"To confirm, or asking to withdraw\" (admin-menu.php#cic_home_attention).\n\nIn account dashboard phase 1 (2026-12-17) the cards' data moved again, to cic_home_attention_cards, which Home's cic_home_attention draws and the account page's Overview shows as tiles; the Table Registrations line is unchanged (admin-menu.php#cic_home_attention_cards).",
    "found": "batch 4 (rest of the plugin)"
   },
   {

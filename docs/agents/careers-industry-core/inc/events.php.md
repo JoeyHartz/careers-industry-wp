@@ -29,7 +29,7 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_when`
   - `careers-industry-core/inc/accounts/signups.php#cic_test_event_ts`
-  - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`

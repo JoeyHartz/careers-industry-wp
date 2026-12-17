@@ -1,6 +1,6 @@
 ---
 title: dashboard.php
-description: The Administrator's own account page. What waits for a decision, advising requests, recent inquiries, upcoming Event sign-ups, account totals, recent activity, the measures of success and shortcuts, all from one address.
+description: The Administrator's own account page. What waits for a decision, advising requests, recent inquiries, upcoming Event sign-ups, account totals, recent activity, the measures of success and shortcuts, with WordPress Home's Needs attention, Coming up and My tasks, all from one address.
 source: careers-industry-core/inc/accounts/dashboard.php
 ---
 
@@ -14,12 +14,13 @@ import Step from '../../../../../../components/Step.astro';
 
 When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This <Term k="file">file</Term> gathers what that dashboard shows: everything waiting for a decision, advising requests, the latest inquiries from the contact form, upcoming [Events](/domain-words/#event) that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the <Term k="wordpress">WordPress</Term> screens.
 
-Each part has its own small <Term k="function">function</Term>. One address hands them all to the page at once. Two of the parts are also used on the WordPress side, in the Home screen.
+Each part has its own small <Term k="function">function</Term>. One address hands them all to the page at once. Two of the parts are also used on the WordPress side, in the Home screen, and three of Home's lists come back the other way: the address also sends Home's Needs attention, Coming up and My tasks, so the account page's Overview shows what Home shows.
 
 ## Where it fits
 
 - The account page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), asks the address `GET /wp-json/ci/v1/me/admin` for the whole dashboard when the person signed in is an Administrator.
-- [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) draws Home's "Needs attention" cards in WordPress. It calls [`cic_dash_queue`](#fn-cic_dash_queue) for the To review card and [`cic_dash_advising`](#fn-cic_dash_advising) for the Advising Requests card, and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) takes the confirmed Advising appointments for Coming up from `cic_dash_advising` too. The inquiries and sign-ups parts are only on the account page.
+- [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) makes Home's "Needs attention" cards. It uses [`cic_dash_queue`](#fn-cic_dash_queue) for the To review card and [`cic_dash_advising`](#fn-cic_dash_advising) for the Advising Requests card, and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) takes the confirmed Advising appointments for Coming up from `cic_dash_advising` too. On Home they read the lists themselves; the `me/admin` address hands them the lists it has already read. The inquiries and sign-ups parts are only on the account page.
+- The address also sends Home's lists: the cards of [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), the rows of [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows), and the tasks of [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows), through [`cic_dash_task_rows_decoded`](#fn-cic_dash_task_rows_decoded). [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) draws them on the Overview.
 - The parts read what other files keep. The waiting accounts come from [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users) and the jobs and proposals from [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs) in `admin.php`. Requests to be [Listed](/domain-words/#listed) come from [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests) in `org-public.php`. Advising comes from [`careers-industry-core/inc/advising.php`](/codebase/careers-industry-core/inc/advising/), sign-ups from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), and the measures from [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php`.
 
 ## Before reading this
@@ -32,7 +33,13 @@ Most functions here hand back an <Term k="array">array</Term> with named parts, 
 
 The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it adds one address to the site's <Term k="rest-api">REST API</Term>, in an <Term k="anonymous-function">anonymous function</Term> at the <Term k="action">action</Term> `rest_api_init`.
 
-**GET `/wp-json/ci/v1/me/admin`** is the whole dashboard. Its `permission_callback` asks WordPress's `current_user_can( 'manage_options' )`, so only an Administrator gets an answer. Anyone else is refused with 403 (or 401 when signed out) before the <Term k="callback">callback</Term> runs. The callback builds Needs review once with [`cic_dash_queue`](#fn-cic_dash_queue) and keeps it in `$queue`. It answers with one object: `queue`, `advising`, `inquiries`, `events`, `accounts`, `activity`, `measures` and `links`, each from the function of that name below, and `pendingCount`, the number of entries in the queue. Counting the same `$queue` means the five lists are read from the <Term k="database">database</Term> only once.
+**GET `/wp-json/ci/v1/me/admin`** is the whole dashboard. Its `permission_callback` asks WordPress's `current_user_can( 'manage_options' )`, so only an Administrator gets an answer. Anyone else is refused with 403 (or 401 when signed out) before the <Term k="callback">callback</Term> runs. The callback builds Needs review once with [`cic_dash_queue`](#fn-cic_dash_queue) and keeps it in `$queue`, and reads the advising lists once with [`cic_dash_advising`](#fn-cic_dash_advising) and keeps them in `$advising`. It answers with one object: `queue`, `advising`, `inquiries`, `events`, `accounts`, `activity`, `measures` and `links`, each from the function of that name below; `pendingCount`, the number of entries in the queue; and WordPress Home's three lists:
+
+- `attention`: Home's Needs attention cards, from [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), given `$queue` and `$advising`.
+- `coming`: `rows`, Home's Coming up, from [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) (8 at most, given `$advising`), each title decoded with `html_entity_decode`; and `all`, the address of Events › All events. WordPress's `get_the_title` writes `&` as `&#038;`, which Home prints as it is but the account page's script would escape again, so the titles are decoded here rather than in `cic_home_coming_rows`.
+- `tasks`: Home's My tasks, from [`cic_dash_task_rows_decoded`](#fn-cic_dash_task_rows_decoded), only when `cic_rel_can()` says the Administrator has Manage relationships, since [Staff tasks](/domain-words/#staff-task) are theirs; otherwise `null`.
+
+Passing the same `$queue` and `$advising` around means the five lists of Needs review and the advising requests are read from the <Term k="database">database</Term> only once.
 
 ## Functions
 
@@ -57,7 +64,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_queue" hash="2ea7573f84">
 <Summary>Lists everything waiting for staff to decide, oldest first: new accounts, alumni asking to become Employer Partners, requests to be Listed, and jobs and proposals to review.</Summary>
 
-**When it runs.** When the address `me/admin` answers, and when an Administrator opens Home in WordPress ([`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) shows how many there are and since when the oldest has waited).
+**When it runs.** When the address `me/admin` answers, and when an Administrator opens Home in WordPress ([`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) counts them and says since when the oldest has waited). The address hands its list to `cic_home_attention_cards` too, so it is read once.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of entries. Each has a `type` (like "New NetID account" or "Listing"), a `name`, a `detail` line, `since` (when it started waiting, as a <Term k="timestamp">timestamp</Term>) and a `url` to the screen where staff decide.
 
@@ -72,15 +79,15 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="49-51">`usort` puts the list in order of `since`, smallest first. `<=>` compares two numbers and says which is smaller. Then the list is handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's "To review" list and count would change, and so would the "To review" card on the staff Home screen. Nothing stores the list, so a change shows at the next load. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the queue reads `cic_org_name`, the field the join form writes. The end-to-end test in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) checks that a request to be Listed appears as a "Listing" with the organization's name and who asked.
+**If you changed this.** The dashboard's "To review" list and the To review tile would change, and so would the "To review" card on the staff Home screen. Nothing stores the list, so a change shows at the next load. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the queue reads `cic_org_name`, the field the join form writes. The end-to-end test in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) checks that a request to be Listed appears as a "Listing" with the organization's name and who asked.
 
-**Related.** Uses [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external), [`cic_dash_role_label`](#fn-cic_dash_role_label), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs). Called by [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php` and by the `me/admin` address.
+**Related.** Uses [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external), [`cic_dash_role_label`](#fn-cic_dash_role_label), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs). Called by [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) in `admin-menu.php` and by the `me/admin` address.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_advising" hash="243cd793c3">
 <Summary>Lists advising requests still waiting for staff to confirm them, and confirmed appointments in the next three weeks.</Summary>
 
-**When it runs.** When the address `me/admin` answers, when [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php` fills Home's "Advising Requests" card, and when [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) lists the confirmed appointments in Home's Coming up.
+**When it runs.** When an Administrator opens Home, twice: when [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) in `admin-menu.php` fills the "Advising Requests" card, and when [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) lists the confirmed appointments in Coming up. When the address `me/admin` answers, once: the address hands the lists to both of those.
 
 **What goes in / what comes out.** Nothing goes in. It hands back two lists, `pending` and `upcoming`. Each entry has the person's name, the kind of request, their organization, the topic, the time in words (`when`) and as a timestamp (`start`), the format and their email. A pending one also has a `confirm` and a `decline` address.
 
@@ -95,9 +102,9 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="52-57">A confirmed one goes in `upcoming` only if it starts in the next 21 days. `DAY_IN_SECONDS` is WordPress's name for 86400. Then both lists are handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's advising part Home's "Advising Requests" card and Home's Coming up would change together. The confirm and decline links do the real work, in `advising.php`: this only shows them. Only the 60 soonest requests are read, so on a very busy calendar a pending request far in the future could be left off.
+**If you changed this.** The dashboard's advising part, the "Advising Requests" card and Coming up would change together, on Home and on the account page's Overview. The confirm and decline links do the real work, in `advising.php`: this only shows them. Only the 60 soonest requests are read, so on a very busy calendar a pending request far in the future could be left off.
 
-**Related.** Uses `cic_adv_req`, `cic_adv_when` and `cic_adv_link` in `careers-industry-core/inc/advising.php`. Called by [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) in `admin-menu.php` and by the `me/admin` address.
+**Related.** Uses `cic_adv_req`, `cic_adv_when` and `cic_adv_link` in `careers-industry-core/inc/advising.php`. Called by [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) in `admin-menu.php` and by the `me/admin` address.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_inquiries" hash="39c24bab30">
@@ -214,4 +221,22 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **If you changed this.** The shortcuts on the dashboard would change. Nothing checks that an address leads to a real screen, so when a screen is renamed, its shortcut here needs changing by hand: the job board's feed moved from Settings to Jobs › Settings on 15 December 2026. `dev/checks.php` checks that this shortcut names Jobs › Settings.
 
 **Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and `cic_admin_url` in `admin-menu.php`. Called by the `me/admin` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_task_rows_decoded" hash="197c3ff1e3">
+<Summary>Home's "My tasks" for the account page: the tasks of cic_home_task_rows, with each title and what it is about turned back into plain text.</Summary>
+
+**When it runs.** Only when the address `me/admin` answers, and only for an Administrator with Manage relationships: the address sends `tasks` from it when `cic_rel_can()` says yes, and `null` otherwise.
+
+**What goes in / what comes out.** Nothing goes in. It hands back what [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows) hands back (`rows`, `due` and `all`), with each row's `title` and `about` decoded.
+
+<Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_task_rows_decoded">
+  <Step lines="1-2">The name, and Home's tasks, at most 6, from [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows).</Step>
+  <Step lines="3-9">For each row, `html_entity_decode` turns the title and what it is about back into plain text, so `&amp;` becomes `&`. The new values come first in `+`, so they replace the old ones and the rest of the row stays as it was.</Step>
+  <Step lines="10-11">The whole answer is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The account page's My tasks would change. The titles are post titles, and a title saved by someone without `unfiltered_html` keeps `&` as `&amp;`. Home prints them with `esc_html`, which leaves that as it is, but the account page's script escapes every text again, so without decoding a visitor would read `&amp;`. `dev/checks.php` checks the decoding and that `tasks` comes from here only with Manage relationships.
+
+**Related.** Uses [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows). Called by the `me/admin` address.
 </Function>

@@ -1,12 +1,12 @@
 # careers-industry-core/inc/accounts/dashboard.php
 
-The Administrator's own account page. What waits for a decision, advising requests, recent inquiries, upcoming Event sign-ups, account totals, recent activity, the measures of success and shortcuts, all from one address.
+The Administrator's own account page. What waits for a decision, advising requests, recent inquiries, upcoming Event sign-ups, account totals, recent activity, the measures of success and shortcuts, with WordPress Home's Needs attention, Coming up and My tasks, all from one address.
 
 When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This file gathers what that dashboard shows: everything waiting for a decision, advising requests, the latest inquiries from the contact form, upcoming Events that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the WordPress screens.
 
 Page: `/codebase/careers-industry-core/inc/accounts/dashboard/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 10. With facts: 10.
 
 ## `cic_dash_role_label`
 
@@ -46,7 +46,7 @@ Lists everything waiting for staff to decide, oldest first: new accounts, alumni
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/accounts/admin.php#cic_pending_subs`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - Reads:
   - user-meta `cic_status`: which accounts wait, through `cic_pending_users` (Pending role, status `pending` or none, at most 500)
   - user-meta `cic_ext`: through `cic_is_external`: a partner or alum account rather than a NetID one
@@ -76,7 +76,7 @@ Lists advising requests still waiting for staff to confirm them, and confirmed a
   - `careers-industry-core/inc/advising.php#cic_adv_when`
   - `careers-industry-core/inc/advising.php#cic_adv_link`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - Reads:
   - post `ci_adv_request`: private posts, at most 60, soonest first
@@ -201,3 +201,18 @@ Lists twelve shortcuts into the WordPress screens staff use most, each with a na
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - The twelve addresses are written by hand; nothing checks the screens and tabs exist.
+
+## `cic_dash_task_rows_decoded`
+
+- Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
+- Page: `/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
+
+Home's "My tasks" for the account page: the tasks of cic_home_task_rows, with each title and what it is about turned back into plain text.
+
+- Runs when:
+  - rest `GET /ci/v1/me/admin`: from the route callback, only when `cic_rel_can()` says the Administrator has Manage relationships
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - The caller has checked Manage relationships: `cic_home_task_rows` lists the signed-in person's tasks without asking.

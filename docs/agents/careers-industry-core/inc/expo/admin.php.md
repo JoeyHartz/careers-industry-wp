@@ -647,7 +647,7 @@ Says what Home shows of the Expo: which Expo is current, and how many Table Regi
   - `careers-industry-core/inc/expo/expos.php#cic_expo_current`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - Reads:
   - table `wp_cic_expo_expos`: the current Expo, through `cic_expo_current`
   - table `wp_cic_expo_regs`: its counts
@@ -858,7 +858,7 @@ Makes the address of the Illinois Design Expo screen: the list of Expos, or one 
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`

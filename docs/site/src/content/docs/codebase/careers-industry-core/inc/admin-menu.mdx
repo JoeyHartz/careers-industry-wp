@@ -16,7 +16,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 When staff sign in to <Term k="wordpress">WordPress</Term>, the menu down the left side of the <Term k="dashboard">dashboard</Term> leads to every screen. This <Term k="file">file</Term> builds the <Term k="plugin">plugin</Term>'s menus, one for each job, in the order of the work:
 
-- **Home**: what needs you today: the lists that wait for staff, what is coming up, your tasks that are overdue or due this week, and whether the feeds, email and updates work.
+- **Home**: what needs you today: the lists that wait for staff, what is coming up, your tasks that are overdue or due this week, and whether the feeds, email and updates work. The first three are made as data first, so an Administrator's account page on the site shows the same lists on its Overview.
 - **Accounts**: All accounts, where it opens; Needs review; Invitations and Graduating.
 - **Partners**: one list of every [Organization](/domain-words/#organization), each opening its own page; [Contacts](/domain-words/#contact); Tasks; Proposals, the jobs and proposals Organizations send; Import and export; and Settings, the switch that turns Relationships on or off. Contacts, Tasks and Import and export show only to people with Manage relationships.
 - **Knowledge**: the [Knowledge pages](/domain-words/#knowledge-page), only for people with Manage relationships.
@@ -638,8 +638,32 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_home_attention`](#fn-cic_home_attention), [`cic_home_coming`](#fn-cic_home_coming), [`cic_home_tasks`](#fn-cic_home_tasks), [`cic_dashboard_health`](#fn-cic_dashboard_health) and [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention" hash="41c68675bf">
-<Summary>Home's "Needs attention": one card for each list that waits for staff, with how many wait, each card opening that list.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention_cards" hash="f3aa3a440f">
+<Summary>The cards of Home's "Needs attention" as data: one for each list that waits for staff, with how many wait, a line under the number, and where it leads. Home and the account page's Overview both show these.</Summary>
+
+**When it runs.** Each time an Administrator opens Home ([`cic_home_attention`](#fn-cic_home_attention) asks for the cards), and each time the address `GET /ci/v1/me/admin` in [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) answers, for the Needs attention tiles on the Administrator's account page.
+
+**What goes in / what comes out.** `$queue`, the list [`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue) makes, and `$adv`, the lists [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) makes, when the caller has read them already; left out (`null`), it reads them itself. It hands back a list of cards in Home's order. Each card has `key` (`review`, `advising`, `inquiries`, `reviews` or `expo`), `n` (the number), `label`, `sub` (the line under the number), `url` (the list in WordPress) and `tab` (the account page's tab that holds the list: `review`, `advising`, or `''` when no tab does).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention_cards">
+  <Step lines="1-3">The name and the two lists it may be given. `??` means "if this is `null`, use that instead", so a list the caller didn't pass is read here: everything waiting for a decision, oldest first, and the Advising Requests.</Step>
+  <Step lines="4">How many inquiries no one has answered, from `cic_inq_new_count` in `inquiries-admin.php` (0 when that code isn't loaded).</Step>
+  <Step lines="5-13">"To review": how many wait in Needs review (new accounts, Employer Partner requests, listings, jobs and proposals), and since when the oldest has waited, or "All caught up". It opens Accounts › Needs review ([`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url)); on the account page, the To review tab.</Step>
+  <Step lines="14-21">"Advising Requests": how many still to come wait for staff to confirm, with "Waiting to confirm", or "All caught up". It opens Advising; on the account page, the Advising & inquiries tab.</Step>
+  <Step lines="22-30">"New Inquiries": the unanswered count, with "Not answered yet", or "All caught up". It opens the Inquiries list showing only new ones; on the account page, the Advising & inquiries tab too.</Step>
+  <Step lines="31-38">Only while a Review Event, not Cancelled, is still to come or ended in the last 2 hours: [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) counts the Review Events that changed (moved) and those with [Reviewers](/domain-words/#reviewer) waiting for a decision. The line under the number names whichever count is above zero, joined by `·`.</Step>
+  <Step lines="39-47">"Portfolio reviews": the number is the Review Events that need a look, the line is the one made above or "All caught up", and it opens Events › Portfolio reviews. No account page tab holds it, so `tab` is empty.</Step>
+  <Step lines="48-58">"Table Registrations", only while there is a current Expo ([`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash)). Its number is the [Table Registrations](/domain-words/#table-registration) waiting to be confirmed plus the requests to withdraw, and its line says both: "To confirm, or asking to withdraw". It opens that Expo's screen ([`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url)), with no account page tab.</Step>
+  <Step lines="59-60">The cards are handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Home's cards and the account page's tiles would change together, which is the point: both draw this list. The counts come from the lists' own functions, so a card and the list it opens agree. The To review number counts the same lists as the Accounts menu's badge ([`cic_menu_counts`](#fn-cic_menu_counts)), which is recounted at most once a minute. The Advising Requests card counts only requests still to come, while the Advising badge counts every pending one. Event sign-ups have no card: they are good news, not work, and Coming up shows each Event's people. `dev/checks.php` checks that the cards carry `tab` and that To review opens Needs review; [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks Home's cards and [`60-account-overview.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/) that the account page shows the same ones.
+
+**Related.** Uses [`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising), `cic_inq_new_count`, [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash), [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_home_attention`](#fn-cic_home_attention) and by the `me/admin` address in [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention" hash="400af3e716">
+<Summary>Home's "Needs attention": draws each card of cic_home_attention_cards, with how many wait, each card opening its list.</Summary>
 
 **When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it.
 
@@ -647,42 +671,38 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention">
   <Step lines="1-2">The name, the heading "Needs attention", and the box of cards.</Step>
-  <Step lines="3-4">It reads two lists from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/): everything waiting for a decision, oldest first ([`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue)), and Advising Requests ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)).</Step>
-  <Step lines="5">"To review", made with [`cic_dash_card`](#fn-cic_dash_card): how many wait in Needs review (new accounts, Employer Partner requests, listings, jobs and proposals), and since when the oldest has waited, or "All caught up". It opens Accounts › Needs review.</Step>
-  <Step lines="6">"Advising Requests": how many still to come wait for staff to confirm, or "All caught up". It opens Advising.</Step>
-  <Step lines="7-8">"New Inquiries": how many inquiries no one has answered, from `cic_inq_new_count` in `inquiries-admin.php` (0 when that code isn't loaded). It opens the Inquiries list showing only those.</Step>
-  <Step lines="9-18">"Portfolio reviews", only while a Review Event, not Cancelled, is still to come or ended in the last 2 hours. [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) counts the Review Events that changed (moved) and those with [Reviewers](/domain-words/#reviewer) waiting for a decision. The number is the Review Events that need a look; the line under it names whichever count is above zero, joined by `·`, or says "All caught up". It opens Events › Portfolio reviews.</Step>
-  <Step lines="19-22">"Table Registrations", only while there is a current Expo ([`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash)). Its number is the [Table Registrations](/domain-words/#table-registration) waiting to be confirmed plus the requests to withdraw, and its line says both: "To confirm, or asking to withdraw". It opens that Expo's screen ([`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url)).</Step>
-  <Step lines="23-24">The end of the box and of the function.</Step>
+  <Step lines="3-5">Each card from [`cic_home_attention_cards`](#fn-cic_home_attention_cards), which reads the lists itself here, drawn by [`cic_dash_card`](#fn-cic_dash_card) with its number, label, line and link to the list in WordPress. The card's `tab` is for the account page only and isn't used here.</Step>
+  <Step lines="6-7">The end of the box and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Administrators would see it on Home. The counts come from the lists' own functions, so a card and the list it opens agree. The To review number counts the same lists as the Accounts menu's badge ([`cic_menu_counts`](#fn-cic_menu_counts)), which is recounted at most once a minute. The Advising Requests card counts only requests still to come, while the Advising badge counts every pending one. Event sign-ups have no card: they are good news, not work, and Home's Coming up shows each Event's people.
+**If you changed this.** Administrators would see it on Home. What each card says is decided in [`cic_home_attention_cards`](#fn-cic_home_attention_cards), so the account page's Overview shows the same; this function only draws them. `dev/checks.php` checks it reads no list itself.
 
-**Related.** Uses [`cic_dash_card`](#fn-cic_dash_card), [`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising), `cic_inq_new_count`, [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash), [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+**Related.** Uses [`cic_home_attention_cards`](#fn-cic_home_attention_cards) and [`cic_dash_card`](#fn-cic_dash_card). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming_rows" hash="1cc2f6ca5a">
-<Summary>What Home's "Coming up" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming_rows" hash="96528d8649">
+<Summary>What Home's "Coming up" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first, each with its day and time already written. The account page's Overview lists the same rows.</Summary>
 
-**When it runs.** Each time an Administrator opens Home: [`cic_home_coming`](#fn-cic_home_coming) asks it for the rows.
+**When it runs.** Each time an Administrator opens Home ([`cic_home_coming`](#fn-cic_home_coming) asks it for the rows), and each time the address `GET /ci/v1/me/admin` in [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) answers, for Coming up on the Administrator's account page.
 
-**What goes in / what comes out.** `$max`, how many rows at most, 8 unless the caller says otherwise. It hands back a list of rows, earliest first, each with `ts` (when it starts), `allday`, `title`, `kind` (the words under the title), `people` (a number, or `null` when there is nothing to count) and `url` (the screen it opens).
+**What goes in / what comes out.** `$max`, how many rows at most, 8 unless the caller says otherwise. `$adv`, the lists [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) makes, when the caller has read them already; left out (`null`), it reads them itself. It hands back a list of rows, earliest first, each with `ts` (when it starts), `allday`, `title`, `kind` (the words under the title), `people` (a number, or `null` when there is nothing to count), `url` (the screen it opens), `day` (like "Tue, Dec 15") and `time` (like "2:00 pm", or `''` when it is all day).
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming_rows">
-  <Step lines="1-2">The name and `$max`. `$rows` starts empty.</Step>
+  <Step lines="1-2">The name, `$max` and `$adv`. `$rows` starts empty.</Step>
   <Step lines="3-8">The next `$max` [Events](/domain-words/#event) still to come: Published, not over and not Cancelled, earliest first ([`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query)).</Step>
-  <Step lines="9-17">One row each, from the Event's facts ([`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)): its start, whether it is all day, its title, and "Event", or "Event · Review Event" when it has a [Review Event](/domain-words/#review-event) ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)). People is [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people) (those signed up or on the waitlist, and its Review Event's Reviewers and booked Review Sessions) when it takes sign-ups or booking, else `null`. It opens the Event's edit screen.</Step>
+  <Step lines="9-18">One row each, from the Event's facts ([`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)): its start, whether it is all day, its title, and "Event", or "Event · Review Event" when it has a [Review Event](/domain-words/#review-event) ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)). People is [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people) (those signed up or on the waitlist, and its Review Event's Reviewers and booked Review Sessions) when it takes sign-ups or booking, else `null`. It opens the Event's edit screen.</Step>
   <Step lines="19-29">The current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)), when it is published and not over: its start, its title and "Expo", with no count, opening its screen on Events › Illinois Design Expo.</Step>
-  <Step lines="30-39">Each Advising appointment confirmed for the next three weeks ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)'s `upcoming`): "Advising with" the person's name, "Advising appointment", no count, opening Advising.</Step>
-  <Step lines="40-42">Everything sorted by start, earliest first, and the first `$max` handed back.</Step>
+  <Step lines="30-39">Each Advising appointment confirmed for the next three weeks (the `upcoming` list of `$adv`, or of [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) when none was given): "Advising with" the person's name, "Advising appointment", no count, opening Advising.</Step>
+  <Step lines="40">Everything sorted by start, earliest first.</Step>
+  <Step lines="41-49">The first `$max` handed back, each with its `day` and `time` added, written in the Events' time zone, Chicago ([`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz)). An all-day row gets no time.</Step>
 </Walkthrough>
 
-**If you changed this.** Home's Coming up would change. Each source is cut to `$max` before they are merged, so the list is the earliest `$max` of all of them. An Event with a password shows here, as it does on Events › All events. A Draft or a scheduled Event doesn't: the query asks for Published Events only. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks an Event with one person and a Draft left out.
+**If you changed this.** Home's Coming up and the account page's Coming up would change together. The day and time are written here so both pages show the same words. Each source is cut to `$max` before they are merged, so the list is the earliest `$max` of all of them. An Event with a password shows here, as it does on Events › All events. A Draft or a scheduled Event doesn't: the query asks for Published Events only. Titles come as WordPress writes them (`get_the_title` turns `&` into `&#038;`); the `me/admin` address decodes them for the account page, and Home's `esc_html` leaves them as they are. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks an Event with one person and a Draft left out, and [`60-account-overview.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/) that the account page lists the same rows.
 
-**Related.** Uses [`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev), [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_home_coming`](#fn-cic_home_coming).
+**Related.** Uses [`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev), [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_home_coming`](#fn-cic_home_coming) and by the `me/admin` address in [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming" hash="4e5b5695c5">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming" hash="215f4a14ad">
 <Summary>Home's "Coming up" table: when, what and how many people, for each row of cic_home_coming_rows, each opening its own screen.</Summary>
 
 **When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it under the heading "Coming up".
@@ -692,39 +712,60 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming">
   <Step lines="1-2">The name, and the rows from [`cic_home_coming_rows`](#fn-cic_home_coming_rows).</Step>
   <Step lines="3-6">With none, one line: no Events, Expo or Advising appointments coming up, and a link to All events. Then it stops.</Step>
-  <Step lines="7-8">The Events' time zone, Chicago ([`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz)), and the table's head: When, What, People.</Step>
-  <Step lines="9-10">When: the day, like "Tue, Dec 15", and, unless it is all day, the time under it, like "2:00 pm".</Step>
-  <Step lines="11">What: the title in bold, as a link to its screen, and its kind under it.</Step>
-  <Step lines="12">People: the number, or, for a row with nothing to count, a dash that screen readers skip, with the words "Not counted" for them instead.</Step>
-  <Step lines="13-15">The end of the table, a link to All events under it, and the end of the function.</Step>
+  <Step lines="7">The table's head: When, What, People.</Step>
+  <Step lines="8-9">When: the row's `day`, like "Tue, Dec 15", and, unless it is all day, its `time` under it, like "2:00 pm". Both were written by [`cic_home_coming_rows`](#fn-cic_home_coming_rows).</Step>
+  <Step lines="10">What: the title in bold, as a link to its screen, and its kind under it.</Step>
+  <Step lines="11">People: the number, or, for a row with nothing to count, a dash that screen readers skip, with the words "Not counted" for them instead.</Step>
+  <Step lines="12-14">The end of the table, a link to All events under it, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Administrators would see it on Home. Every text is escaped as it is printed. The small lines use `<small>`, which [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) puts on a line of their own.
+**If you changed this.** Administrators would see it on Home. Every text is escaped as it is printed. The small lines use `<small>`, which [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) puts on a line of their own. The account page draws the same rows its own way, with [`comingRow`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-comingRow).
 
-**Related.** Uses [`cic_home_coming_rows`](#fn-cic_home_coming_rows), [`cic_admin_url`](#fn-cic_admin_url) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+**Related.** Uses [`cic_home_coming_rows`](#fn-cic_home_coming_rows) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_tasks" hash="eb575ef615">
-<Summary>Home's "My tasks": your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with a colored pill saying when.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_task_rows" hash="5d4017edba">
+<Summary>Home's "My tasks" as data: your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with when it is due, how urgent, and a link to it on Partners › Tasks. The account page's Overview lists the same tasks.</Summary>
+
+**When it runs.** Each time an Administrator with Manage relationships opens Home ([`cic_home_tasks`](#fn-cic_home_tasks) asks for the rows), and each time the address `GET /ci/v1/me/admin` answers for someone with Manage relationships, through [`cic_dash_task_rows_decoded`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded).
+
+**What goes in / what comes out.** `$max`, how many tasks at most, 6 unless the caller says otherwise. It hands back `rows`, `due` and `all`. Each row has `id`, `title`, `about` (what the task is about, or `''`), `line` (the words saying when it is due), `urgency` (`overdue`, `today` or `later`) and `url`. `due` is how many tasks are overdue or due within 7 days, before the cut to `$max`. `all` is the address of Partners › Tasks.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_task_rows">
+  <Step lines="1-3">The name and `$max`, then today's date and the date 7 days from now, both as `YYYY-MM-DD` in the site's time zone.</Step>
+  <Step lines="4-9">The signed-in person's open [Staff tasks](/domain-words/#staff-task), already sorted by due date ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), keeping those with a due date no later than 7 days from now: overdue ones too. A task with no due date is left out.</Step>
+  <Step lines="10-12">A row for each of the first `$max`.</Step>
+  <Step lines="13-16">Its ID, its title, and what it is about: its Organization, else its Event, else its Expo, else its Contact, by name.</Step>
+  <Step lines="17">The words for when it is due, from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line): "Overdue since Dec. 13", "Due today", "Due tomorrow" or "Due Dec. 17".</Step>
+  <Step lines="18">How urgent: `overdue`, `today` when it is due today, otherwise `later`.</Step>
+  <Step lines="19-21">Its link: Partners › Tasks, with `#task-` and its ID at the end, which opens the task's own row there.</Step>
+  <Step lines="22-27">The rows, how many were due before the cut, and the address of Partners › Tasks are handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Home's My tasks and the account page's My tasks would change together. The tasks themselves are changed on Partners › Tasks; this only lists them. Titles come as WordPress keeps them, so the account page decodes them first ([`cic_dash_task_rows_decoded`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded)). `dev/checks.php` checks each row links to `#task-`; [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) and [`60-account-overview.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/) check which tasks show and in what order.
+
+**Related.** Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_home_tasks`](#fn-cic_home_tasks) and [`cic_dash_task_rows_decoded`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_tasks" hash="0fded47961">
+<Summary>Home's "My tasks": draws the tasks of cic_home_task_rows as a table, each with a colored pill saying when it is due.</Summary>
 
 **When it runs.** Each time an Administrator with Manage relationships opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it under the heading "My tasks".
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the list.
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_tasks">
-  <Step lines="1-3">The name, today's date and the date 7 days from now, both as `YYYY-MM-DD` in the site's time zone.</Step>
-  <Step lines="4-9">The signed-in person's open [Staff tasks](/domain-words/#staff-task), already sorted by due date ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), keeping those with a due date no later than 7 days from now: overdue ones too. A task with no due date is left out.</Step>
-  <Step lines="10-14">`$all` is Partners › Tasks. With nothing due, one line, "Nothing due this week.", and a link there. Then it stops.</Step>
-  <Step lines="15-16">A table of the first 6.</Step>
-  <Step lines="17">What the task is about, under its title: its Organization, else its Event, else its Expo, else its Contact, by name.</Step>
-  <Step lines="18-19">The pill's words, from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line): "Overdue since Dec. 13", "Due today", "Due tomorrow" or "Due Dec. 17". Its color: red (`is-bad`) when overdue, orange (`is-warn`) when due today, blue (`is-info`) otherwise. The pill styles are in [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/).</Step>
-  <Step lines="20-21">One row per task: the title in bold, what it is about, and the pill on the right.</Step>
-  <Step lines="22-23">The end of the table, and a link to All my tasks, saying how many are due when there are more than 6.</Step>
+  <Step lines="1-3">The name, the tasks from [`cic_home_task_rows`](#fn-cic_home_task_rows) (at most 6), and `$all`, the address of Partners › Tasks.</Step>
+  <Step lines="4-7">With nothing due, one line, "Nothing due this week.", and a link there. Then it stops.</Step>
+  <Step lines="8-9">A table, with one row for each task.</Step>
+  <Step lines="10-14">The pill's color from the task's `urgency`: red (`is-bad`) when overdue, orange (`is-warn`) when due today, blue (`is-info`) otherwise. The pill styles are in [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/).</Step>
+  <Step lines="15">The title in bold, what it is about under it, and the pill with the due words on the right.</Step>
+  <Step lines="16-18">The end of the table, and a link to All my tasks, saying how many are due when there are more than 6.</Step>
 </Walkthrough>
 
-**If you changed this.** People with Manage relationships would see it on Home. The tasks themselves are changed on Partners › Tasks; this list only shows them. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks which tasks show, the pills and the link.
+**If you changed this.** People with Manage relationships would see it on Home. The titles here are not links; the account page's My tasks links each one to its row. The "more than 6" is written here as a number, so it matches [`cic_home_task_rows`](#fn-cic_home_task_rows)'s 6 only while that stays the default. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks which tasks show, the pills and the link.
 
-**Related.** Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+**Related.** Uses [`cic_home_task_rows`](#fn-cic_home_task_rows). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="8d9f80739a">
