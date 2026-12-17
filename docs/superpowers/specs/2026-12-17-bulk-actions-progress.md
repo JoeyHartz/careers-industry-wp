@@ -68,24 +68,52 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 
 - Date: 2026-12-17
 - Pull request: pending
-- Status: IN PROGRESS
+- Status: DONE
 
 ### Shipped
 
-- (in progress) `POST ci/v1/rel/bulk` takes `kind: contact` with Add tag, Remove tag, Set Organization and Move to Trash.
-- (in progress) Partners › Contacts has checkboxes, Select all, the Bulk actions bar with the Tag and Organization selects, and Open | Move to Trash; the Contact panel has Move to Trash.
+- Partners › Contacts has a checkbox per row, Select all, `Select all {N} matching`, and the Bulk actions bar with Apply and `{n} selected`, reusing phase 1's code (`relationships-bulk.js`, `pickCell()`, `rowActs()`).
+- Contact bulk actions: Add tag and Remove tag with a `Tag` select (the Tags Contacts have; not offered when there are none), Set Organization with an `Organization` select (`No Organization` first, then every Organization by name), Move to Trash. The second select starts with nothing chosen; Apply without a choice says `Choose a Tag first.` / `Choose an Organization first.`
+- Each Contact goes through the panel's save (`cic_rel_contact_save()`), so the past organizations and `cic_contact_saved` follow; a Contact connected to an account is skipped `its Organization comes from its account`.
+- Row actions `Open` | `Move to Trash`, `Move to Trash` in the Contact panel, the notice with `Undo`; the Contacts header's `Trash ({n})` counts them.
+- `POST ci/v1/rel/bulk` takes `kind: contact` (`tag-add`, `tag-remove`, `set-org`, `trash`); `rel/untrash` restores Contacts. One helper moves a record of either kind to the Trash (`cic_rel_bulk_trash_one()`).
+- A `Contacts` tab in the Partners help; end-to-end spec 58 (`58-contact-bulk-actions`).
 
 ### Rulings
 
-- See the plan's Rulings 1–9 (docs/superpowers/plans/2026-12-17-bulk-actions-phase-2-contacts.md); session Rulings are added when the phase finishes.
+- Ruling: Add tag and Remove tag go through `cic_rel_contact_save()` with the Contact's whole tag list, as the panel's Tags field sends it — Global constraint 1 — a Contact holding a Tag with a comma in its name is skipped `you can’t change it`
+- Ruling: the Tag select lists the index's `tags` (Tags some Contact not in the Trash has); Add tag and Remove tag aren't offered when there are none — "an existing Contact tag" — a Tag no Contact has can't be added in bulk
+- Ruling: a Tag or Organization gone by Apply answers 400 `Tag: choose one from the list.` / `Organization: choose one from the list.` — The words have none; the second is the panel's own — wording only
+- Ruling: the second select's label (`Tag`, `Organization`) is screen-reader text, as `Bulk actions`' is — fits 320px — a visible label added later
+- Ruling: Set Organization to the one a Contact already has is `same` without calling the save — the panel's save would change nothing — `cic_contact_saved` doesn't run for those
+- Ruling: a new spec 58 rather than extending 57 or 42 — Builder's call 5 — none
+- Ruling: a `Contacts` tab in the `cic-orgs` help; it shows on every Partners tab, also to an Administrator without Manage relationships — `cic_help_tabs()` has no per-person condition and the text names no record — code note `help-orgs-tab-on-every-partners-tab`, open
+- Ruling: phase 1's checks that Contacts had no checkboxes, row actions or panel trash were rewritten to the new truth, and spec 57's help assertion expects `['Organizations', 'Contacts']` — the phase changes exactly that — none
+- Ruling: Bulk actions on Contacts need Manage relationships for every action — Decision 10 — none
+- Ruling: set-org's value must match `/^\d+\z/` (stricter than the plan's `$`) — refuses `"12\n"` — none
+- Ruling: the route finds a Tag by name among `get_terms()` and accepts only an exact match of the decoded name (no `term_exists()`, no case- or accent-insensitive match) — a numeric name isn't an ID; Cafe isn't Café — none
+- Ruling: the route checks the Tag and Organization values only with Manage relationships; without it every Contact is skipped `you can’t change it` — otherwise the answer tells which Tags exist — none
+- Ruling: leaving To link keeps the Contacts bar's chosen action and value rather than drawing it fresh — the code can't tell To link from a failed index load, and the Organizations' bar must not change — none
+- Ruling: the bar keeps its Tag or Organization when it is drawn again (Tags came or went) — a reset to the first option would set No Organization on Apply — none
+- Ruling: the second select shows nothing chosen until the person chooses, and `No Organization` stays its first option — the brief's words fix the first option, not a default; one press of Apply mustn't clear Organizations — new strings `Choose a Tag first.` / `Choose an Organization first.` (wording only)
+- Ruling: spec 58's redraw test filters the page's `rel/index` answer to its own `e2e-cbulk-` Tags — CI shards share a site where other specs may leave Tags; the bar code runs unchanged — none
+- Ruling: e2e helpers `contact-bulk-status` and `contact-bulk-tags` — `contact-reset` misses Tags no Contact holds — none
+- Ruling: the whole-branch review ran three lenses (Spec+Standards, Correctness/security/reliability, Design+a11y), not four — saves a dispatch — a miss in a merged lens
+- Ruling: task fix rounds and the branch-review fix wave were re-reviewed by the controller reading the fix diff — small diffs — a miss caught later by CI or the owner
 
 ### Parked or left over
 
-- none yet
+- Tags are saved by name and WordPress finds a Tag by slug first, so with "A B" and "A & B" both existing, saving (the panel's Save details, and bulk Add or Remove tag) can give a Contact the other one. Code note `contact-tags-saved-by-name-slug-first`, open. For the owner: write Tags by term ID in both places, or refuse a new Tag whose slug another has.
+- A Tag or Set Organization change on thousands of Contacts runs the email matching (`cic_contact_saved`) per Contact and may time out partway; the notice then shows the error, not what changed. Not measured. For the owner: a lower cap for Contact edits, or batching on the client.
+- Pre-existing: Organization names in the index aren't HTML-decoded, so an Organization titled with `&` shows `&amp;` in the rows, the panel's select and the bar's.
+- Not checked: whether a Set Organization that connects the Contact to an account during `cic_contact_saved` reports `changed` while the account then gives another Organization (same as a panel save).
+- From phase 1, still open: `cicRel.bulkMax` isn't read on the client (code note `rel-config-trashurl-bulkmax-unread`); `cic_org_list_requests()` reads at most 200.
 
 ### For the next phase
 
-- none yet
+- No phase follows in the brief. A later round could take up the parked Tag-by-ID change (both the panel and bulk) and the deleted-Organization references the brief leaves "Not yet specified".
+- `relBulkKind()` entries are `[value, label, needsFull, field?]`; `relBulkOptions(field, data)` builds the second select and the panel's Organization list; `cic_rel_bulk_kinds()` maps a route kind to its post type, actions and per-record function; `cic_rel_bulk_trash_one()` is the only trash path.
+- Spec 58 needs `contact-reset` and `contact-bulk-tags` before and after; restart the e2e site before a full local run.
 
 ### Resume
 
@@ -96,5 +124,5 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Task 1: complete (644234d..ddc6dcd, review clean)
 - Task 2: complete (2452dcf..c2f8d56, review clean)
 - Task 3: complete (727c821..760a7dc, review clean)
-- Checked at 760a7dc: `php dev/checks.php` — 4372 passed; spec 58 10/10; 42, 43, 57, 07 61/61 (from the implementer's run, not re-checked)
-- Next: Task 4
+- Task 4: complete (7315b05, docs check pass)
+- Next: ship
