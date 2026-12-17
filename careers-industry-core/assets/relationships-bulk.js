@@ -88,7 +88,7 @@ function relBulkConfirm(kind, n, name) {
     return '(No name)';
   }
 
-  /** Whether the side panel is open: it is a modal dialog, so the list's notice neither shows nor takes the focus then. */
+  /** Whether the side panel is open: it is a modal dialog, so the list's notice doesn't take the focus then. */
   function panelOpen() {
     var p = document.getElementById('cic-rel-panel');
     return !!p && !p.hidden;
@@ -188,8 +188,30 @@ function relBulkConfirm(kind, n, name) {
   /** After a failure: the focus goes back to the button pressed when it is still there, else to Apply, else the notice. */
   function back(el) {
     var apply = $('#cic-rel-bulk-apply', barEl);
-    var to = el && el.isConnected ? el : apply && !barEl.hidden ? apply : noticeEl;
+    var to = el && el.isConnected && el.getClientRects().length ? el : apply && !barEl.hidden ? apply : noticeEl;
     to.focus();
+  }
+
+  /**
+   * While a route call runs: the control pressed (el) gets WordPress's spinner after it and aria-disabled (it stays
+   * focusable), and its area (the bar, else the control's parent: a row's actions, the notice's Undo line, the panel's
+   * buttons) aria-busy. Apply is aria-disabled too, as nothing starts until the call is over. Answers the function that
+   * clears it all.
+   */
+  function busy(el) {
+    var apply = $('#cic-rel-bulk-apply', barEl), area = el && el.isConnected ? (barEl.contains(el) ? barEl : el.parentNode) : null;
+    var spin = document.createElement('span'), off = [el, apply].filter(function (x) { return x && x.isConnected; });
+    spin.className = 'spinner is-active cic-rel__spin';
+    if (area) {
+      el.insertAdjacentElement('afterend', spin);
+      area.setAttribute('aria-busy', 'true');
+    }
+    off.forEach(function (x) { x.setAttribute('aria-disabled', 'true'); });
+    return function () {
+      if (spin.parentNode) spin.parentNode.removeChild(spin);
+      if (area) area.removeAttribute('aria-busy');
+      off.forEach(function (x) { x.removeAttribute('aria-disabled'); });
+    };
   }
 
   /** Once the list has loaded again, brings the focused notice back into view (cicRel.refresh() keeps the scroll). */
@@ -198,28 +220,33 @@ function relBulkConfirm(kind, n, name) {
   }
 
   /**
-   * Calls POST rel/bulk, then runs after( answer ), shows the notice (with Undo after a trash that moved any), takes the
-   * changed records out of the selection (all of it when whole), and reloads the list. Answers the route's answer; on an
-   * error the notice says its message, the focus goes back to from (the button pressed; back()) and the promise rejects
-   * with it. With the side panel open the list draws nothing: the panel says what happened.
+   * Calls POST rel/bulk with from (the button pressed) marked busy(), then runs after( answer ), shows the notice (with
+   * Undo after a trash that moved any), takes the changed records out of the selection (all of it when whole), and
+   * reloads the list. Answers the route's answer; on an error the notice says its message, the focus goes back to from
+   * (back(), unless the side panel is open) and the promise rejects with it. The notice is drawn even with the side panel
+   * open (a panel opened while the route ran), without taking the focus, unless own() answers true: the side panel
+   * that asked still shows the record and says what happened itself.
    */
-  function run(kind, action, ids, value, after, whole, from) {
-    var k = relBulkKind(kind), body = { kind: k.route, action: action, ids: ids };
+  function run(kind, action, ids, value, after, whole, from, own) {
+    var k = relBulkKind(kind), body = { kind: k.route, action: action, ids: ids }, done = busy(from);
+    var mine = function () { return typeof own === 'function' && !!own(); };
     if (value) body.value = value;
     B.busy = true;
     return R.api('rel/bulk', { body: body }).then(function (a) {
       B.busy = false;
+      done();
       if (typeof after === 'function') after(a);
       var r = relBulkNotice(kind, action, a), changed = (a.changed || []).map(function (c) { return num(c.id); });
       if (whole) B.sel[kind] = {}; else pick(kind, changed, false);
       update(); // the count changes quietly, before the notice speaks
-      if (!panelOpen()) notice(r.lines, r.undo ? changed : null, kind);
+      if (!mine()) notice(r.lines, r.undo ? changed : null, kind);
       return R.refresh().then(function () { settle(); return a; });
     }, function (e) {
       B.busy = false;
-      if (!panelOpen()) {
+      done();
+      if (!mine()) {
         notice(e.message, null, kind, true, true);
-        back(from);
+        if (!panelOpen()) back(from);
       }
       throw e;
     });
@@ -229,14 +256,14 @@ function relBulkConfirm(kind, n, name) {
    * Moves records of a list to the Trash, after window.confirm() asks (by name for one): POST rel/bulk with action
    * trash, then after( answer ) (the panel closes itself there), the notice with Undo, and the list reloaded. Answers a
    * Promise of the route's answer, or of null when the question is cancelled (or another Bulk action is under way); it
-   * rejects with the route's Error. whole (Apply) clears the whole selection; from is the button pressed, for the focus
-   * on a failure.
+   * rejects with the route's Error. whole (Apply) clears the whole selection; from is the button pressed, shown busy and
+   * given the focus back on a failure; own, the side panel's, answers whether it says what happened itself (run()).
    */
-  function trash(kind, ids, name, after, whole, from) {
+  function trash(kind, ids, name, after, whole, from, own) {
     ids = (ids || []).map(num).filter(Boolean);
     if (!relBulkKind(kind) || !ids.length || B.busy) return Promise.resolve(null);
     if (!window.confirm(relBulkConfirm(kind, ids.length, name))) return Promise.resolve(null);
-    return run(kind, 'trash', ids, '', after, whole, from);
+    return run(kind, 'trash', ids, '', after, whole, from, own);
   }
 
   /** Apply: the chosen Bulk action on the picked records, or why not (focus stays on Apply). */
@@ -252,23 +279,25 @@ function relBulkConfirm(kind, n, name) {
   }
 
   /**
-   * Undo: POST rel/untrash with the records the last trash moved, then the restored notice and the list reloaded. On a
-   * failure the notice says why and keeps Undo, with the same records, and the focus goes back to it.
+   * Undo: POST rel/untrash with the records the last trash moved (Undo shown busy(), and kept focusable), then the
+   * restored notice and the list reloaded. On a failure the notice says why and keeps Undo, with the same records, and
+   * the focus goes back to it.
    */
   function undo(btn) {
     var u = B.undo, k = u && relBulkKind(u.kind);
     if (!k || B.busy) return;
     B.busy = true;
-    btn.disabled = true;
-    var ids = u.ids;
+    var ids = u.ids, done = busy(btn);
     R.api('rel/untrash', { body: { kind: k.route, ids: ids } }).then(function (a) {
       B.busy = false;
+      done();
       notice(relBulkNotice(u.kind, 'untrash', a).lines, null, u.kind);
       return R.refresh().then(settle);
     }, function (e) {
       B.busy = false;
+      done();
       notice(e.message, u.ids, u.kind, true, true);
-      back($('[data-undo]', noticeEl));
+      if (!panelOpen()) back($('[data-undo]', noticeEl));
     });
   }
 

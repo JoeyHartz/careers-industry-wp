@@ -120,7 +120,7 @@ function relClassLine(c) {
       : [['all', 'All'], ['listed', 'Listed'], ['asked', 'Asked to be listed']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]
   };
-  // the lists whose rows can be selected for Bulk actions (relationships-bulk.js); phase 2 adds contacts
+  // the lists whose rows can be selected for Bulk actions (relationships-bulk.js); phase 2 adds contacts, and contactRow() calls pickCell() and rowActs()
   var BULK = ['orgs'];
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
   var EMPTY = {
@@ -160,8 +160,8 @@ function relClassLine(c) {
    * One Organization's row: its name (which opens its page), type and location; its Relationship, level and quiet chips
    * with Manage relationships, then Listed (or Asked to be listed) and In the Strip; on the right, its Contacts (with
    * Manage relationships) and Members, jobs and proposals (relOrgCounts()), then the last touchpoint (with Manage relationships).
-   * On the Organizations tab (searching there included) the row can be selected for Bulk actions: a checkbox before it
-   * (ticked when cicRel.bulk has it picked) and the row actions Open | Move to Trash under its name (relationships-bulk.js).
+   * On the Organizations tab (searching there included) the row can be selected for Bulk actions: pickCell() before it
+   * and rowActs() under its name.
    */
   function orgRow(o) {
     var sub = [TYPE[o.type] || TYPE.employer, o.loc].filter(Boolean).join(' · '), chips = '';
@@ -172,17 +172,40 @@ function relClassLine(c) {
     }
     if (o.listed) chips += '<span class="cic-rel__chip is-site">' + (o.listed === 'listed' ? 'Listed' : 'Asked to be listed') + '</span>';
     if (o.strip) chips += '<span class="cic-rel__chip is-site">In the Strip</span>';
-    var counts = relOrgCounts(o, FULL), id = relEsc(o.id), name = relEsc(o.name || '(No name)'), box = '', acts = '';
-    if (S.tab === 'orgs' && R.bulk) {
-      box = '<div class="cic-rel__pickc"><input type="checkbox" class="cic-rel__pick" id="cic-rel-pick-orgs-' + id + '" data-pick="orgs" value="' + id + '"' + (R.bulk.isPicked('orgs', o.id) ? ' checked' : '') + '>' +
-        '<label class="screen-reader-text" for="cic-rel-pick-orgs-' + id + '">Select ' + name + '</label></div>';
-      acts = '<div class="cic-rel__acts"><button type="button" class="button-link" data-open="org" data-id="' + id + '">Open</button> | <button type="button" class="button-link button-link-delete" data-trash="orgs" data-id="' + id + '" data-name="' + name + '">Move to Trash</button></div>';
-    }
+    var counts = relOrgCounts(o, FULL), id = relEsc(o.id), name = relEsc(o.name || '(No name)');
+    var box = pickCell('orgs', o.id, o.name), acts = rowActs('orgs', o.id, o.name);
     return '<li class="cic-rel__row' + (box ? ' is-pick' : '') + '" data-kind="orgs">' + box + '<div class="cic-rel__main">' +
       '<button type="button" class="cic-rel__name" data-open="org" data-id="' + id + '">' + name + '</button>' +
       '<div class="cic-rel__sub">' + relEsc(sub) + '</div>' + (chips ? '<div class="cic-rel__chips">' + chips + '</div>' : '') + acts + '</div>' +
       '<div class="cic-rel__side">' + (counts ? '<div>' + relEsc(counts) + '</div>' : '') +
       (FULL ? '<div class="cic-rel__last">' + relEsc(relSince(o.last, TODAY)) + '</div>' : '') + '</div></li>';
+  }
+
+  /** Whether a row of the list kind can be selected for Bulk actions: the open tab is that list and it has them (BULK). */
+  function bulkOn(kind) {
+    return !!R.bulk && S.tab === kind && BULK.indexOf(kind) !== -1;
+  }
+
+  /**
+   * The checkbox before a row of the list kind ('orgs', 'contacts'), ticked when cicRel.bulk has it picked, with its
+   * visually hidden "Select {name}" label; '' when bulkOn(kind) is false.
+   */
+  function pickCell(kind, id, name) {
+    if (!bulkOn(kind)) return '';
+    var i = relEsc(id), n = relEsc(name || '(No name)'), box = 'cic-rel-pick-' + relEsc(kind) + '-' + i;
+    return '<div class="cic-rel__pickc"><input type="checkbox" class="cic-rel__pick" id="' + box + '" data-pick="' + relEsc(kind) + '" value="' + i + '"' + (R.bulk.isPicked(kind, id) ? ' checked' : '') + '>' +
+      '<label class="screen-reader-text" for="' + box + '">Select ' + n + '</label></div>';
+  }
+
+  /**
+   * The row actions under a row's name, Open | Move to Trash (relationships-bulk.js moves it), each with the row's name as
+   * screen-reader text so every row's buttons have their own name; '' when bulkOn(kind) is false.
+   */
+  function rowActs(kind, id, name) {
+    if (!bulkOn(kind)) return '';
+    var i = relEsc(id), n = relEsc(name || '(No name)'), sr = '<span class="screen-reader-text"> ' + n + '</span>';
+    return '<div class="cic-rel__acts"><button type="button" class="button-link" data-open="' + (kind === 'orgs' ? 'org' : 'contact') + '" data-id="' + i + '">Open' + sr + '</button> | ' +
+      '<button type="button" class="button-link button-link-delete" data-trash="' + relEsc(kind) + '" data-id="' + i + '" data-name="' + n + '">Move to Trash' + sr + '</button></div>';
   }
 
   /** One Contact's row. The Organization is a button that opens its panel, when it is in the list. */

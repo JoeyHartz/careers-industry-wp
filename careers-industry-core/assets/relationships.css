@@ -51,6 +51,11 @@
 .cic-rel__main > .cic-rel__acts { margin-top: 4px; color: var(--cic-muted); opacity: 0; }
 .cic-rel__row:hover .cic-rel__acts, .cic-rel__row:focus-within .cic-rel__acts { opacity: 1; }
 .cic-rel__acts .button-link { vertical-align: middle; }
+/* While a Bulk action's route runs (relationships-bulk.js busy()): WordPress's spinner after the control pressed, kept in
+   the line; that control and Apply are aria-disabled, and a row's actions stay shown while they are busy. */
+.cic-rel__main > .cic-rel__acts[aria-busy="true"] { opacity: 1; }
+.spinner.cic-rel__spin { float: none; margin: 0 0 0 4px; vertical-align: middle; }
+#cic-rel [aria-disabled="true"], #cic-rel-panel [aria-disabled="true"] { cursor: progress; }
 @media (max-width: 782px), (hover: none) {
 	.cic-rel__main > .cic-rel__acts { opacity: 1; }
 }

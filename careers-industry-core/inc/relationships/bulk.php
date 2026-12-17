@@ -44,8 +44,10 @@ function cic_rel_bulk_reasons(): array {
 
 /**
  * Why $action can't be done to a record, or '' when it can, from its facts $f: exists, can, level, members, waiting
- * (a request to be listed waits and it isn't Listed), published, value (rel's). Gone first, then not allowed, then the
- * action's own rule. Pure.
+ * (a request to be listed waits and it isn't Listed), published (cic_org_list_blocked() has nothing against it), value
+ * (rel's). Gone first, then not allowed, then the action's own rule. A Relationship is judged by cic_rel_clean_choice(),
+ * the rule the panel's save uses: a value it changes is skipped, with the reason chosen as that save chooses its
+ * message (a Partnership level, then Prospect with Members, else you can't change it). Pure.
  */
 function cic_rel_bulk_judge( string $action, array $f ): string {
 	$why     = cic_rel_bulk_reasons();
@@ -56,11 +58,16 @@ function cic_rel_bulk_judge( string $action, array $f ): string {
 	if ( empty( $f['can'] ) ) {
 		return $why['cant'];
 	}
-	if ( 'rel' === $action && '' !== (string) ( $f['level'] ?? '' ) ) {
-		return $why['level'];
-	}
-	if ( 'rel' === $action && 'prospect' === ( $f['value'] ?? '' ) && $members > 0 ) {
-		return $why['prospect'];
+	if ( 'rel' === $action ) {
+		$value = (string) ( $f['value'] ?? '' );
+		$level = (string) ( $f['level'] ?? '' );
+		if ( cic_rel_clean_choice( $value, $level, $members ) === $value ) {
+			return '';
+		}
+		if ( '' !== $level ) {
+			return $why['level'];
+		}
+		return 'prospect' === $value && $members > 0 ? $why['prospect'] : $why['cant'];
 	}
 	if ( 'listed-on' === $action && ! empty( $f['waiting'] ) && empty( $f['published'] ) ) {
 		return $why['publish'];
@@ -134,12 +141,13 @@ function cic_rel_bulk_org( int $oid, string $action, string $value, ?array $requ
 		'level'     => $exists ? (string) cic_org_details( $oid )['level'] : '',
 		'members'   => $exists ? count( cic_org_members( $oid ) ) : 0,
 		'waiting'   => false,
-		'published' => 'publish' === get_post_status( $oid ),
+		'published' => false,
 		'value'     => $value,
 	];
 	if ( $exists && 'listed-on' === $action ) {
-		$requests     = $requests ?? cic_org_list_requests();
-		$f['waiting'] = ! (int) get_post_meta( $oid, 'cic_org_listed', true ) && ! empty( $requests[ $oid ] );
+		$requests       = $requests ?? cic_org_list_requests();
+		$f['waiting']   = ! (int) get_post_meta( $oid, 'cic_org_listed', true ) && ! empty( $requests[ $oid ] );
+		$f['published'] = '' === cic_org_list_blocked( $oid ); // published as Listed judges it, so the rule can't drift
 	}
 	$out = [
 		'id'     => $oid,

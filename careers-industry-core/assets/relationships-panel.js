@@ -221,6 +221,8 @@ function relFormValues(form) {
   var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'subs', 'events', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
   // an Organization's page for an Administrator without Manage relationships (its panel's full is false)
   var PLAIN = ['members', 'subs', 'events', 'details'];
+  // a record's kind as the lists (and cicRel.bulk) name them; Move to Trash is drawn on Organizations only for now
+  var LIST = { org: 'orgs', contact: 'contacts' };
   var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', subs: 'Proposals', events: 'Events', details: 'Details' };
   var KP = 'admin.php?page=cic-knowledge'; // the Knowledge menu's address, from this page's own
   var KPK = (R.kp && R.kp.kinds) || {};
@@ -968,15 +970,17 @@ function relFormValues(form) {
       return remember(f, on);
     }
     if (p === 'trash') {
-      // window.confirm() inside bulk.trash() is the question, so typed() isn't asked; moved: the panel closes and the list's notice (with Undo) takes the focus
-      var gone = P.id;
-      return R.bulk.trash('orgs', [P.id], d.name, function (a) {
+      // window.confirm() inside bulk.trash() is the question, so typed() isn't asked; moved: the panel closes (only while
+      // it still shows this record: another may have been opened while the route ran) and the list's notice (with Undo)
+      // takes the focus. Not moved, or an error: the panel says why while it still shows this record, else the notice does.
+      var gone = P.id, kind = P.kind, still = function () { return isOpen() && P.kind === kind && P.id === gone; };
+      return R.bulk.trash(LIST[kind], [gone], d.name || '(No name)', function (a) {
         var hit = (a.changed || []).some(function (c) { return parseInt(c.id, 10) === gone; });
-        if (hit) return close();
+        if (hit) { if (still()) close(); return; }
         var no = (a.skipped || [])[0];
-        if (isOpen() && P.id === gone) say('Not moved to the Trash: ' + (no && no.reason ? no.reason : 'you can’t change it') + '.');
-      }).catch(function (e) {
-        if (isOpen() && P.id === gone) say(e.message);
+        if (still()) say('Not moved to the Trash: ' + (no && no.reason ? no.reason : 'you can’t change it') + '.');
+      }, false, t, still).catch(function (e) {
+        if (still()) say(e.message);
       });
     }
     if (p === 'log') return reveal('log', 'cic-rel-p-tp-summary');

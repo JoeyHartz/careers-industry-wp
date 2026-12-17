@@ -156,7 +156,10 @@ test('Move to Trash from a row, from the panel and in bulk, with Undo; an Organi
 
   // a row's Move to Trash: its name in the question, the notice with Undo takes the focus
   confirmNext(page, 'Move “E2E Bulk Ibis Row” to the Trash? You can restore it from the Trash.');
-  await row(page, 'E2E Bulk Ibis Row').getByRole('button', { name: 'Move to Trash' }).click();
+  // each row's Open and Move to Trash carry its name for screen readers, so no two rows' buttons share a name
+  await expect(row(page, 'E2E Bulk Ibis Row').getByRole('button', { name: 'Open E2E Bulk Ibis Row', exact: true })).toHaveText('Open E2E Bulk Ibis Row');
+  await expect(row(page, 'E2E Bulk Ibis Row').locator('.cic-rel__acts > button')).toHaveText(['Open E2E Bulk Ibis Row', 'Move to Trash E2E Bulk Ibis Row']);
+  await row(page, 'E2E Bulk Ibis Row').getByRole('button', { name: 'Move to Trash E2E Bulk Ibis Row', exact: true }).click();
   await expect(lines(page)).toHaveText(['1 Organization moved to the Trash.']);
   await expect(page.locator('#cic-rel-notice')).toBeFocused();
   await expect(row(page, 'E2E Bulk Ibis Row')).toHaveCount(0);
@@ -214,6 +217,97 @@ test('the panel says why an Organization with a Member stays, and WordPress’s 
   expect(res.status()).toBe(409);
   await expect(page.locator('body')).toContainText('Not moved to the Trash: “E2E Bulk Lark Member” has 1 Member: move or remove them first.');
   expect((await org(request, ids[0])).status).toBe('publish');
+});
+
+/** Holds every POST ci/v1/rel/bulk until the returned release() is called. */
+async function hold(page) {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route('**/ci/v1/rel/bulk*', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+
+test('a slow Bulk action shows it is busy, and its answer reaches the list with another panel open', async ({ page, request }) => {
+  const { ids } = await seed(request, { orgs: [{ name: 'E2E Bulk Robin A' }, { name: 'E2E Bulk Robin B' }, { name: 'E2E Bulk Robin C' }, { name: 'E2E Bulk Robin D' }] });
+  const [a, b, , d] = ids;
+  await login(page, 'admin');
+  await find(page, 'E2E Bulk Robin');
+
+  // Apply: the spinner beside it, Apply aria-disabled but still focused, the bar aria-busy
+  let release = await hold(page);
+  await page.check(`#cic-rel-pick-orgs-${a}`);
+  await page.check(`#cic-rel-pick-orgs-${b}`);
+  confirmNext(page, 'Move 2 Organizations to the Trash? You can restore them from the Trash.');
+  await apply(page, 'Move to Trash');
+  await expect(page.locator('#cic-rel-bulk')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#cic-rel-bulk-apply')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#cic-rel-bulk-apply + .spinner.is-active')).toBeVisible();
+  await expect(page.locator('#cic-rel-bulk-apply')).toBeFocused();
+  await expect(page.locator('#cic-rel-bulk-apply + .spinner')).toHaveText('');
+  // another row's panel opened while it runs: the answer still draws the notice with Undo, and the focus stays in the panel
+  const panel = await openPanel(page, 'E2E Bulk Robin C');
+  release();
+  await expect(lines(page)).toHaveText(['2 Organizations moved to the Trash.']);
+  await expect(page.locator('#cic-rel-notice [data-undo]')).toHaveCount(1);
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Bulk Robin C');
+  await expect(page.locator('#cic-rel-notice')).not.toBeFocused();
+  await expect(page.locator('#cic-rel-bulk')).not.toHaveAttribute('aria-busy', /./);
+  await expect(page.locator('#cic-rel-bulk-apply')).not.toHaveAttribute('aria-disabled', /./);
+  await expect(page.locator('#cic-rel .spinner')).toHaveCount(0);
+  expect((await org(request, a)).status).toBe('trash');
+  expect((await org(request, b)).status).toBe('trash');
+  await panel.locator('[data-p="close"]').first().click();
+  await expect(panel).toBeHidden();
+  await page.locator('#cic-rel-notice [data-undo]').click();
+  await expect(lines(page)).toHaveText(['2 Organizations restored.']);
+  await page.unroute('**/ci/v1/rel/bulk*');
+
+  // the panel's Move to Trash: busy at its button; closed, and another panel opened, before the answer: that one stays open
+  release = await hold(page);
+  await openPanel(page, 'E2E Bulk Robin D');
+  confirmNext(page, 'Move “E2E Bulk Robin D” to the Trash? You can restore it from the Trash.');
+  const btn = panel.locator('[data-p="trash"]');
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-disabled', 'true');
+  await expect(btn).toBeFocused();
+  await expect(panel.locator('[data-p="trash"] + .spinner.is-active')).toBeVisible();
+  await expect(panel.locator('[aria-busy="true"]:has([data-p="trash"])')).toHaveCount(1);
+  await panel.locator('[data-p="close"]').first().click();
+  await expect(panel).toBeHidden();
+  await openPanel(page, 'E2E Bulk Robin C');
+  release();
+  await expect(lines(page)).toHaveText(['1 Organization moved to the Trash.']);
+  await expect(page.locator('#cic-rel-notice [data-undo]')).toHaveCount(1);
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Bulk Robin C');
+  expect((await org(request, d)).status).toBe('trash');
+  await page.unroute('**/ci/v1/rel/bulk*');
+});
+
+test('the panel asks about an Organization with no name as (No name)', async ({ page, request }) => {
+  const { ids } = await seed(request, { orgs: [{ name: 'E2E Bulk Nameless' }] });
+  await login(page, 'admin');
+  await find(page, 'E2E Bulk Nameless');
+  // the panel's record comes back without a name, as a nameless Organization's does
+  await page.route(`**/ci/v1/rel/org/${ids[0]}*`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), name: '' } });
+  });
+  await row(page, 'E2E Bulk Nameless').locator('.cic-rel__name').click();
+  const panel = page.locator('#cic-rel-panel');
+  const t = panel.locator('[data-fold="details"] .cic-rel-p__ft');
+  await expect(t).toBeVisible();
+  if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
+  confirmNext(page, 'Move “(No name)” to the Trash? You can restore it from the Trash.');
+  await panel.locator('[data-p="trash"]').click();
+  await expect(panel).toBeHidden();
+  await expect(lines(page)).toHaveText(['1 Organization moved to the Trash.']);
+  expect((await org(request, ids[0])).status).toBe('trash');
 });
 
 test('the Trash isn’t emptied on its own, and the list links to it', async ({ page, request }) => {
@@ -333,7 +427,7 @@ test('the list with rows picked and a notice showing is accessible, and fits 320
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(page.locator('#cic-rel-bulk')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await expect(row(page, 'E2E Bulk Tern A').getByRole('button', { name: 'Move to Trash' })).toHaveCSS('opacity', '1');
+  await expect(row(page, 'E2E Bulk Tern A').getByRole('button', { name: 'Move to Trash E2E Bulk Tern A', exact: true })).toHaveCSS('opacity', '1');
   expect(await axe()).toEqual([]);
 });
 
@@ -345,7 +439,7 @@ test('an Administrator without Manage relationships: no Relationship actions, Mo
   await expect(page.locator('#cic-rel-bulk-action option')).toHaveText(['Bulk actions', 'Turn Listed on', 'Turn Listed off', 'Put In the Strip', 'Take out of the Strip', 'Move to Trash']);
 
   confirmNext(page, 'Move “E2E Bulk Pika A” to the Trash? You can restore it from the Trash.');
-  await row(page, 'E2E Bulk Pika A').getByRole('button', { name: 'Move to Trash' }).click();
+  await row(page, 'E2E Bulk Pika A').getByRole('button', { name: 'Move to Trash E2E Bulk Pika A', exact: true }).click();
   await expect(lines(page)).toHaveText(['1 Organization moved to the Trash.']);
   expect((await org(request, ids[0])).status).toBe('trash');
 
