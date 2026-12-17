@@ -92,7 +92,7 @@ Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
 
 | Feature | Source paths | Specs | Version |
 | --- | --- | --- | --- |
-| Accounts | careers-industry-core/inc/accounts/** | 04-accounts, 05-permissions | 1.2.0 |
+| Accounts | careers-industry-core/inc/accounts/** | 04-accounts, 05-permissions, 60-account-overview | 1.2.0 |
 | Events | careers-industry-core/inc/events/**, careers-industry-core/inc/{events,ics}.php, careers-industry/inc/event-page.php | 33-site-events, 34-event-sign-ups, 36-series-and-site-calendar, 46-event-plans | 1.0.0 |
 | Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.4 |
 | Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.4 |

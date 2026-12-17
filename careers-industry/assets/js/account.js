@@ -352,7 +352,7 @@
   }
   function sec(h2, intro, inner, priv) { return '<section class="ac-sec' + (priv ? ' ph-no-capture" data-ci-private>' : '">') + '<h2>' + h2 + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + inner + '</section>'; }
   function empty(t, d, btn) { return '<div class="ac-empty"><b>' + t + '</b>' + (d ? '<p style="margin:0">' + d + '</p>' : '') + (btn ? '<div style="margin-top:12px">' + btn + '</div>' : '') + '</div>'; }
-  function stat(v, label, sub, href) { return '<a class="ac-stat" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
+  function stat(v, label, sub, href, due) { return '<a class="ac-stat' + (due ? ' is-due' : '') + '" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
 
   /* My Expo next to the other sign-ups (spec 38): a card linking to the My Expo page, once GET /expo/me says the person
      takes part in the current Expo, until the Expo ends. Asked once per page load; nothing shows while it's on its way or if it fails. */
@@ -440,6 +440,16 @@
     return '<div class="ac-item"><div><div class="meta"><b>' + esc(e.when) + '</b>' + (e.loc ? '<span class="muted">' + esc(e.loc) + '</span>' : '') + '</div><h3>' + esc(e.title) + '</h3><p class="muted">' + e.confirmed + (e.cap ? ' of ' + e.cap : '') + ' signed up' + (e.waitlist ? ' · ' + e.waitlist + ' on the waitlist' : '') + (full ? ' · full' : '') + '</p></div>' +
       '<div class="ac-acts"><a class="btn" href="' + esc(e.url) + '">People &amp; check-in ' + ARR + '</a></div></div>';
   }
+  /* WordPress Home's Coming up and My tasks rows (GET me/admin's coming.rows and tasks.rows), in the account page's look. */
+  function comingRow(r) {
+    return '<div class="ac-item"><div><div class="meta"><b>' + esc(r.day) + (r.time ? ' · ' + esc(r.time) : '') + '</b><span class="muted">' + esc(r.kind) + '</span></div>' +
+      '<h3><a class="link" href="' + esc(r.url) + '">' + esc(r.title) + '</a></h3>' + (r.people == null ? '' : '<p class="muted">' + (r.people === 1 ? '1 person' : esc(r.people) + ' people') + '</p>') + '</div></div>';
+  }
+  var URGENCY = { overdue: 'pending', today: 'confirmed', later: 'closed' }; // the pill for a task's due line: orange, navy, grey
+  function taskRow(t) {
+    return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + (URGENCY[t.urgency] || 'closed') + '">' + esc(t.line) + '</span>' + (t.about ? '<span class="muted">' + esc(t.about) + '</span>' : '') + '</div>' +
+      '<h3><a class="link" href="' + esc(t.url) + '">' + esc(t.title) + '</a></h3></div></div>';
+  }
   function inqRow(q) { return '<div class="ac-item"><div><div class="meta"><span class="muted">' + esc(ago(q.at)) + '</span></div><h3>' + esc(q.title) + '</h3></div><div class="ac-acts"><a class="chip" href="' + esc(q.url) + '">Open</a></div></div>'; }
   function adminTab(t) {
     if (!A) return '<p class="muted">Loading the dashboard…</p>';
@@ -464,17 +474,18 @@
     if (t === 'tools') {
       return sec('<i>Shortcuts</i>', 'The WordPress screens you use most.', '<div class="ac-tools">' + links.map(function (l) { return '<a href="' + esc(l[2]) + '"><b>' + esc(l[0]) + ' ' + ARR + '</b><span>' + esc(l[1]) + '</span></a>'; }).join('') + '</div>');
     }
-    // overview
-    var ac = A.accounts, m = A.measures;
-    var oldest = q[0] ? 'oldest ' + ago(q[0].since) : 'all caught up';
-    var signups = ev.reduce(function (s, e) { return s + e.confirmed; }, 0);
-    return '<div class="ac-stats">' + stat(q.length, 'To review', oldest, '#review') + stat(adv.pending.length, 'Advising requests', adv.pending.length ? 'waiting to confirm' : adv.upcoming.length + ' booked ahead', '#advising') +
-      stat(A.inquiries.month, 'Inquiries', 'last 30 days', '#advising') + stat(signups, 'Event sign-ups', ev.length + (ev.length === 1 ? ' upcoming event' : ' upcoming events'), '#events') + '</div>' +
+    // overview: WordPress Home's Needs attention, Coming up and My tasks (the same data), then the account page's own sections
+    var ac = A.accounts, m = A.measures, at = A.attention || [], co = A.coming || { rows: [], all: '' }, tk = A.tasks;
+    var allEv = esc(co.all);
+    return '<section id="ac-attn" aria-labelledby="ac-attn-h"><h2 class="screen-reader-text" id="ac-attn-h">Needs attention</h2><div class="ac-stats">' +
+        at.map(function (c) { return stat(esc(c.n), c.label, c.sub, esc(c.tab ? '#' + c.tab : c.url), c.n > 0); }).join('') + '</div></section>' +
       '<div class="ac-two">' +
         sec('Needs your <i>decision</i>', q.length ? 'Oldest first.' : '', q.length ? '<div class="ac-list">' + q.slice(0, 5).map(qRow).join('') + '</div>' + (q.length > 5 ? '<p style="margin:16px 0 0"><a class="link" href="#review">All ' + q.length + ' ' + ARR + '</a></p>' : '') : empty('All caught up.', 'Nothing is waiting for a decision.', '')) +
-        sec('This <i>week</i>', '', (adv.pending.length || adv.upcoming.length ? '<div class="ac-list">' + adv.pending.slice(0, 3).map(function (a) { return advRow(a, true); }).join('') + adv.upcoming.filter(function (a) { return a.start < Date.now() / 1000 + 7 * 86400; }).slice(0, 3).map(function (a) { return advRow(a, false); }).join('') + '</div>' : '') +
-          (ev.length ? '<div class="ac-list" style="margin-top:20px">' + ev.slice(0, 3).map(evRow).join('') + '</div>' : '') + (!adv.pending.length && !adv.upcoming.length && !ev.length ? empty('A quiet week.', 'No advising or event sign-ups coming up.', '') : '')) +
+        '<div id="ac-coming">' + sec('Coming <i>up</i>', '', co.rows.length ? '<div class="ac-list">' + co.rows.map(comingRow).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="' + allEv + '">All events ' + ARR + '</a></p>' :
+          empty('No Events, Expo or Advising appointments coming up.', '', '<a class="btn" href="' + allEv + '">All events ' + ARR + '</a>')) + '</div>' +
       '</div>' +
+      (tk ? '<div id="ac-tasks">' + sec('My <i>tasks</i>', '', tk.rows.length ? '<div class="ac-list">' + tk.rows.map(taskRow).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="' + esc(tk.all) + '">All my tasks' + (tk.due > 6 ? ' (' + esc(tk.due) + ' due)' : '') + ' ' + ARR + '</a></p>' :
+        empty('Nothing due this week.', '', '<a class="btn" href="' + esc(tk.all) + '">All my tasks ' + ARR + '</a>')) + '</div>' : '') +
       '<div class="ac-two">' +
         sec('<i>Accounts</i>', ac.new + ' approved in the last 30 days.', '<dl class="ac-dl">' + [['Students', ac.students], ['Faculty', ac.faculty], ['Partners', ac.partners], ['Alumni', ac.alumni]].map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl><p style="margin:16px 0 0"><a class="link" href="' + esc(links[0][2]) + '">Accounts ' + ARR + '</a></p>') +
         sec('Measures of <i>success</i>', 'Since ' + esc(m.since || 'August 1') + '.', '<dl class="ac-dl">' + (m.rows || []).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(String(x[1])) + '</dd></div>'; }).join('') + '</dl><p style="margin:16px 0 0"><a class="link" href="' + esc(links[1][2]) + '">Reports ' + ARR + '</a></p>') +
