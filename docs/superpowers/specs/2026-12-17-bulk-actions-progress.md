@@ -63,3 +63,35 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `trash.php` already restores Contacts in their old status; Contacts' keep-trash is `cic_contact_keep_trash()` (unchanged).
 - The panel's trash branch takes the kind from the open record; the button is drawn only on Organization panels (`trashBtn()` in `relationships-panel.js`).
 - Spec 57's helpers (`bulk-reset`, `bulk-seed`, `bulk-org`, `bulk-trash-age`) are in `tests/e2e/mu-plugins/ci-e2e.php`; extend them for Contacts. Restart the e2e site before running spec 43 when other runs left trashed Organizations.
+
+## Phase 2: Contacts: bulk actions, row actions and Trash
+
+- Date: 2026-12-17
+- Pull request: pending
+- Status: IN PROGRESS
+
+### Shipped
+
+- (in progress) `POST ci/v1/rel/bulk` takes `kind: contact` with Add tag, Remove tag, Set Organization and Move to Trash.
+
+### Rulings
+
+- See the plan's Rulings 1–9 (docs/superpowers/plans/2026-12-17-bulk-actions-phase-2-contacts.md); session Rulings are added when the phase finishes.
+
+### Parked or left over
+
+- none yet
+
+### For the next phase
+
+- none yet
+
+### Resume
+
+- Branch: claude/bulk-actions-phase-2-contacts
+- Plan: docs/superpowers/plans/2026-12-17-bulk-actions-phase-2-contacts.md
+- Base: e218639705e06acdc075497d6966d5cfe3ad84cf
+- Pull request: none
+- Task 1: complete (644234d..ddc6dcd, review clean)
+- Checked at ddc6dcd: `php dev/checks.php` — 4347 passed
+- Next: Task 2
