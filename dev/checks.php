@@ -4267,7 +4267,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, bulk, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'bulk', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -5653,14 +5653,14 @@ foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir 
 		}
 	}
 }
-check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/rest.php' ] === $rrIn );
+check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php and, for Bulk actions, bulk.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/bulk.php', 'careers-industry-core/inc/relationships/rest.php' ] === ( function ( $l ) { sort( $l ); return $l; } )( $rrIn ) );
 
 // ---------- Relationships: the Organizations page (lists and search) ----------
 $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, trash, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, bulk, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'bulk', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 $rpTabs = fn_body( "$core/admin-menu.php", 'cic_orgs_tabs' );
 check( 'rel page: Partners\' tabs are Organizations, Contacts, Tasks, Proposals, Import and export, Settings, the relationship tabs only with cic_rel_can()', false !== strpos( $rpTabs, '$rel  = cic_rel_can();' ) && false !== strpos( $rpTabs, "'orgs' !== \$k && ( ! \$needs || \$rel )" ) && false !== strpos( $rpTabs, "array_flip( [ 'orgs', 'contacts', 'tasks' ] )" ) && (bool) preg_match( "/const CIC_REL_APP_TABS = \[\s*'orgs'     => \[ 'Organizations', false \],\s*'contacts' => \[ 'Contacts', true \],\s*'tasks'    => \[ 'Tasks', true \],\s*'io'       => \[ 'Import and export', true \],\s*\];/", $rpSrc ) );
@@ -7712,6 +7712,97 @@ $slSave = fn_body( "$core/accounts/orgs.php", 'cic_org_save_public_fields' );
 check( 'edit screen: cic_org_save_public_fields sets Listed and In the Strip through the shared functions, not by hand', false !== strpos( $slSave, "\$listed = cic_org_set_listed( \$id, ! empty( \$_POST['cic_org_listed'] ) );" ) && false !== strpos( $slSave, "cic_org_set_strip( \$id, ! empty( \$_POST['cic_org_strip'] ) );" ) && false === strpos( $slSave, "'cic_org_list_req'" ) && false === strpos( $slSave, 'cic_org_list_decide(' ) && false === strpos( $slSave, "update_post_meta( \$id, 'cic_org_strip'" ) );
 check( 'edit screen: a refused Listed keeps both flashes word for word, the blocked one for cic_org_list_blocked', in_order( strpos( $slSave, "if ( is_wp_error( \$listed ) && 'cic_org_list_blocked' === \$listed->get_error_code() ) {" ), strpos( $slSave, "cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( \$id ) . ' The Member’s request is still waiting.' );" ), strpos( $slSave, '} elseif ( is_wp_error( $listed ) ) {' ), strpos( $slSave, "cic_flash( 'warning', 'Not Listed: ' . \$listed->get_error_message() );" ) ) );
 check( 'edit screen: the save still logs org_public_saved and busts the site data after Listed and In the Strip', in_order( strpos( $slSave, 'cic_org_set_listed(' ), strpos( $slSave, 'cic_org_set_strip(' ), strpos( $slSave, "cic_log( 'org_public_saved', \$id, get_the_title( \$id ) );" ), strrpos( $slSave, 'cic_bust_site_data();' ) ) );
+
+// Bulk actions (relationships/bulk.php): POST rel/bulk and rel/untrash change many Organizations the way one is changed, and say which weren't
+$bkFile = "$core/relationships/bulk.php";
+$bkSrc  = (string) @file_get_contents( $bkFile );
+check( 'bulk: relationships/bulk.php exists', '' !== $bkSrc );
+check( 'bulk: the loader loads bulk right after rest', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), "'contacts-admin', 'rest', 'bulk', 'page' ]" ) );
+$bkCfg = fn_body( "$core/relationships/page.php", 'cic_rel_page_config' );
+check( 'bulk: the page config has the Trash link and the most a bulk action takes', false !== strpos( $bkCfg, "'trashUrl'    => admin_url( 'edit.php?post_type=ci_org&post_status=trash' )," ) && false !== strpos( $bkCfg, "'bulkMax'     => cic_rel_bulk_max()," ) );
+if ( '' !== $bkSrc ) {
+	lift( "$core/relationships/trash.php", 'cic_org_members_reason' );
+	foreach ( [ 'cic_rel_bulk_max', 'cic_rel_bulk_kinds', 'cic_rel_bulk_reasons', 'cic_rel_bulk_judge', 'cic_rel_bulk_input' ] as $fn ) lift( $bkFile, $fn );
+	check( 'bulk: at most 5000 at once', 5000 === cic_rel_bulk_max() );
+	$bkWhy = cic_rel_bulk_reasons();
+	check( 'bulk: the skip reasons are the Wording\'s, word for word', [ 'no longer exists', 'you can’t change it', 'is a Partner while it has a Partnership level', 'has Members, so it can’t be a Prospect', 'isn’t published: publish it, then turn Listed on' ] === array_values( $bkWhy ) );
+	$bkF = fn( array $f = [] ) => $f + [ 'exists' => true, 'can' => true, 'level' => '', 'members' => 0, 'waiting' => false, 'published' => true, 'value' => '' ];
+	$bkCases = [
+		[ 'gone beats not allowed', 'rel', [ 'exists' => false, 'can' => false, 'level' => 'Gold' ], 'no longer exists' ],
+		[ 'gone on a trash', 'trash', [ 'exists' => false, 'members' => 2 ], 'no longer exists' ],
+		[ 'not allowed beats the Partnership level', 'rel', [ 'can' => false, 'level' => 'Gold', 'value' => 'prospect', 'members' => 2 ], 'you can’t change it' ],
+		[ 'not allowed beats Members on a trash', 'trash', [ 'can' => false, 'members' => 2 ], 'you can’t change it' ],
+		[ 'not allowed beats Listed refused', 'listed-on', [ 'can' => false, 'waiting' => true, 'published' => false ], 'you can’t change it' ],
+		[ 'not allowed on Strip', 'strip-on', [ 'can' => false ], 'you can’t change it' ],
+		[ 'rel with a Partnership level: Partner stays (before Prospect with Members)', 'rel', [ 'level' => 'Gold', 'value' => 'prospect', 'members' => 2 ], 'is a Partner while it has a Partnership level' ],
+		[ 'rel with a level to Dormant', 'rel', [ 'level' => 'Silver', 'value' => 'dormant' ], 'is a Partner while it has a Partnership level' ],
+		[ 'rel Prospect with Members', 'rel', [ 'value' => 'prospect', 'members' => 1 ], 'has Members, so it can’t be a Prospect' ],
+		[ 'rel Prospect without Members', 'rel', [ 'value' => 'prospect' ], '' ],
+		[ 'rel Dormant with Members', 'rel', [ 'value' => 'dormant', 'members' => 3 ], '' ],
+		[ 'rel Engaged with Members', 'rel', [ 'value' => 'engaged', 'members' => 3 ], '' ],
+		[ 'Listed on, a request waiting, a Draft', 'listed-on', [ 'waiting' => true, 'published' => false ], 'isn’t published: publish it, then turn Listed on' ],
+		[ 'Listed on, a request waiting, Published', 'listed-on', [ 'waiting' => true ], '' ],
+		[ 'Listed on, no request waiting, a Draft', 'listed-on', [ 'published' => false ], '' ],
+		[ 'Listed off, a request waiting, a Draft', 'listed-off', [ 'waiting' => true, 'published' => false ], '' ],
+		[ 'trash with 1 Member', 'trash', [ 'members' => 1 ], 'has 1 Member: move or remove them first' ],
+		[ 'trash with 2 Members', 'trash', [ 'members' => 2 ], 'has 2 Members: move or remove them first' ],
+		[ 'trash without Members', 'trash', [], '' ],
+		[ 'trash ignores a Partnership level', 'trash', [ 'level' => 'Gold' ], '' ],
+		[ 'untrash in the Trash', 'untrash', [ 'members' => 2 ], '' ],
+		[ 'untrash not in the Trash', 'untrash', [ 'exists' => false ], 'no longer exists' ],
+		[ 'untrash without delete_post', 'untrash', [ 'can' => false ], 'you can’t change it' ],
+		[ 'Strip on', 'strip-on', [ 'members' => 2, 'level' => 'Gold', 'waiting' => true, 'published' => false ], '' ],
+		[ 'Strip off', 'strip-off', [ 'members' => 2 ], '' ],
+	];
+	foreach ( $bkCases as [ $label, $act, $f, $want ] ) check( "bulk judge: $label", $want === cic_rel_bulk_judge( $act, $bkF( $f ) ) );
+	$bkBad = fn( $r, string $msg ) => $r instanceof WP_Error && 'cic_rel_bulk_bad' === $r->get_error_code() && $msg === $r->get_error_message() && [ 'status' => 400 ] === $r->d;
+	$bkChoose = 'Choose a bulk action first.';
+	$bkSelect = 'Select at least one row first.';
+	check( 'bulk input: an unknown kind is refused (contact is phase 2\'s; the lists\' orgs isn\'t the route\'s)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contact', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'orgs', 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => [ 'org' ], 'action' => 'trash', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: an unknown or missing action is refused, untrash and delete too', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'delete', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'untrash', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => '', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: rel needs Prospect, Engaged or Dormant (never Partner)', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'partner', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'ids' => [ 1 ] ] ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'Engaged', 'ids' => [ 1 ] ] ), $bkChoose ) );
+	check( 'bulk input: the kind and action are checked before the ids', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'x', 'ids' => [] ] ), $bkChoose ) );
+	check( 'bulk input: no ids, or none that is a number above 0', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [] ] ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash' ] ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => '5' ] ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [ 0, '0', 'x', [ 5 ], null, true ] ] ), $bkSelect ) );
+	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'dormant', 'ids' => [ '3', 3, 5, 0, '5', 'x', 9 ] ] );
+	check( 'bulk input: ids are absint\'d, zeros dropped, duplicates dropped, in the order they came', [ 'kind' => 'org', 'action' => 'rel', 'value' => 'dormant', 'ids' => [ 3, 5, 9 ] ] === $bkR );
+	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'strip-on', 'value' => 'prospect', 'ids' => [ 4 ] ] );
+	check( 'bulk input: a value is only rel\'s', is_array( $bkR ) && '' === $bkR['value'] && 'strip-on' === $bkR['action'] );
+	check( 'bulk input: every Organization action is taken', 6 === count( array_filter( [ 'listed-on', 'listed-off', 'strip-on', 'strip-off', 'trash' ], fn( $a ) => is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => $a, 'ids' => [ 1 ] ] ) ) ) ) + ( is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'rel', 'value' => 'prospect', 'ids' => [ 1 ] ] ) ) ? 1 : 0 ) );
+	check( 'bulk input: 5000 ids are taken', is_array( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => range( 1, 5000 ) ] ) ) );
+	check( 'bulk input: 5001 ids are too many', $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => range( 1, 5001 ) ] ), 'Too many at once: choose 5000 or fewer.' ) );
+	check( 'bulk input: the cap counts ids after duplicates go', [ 1, 2 ] === ( cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => array_merge( array_fill( 0, 6000, 1 ), [ 2 ] ) ] )['ids'] ?? null ) );
+	$bkR = cic_rel_bulk_input( [ 'kind' => 'org', 'action' => 'trash', 'ids' => [ 7, 7 ] ], true );
+	check( 'bulk input: untrash takes a kind and ids, with no action of its own', [ 'kind' => 'org', 'action' => 'untrash', 'value' => '', 'ids' => [ 7 ] ] === $bkR );
+	check( 'bulk input: untrash has the same errors and cap', $bkBad( cic_rel_bulk_input( [ 'kind' => 'contact', 'ids' => [ 7 ] ], true ), $bkChoose ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => [] ], true ), $bkSelect ) && $bkBad( cic_rel_bulk_input( [ 'kind' => 'org', 'ids' => range( 1, 5001 ) ], true ), 'Too many at once: choose 5000 or fewer.' ) );
+	check( 'bulk kinds: Organizations only for now, as ci_org through cic_rel_bulk_org', [ 'org' ] === array_keys( cic_rel_bulk_kinds() ) && 'ci_org' === cic_rel_bulk_kinds()['org']['type'] && 'cic_rel_bulk_org' === cic_rel_bulk_kinds()['org']['one'] );
+	// The routes and one record, from the source
+	$bkReg = fn_body( $bkFile, 'cic_rel_bulk_routes' );
+	check( 'bulk routes: registered on rest_api_init', false !== strpos( $bkSrc, "add_action( 'rest_api_init', 'cic_rel_bulk_routes' );" ) );
+	foreach ( [ '/rel/bulk' => 'cic_rel_bulk_route', '/rel/untrash' => 'cic_rel_untrash_route' ] as $bkPath => $bkCb ) {
+		$bkOne = block( $bkReg, "'$bkPath'", '[' );
+		check( "bulk routes: POST $bkPath, signed-in Administrators only (cic_rel_rest_read), answered by $bkCb", false !== strpos( $bkReg, "\$ns,\n\t\t'$bkPath'," ) && false !== strpos( $bkOne, "'methods'             => 'POST'," ) && false !== strpos( $bkOne, "'permission_callback' => 'cic_rel_rest_read'," ) && false !== strpos( $bkOne, "'callback'            => '$bkCb'," ) );
+	}
+	check( 'bulk routes: in ci/v1', false !== strpos( $bkReg, "\$ns = 'ci/v1';" ) );
+	$bkRoute = fn_body( $bkFile, 'cic_rel_bulk_route' );
+	$bkUn    = fn_body( $bkFile, 'cic_rel_untrash_route' );
+	$bkOrg   = fn_body( $bkFile, 'cic_rel_bulk_org' );
+	check( 'bulk route: checks the request, answers errors and the result through cic_rel_private()', in_order( strpos( $bkRoute, 'cic_rel_bulk_input(' ), strpos( $bkRoute, 'return cic_rel_private( $in );' ), strrpos( $bkRoute, "return cic_rel_private(\n\t\t[" ) ) );
+	check( 'bulk route: asks for the waiting requests once, not per record', 1 === substr_count( $bkRoute, 'cic_org_list_requests()' ) && in_order( strpos( $bkRoute, 'cic_org_list_requests()' ), strpos( $bkRoute, 'foreach ( $in[\'ids\'] as $id )' ) ) );
+	check( 'bulk route: answers kind, action, changed, same and skipped', (bool) preg_match( "/'kind'\s+=> \\\$in\['kind'\],\s*'action'\s+=> \\\$in\['action'\],\s*'changed'\s+=> \\\$changed,\s*'same'\s+=> \\\$same,\s*'skipped'\s+=> \\\$skipped,/", $bkRoute ) );
+	check( 'untrash route: checks the request as an untrash, answers through cic_rel_private()', in_order( strpos( $bkUn, 'cic_rel_bulk_input(' ), strpos( $bkUn, 'return cic_rel_private( $in );' ), strrpos( $bkUn, "return cic_rel_private(\n\t\t[" ) ) && false !== strpos( $bkUn, "],\n\t\ttrue\n\t);" ) );
+	check( 'untrash route: only a record in the Trash of the kind\'s type, with delete_post for it, through cic_rel_bulk_judge, restored by wp_untrash_post()', false !== strpos( $bkUn, "'trash' === get_post_status( \$id ) && \$type === get_post_type( \$id )" ) && false !== strpos( $bkUn, "current_user_can( 'delete_post', \$id )" ) && in_order( strpos( $bkUn, "cic_rel_bulk_judge(\n\t\t\t'untrash'," ), strpos( $bkUn, 'wp_untrash_post( $id )' ) ) );
+	check( 'bulk org: a record the page shows (not in the Trash, not an auto-draft)', false !== strpos( $bkOrg, "cic_rel_is( \$oid, 'ci_org' )" ) );
+	check( 'bulk org: rel needs Manage relationships and edit_post; Listed and Strip edit_post; trash delete_post', false !== strpos( $bkOrg, "current_user_can( 'delete_post', \$oid )" ) && false !== strpos( $bkOrg, "current_user_can( 'edit_post', \$oid ) && ( 'rel' !== \$action || cic_rel_can() )" ) && false !== strpos( $bkOrg, "'trash' === \$action ? current_user_can( 'delete_post', \$oid ) :" ) );
+	check( 'bulk org: the level from cic_org_details() and the Members counted once for the facts (and again only after a refused trash)', false !== strpos( $bkOrg, "cic_org_details( \$oid )['level']" ) && 2 === substr_count( $bkOrg, 'count( cic_org_members( $oid ) )' ) && 1 === substr_count( $bkOrg, 'cic_org_details(' ) );
+	check( 'bulk org: judged before anything is changed', in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'cic_rel_set(' ) ) && in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'wp_trash_post(' ) ) && in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'cic_org_set_listed(' ) ) && in_order( strpos( $bkOrg, 'cic_rel_bulk_judge( $action, $f )' ), strpos( $bkOrg, 'cic_org_set_strip(' ) ) );
+	check( 'bulk org: rel goes through cic_rel_clean_choice() and cic_rel_set(), as the panel\'s save does', false !== strpos( $bkOrg, "cic_rel_set( \$oid, cic_rel_clean_choice( \$value, \$f['level'], \$f['members'] ) )" ) );
+	check( 'bulk org: Listed and In the Strip through the edit screen\'s functions, a change logged as its save is', false !== strpos( $bkOrg, "cic_org_set_listed( \$oid, 'listed-on' === \$action )" ) && false !== strpos( $bkOrg, "cic_org_set_strip( \$oid, 'strip-on' === \$action )" ) && false !== strpos( $bkOrg, "cic_log( 'org_public_saved', \$oid, get_the_title( \$oid ) );" ) );
+	check( 'bulk org: a Listed refused for not being published says so; another refusal gives its message', false !== strpos( $bkOrg, "'cic_org_list_blocked' === \$done->get_error_code() ? \$why['publish'] : \$done->get_error_message()" ) );
+	check( 'bulk org: trash moves to the Trash with wp_trash_post(); a refusal is the Members reason, counted again', in_order( strpos( $bkOrg, 'if ( ! wp_trash_post( $oid ) ) {' ), strpos( $bkOrg, '= count( cic_org_members( $oid ) );' ), strpos( $bkOrg, 'cic_org_members_reason( $k )' ) ) );
+	check( 'bulk org: never trashes where WordPress would delete for good instead (EMPTY_TRASH_DAYS 0)', in_order( strpos( $bkOrg, "defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS" ), strpos( $bkOrg, 'wp_trash_post(' ) ) );
+	check( 'bulk: nothing is deleted for good', false === strpos( $bkSrc, 'wp_delete_post(' ) );
+	check( 'bulk: names decoded, (No name) for an empty one, \'\' when there is no record', false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), 'wp_specialchars_decode( cic_ptitle( $id ), ENT_QUOTES )' ) && false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), "'(No name)'" ) );
+}
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

@@ -59,7 +59,7 @@ foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'extern
 	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 }
 require_once CIC_DIR . 'inc/coming-soon.php';
-foreach ( [ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' ] as $cic_part ) {
+foreach ( [ 'core', 'relationship', 'contacts', 'trash', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'bulk', 'page' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/relationships/' . $cic_part . '.php';
 }
 foreach ( [ 'schema', 'events', 'sessions', 'notify', 'reviewers', 'change', 'lifecycle', 'survey', 'rest', 'admin' ] as $cic_part ) {

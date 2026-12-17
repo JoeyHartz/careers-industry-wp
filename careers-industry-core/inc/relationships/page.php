@@ -41,7 +41,7 @@ function cic_rel_app_here( string $hook ): bool {
 	return 'toplevel_page_cic-events' === $hook && 'plans' === $tab && cic_rel_can();
 }
 
-/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff), the Events and Expos a task can be about (events, expos), and feed, which is true (the calendar link route exists), and plans (the self-ticking checks and the Plan templates as { id, title }), and for the Knowledge tab kp (the kinds, and the Events and Expos a page can link to). */
+/** What the script needs before it runs, as window.cicRel: the routes, the vocabularies, and for tasks the signed-in person (me), who can be assigned (staff), the Events and Expos a task can be about (events, expos), and feed, which is true (the calendar link route exists), trashUrl (the Organizations in the Trash) and bulkMax (the most one Bulk action takes), and plans (the self-ticking checks and the Plan templates as { id, title }), and for the Knowledge tab kp (the kinds, and the Events and Expos a page can link to). */
 function cic_rel_page_config(): array {
 	return [
 		'rest'        => esc_url_raw( rest_url( 'ci/v1/' ) ),
@@ -62,6 +62,8 @@ function cic_rel_page_config(): array {
 		'expos'       => cic_task_expos(),
 		'feed'        => true,
 		'full'        => cic_rel_can(),
+		'trashUrl'    => admin_url( 'edit.php?post_type=ci_org&post_status=trash' ),
+		'bulkMax'     => cic_rel_bulk_max(),
 		'plans'       => [
 			'checks'    => CIC_PLAN_CHECKS,
 			'templates' => array_map(
