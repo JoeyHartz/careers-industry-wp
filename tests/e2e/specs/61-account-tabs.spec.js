@@ -34,9 +34,9 @@ async function inquiry(request, title, status, ago) {
 test('Recent inquiries: New ones first, oldest first, each with a New pill, under Home’s New Inquiries number', async ({ page, request }) => {
   const ids = {
     oldest: await inquiry(request, 'oldest', 'new', 400),
-    middle: await inquiry(request, 'middle & <b>bold</b>', 'new', 300),
+    middle: await inquiry(request, 'middle & "quoted" <b>bold</b>', 'new', 300),
     newest: await inquiry(request, 'newest', 'new', 200),
-    answered: await inquiry(request, 'answered', 'replied', 0),
+    answered: await inquiry(request, 'answered', 'replied', -1), // dated tomorrow, so it is the newest answered one on any site
   };
   await login(page, 'admin');
   await page.goto(HOME);
@@ -49,7 +49,7 @@ test('Recent inquiries: New ones first, oldest first, each with a New pill, unde
   await expect(sec.locator('> p.muted').first()).toHaveText(n + ' not answered yet. Replies go by email; these open the full message.');
   const rows = sec.locator('.ac-item');
   const titles = (await rows.locator('h3').allInnerTexts()).map((t) => t.trim());
-  expect(titles.slice(0, 3)).toEqual(['E2E Inquiry Account oldest', 'E2E Inquiry Account middle & <b>bold</b>', 'E2E Inquiry Account newest']);
+  expect(titles.slice(0, 3)).toEqual(['E2E Inquiry Account oldest', 'E2E Inquiry Account middle & "quoted" <b>bold</b>', 'E2E Inquiry Account newest']);
   await expect(rows.nth(1).locator('h3 b')).toHaveCount(0); // the title's markup shows as text
 
   // every row with a New pill comes before every row without one
@@ -66,7 +66,7 @@ test('Recent inquiries: New ones first, oldest first, each with a New pill, unde
     expect(titles.indexOf('E2E Inquiry Account answered')).toBe(n); // the newest answered one comes straight after the New ones
   }
 
-  const open = sec.getByRole('link', { name: 'Open E2E Inquiry Account middle & <b>bold</b>', exact: true });
+  const open = sec.getByRole('link', { name: 'Open E2E Inquiry Account middle & "quoted" <b>bold</b>', exact: true });
   await expect(open).toHaveText('Open');
   await expect(open).toHaveAttribute('href', new RegExp('post\\.php\\?post=' + ids.middle + '&action=edit$'));
   expect(await ourPhpErrors(request)).toEqual([]);
