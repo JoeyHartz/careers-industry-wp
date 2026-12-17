@@ -475,13 +475,23 @@
     "kind": "global",
     "name": "CI.feedRaw",
     "note": "only without the plugin's REST API"
+   },
+   {
+    "kind": "global",
+    "name": "CI.nonce",
+    "note": "sent as `X-WP-Nonce` while Coming Soon mode is on"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.soon",
+    "note": "through `ACCT.soon`: whether Coming Soon mode is on"
    }
   ],
   "sends": [
    {
     "kind": "http",
     "name": "GET /ci/v1/jobs",
-    "note": "the site's own copy of the job feed; the raw feed address when there is no REST API"
+    "note": "the site's own copy of the job feed (with the REST nonce and cookie only while Coming Soon mode is on); the raw feed address when there is no REST API"
    }
   ],
   "assumes": [
@@ -538,7 +548,7 @@
    {
     "kind": "http",
     "name": "the address it is given",
-    "note": "`fetch`; rejects on a status that is not OK"
+    "note": "`fetch`; with `credentials: 'same-origin'` and `X-WP-Nonce` while Coming Soon mode is on and there is a nonce; rejects on a status that is not OK"
    }
   ]
  },

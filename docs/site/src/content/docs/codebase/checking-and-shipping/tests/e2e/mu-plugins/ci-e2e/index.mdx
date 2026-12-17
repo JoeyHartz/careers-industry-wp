@@ -104,6 +104,6 @@ A code note on [`ci_e2e_mail_list`](/codebase/checking-and-shipping/tests/e2e/mu
 Everything in the file runs when WordPress loads it, early in each request:
 
 1. The header comment, then [the guards](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-guards). On any other site the file stops here.
-2. The constant `CI_E2E_FIX`, the stand-in `CI_POSTHOG_PERSONAL_KEY`, the three switches and the four `query` filters, on [the first part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/).
+2. The constant `CI_E2E_FIX`, the stand-in `CI_POSTHOG_PERSONAL_KEY`, the three switches, the two Coming Soon filters and the four `query` filters, on [the first part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/).
 3. The nine named functions, the two hooks the option `ci_e2e_health_ok` turns on, and the filters `pre_http_request` and `pre_wp_mail`, on [the second part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/).
-4. One function at the <Term k="action">action</Term> `rest_api_init`, which WordPress reaches when it starts to answer a REST request. It adds every route under `ci-e2e/v1`. The six routes pages go through them in order.
+4. One function at the <Term k="action">action</Term> `rest_api_init`, which WordPress reaches when it starts to answer a REST request. It adds every route under `ci-e2e/v1`. It also adds the probe route `ci-e2e-probe/v1/new`, for Coming Soon mode's data gate. The six routes pages go through them in order.

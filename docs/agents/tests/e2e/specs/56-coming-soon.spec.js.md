@@ -1,12 +1,12 @@
 # tests/e2e/specs/56-coming-soon.spec.js
 
-The end-to-end tests of Coming Soon mode's page gate. The coming-soon page in place of the site, the pages that stay open, where sign-in lands, an account waiting for approval, private links on their own pages, email links, and WCAG 2 AA in light and dark mode.
+The end-to-end tests of Coming Soon mode. The coming-soon page in place of the site, the pages that stay open, where sign-in lands, an account waiting for approval, private links on their own pages, email links, WCAG 2 AA in light and dark mode, and the data gate on the REST API, feeds, embeds, the sitemap and oEmbed.
 
-This file holds the end-to-end tests of Coming Soon mode's first phase, the page gate, added on 16 December 2026. While the mode is on, only Approved accounts, Administrators and Editors use the site, and everyone else gets the coming-soon page. The tests turn the mode on through a helper route and check what each kind of person gets on each kind of page. The file's first comment says so. It has nine tests.
+This file holds the end-to-end tests of Coming Soon mode, added on 16 December 2026: the page gate (the first nine tests) and the data gate (a `data gate` group of fourteen more). While the mode is on, only Approved accounts, Administrators and Editors use the site, and everyone else gets the coming-soon page. The tests turn the mode on through a helper route and check what each kind of person gets on each kind of page. The file's first comment says so.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soon.spec.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 10. With facts: 10.
 
 ## `soon`
 
@@ -43,6 +43,19 @@ Checks that an answer from the site is the coming-soon page: its status, its hea
 
 - Runs when:
   - test `tests/e2e/specs/56-coming-soon.spec.js`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `the answer's status, headers and body`
+
+## `isRefused`
+
+- Id: `tests/e2e/specs/56-coming-soon.spec.js#isRefused`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-isRefused` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soon.spec.mdx`)
+
+Checks that an answer from the REST API is the data gate's refusal: 401, no cache, the gate's error and nothing of the test Event.
+
+- Runs when:
+  - test `tests/e2e/specs/56-coming-soon.spec.js`: the `data gate` tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - other `the answer's status, headers and body`

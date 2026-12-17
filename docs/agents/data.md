@@ -2472,7 +2472,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.acct.soon`
 
-- Read by: `careers-industry/assets/js/account.js#localUrl`, `careers-industry/assets/js/account.js#signinTo`
+- Read by: `careers-industry/assets/js/account.js#localUrl`, `careers-industry/assets/js/account.js#signinTo`, `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
 
 ### `CI.acct.terms`
 
@@ -2573,7 +2573,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.nonce`
 
-- Read by: `careers-industry/assets/js/account.js#api`, `careers-industry/assets/js/sections/expo-live.js#rest`, `careers-industry/assets/js/sections/expo-live.js#saveIcs`, `careers-industry/assets/js/sections/review-event.js#rest`, `careers-industry/assets/js/site.js#window.CI_SITE.api`
+- Read by: `careers-industry/assets/js/account.js#api`, `careers-industry/assets/js/sections/expo-live.js#rest`, `careers-industry/assets/js/sections/expo-live.js#saveIcs`, `careers-industry/assets/js/sections/review-event.js#rest`, `careers-industry/assets/js/site.js#window.CI_SITE.api`, `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
 
 ### `CI.page`
 
@@ -5768,6 +5768,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/orgs.php#cic_org_front`
 
+### `the REST server's routes`
+
+- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
+
 ### `the WordPress account`
 
 - Read by: `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`, `careers-industry-core/inc/accounts/rest.php#cic_me_data`
@@ -5875,7 +5879,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `the answer's status, headers and body`
 
-- Read by: `tests/e2e/specs/56-coming-soon.spec.js#isSoonResponse`
+- Read by: `tests/e2e/specs/56-coming-soon.spec.js#isRefused`, `tests/e2e/specs/56-coming-soon.spec.js#isSoonResponse`
 
 ### `the author's account (display name)`
 
@@ -5979,6 +5983,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/analytics.js#cleanProps`
 
+### `the request's method and route`
+
+- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
+
 ### `the requester's account`
 
 - Read by: `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`, `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
@@ -6017,7 +6025,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `the signed-in account`
 
-- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
+- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`, `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`, `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
 
 ### `the signed-in user`
 
@@ -6076,6 +6084,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snapAll`
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editRow`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restore`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
+
+### `the wp_head hook`
+
+- Written by: `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
 
 ### `this.dataCache`
 
@@ -7607,6 +7619,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `invite`
 
 - Read by: `careers-industry/assets/js/account.js#renderJoin`
+
+### `is_feed(), is_embed()`
+
+- Read by: `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
 
 ### `item`
 

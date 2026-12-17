@@ -530,11 +530,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The rule follows the program's Decision 1 ("anyone with `edit_posts` (Editors…)"), and the plugin removes neither role, so an account given Author or Contributor in Users would see the site while the mode is on, though the setting's words don't name them. Either the words or the rule may want to change; the owner decides.
 
   Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_lets_in (`user_can( $u, 'edit_posts' )`) and careers-industry-core/inc/accounts/admin.php#cic_accounts_settings ("On: only Approved accounts, Administrators and Editors can use the site.").
-- `cic_soon_link_ok`, **comment-mismatch, open** (`coming-soon-link-ok-comment-review-event-page`, found Coming Soon mode phase 1 docs (2026-12-16)): The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.
-
-  The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right ("an Event's page, or a Review Event's own page").
-
-  Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).
 
 ### careers-industry-core/inc/contact.php
 
@@ -2461,6 +2456,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The deletion from PostHog and the new ID on Erasure are phase 3 of the analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md). Until then an Erasure leaves the user meta `cic_analytics_id` and PostHog's data as they are. When phase 3 lands, the comment on `cic_analytics_id` needs to change with it.
 
   Evidence: careers-industry-core/inc/analytics.php#cic_analytics_id ("kept in user meta, never changed") against CONTEXT.md, **Analytics ID** ("an Erasure gives the account a new Analytics ID"); `cic_analytics_id` is the only code that writes `cic_analytics_id`.
+
+### careers-industry-core/inc/coming-soon.php
+
+- `cic_soon_link_ok`, **comment-mismatch, fixed** (`coming-soon-link-ok-comment-review-event-page`, found Coming Soon mode phase 1 docs (2026-12-16)): The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.
+
+  The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right ("an Event's page, or a Review Event's own page").
+
+  Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).
 
 ### careers-industry-core/inc/emails.php
 

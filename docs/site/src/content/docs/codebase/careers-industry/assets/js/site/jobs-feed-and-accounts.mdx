@@ -111,7 +111,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Calls [`parseD`](#fn-window-CI_SITE-parseD) and [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl). Called by [`finish`](#fn-window-CI_SITE-loadFeed-finish).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed" hash="69cbaab9b0">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed" hash="3308fae352">
 <Summary>Asks for the job feed once per page, and gives up after 12 seconds.</Summary>
 
 **When it runs.** From [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount), when the page has the job board (`#job-list`) or the home page's roles (`#hj-n`); and from [`openPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openPal), so Quick find can search roles.
@@ -125,14 +125,15 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
   <Step lines="4-9">[`finish`](#fn-window-CI_SITE-loadFeed-finish), defined here so it can see `settled` and `timer`.</Step>
   <Step lines="10">[`fail`](#fn-window-CI_SITE-loadFeed-fail).</Step>
   <Step lines="11">A timer runs `fail` after 12 seconds.</Step>
-  <Step lines="12-14">`try` catches an error the browser might throw while starting the request. The comment says why it asks the site, not GitHub: the site's copy is cached by the browser for the five minutes the server allows, and the server falls back to its last good copy. Since 15 December 2026 that is the jobs it stored at the last good read.</Step>
-  <Step lines="15">[`get`](#fn-window-CI_SITE-loadFeed-get) fetches an address and reads its <Term k="json">JSON</Term>.</Step>
-  <Step lines="16-18">With the plugin's REST API, it asks `REST + 'jobs'`; without it, the raw feed's address, `FEED`. A list is the answer; anything else, or a failure, is a fail.</Step>
-  <Step lines="19">If starting the request threw, it fails at once.</Step>
-  <Step lines="20">The end of the function.</Step>
+  <Step lines="12-15">`try` catches an error the browser might throw while starting the request. The comments say why it asks the site, not GitHub: the site's copy is cached by the browser for the five minutes the server allows, and the server falls back to its last good copy. Since 15 December 2026 that is the jobs it stored at the last good read. The third comment says why the request may carry the REST nonce: while Coming Soon mode is on, the list is for people let in.</Step>
+  <Step lines="16-17">`h` holds the headers to send: the page's REST nonce (`CI.nonce`, there only for a signed-in person) as `X-WP-Nonce`, when there is one.</Step>
+  <Step lines="18">[`get`](#fn-window-CI_SITE-loadFeed-get) fetches an address and reads its <Term k="json">JSON</Term>, with those headers and the browser's sign-in cookie only while the mode is on (`ACCT.soon`) and there is a nonce.</Step>
+  <Step lines="19-21">With the plugin's REST API, it asks `REST + 'jobs'`; without it, the raw feed's address, `FEED`. A list is the answer; anything else, or a failure, is a fail.</Step>
+  <Step lines="22">If starting the request threw, it fails at once.</Step>
+  <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The board waits on it: it shows gray lines until it finishes. The path is joined to `REST` by hand, not with `ciRestUrl`, which works because `jobs` has no query of its own.
+**If you changed this.** The board waits on it: it shows gray lines until it finishes. The path is joined to `REST` by hand, not with `ciRestUrl`, which works because `jobs` has no query of its own. With Coming Soon mode on, the data gate ([`cic_soon_rest_gate`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_gate)) refuses this request unless the nonce is sent, so a signed-in pilot user's board would draw its error state without it; with the mode off, the request is exactly as before. `56-coming-soon` checks the board loads its list with the mode on.
 
 **Related.** Calls [`get`](#fn-window-CI_SITE-loadFeed-get), [`finish`](#fn-window-CI_SITE-loadFeed-finish) and [`fail`](#fn-window-CI_SITE-loadFeed-fail). Called by [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) and [`openPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openPal).
 </Function>
@@ -174,7 +175,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Calls [`finish`](#fn-window-CI_SITE-loadFeed-finish). Run by [`loadFeed`](#fn-window-CI_SITE-loadFeed)'s timer and request.
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.get" hash="e90d901b2c">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.get" hash="1e1af76f72">
 <Summary>Fetches an address and reads its answer as JSON, failing on an error status.</Summary>
 
 **When it runs.** Once, from [`loadFeed`](#fn-window-CI_SITE-loadFeed).
@@ -182,10 +183,10 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **What goes in / what comes out.** The address. It hands back a <Term k="promise">promise</Term> of the data, rejected when the <Term k="status-code">status code</Term> isn't a success.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.loadFeed.get">
-  <Step lines="1">`fetch` sends the request. `r.ok` is false for a status like 404 or 500, and then it throws the status, which `loadFeed`'s `catch` turns into a fail.</Step>
+  <Step lines="1">While Coming Soon mode is on (`ACCT.soon`) and the page has a REST nonce, `fetch` sends the request with the browser's sign-in cookie (`credentials: 'same-origin'`) and the nonce header; otherwise it is a plain `fetch(u)` as before. `r.ok` is false for a status like 404 or 500, and then it throws the status, which `loadFeed`'s `catch` turns into a fail.</Step>
 </Walkthrough>
 
-**If you changed this.** Unlike [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), it lets the browser keep a copy for as long as the server allows. That cache is what keeps the feed from being fetched on every page.
+**If you changed this.** Unlike [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), it lets the browser keep a copy for as long as the server allows. That cache is what keeps the feed from being fetched on every page. While the mode is on the server answers `no-store`, so each page asks again.
 
 **Related.** Called by [`loadFeed`](#fn-window-CI_SITE-loadFeed).
 </Function>

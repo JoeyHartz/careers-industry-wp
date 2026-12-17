@@ -49,3 +49,40 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `cic_soon_link_ok()` calls the Expo checks that count failures against the IP rate limit; it runs from the gate and from `cic_soon_front_data()`.
 - Spec 56 leaves a withdrawn Reviewer row on Portfolio Review Night and replaces the current Expo; it runs last in shard 6. `tests/e2e/global-setup.js` turns the mode off at the start of every run.
 - The partner two-step landing (`account` flag in `cic_ext_signin_done()`) has no e2e test yet.
+
+## Phase 2: The data gate
+
+- Date: 2026-12-17
+- Pull request: #112
+- Status: DONE
+
+### Shipped
+
+- While Coming Soon mode is on, signed-out visitors and accounts that aren't let in get 401 `cic_coming_soon` ("This site isn’t open yet.", `no-store`) from the REST API, except the routes sign-in, sign-up, snapshot capture, a waiting account's own account page and the one-person email links need (`cic_soon_rest_routes()`, `cic_soon_rest_gate()` on `rest_pre_dispatch` 0).
+- WordPress's own `wp/v2`, oEmbed, batch and index routes are closed to them too; feeds and embeds (including those of open pages) get the coming-soon page, sitemaps are off while the mode is on, and open pages carry no oEmbed discovery links. The Site calendar and the task feed still answer.
+- Every REST answer carries `Cache-Control: no-store` while the mode is on, and the Job board's list sends the REST nonce while the mode is on, so pilot users' pages load their data.
+- A Reviewer's or Session Survey link now opens only the page of its own Review Event (it opened any Event page before).
+- A test fails when a route under `ci/` is added without a decision (`GET ci-e2e/v1/soon-routes`); a new route starts closed (`ci-e2e-probe/v1/new`).
+- Spec 56 covers partner sign-up with two-step verification, an invitation sign-up, student sign-in, a Reviewer link, a Session Survey link and the refusals, with the mode on (checked at b788414: 01, 07, 08, 22, 35, 56 on a reset site, 135 passed).
+
+### Rulings
+
+- Ruling: Rulings 1–12 in docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md stand (rest_pre_dispatch at 0; strictest decision, unmatched is closed; open/self/closed; the "no decision" test covers `ci/` only; advising routes closed; `reviews/{slug}` closed; typographic apostrophe; the test site opens `ci-e2e/v1` through the filter; tests in spec 56; the Job board nonce only while on; sitemaps off for everyone while on; wp-admin and admin-ajax unchanged).
+- Ruling: every REST answer gets `Cache-Control: no-store` while the mode is on — Global constraint 3; WordPress already sends it to signed-in requests unless a host turns that off, so this is defence in depth (the test site's `X-CI-No-Nocache` header lets a test see it) — pilot users lose the Job board's 5-minute browser cache.
+- Ruling: a Reviewer or Session Survey link opens only its own Review Event's page (an Event's own, or the Reviews page's requested one) — the brief's "A link opens its page"; Phase 1 let it open any Event page — a link on an Event whose Review Event `cic_event_rev()` can't find gets the coming-soon page.
+- Ruling: Tasks 2 and 3 and the fix wave were reviewed by the controller, not a fresh reviewer — small, pattern-following or test-only — the whole-branch review covered them again.
+- Ruling: Coming Soon mode's feature version stays 1.0.0 in this release — Phases 1 and 2 are its first release together — none.
+
+### Parked or left over
+
+- For the owner: a page opened by a private link that checks out keeps the whole `window.CI` (Phase 1 Ruling). With the REST gate built, that page now carries data the REST routes refuse (all Events, Review Events, the Expo, site data), and Expo opt-out links never expire. Decide a per-link trim before the pilot starts.
+- For the owner: the setting's description says "Approved accounts, Administrators and Editors", but `edit_posts` also lets in Authors and Contributors (code note `coming-soon-edit-posts-lets-in-authors`, from Phase 1).
+- A waiting account that saved jobs while signed out, before the mode went on, gets one "Couldn't save this role" toast on its account page (`POST me/saved` is closed); nothing is lost, the roles sync after approval.
+- `?_envelope=1` answers carry no `Cache-Control` when a host turns WordPress's no-cache headers off (WordPress builds the envelope after `rest_post_dispatch`); only same-origin code holding the nonce can ask for one.
+- Not tested end to end: a returning partner's code sign-in (`auth/verify`, open by its row), real NetID (Shibboleth) sign-in, and batch sub-request gating (only people let in reach `/batch/v1`).
+- Spec 56's afterAll withdraws its Reviewer with `rev-status?status=withdrawn`, which `cic_rev_set_status` ignores (from Phase 1).
+
+### For the next phase
+
+- This was the last phase. Adding a REST route under `ci/` needs a row in `cic_soon_rest_routes()` (careers-industry-core/inc/coming-soon.php) and in the table in docs/developing/coming-soon.md; `soon-routes` in spec 56 fails until then.
+- The local `main` ref in a fresh cloud checkout can be stale; diff against `origin/main`.

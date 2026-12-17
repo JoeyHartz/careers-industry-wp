@@ -24933,7 +24933,7 @@
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_gate",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_gate",
-   "pageHash": "001d73d77a",
+   "pageHash": "39e68e7e80",
    "summary": "The page gate. While Coming Soon mode is on, it sends the coming-soon page to anyone not let in, except on the few pages and links that stay open.",
    "hasFacts": true,
    "triggers": [
@@ -24978,6 +24978,11 @@
      "kind": "request",
      "name": "p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name",
      "note": "any of them makes an open page or the account page count as any other page (`cic_soon_other_query`)"
+    },
+    {
+     "kind": "request",
+     "name": "is_feed(), is_embed()",
+     "note": "a feed or an embed of an open page or the account page isn't let through"
     }
    ],
    "writes": [
@@ -25086,7 +25091,9 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/external.php#cic_ext_signin_done",
     "careers-industry-core/inc/coming-soon.php#cic_soon_front_data",
-    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate"
    ]
   },
   "careers-industry-core/inc/coming-soon.php#cic_soon_link_kind": {
@@ -25111,15 +25118,17 @@
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_link_ok",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_link_ok",
-   "pageHash": "62c2058a1f",
-   "summary": "Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.",
+   "pageHash": "b792c69c50",
+   "summary": "Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on the page of its own Review Event, or an Expo link on the Expo page or a page under it.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_link_kind",
     "careers-industry-core/inc/reviews/events.php#cic_rev_page",
     "careers-industry-core/inc/reviews/events.php#cic_rev_requested",
+    "careers-industry-core/inc/events/booking.php#cic_event_rev",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_session",
     "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok",
     "careers-industry-core/inc/expo/notify.php#cic_expo_page",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_check",
@@ -25140,6 +25149,38 @@
    "calledBy": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_front_data",
     "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_no_oembed_discovery",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_no_oembed_discovery",
+   "pageHash": "5b1b8915ca",
+   "summary": "Takes WordPress's oEmbed links out of a page's head for someone not let in while Coming Soon mode is on.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "wp"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the signed-in account",
+     "note": "`get_current_user_id()`, through `cic_soon_lets_in`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the wp_head hook",
+     "note": "removes `wp_oembed_add_discovery_links` for this request"
+    }
    ]
   },
   "careers-industry-core/inc/coming-soon.php#cic_soon_on": {
@@ -25164,7 +25205,10 @@
     "careers-industry-core/inc/accounts/external.php#cic_ext_signin_done",
     "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
     "careers-industry-core/inc/coming-soon.php#cic_soon_front_data",
-    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_no_store"
    ]
   },
   "careers-industry-core/inc/coming-soon.php#cic_soon_other_query": {
@@ -25261,6 +25305,132 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_rest_gate",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_gate",
+   "pageHash": "001fdc3fbf",
+   "summary": "The data gate. While Coming Soon mode is on, it refuses a REST request from anyone not let in, except the routes the table leaves open.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "rest_pre_dispatch",
+     "note": "priority 0, 3 arguments"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the signed-in account",
+     "note": "`get_current_user_id()` and `is_user_logged_in()`: what WordPress decides, so a cookie without the REST nonce is signed out"
+    },
+    {
+     "kind": "other",
+     "name": "the REST server's routes",
+     "note": "`$server->get_routes()`"
+    },
+    {
+     "kind": "other",
+     "name": "the request's method and route",
+     "note": "`$request->get_method()`, `$request->get_route()`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "401 cic_coming_soon",
+     "note": "`This site isn’t open yet.`, with `Cache-Control: no-store`"
+    },
+    {
+     "kind": "other",
+     "name": "the filter cic_soon_rest_rule",
+     "note": "`apply_filters`, with the decision and the request; the test site opens `/ci-e2e/v1/` through it"
+    }
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_rest_no_store": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_rest_no_store",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_no_store",
+   "pageHash": "3c8ac1e17a",
+   "summary": "Marks every REST answer as not to be kept by a cache while Coming Soon mode is on.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "rest_post_dispatch",
+     "note": "priority 999, 3 arguments"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on"
+   ],
+   "sends": [
+    {
+     "kind": "header",
+     "name": "Cache-Control",
+     "note": "no-store on every REST answer while the mode is on"
+    }
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_rest_routes",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes",
+   "pageHash": "99e3e70b67",
+   "summary": "The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon REST` checks"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "`GET ci-e2e/v1/soon-routes`, which spec 56 calls"
+    }
+   ],
+   "assumes": [
+    "It holds exactly one row for each route and method registered under `ci/v1`; the test site's `soon-routes` route lists any that don't.",
+    "Read by `cic_soon_rest_rule` for each request the data gate decides."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_rest_rule",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_rule",
+   "pageHash": "3703cffd5f",
+   "summary": "Works out the decision, `open`, `self` or `closed`, for one REST request from the table of routes.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon REST rule` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes"
+   ],
+   "assumes": [
+    "`$routes` is the REST server's routes as pattern to method names, as `cic_soon_rest_gate` builds it.",
+    "Called by `cic_soon_rest_gate` for each request the data gate decides."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate"
    ]
   },
   "careers-industry-core/inc/contact.php#cic_inquiry_allowed": {
@@ -27422,6 +27592,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
     "careers-industry-core/inc/events/admin.php#cic_event_cancel_screen",
@@ -69623,6 +69794,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_event_id",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run",
@@ -94297,7 +94469,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "a87ada58e4",
+   "pageHash": "4f355cfd20",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -97377,7 +97549,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.loadFeed",
    "page": "/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed",
-   "pageHash": "69cbaab9b0",
+   "pageHash": "3308fae352",
    "summary": "Asks for the job feed once per page, and gives up after 12 seconds.",
    "hasFacts": true,
    "triggers": [
@@ -97406,13 +97578,23 @@
      "kind": "global",
      "name": "CI.feedRaw",
      "note": "only without the plugin's REST API"
+    },
+    {
+     "kind": "global",
+     "name": "CI.nonce",
+     "note": "sent as `X-WP-Nonce` while Coming Soon mode is on"
+    },
+    {
+     "kind": "global",
+     "name": "CI.acct.soon",
+     "note": "through `ACCT.soon`: whether Coming Soon mode is on"
     }
    ],
    "sends": [
     {
      "kind": "http",
      "name": "GET /ci/v1/jobs",
-     "note": "the site's own copy of the job feed; the raw feed address when there is no REST API"
+     "note": "the site's own copy of the job feed (with the REST nonce and cookie only while Coming Soon mode is on); the raw feed address when there is no REST API"
     }
    ],
    "assumes": [
@@ -97491,14 +97673,14 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.loadFeed.get",
    "page": "/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed-get",
-   "pageHash": "e90d901b2c",
+   "pageHash": "1e1af76f72",
    "summary": "Fetches an address and reads its answer as JSON, failing on an error status.",
    "hasFacts": true,
    "sends": [
     {
      "kind": "http",
      "name": "the address it is given",
-     "note": "`fetch`; rejects on a status that is not OK"
+     "note": "`fetch`; with `credentials: 'same-origin'` and `X-WP-Nonce` while Coming Soon mode is on and there is a nonce; rejects on a status that is not OK"
     }
    ],
    "calledBy": [
@@ -126590,6 +126772,27 @@
     }
    ]
   },
+  "tests/e2e/specs/56-coming-soon.spec.js#isRefused": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "isRefused",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-isRefused",
+   "pageHash": "a1f70c38d2",
+   "summary": "Checks that an answer from the REST API is the data gate's refusal: 401, no cache, the gate's error and nothing of the test Event.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js",
+     "note": "the `data gate` tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the answer's status, headers and body"
+    }
+   ]
+  },
   "tests/e2e/specs/56-coming-soon.spec.js#isSoonPage": {
    "file": "tests/e2e/specs/56-coming-soon.spec.js",
    "name": "isSoonPage",
@@ -128931,9 +129134,9 @@
   {
    "id": "coming-soon-link-ok-comment-review-event-page",
    "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
-   "hash": "62c2058a1f",
+   "hash": "b792c69c50",
    "kind": "comment-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.",
    "detail": "The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right (\"an Event's page, or a Review Event's own page\").\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).",
    "found": "Coming Soon mode phase 1 docs (2026-12-16)"
@@ -132821,7 +133024,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "a87ada58e4",
+   "hash": "4f355cfd20",
    "kind": "dead-code",
    "status": "fixed",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -132911,7 +133114,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "a87ada58e4",
+   "hash": "4f355cfd20",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

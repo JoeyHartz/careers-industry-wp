@@ -6,7 +6,7 @@ Coming Soon mode lets Industry Relations & Careers try the site with a small gro
 
 Page: `/codebase/careers-industry-core/inc/coming-soon/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
 
-Documented: 15. With facts: 15.
+Documented: 20. With facts: 20.
 
 ## `cic_soon_is_on`
 
@@ -37,6 +37,9 @@ Says whether Coming Soon mode is on now, from the saved account settings.
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_no_store`
 - Reads:
   - option `cic_acct`: `soon`
 
@@ -66,6 +69,8 @@ Says whether one person is let in while Coming Soon mode is on. No one, a visito
   - `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
 - Reads:
   - user-meta `cic_status`: through `cic_user_status`
   - other `the account's roles and capabilities`: `cic_user_status` and `user_can( $u, 'edit_posts' )`
@@ -223,14 +228,16 @@ Sends the coming-soon page in place of the page asked for, with the headers that
 - Id: `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_link_ok` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
 
-Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.
+Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on the page of its own Review Event, or an Expo link on the Expo page or a page under it.
 
 - Calls:
   - `careers-industry-core/inc/coming-soon.php#cic_soon_link_kind`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_page`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_requested`
+  - `careers-industry-core/inc/events/booking.php#cic_event_rev`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer`
+  - `careers-industry-core/inc/reviews/sessions.php#cic_rev_session`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_check`
@@ -244,14 +251,6 @@ Says whether the request is a private link that checks out, on its own kind of p
   - request `r, t, survey, w, sig, rep, panel, do, optout`: the names `cic_soon_link_kind` asks for; a value that isn't a string fails the link
 - Assumes:
   - Runs on `template_redirect`, after WordPress has worked out the page asked for.
-
-Known quirks:
-
-- **comment-mismatch, open** (`coming-soon-link-ok-comment-review-event-page`, found Coming Soon mode phase 1 docs (2026-12-16)): The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.
-
-  The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right ("an Event's page, or a Review Event's own page").
-
-  Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).
 
 ## `cic_soon_gate`
 
@@ -278,7 +277,96 @@ The page gate. While Coming Soon mode is on, it sends the coming-soon page to an
   - request `REQUEST_URI`: its path, to tell the home page
   - request `ci_rev`: an open page drawing a Review Event isn't open
   - request `p, page_id, name, pagename, post_type, attachment, attachment_id, subpost, subpost_id, author, author_name`: any of them makes an open page or the account page count as any other page (`cic_soon_other_query`)
+  - request `is_feed(), is_embed()`: a feed or an embed of an open page or the account page isn't let through
 - Writes:
   - other `the template_redirect backstop`: `add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX )` for an email link on the home page
 - Sends:
   - header `Cache-Control`: no-store, for a private link that checks out
+
+## `cic_soon_no_oembed_discovery`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_no_oembed_discovery` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+Takes WordPress's oEmbed links out of a page's head for someone not let in while Coming Soon mode is on.
+
+- Runs when:
+  - hook `wp`
+- Calls:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `the signed-in account`: `get_current_user_id()`, through `cic_soon_lets_in`
+- Writes:
+  - other `the wp_head hook`: removes `wp_oembed_add_discovery_links` for this request
+
+## `cic_soon_rest_routes`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.
+
+- Runs when:
+  - test `dev/checks.php`: the `coming soon REST` checks
+  - test `tests/e2e/mu-plugins/ci-e2e.php`: `GET ci-e2e/v1/soon-routes`, which spec 56 calls
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule`
+- Assumes:
+  - It holds exactly one row for each route and method registered under `ci/v1`; the test site's `soon-routes` route lists any that don't.
+  - Read by `cic_soon_rest_rule` for each request the data gate decides.
+
+## `cic_soon_rest_rule`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_rule` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+Works out the decision, `open`, `self` or `closed`, for one REST request from the table of routes.
+
+- Runs when:
+  - test `dev/checks.php`: the `coming soon REST rule` checks
+- Calls:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes`
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
+- Assumes:
+  - `$routes` is the REST server's routes as pattern to method names, as `cic_soon_rest_gate` builds it.
+  - Called by `cic_soon_rest_gate` for each request the data gate decides.
+
+## `cic_soon_rest_gate`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_gate` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+The data gate. While Coming Soon mode is on, it refuses a REST request from anyone not let in, except the routes the table leaves open.
+
+- Runs when:
+  - filter `rest_pre_dispatch`: priority 0, 3 arguments
+- Calls:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `the signed-in account`: `get_current_user_id()` and `is_user_logged_in()`: what WordPress decides, so a cookie without the REST nonce is signed out
+  - other `the REST server's routes`: `$server->get_routes()`
+  - other `the request's method and route`: `$request->get_method()`, `$request->get_route()`
+- Sends:
+  - response `401 cic_coming_soon`: `This site isn’t open yet.`, with `Cache-Control: no-store`
+  - other `the filter cic_soon_rest_rule`: `apply_filters`, with the decision and the request; the test site opens `/ci-e2e/v1/` through it
+
+## `cic_soon_rest_no_store`
+
+- Id: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_no_store`
+- Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_no_store` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
+
+Marks every REST answer as not to be kept by a cache while Coming Soon mode is on.
+
+- Runs when:
+  - filter `rest_post_dispatch`: priority 999, 3 arguments
+- Calls:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - header `Cache-Control`: no-store on every REST answer while the mode is on

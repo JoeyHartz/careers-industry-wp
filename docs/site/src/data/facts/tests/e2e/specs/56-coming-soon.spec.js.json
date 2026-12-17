@@ -39,6 +39,21 @@
    }
   ]
  },
+ "isRefused": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/56-coming-soon.spec.js",
+    "note": "the `data gate` tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the answer's status, headers and body"
+   }
+  ]
+ },
  "isSoonPage": {
   "triggers": [
    {
