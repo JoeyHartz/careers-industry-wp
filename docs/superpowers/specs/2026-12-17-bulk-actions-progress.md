@@ -73,6 +73,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ### Shipped
 
 - (in progress) `POST ci/v1/rel/bulk` takes `kind: contact` with Add tag, Remove tag, Set Organization and Move to Trash.
+- (in progress) Partners › Contacts has checkboxes, Select all, the Bulk actions bar with the Tag and Organization selects, and Open | Move to Trash; the Contact panel has Move to Trash.
 
 ### Rulings
 
@@ -93,5 +94,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Base: e218639705e06acdc075497d6966d5cfe3ad84cf
 - Pull request: none
 - Task 1: complete (644234d..ddc6dcd, review clean)
-- Checked at ddc6dcd: `php dev/checks.php` — 4347 passed
-- Next: Task 2
+- Task 2: complete (2452dcf..c2f8d56, review clean)
+- Checked at c2f8d56: `php dev/checks.php` — 4371 passed
+- Next: Task 3
