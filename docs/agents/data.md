@@ -44,6 +44,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/06-admin.spec.js#sub`
 
+### `#ac-attn`
+
+- Read by: `tests/e2e/specs/60-account-overview.spec.js#openOverview`
+
 ### `#ac-body`
 
 - Written by: `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#renderTab`
@@ -4165,6 +4169,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/31-expo-return.spec.js#chicagoDay`
 
+### `URGENCY`
+
+- Read by: `careers-industry/assets/js/account.js#taskRow`
+
 ### `URL_KEY`
 
 - Read by: `careers-industry/assets/js/analytics.js#cleanProps`
@@ -5256,6 +5264,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `EMPTY_TRASH_DAYS`
 
 - Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
+
+### `GET /ci/v1/me/admin`
+
+- Read by: `tests/e2e/specs/61-account-tabs.spec.js#openTab`
 
 ### `GitHub release v<version>`
 
@@ -6424,7 +6436,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_task`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_home_tasks`, `careers-industry-core/inc/relationships/admin.php#cic_plan_step_rows`, `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`, `careers-industry-core/inc/relationships/import.php#cic_imp_values`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_open_steps`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_tick`, `careers-industry-core/inc/relationships/plans.php#cic_plan_tasks`, `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`, `careers-industry-core/inc/relationships/tasks.php#cic_task_list`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`, `careers-industry-core/inc/relationships/admin.php#cic_plan_step_rows`, `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`, `careers-industry-core/inc/relationships/import.php#cic_imp_values`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_open_steps`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_tick`, `careers-industry-core/inc/relationships/plans.php#cic_plan_tasks`, `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`, `careers-industry-core/inc/relationships/tasks.php#cic_task_list`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Written by: `careers-industry-core/inc/relationships/admin.php#cic_plan_box_save`, `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_created`, `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`, `careers-industry-core/inc/relationships/import.php#cic_imp_write`, `careers-industry-core/inc/relationships/import.php#cic_imp_write_task`, `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`, `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`, `careers-industry-core/inc/relationships/plans.php#cic_plan_start`, `careers-industry-core/inc/relationships/tasks.php#cic_task_add`, `careers-industry-core/inc/relationships/tasks.php#cic_task_contact_deleting`, `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`, `careers-industry-core/inc/relationships/tasks.php#cic_task_erase_for_contact`, `careers-industry-core/inc/relationships/tasks.php#cic_task_spawn`, `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
 
 ### `ci_touchpoint`
@@ -6651,7 +6663,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_inq_status`
 
-- Read by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_status`
+- Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_status`
 - Written by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status`
 
 ### `ci_interest`
@@ -8598,7 +8610,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_inq_new`
 
-- Read by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
+- Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
 - Written by: `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status`
 
 ### `cic_jobs_<md5 of the feed address>`
@@ -8982,7 +8994,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_rel_manage`
 
 - Read by: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`, `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`, `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
-- Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `tests/e2e/specs/57-bulk-actions.spec.js#permission`, `tests/e2e/specs/58-contact-bulk-actions.spec.js#permission`
+- Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `tests/e2e/specs/57-bulk-actions.spec.js#permission`, `tests/e2e/specs/58-contact-bulk-actions.spec.js#permission`, `tests/e2e/specs/60-account-overview.spec.js#givePermission`
 
 ### `cic_req_role`
 

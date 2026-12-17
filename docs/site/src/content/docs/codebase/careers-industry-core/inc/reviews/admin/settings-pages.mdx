@@ -27,7 +27,7 @@ It ends with the numbers Home's Portfolio reviews card shows.
 - [`cic_events_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub), in `careers-industry-core/inc/admin-menu.php`, names [`cic_rev_areas_page`](#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](#fn-cic_rev_survey_page) as the `review-areas` and `review-survey` tabs of the Events page. They sit under Portfolio reviews: the Portfolio reviews tab stays open while either is shown, with a row of links under the tabs: Review Events, Expertise Areas and Session Survey.
 - Their <Term k="form">forms</Term> go to [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), like every other staff form here. It saves the areas with [`cic_rev_do_areas`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas) and the questions with `cic_rev_do_survey`, in `reviews/survey.php`.
 - The survey editor's buttons are worked by <Term k="javascript">JavaScript</Term> in [`careers-industry-core/assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/).
-- `cic_dashboard_page`, in `admin-menu.php`, draws the dashboard card from [`cic_rev_dash`](#fn-cic_rev_dash).
+- [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), in `admin-menu.php`, makes Home's Portfolio reviews card from [`cic_rev_dash`](#fn-cic_rev_dash); Home and the Administrator's account page both show it.
 
 ## Before reading this
 
@@ -106,7 +106,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [
 <Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_dash" hash="9427185cd2">
 <Summary>Counts what Home's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.</Summary>
 
-**When it runs.** Each time an Administrator opens the plugin's dashboard page, `cic_dashboard_page` in `careers-industry-core/inc/admin-menu.php`. It draws the card only when there is at least one upcoming Review Event.
+**When it runs.** Each time an Administrator opens Home or their account page: [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards) in `careers-industry-core/inc/admin-menu.php` calls it, and adds the card only when there is at least one upcoming Review Event.
 
 **What goes in / what comes out.** Nothing goes in. It hands back four counts: `events` (upcoming Review Events), `alerts` (those marked moved), `people` (those with at least one Reviewer waiting) and `need` (those with either).
 
@@ -119,7 +119,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [
   <Step lines="19-25">It hands back the four counts.</Step>
 </Walkthrough>
 
-**If you changed this.** The card's number and its line would change. The card is marked as needing attention when `need` is above 0, and its line says, for example, "1 Review Event changed · 2 events have Reviewers waiting". Notice that `people` counts Review Events, not people, which is what that line says.
+**If you changed this.** The card's number and its line would change. The card is marked as needing attention when `need` is above 0, and its line says, for example, "1 Review Event changed · 2 Review Events have Reviewers waiting". Notice that `people` counts Review Events, not people, which is what that line says.
 
-**Related.** Called by `cic_dashboard_page`. The list of Review Events, [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), uses the same two-hour window.
+**Related.** Called by [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards). The list of Review Events, [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), uses the same two-hour window.
 </Function>

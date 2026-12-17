@@ -1,0 +1,91 @@
+{
+ "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "My tasks"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "the admin's, through Settings › Administration's form"
+   }
+  ]
+ },
+ "openOverview": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "every test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ac-attn"
+   }
+  ]
+ },
+ "pending": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "Needs attention, and My tasks around the accessibility check"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/pending-account",
+    "note": "`login=employer5`"
+   }
+  ]
+ },
+ "texts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "every test"
+   }
+  ]
+ },
+ "tile": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "Needs attention"
+   }
+  ]
+ },
+ "make": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "My tasks"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/task-make"
+   }
+  ]
+ },
+ "row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/60-account-overview.spec.js",
+    "note": "My tasks"
+   }
+  ]
+ }
+}

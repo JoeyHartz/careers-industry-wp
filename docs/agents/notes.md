@@ -199,15 +199,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/core.php:275 (docblock) vs core.php:279 (return '') and core.php:287 (in_array( $s, [ 'declined', 'unverified', 'suspended', 'removed' ] )).
 
-### careers-industry-core/inc/accounts/dashboard.php
-
-- `cic_dash_events`, **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
-- `cic_dash_role_label`, **text-mismatch, open** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).
-
 ### careers-industry-core/inc/accounts/directory.php
 
 - `cic_dir_viewer`, **comment-mismatch, open** (`directory-admins-skip-terms`, found batch 3 (Accounts)): The comment says the directory is for approved faculty, partners, alumni and Administrators "(who have also agreed to the terms)", but any account with manage_options gets in without having agreed.
@@ -1173,7 +1164,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.
 
-  Evidence: account.css:230-233 override the weights in the font shorthands at 89 (.ac-sec > h2, 800), 95 (.ac-stat .v, 800), 107 (.ac-item h3, 700) and 128 (.ac-empty b, 700); account.js:332 (stat).
+  Evidence: account.css's block at the end (`.ac-stat .v { font-weight: 300 !important; }`, `.ac-item h3, .ac-sec h2 { font-weight: 500 !important; }`, `.ac-empty b { font-weight: 500 !important; }`) overrides the weights in the earlier font shorthands of `.ac-sec > h2` (800), `.ac-stat .v` (800), `.ac-item h3` (700) and `.ac-empty b` (700); account.js#stat draws `.ac-stat .v`.
 - `tabsFor`, **dead-code, open** (`account-fallback-tab-lists-unused-and-drifted`, found batch 6 (theme JavaScript)): The fallback tab lists in tabsFor and tabsFor2 run only when D.tabs is empty, which cic_me_data never sends for a signed-in account. They have also drifted from cic_account_tabs: the student fallback has no Portfolio reviews tab, and tabsFor2 adds Portfolio reviews for booked sessions without the approved-Reviewer check.
 
   Evidence: careers-industry/assets/js/account.js:105-109 and 1070-1085. careers-industry-core/inc/accounts/rest.php:13-91 (cic_account_tabs) and rest.php:109 (`'tabs' => array_map(..., cic_account_tabs( $uid ))`, empty only when the user can't be found).
@@ -2274,11 +2265,21 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_dash_events`, **bug, fixed** (`dash-events-limit-before-test-filter`, found batch 3 (Accounts)): The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.
 
   Evidence: careers-industry-core/inc/accounts/dashboard.php:173 (`… ORDER BY event_ts ASC LIMIT 12`), 175-177 (the test Event is dropped afterwards). The WordPress Dashboard card's "N upcoming events" (careers-industry-core/inc/admin-menu.php:314, 321, `cic_dashboard_page`) counts the same list.
+- `cic_dash_events`, **comment-mismatch, fixed** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
+
+  Fixed: in account dashboard phase 2 (2026-12-17) the query keeps only `status IN ('confirmed','waitlist')` rows before it groups, so an Event whose sign-ups were all cancelled is left out and doesn't take one of the 12; the docblock now says so (dashboard.php#cic_dash_events). dev/checks.php checks the condition, and tests/e2e/specs/61-account-tabs.spec.js checks the Event leaves Event sign-ups.
 - `cic_dash_queue`, **bug, fixed** (`dash-queue-trim-splits-middle-dot`, found batch 3 (Accounts)): `trim( … , ' ·' )` treats its character list as bytes, so it trims the middle dot's two UTF-8 bytes one by one. A company name that begins with a character whose first byte is 0xC2 (such as ©, ®, °, «, or a non-breaking space) loses that byte, and the detail becomes invalid UTF-8.
 
   PHP's `trim` reads its character list byte by byte, and `·` is 0xC2 0xB7. With an empty company it works as intended ("alum"). The case is rare, but the broken string can make `wp_json_encode` fail in the `me/admin` answer, or show as a replacement character on the WordPress Dashboard.
 
   Evidence: careers-industry-core/inc/accounts/dashboard.php:40 (`'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' )`).
+- `cic_dash_role_label`, **text-mismatch, fixed** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
+
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).
+
+  Fixed: in account dashboard phase 2 (2026-12-17) the labels became "Employer Partner" and "Community Partner" (dashboard.php#cic_dash_role_label). dev/checks.php checks both, and tests/e2e/specs/61-account-tabs.spec.js checks a waiting Employer Partner's row. account.js's own `KIND_LABEL` still says "Employer partner"; it is not part of this note.
 
 ### careers-industry-core/inc/accounts/external.php
 
@@ -2439,13 +2440,15 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 
   Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.
-- `cic_home_attention`, **text-mismatch, fixed** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
+- `cic_home_attention_cards`, **text-mismatch, fixed** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
 
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
   Evidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
 
   Fixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: "To confirm, or asking to withdraw" (admin-menu.php#cic_home_attention).
+
+  In account dashboard phase 1 (2026-12-17) the cards' data moved again, to cic_home_attention_cards, which Home's cic_home_attention draws and the account page's Overview shows as tiles; the Table Registrations line is unchanged (admin-menu.php#cic_home_attention_cards).
 - `cic_settings_hub`, **comment-mismatch, fixed** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
 
   The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.

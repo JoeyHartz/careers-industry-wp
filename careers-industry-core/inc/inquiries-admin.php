@@ -58,6 +58,17 @@ function cic_inq_set_status( $id, $status ) {
 	}
 }
 add_action( 'save_post_ci_inquiry', fn() => delete_transient( 'cic_inq_new' ) );
+// a delete for good (privacy erasure) fires no save_post, so the New count is cleared here too
+add_action(
+	'deleted_post',
+	function ( $id, $post ) {
+		if ( $post && 'ci_inquiry' === $post->post_type ) {
+			delete_transient( 'cic_inq_new' );
+		}
+	},
+	10,
+	2
+);
 
 /* Before 1.21.0 inquiries had no status: older than two weeks counts as closed, newer as new. */
 add_action(

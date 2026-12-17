@@ -3063,6 +3063,16 @@ $co1 = '©Acme'; $de1 = ( '' !== (string) $co1 ? $co1 . ' · ' : '' ) . 'alum';
 check( 'dashboard queue: a company starting with © stays valid UTF-8 (trim would have cut a byte)', '©Acme · alum' === $de1 && 1 === preg_match( '//u', $de1 ) && 1 !== preg_match( '//u', trim( $co1 . ' · alum', ' ·' ) ) );
 $de2 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_events' );
 check( 'dashboard events: the test Event is left out in the query, before LIMIT 12', false !== strpos( $de2, "AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12" ) && false === strpos( $de2, 'array_filter(' ) );
+// Account dashboard phase 2: Decisions 8, 9 and 11
+$drl = fn_body( "$core/accounts/dashboard.php", 'cic_dash_role_label' );
+check( 'dashboard queue: partner labels read Employer Partner and Community Partner, with a capital P', false !== strpos( $drl, "'employer'  => 'Employer Partner'," ) && false !== strpos( $drl, "'community' => 'Community Partner'," ) && false === strpos( $drl, " partner'" ) );
+check( 'dashboard events: only confirmed and waiting sign-ups count, in the query, so an Event whose sign-ups were all cancelled is left out', (bool) preg_match( "/WHERE event_ts >= %d AND status IN \\('confirmed','waitlist'\\) AND .* GROUP BY/", $de2 ) );
+$dqi = fn_body( "$core/accounts/dashboard.php", 'cic_dash_inquiries' );
+$inc = fn_body( "$core/inquiries-admin.php", 'cic_inq_new_count' );
+check( 'dashboard inquiries: New is decided as cic_inq_new_count() decides it (Home\'s New Inquiries), and the count is that function', false !== strpos( $inc, "p.post_status IN ('private','publish') AND ( m.meta_value IS NULL OR m.meta_value = 'new' )" ) && false !== strpos( $dqi, "AND p.post_status IN ('private','publish')\";" ) && false !== strpos( $dqi, "AND ( m.meta_value IS NULL OR m.meta_value = 'new' ) ORDER BY p.post_date ASC, p.ID ASC" ) && false !== strpos( $dqi, "AND m.meta_value IS NOT NULL AND m.meta_value <> 'new' ORDER BY p.post_date DESC, p.ID DESC" ) && false !== strpos( $dqi, "'new'    => cic_inq_new_count()," ) );
+check( 'dashboard inquiries: the 30-day count and the any-status query are gone; titles are decoded once', false === strpos( $dqi, "'month'" ) && false === strpos( $dqi, "'any'" ) && false !== strpos( $dqi, 'cic_dash_decode( cic_ptitle( $id ) )' ) );
+$dsrc = (string) file_get_contents( "$core/accounts/dashboard.php" );
+check( 'dashboard route: titles are decoded by cic_dash_decode() alone', 1 === substr_count( $dsrc, 'html_entity_decode(' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_decode' ), 'html_entity_decode(' ) && 5 === substr_count( $dsrc, 'cic_dash_decode( ' ) /* the function and its four uses */ );
 // A1: when the day's cap stops the personal email link, the save says so, and saving again asks again
 check( 'personal email: the request answers whether it sent the link', false !== strpos( $pr15, "return false;\n\t}" ) && false !== strpos( $pr15, "cic_log( 'pemail_sent', \$uid, \$email, \$uid );\n\treturn true;" ) );
 $rp1 = (string) file_get_contents( "$core/accounts/rest.php" );
@@ -7422,7 +7432,21 @@ $navReview = 0;
 foreach ( glob( "$core/accounts/*.php" ) as $navF ) {
 	$navReview += substr_count( (string) file_get_contents( $navF ), "'review_url' => admin_url( 'admin.php?page=cic-accounts' )" );
 }
-check( 'nav: every email\'s review link opens Needs review (&tab=pending), not All accounts', 0 === $navReview && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_attention' ), "cic_acct_url( [ 'tab' => 'pending' ] )" ) );
+check( 'nav: every email\'s review link opens Needs review (&tab=pending), not All accounts', 0 === $navReview && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_attention_cards' ), "cic_acct_url( [ 'tab' => 'pending' ] )" ) );
+// 2026-12-17 (account dashboard phase 1): Home's Needs attention, Coming up and My tasks are data, then drawing, so the account page's Overview can show the same lists
+$homeCards = fn_body( "$core/admin-menu.php", 'cic_home_attention_cards' );
+$homeAttn  = fn_body( "$core/admin-menu.php", 'cic_home_attention' );
+$homeTasks = fn_body( "$core/admin-menu.php", 'cic_home_task_rows' );
+check( 'home: cic_home_attention_cards() builds Needs attention\'s cards, each with the account page\'s tab', '' !== $homeCards && false !== strpos( $homeCards, "'tab'" ) );
+check( 'home: Needs attention draws cic_home_attention_cards() and reads no list itself', false !== strpos( $homeAttn, 'cic_home_attention_cards(' ) && false === strpos( $homeAttn, 'cic_dash_queue(' ) );
+check( 'home: My tasks draws cic_home_task_rows()', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_tasks' ), 'cic_home_task_rows(' ) );
+check( 'home: each of cic_home_task_rows()\' rows links to its task on Partners › Tasks', '' !== $homeTasks && false !== strpos( $homeTasks, '#task-' ) );
+check( 'home: Coming up prints each row\'s day from the data', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_home_coming' ), "\$r['day']" ) );
+$meAdmin = (string) file_get_contents( "$core/accounts/dashboard.php" );
+$meAdmin = substr( $meAdmin, (int) strpos( $meAdmin, "'/me/admin'" ) );
+check( 'account dashboard: GET ci/v1/me/admin sends Home\'s Needs attention, Coming up and My tasks (tasks only with Manage relationships), reading the advising lists once', false !== strpos( $meAdmin, "'attention'    => cic_home_attention_cards( \$queue, \$advising )," ) && false !== strpos( $meAdmin, "cic_home_coming_rows( 8, \$advising )" ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_task_rows_decoded' ), 'cic_home_task_rows()' ) && 1 === substr_count( $meAdmin, 'cic_dash_advising()' ) && false === strpos( $meAdmin, 'wp_remote_' ) );
+check( 'account dashboard: Coming up\'s titles reach the account page decoded (get_the_title() writes & as &#038;, and account.js escapes again), without changing Home\'s', false !== strpos( $meAdmin, "fn( \$r ) => [ 'title' => cic_dash_decode( \$r['title'] ) ] + \$r," ) && false === strpos( fn_body( "$core/admin-menu.php", 'cic_home_coming_rows' ), 'html_entity_decode' ) );
+check( 'account dashboard: My tasks\' titles and what each is about reach the account page decoded, as Coming up\'s titles do', 1 === preg_match( "/'tasks'\\s*=>\\s*cic_rel_can\\(\\) \\? cic_dash_task_rows_decoded\\(\\) : null,/", $meAdmin ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_task_rows_decoded' ), "'about' => cic_dash_decode( \$t['about'] )," ) );
 check( 'nav: the menus are named Accounts and Partners', false !== strpos( $nav, "add_menu_page( 'Accounts', 'Accounts' . \$b( \$acc ), 'manage_options', 'cic-accounts'," ) && false !== strpos( $nav, "add_menu_page( 'Partners', 'Partners', 'manage_options', 'cic-orgs'," ) && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_orgs_hub' ), "cic_hub( 'cic-orgs', 'Partners', cic_orgs_tabs() );" ) );
 check( 'nav: Knowledge is a menu of its own, only with Manage relationships, and its page refuses anyone else', false !== strpos( $nav, "if ( cic_rel_can() ) { // Knowledge pages are relationship work: its own menu, drawn by the same app\n\t\t\tadd_menu_page( 'Knowledge', 'Knowledge', 'manage_options', 'cic-knowledge', 'cic_knowledge_hub'," ) && before( fn_body( "$core/admin-menu.php", 'cic_knowledge_hub' ), 'if ( ! cic_rel_can() ) {', 'cic_hub(' ) );
 check( 'nav: an old Knowledge address opens Partners for someone without Manage relationships, since they have no Knowledge menu', false !== strpos( $nav, "if ( \$to && 'cic-knowledge' === \$to[0] && ! cic_rel_can() ) {\n\t\t\t\$to = [ 'cic-orgs', '' ];" ) && before( $nav, "'cic-knowledge' === \$to[0] && ! cic_rel_can()", 'wp_safe_redirect( cic_admin_url( $to[0], $to[1], $keep ) );' ) );

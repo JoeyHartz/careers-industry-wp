@@ -96,6 +96,7 @@ img.ac-av { object-fit: cover; }
 .ac-stat .v { font: 800 56px/1 var(--serif); letter-spacing: -.04em; transition: color .2s; }
 .ac-stat b { font-size: 15px; }
 .ac-stat .small { color: var(--slate); }
+.ac-stat.is-due { padding-left: 14px; box-shadow: inset 4px 0 0 var(--orange-ink); } /* a Needs attention tile with something waiting */
 .ac-steps { list-style: none; margin: 0; padding: 0; border-top: var(--rule-strong) solid var(--ink); }
 .ac-steps li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: var(--rule-hair) solid var(--ink); }
 .ac-steps li > span { display: flex; gap: 12px; align-items: center; font-weight: 600; }

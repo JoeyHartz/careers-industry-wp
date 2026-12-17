@@ -1,6 +1,6 @@
 ---
 title: The Administrator dashboard
-description: The sixth part of account.js. What an Administrator sees on Your Account. What waits for a decision, advising requests and inquiries, Event sign-ups, account counts, measures, recent activity and shortcuts.
+description: The sixth part of account.js. What an Administrator sees on Your Account. WordPress Home's Needs attention, Coming up and My tasks, what waits for a decision, advising requests and inquiries, Event sign-ups, account counts, measures, recent activity and shortcuts.
 source: careers-industry/assets/js/account.js
 sidebar:
   label: The Administrator dashboard
@@ -17,8 +17,8 @@ import Step from '../../../../../../../components/Step.astro';
 
 An Administrator's Your Account is a small dashboard. This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws its tabs:
 
-- **Overview**: four numbers, what needs a decision, this week, accounts, measures of success, recent activity and shortcuts.
-- **To review**: new accounts, Employer Partner requests, jobs and proposals waiting, oldest first, each with a Review link into the <Term k="wordpress">WordPress</Term> <Term k="dashboard">dashboard</Term>.
+- **Overview**: the same Needs attention, Coming up and My tasks as Home in the <Term k="wordpress">WordPress</Term> <Term k="dashboard">dashboard</Term>, then what needs a decision, accounts, measures of success, recent activity and shortcuts.
+- **To review**: new accounts, Employer Partner requests, jobs and proposals waiting, oldest first, each with a Review link into the WordPress dashboard.
 - **Advising & inquiries**: requests waiting to be confirmed, appointments coming up, and recent inquiries.
 - **Event sign-ups**: upcoming [Events](/domain-words/#event) people have signed up for.
 - **Shortcuts**: links to the dashboard screens staff use most.
@@ -27,7 +27,8 @@ The Students tab is the same directory partners see, on [The Students directory]
 
 ## Where it fits
 
-- `GET /me/admin` is answered in the plugin's [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), only for someone who may manage the site. Its answer, kept in `A`, holds `queue`, `advising` (`pending` and `upcoming`), `inquiries` (`month` and `recent`), `events`, `accounts`, `activity`, `measures` and `links`.
+- `GET /me/admin` is answered in the plugin's [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), only for someone who may manage the site. Its answer, kept in `A`, holds `queue`, `advising` (`pending` and `upcoming`), `attention` (Home's Needs attention cards), `coming` (`rows`, Home's Coming up, and `all`), `tasks` (Home's My tasks: `rows`, `due` and `all`, or `null` for an Administrator without Manage relationships), `inquiries` (`recent`, New ones first, and `new`, how many are New), `events`, `accounts`, `activity`, `measures` and `links`.
+- `attention`, `coming` and `tasks` are made by the same functions that draw Home, in the plugin's [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) and [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows). So the Overview and Home show the same numbers, rows and links; only the look is the account page's.
 - `links` is a fixed list of `[name, description, address]`. [`adminTab`](#fn-adminTab) picks some of them by place: the first is Accounts, the second Reports, the fourth Event sign-ups and the fifth Advising.
 - [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) draws [`adminTab`](#fn-adminTab) for an Administrator on any tab but Students, and starts [`loadAdmin`](#fn-loadAdmin).
 
@@ -60,7 +61,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 <Function file="careers-industry/assets/js/account.js" name="ago" hash="3f1bdc4797">
 <Summary>Says how long ago something happened: "today", "yesterday", "5 days ago", or the date once it is two weeks old.</Summary>
 
-**When it runs.** From [`qRow`](#fn-qRow), [`inqRow`](#fn-inqRow) and [`adminTab`](#fn-adminTab) (the oldest request, and each line of recent activity).
+**When it runs.** From [`qRow`](#fn-qRow), [`inqRow`](#fn-inqRow) and [`adminTab`](#fn-adminTab) (each line of recent activity).
 
 **What goes in / what comes out.** A <Term k="timestamp">timestamp</Term> in seconds. It hands back the words, or `''` for none.
 
@@ -114,7 +115,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 <Function file="careers-industry/assets/js/account.js" name="advRow" hash="eff5478dbd">
 <Summary>Draws one advising request or meeting: when, who, the topic and email, and Confirm and Decline when it is waiting.</Summary>
 
-**When it runs.** From [`adminTab`](#fn-adminTab), on Advising & inquiries and in Overview's "This week".
+**When it runs.** From [`adminTab`](#fn-adminTab), on Advising & inquiries.
 
 **What goes in / what comes out.** One request (`when`, `type`, `org`, `format`, `name`, `topic`, `email`, `confirm`, `decline`) and `pending`. It hands back a `div.ac-item`.
 
@@ -133,7 +134,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 <Function file="careers-industry/assets/js/account.js" name="evRow" hash="f751911e55">
 <Summary>Draws one upcoming Event with its sign-ups: how many of how many, the waitlist, whether it is full, and a link to its people and check-in.</Summary>
 
-**When it runs.** From [`adminTab`](#fn-adminTab), on Event sign-ups and in Overview's "This week".
+**When it runs.** From [`adminTab`](#fn-adminTab), on Event sign-ups.
 
 **What goes in / what comes out.** One item of `A.events`: `when`, `loc`, `title`, `confirmed`, `cap`, `waitlist` and `url`. It hands back a `div.ac-item`.
 
@@ -144,28 +145,66 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Both lists change together. The numbers come from the server as they are.
+**If you changed this.** The Event sign-ups tab changes. The numbers come from the server as they are.
 
 **Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="inqRow" hash="0a119f3eb3">
-<Summary>Draws one recent inquiry: how long ago, its title, and an Open link.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="comingRow" hash="b351683c36">
+<Summary>Draws one row of the Overview's Coming up: when, what kind, its title as a link, and how many people.</Summary>
+
+**When it runs.** From [`adminTab`](#fn-adminTab), on Overview, once for each of `A.coming.rows`.
+
+**What goes in / what comes out.** One row of Home's Coming up, as [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) made it: `day`, `time`, `kind`, `url`, `title` and `people`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="comingRow">
+  <Step lines="1">The function's name and the row.</Step>
+  <Step lines="2">The day in bold, with " · " and the time when it isn't all day, then the kind ("Event", "Event · Review Event", "Expo" or "Advising appointment").</Step>
+  <Step lines="3">The title, as a link to its screen in the dashboard. Then "1 person" or "N people", unless `people` is `null` (nothing to count), when the line is left out.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the account page changes; Home draws the same rows as a table with [`cic_home_coming`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming). Every text is escaped here, so the server decodes the titles before sending them. [`60-account-overview.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/) checks the rows match Home's and that an Event's name with `&` and markup shows as text.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`adminTab`](#fn-adminTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="taskRow" hash="6abac216ff">
+<Summary>Draws one of the Overview's My tasks: a pill saying when it is due, what it is about, and its title as a link to the task on Partners › Tasks.</Summary>
+
+**When it runs.** From [`adminTab`](#fn-adminTab), on Overview, once for each of `A.tasks.rows`, when `A.tasks` isn't `null`.
+
+**What goes in / what comes out.** One task, as [`cic_home_task_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows) made it: `urgency`, `line`, `about`, `url` and `title`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="taskRow">
+  <Step lines="1">The function's name and the task.</Step>
+  <Step lines="2">The due words in a pill (`ac-pill`). `URGENCY`, set above the function, picks its color from the task's `urgency`: `pending` (orange) when overdue, `confirmed` (navy) when due today, `closed` (grey) otherwise, and grey for anything it doesn't know. Then what it is about, when there is something.</Step>
+  <Step lines="3">The title, as a link to the task's own row on Partners › Tasks.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the account page changes. Home's pills are red, orange and blue (`is-bad`, `is-warn`, `is-info`, in [`cic_home_tasks`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks)); the account page reuses its own status pills, which have no red. [`60-account-overview.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/) checks each pill's class and each link.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`adminTab`](#fn-adminTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="inqRow" hash="880e0d9a59">
+<Summary>Draws one recent inquiry: a New pill when nobody has answered it yet, how long ago, its title, and an Open link.</Summary>
 
 **When it runs.** From [`adminTab`](#fn-adminTab), on Advising & inquiries.
 
-**What goes in / what comes out.** One inquiry: `at`, `title` and `url`. It hands back a `div.ac-item`.
+**What goes in / what comes out.** One inquiry from [`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries): `at`, `title`, `url` and `new`. It hands back a `div.ac-item`.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="inqRow">
-  <Step lines="1">[`ago`](#fn-ago), the title, and Open, to the full message in the dashboard.</Step>
+  <Step lines="1">When `q.new` is true, a pill that says New, with the class `pending`, the orange the dashboard gives things waiting on staff. Then [`ago`](#fn-ago), the title, and Open, to the full message in the dashboard. Every row's link says Open, so its `aria-label` adds the title ("Open" and the title) for a screen reader, which would otherwise read a list of identical links.</Step>
 </Walkthrough>
 
-**If you changed this.** The inquiry's message isn't shown here on purpose: replies go by email from the dashboard.
+**If you changed this.** The inquiry's message isn't shown here on purpose: replies go by email from the dashboard. The title is escaped with [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) in both places, so markup in a title shows as text. [`61-account-tabs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/61-account-tabsspec/) checks the pills, the order and the Open link's name.
 
 **Related.** Uses [`ago`](#fn-ago) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="a40390d83d">
+<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="d0617b378b">
 <Summary>Draws whichever tab of the Administrator's dashboard is open, from `A`.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), for an Administrator on any tab but Students.
@@ -176,21 +215,22 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="1-2">The function's name. Until `A` arrives: "Loading the dashboard…".</Step>
   <Step lines="3-4">Short names for the queue, advising, Events and links, and the link "Everything in Needs review". It goes to `CI.acct.review` (Accounts › Needs review), or to `CI.acct.admin` (Accounts) when the page has no `review` address.</Step>
   <Step lines="5-8">To review: the whole queue with [`qRow`](#fn-qRow) and the "Everything in Needs review" link, or "All caught up." with a button to Accounts.</Step>
-  <Step lines="9-16">Advising & inquiries: requests waiting for confirmation ([`advRow`](#fn-advRow) with Confirm and Decline), confirmed appointments in the next three weeks, the number of inquiries in the last 30 days with the recent ones ([`inqRow`](#fn-inqRow)), and a link to the advising screen (the fifth link).</Step>
+  <Step lines="9-16">Advising & inquiries: requests waiting for confirmation ([`advRow`](#fn-advRow) with Confirm and Decline), confirmed appointments in the next three weeks, how many inquiries are not answered yet (`A.inquiries.new`, Home's New Inquiries number) with the recent ones ([`inqRow`](#fn-inqRow), New ones first), and a link to the advising screen (the fifth link).</Step>
   <Step lines="17-20">Event sign-ups: each Event with [`evRow`](#fn-evRow), or an empty box linking to the sign-ups screen (the fourth link).</Step>
   <Step lines="21-23">Shortcuts: every link, with its description.</Step>
-  <Step lines="24-27">Overview: the account counts and measures, the oldest request's age, and the total of confirmed sign-ups across the upcoming Events.</Step>
-  <Step lines="28-29">Four numbers with [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat): To review, Advising requests, Inquiries and Event sign-ups.</Step>
-  <Step lines="30-31">Needs your decision: the five oldest, with "All 12" when there are more.</Step>
-  <Step lines="32-34">This week: up to three requests waiting, up to three appointments in the next seven days, and up to three Events; or "A quiet week."</Step>
-  <Step lines="35-36">Accounts: how many were approved in the last 30 days, and how many students, faculty, partners and alumni there are, with a link to Accounts (the first link).</Step>
-  <Step lines="37-38">Measures of success since a date, each row from the server, with a link to Reports (the second link).</Step>
-  <Step lines="39-41">Recent activity: what happened, how long ago and by whom, and who it was about (a link when there is one).</Step>
-  <Step lines="42">The first six shortcuts, and a link to all of them.</Step>
-  <Step lines="43">The end of the function.</Step>
+  <Step lines="24-26">Overview. Short names for the account counts, the measures, and Home's three lists: `attention`, `coming` and `tasks`. The first two fall back to empty when the answer lacks them; `tasks` stays `null` for someone without Manage relationships. `allEv` is the All events address, escaped.</Step>
+  <Step lines="27-28">Needs attention: a `section` named by a heading only screen readers hear, holding one tile per card with [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat), in Home's order. Each tile has the card's number, label and line. It opens the card's tab on this page (`#review` or `#advising`) when it has one, otherwise the list in the dashboard. A tile whose number is above zero gets `is-due`, the orange edge.</Step>
+  <Step lines="29-30">Two columns. Needs your decision: the five oldest, with "All 12" when there are more, or "All caught up."</Step>
+  <Step lines="31-33">Coming up, in a box with the id `ac-coming`: each row with [`comingRow`](#fn-comingRow) and a link to All events, or "No Events, Expo or Advising appointments coming up." with an All events button.</Step>
+  <Step lines="34-35">My tasks, in a box with the id `ac-tasks`, only when `tasks` isn't `null`: each task with [`taskRow`](#fn-taskRow) and a link to All my tasks, saying how many are due when there are more than 6; or "Nothing due this week." with an All my tasks button.</Step>
+  <Step lines="36-37">Two more columns. Accounts: how many were approved in the last 30 days, and how many students, faculty, partners and alumni there are, with a link to Accounts (the first link).</Step>
+  <Step lines="38-39">Measures of success since a date, each row from the server, with a link to Reports (the second link).</Step>
+  <Step lines="40-42">Recent activity: what happened, how long ago and by whom, and who it was about (a link when there is one).</Step>
+  <Step lines="43">The first six shortcuts, and a link to all of them.</Step>
+  <Step lines="44">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The links are picked by their place in `cic_dash_links`'s list, so reordering that list in the plugin moves these links too. Everything here is read-only; the numbers are as fresh as the last `GET /me/admin`.
+**If you changed this.** The links are picked by their place in `cic_dash_links`'s list, so reordering that list in the plugin moves these links too. Needs attention, Coming up and My tasks show what Home shows, from the same functions, so what they count and list is changed in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), not here. Everything here is read-only; the numbers are as fresh as the last `GET /me/admin`. [`60-account-overview.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/60-account-overviewspec/) checks the Overview against Home.
 
-**Related.** Uses [`qRow`](#fn-qRow), [`advRow`](#fn-advRow), [`evRow`](#fn-evRow), [`inqRow`](#fn-inqRow), [`ago`](#fn-ago), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty), [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab).
+**Related.** Uses [`qRow`](#fn-qRow), [`advRow`](#fn-advRow), [`evRow`](#fn-evRow), [`comingRow`](#fn-comingRow), [`taskRow`](#fn-taskRow), [`inqRow`](#fn-inqRow), [`ago`](#fn-ago), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty), [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab).
 </Function>

@@ -110,7 +110,7 @@
    }
   ],
   "assumes": [
-   "The saved count is cleared on every save of an inquiry and every status change, but not when an inquiry is deleted for good, so it can lag up to 5 minutes then."
+   "The saved count is cleared on every save of an inquiry, every status change and every delete for good (`deleted_post`), so it lags only a change made some other way, such as a status written straight into the database."
   ]
  },
  "cic_inq_set_status": {

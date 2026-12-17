@@ -1389,7 +1389,7 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "a.ac-stat"
+    "note": "a.ac-stat, with `is-due` when `due` is true"
    }
   ]
  },
@@ -1673,6 +1673,43 @@
    }
   ]
  },
+ "comingRow": {
+  "calls": [
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ],
+  "assumes": [
+   "The row's title comes decoded from the server: it is escaped here."
+  ]
+ },
+ "taskRow": {
+  "calls": [
+   "esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "URGENCY",
+    "note": "the pill class for each `urgency`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "div.ac-item"
+   }
+  ],
+  "assumes": [
+   "The task's title and what it is about come decoded from the server: they are escaped here."
+  ]
+ },
  "inqRow": {
   "calls": [
    "esc",
@@ -1682,7 +1719,7 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "div.ac-item"
+    "note": "div.ac-item, with a `New` pill (`.ac-pill.pending`) when `q.new`, and an Open link named \"Open\" and the title"
    }
   ]
  },
@@ -1695,13 +1732,16 @@
    "advRow",
    "inqRow",
    "evRow",
+   "comingRow",
+   "taskRow",
    "ago",
    "stat"
   ],
   "reads": [
    {
     "kind": "global",
-    "name": "A"
+    "name": "A",
+    "note": "the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview; Advising & inquiries says `A.inquiries.new`, the New count"
    },
    {
     "kind": "global",

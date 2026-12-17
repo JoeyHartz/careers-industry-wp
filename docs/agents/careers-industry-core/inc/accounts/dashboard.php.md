@@ -1,30 +1,24 @@
 # careers-industry-core/inc/accounts/dashboard.php
 
-The Administrator's own account page. What waits for a decision, advising requests, recent inquiries, upcoming Event sign-ups, account totals, recent activity, the measures of success and shortcuts, all from one address.
+The Administrator's own account page. What waits for a decision, advising requests, recent inquiries, upcoming Event sign-ups, account totals, recent activity, the measures of success and shortcuts, with WordPress Home's Needs attention, Coming up and My tasks, all from one address.
 
-When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This file gathers what that dashboard shows: everything waiting for a decision, advising requests, the latest inquiries from the contact form, upcoming Events that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the WordPress screens.
+When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This file gathers what that dashboard shows: everything waiting for a decision, advising requests, the inquiries from the contact form, the ones not answered yet first, upcoming Events that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the WordPress screens.
 
 Page: `/codebase/careers-industry-core/inc/accounts/dashboard/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 11. With facts: 11.
 
 ## `cic_dash_role_label`
 
 - Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label`
 - Page: `/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_role_label` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
 
-Turns the kind of account someone asked for, like `employer`, into words for the queue, like "Employer partner".
+Turns the kind of account someone asked for, like `employer`, into words for the queue, like "Employer Partner".
 
 - Called by:
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 - Assumes:
   - PURE. Knows `student`, `faculty`, `employer`, `community` and `alumni`; anything else, an empty string included, is `Account`.
-
-Known quirks:
-
-- **text-mismatch, open** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:15-16 and 38; careers-industry-core/inc/accounts/external.php:17-21 (`CIC_EXT_ROLES`); careers-industry-core/inc/accounts/reports.php:154-155 (`CIC_KIND_LABELS`).
 
 ## `cic_dash_queue`
 
@@ -46,7 +40,7 @@ Lists everything waiting for staff to decide, oldest first: new accounts, alumni
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/accounts/admin.php#cic_pending_subs`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - Reads:
   - user-meta `cic_status`: which accounts wait, through `cic_pending_users` (Pending role, status `pending` or none, at most 500)
   - user-meta `cic_ext`: through `cic_is_external`: a partner or alum account rather than a NetID one
@@ -76,7 +70,7 @@ Lists advising requests still waiting for staff to confirm them, and confirmed a
   - `careers-industry-core/inc/advising.php#cic_adv_when`
   - `careers-industry-core/inc/advising.php#cic_adv_link`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - Reads:
   - post `ci_adv_request`: private posts, at most 60, soonest first
@@ -92,22 +86,28 @@ Lists advising requests still waiting for staff to confirm them, and confirmed a
 - Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
 - Page: `/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
 
-Lists the eight newest inquiries sent through the contact form, and counts how many came in over the last 30 days.
+Lists up to eight inquiries sent through the contact form, every New one first, then the newest answered ones, and says how many are New.
 
 - Runs when:
   - rest `GET /ci/v1/me/admin`: from the route callback, for Administrators only (`manage_options`)
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode`
+  - `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - post `ci_inquiry`: the 8 newest of any status but the Trash, and a count of those made in the last 30 days
+  - post `ci_inquiry`: only private and published ones, read live with `$wpdb`: up to 8 New, oldest first, then the newest Replied or Closed to fill 8
+  - post-meta `ci_inq_status`: `new` or none at all is New; any other value is answered
+  - transient `cic_inq_new`: the New count, kept 5 minutes, through `cic_inq_new_count`
+- Assumes:
+  - New is decided by the same SQL condition as `cic_inq_new_count`, so the rows with a New pill and the count agree; the count can be above 8, the rows never are.
 
 ## `cic_dash_events`
 
 - Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
 - Page: `/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
 
-Lists up to 12 upcoming Events that people signed up for on the site, with how many are confirmed and how many wait.
+Lists up to 12 upcoming Events with at least one confirmed or waiting sign-up on the site, with how many are confirmed and how many wait.
 
 - Runs when:
   - rest `GET /ci/v1/me/admin`: from the route callback, for Administrators only (`manage_options`)
@@ -120,18 +120,12 @@ Lists up to 12 upcoming Events that people signed up for on the site, with how m
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - table `wp_cic_signups`: grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts
+  - table `wp_cic_signups`: only `confirmed` and `waitlist` rows, grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts
   - option `cic_acct`: through `cic_acct_opts`: `test` and `test_off`, to keep or drop the test Event
   - post `ci_event`: the limit, through `cic_signup_cap`
   - option `cic_acct`: `test_cap`, the test Event’s limit, through `cic_signup_cap`
 - Assumes:
-  - An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting.
-
-Known quirks:
-
-- **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
+  - An Event whose sign-ups were all cancelled has no row left after the `WHERE`, so it is not listed and doesn't take one of the 12.
 
 ## `cic_dash_accounts`
 
@@ -201,3 +195,34 @@ Lists twelve shortcuts into the WordPress screens staff use most, each with a na
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - The twelve addresses are written by hand; nothing checks the screens and tabs exist.
+
+## `cic_dash_decode`
+
+- Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode`
+- Page: `/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_decode` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
+
+Turns a post title back into the text as it was typed, so `&amp;` or `&#038;` becomes `&`, for the account page's script, which escapes it again.
+
+- Runs when:
+  - rest `GET /ci/v1/me/admin`: from the route callback, for each Coming up title
+- Called by:
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
+- Assumes:
+  - PURE. Takes any value, as a string; decodes every HTML entity, `&#038;` and `&amp;` included, as UTF-8.
+
+## `cic_dash_task_rows_decoded`
+
+- Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
+- Page: `/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_task_rows_decoded` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/dashboard.mdx`)
+
+Home's "My tasks" for the account page: the tasks of cic_home_task_rows, with each title and what it is about turned back into plain text.
+
+- Runs when:
+  - rest `GET /ci/v1/me/admin`: from the route callback, only when `cic_rel_can()` says the Administrator has Manage relationships
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - The caller has checked Manage relationships: `cic_home_task_rows` lists the signed-in person's tasks without asking.

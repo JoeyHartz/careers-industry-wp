@@ -1423,7 +1423,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
 - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
@@ -2043,12 +2043,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+
+## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_decode`
+
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label`
 
@@ -3040,10 +3045,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/admin-menu.php#cic_content_page`
 - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
-- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+- `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
 - `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
 - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
@@ -3090,6 +3095,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
+## `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
+
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+
 ## `careers-industry-core/inc/admin-menu.php#cic_home_coming`
 
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
@@ -3097,6 +3106,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+
+## `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
+
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
+- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
 
 ## `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
 
@@ -3839,7 +3853,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_when`
 - `careers-industry-core/inc/accounts/signups.php#cic_test_event_ts`
-- `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_event_apply`
@@ -4562,7 +4576,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
@@ -4627,7 +4641,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_date_passed`
 
@@ -7137,7 +7151,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 
 ## `careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page`
 
@@ -8962,7 +8977,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+- `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
 - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - `careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list`
 
@@ -8985,7 +9000,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+- `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
 - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
@@ -9267,7 +9282,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_dash`
 
-- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text`
 
@@ -10532,6 +10547,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/account.js#openModal`
 
+## `careers-industry/assets/js/account.js#comingRow`
+
+- `careers-industry/assets/js/account.js#adminTab`
+
 ## `careers-industry/assets/js/account.js#deleteSec`
 
 - `careers-industry/assets/js/account.js#profile2`
@@ -10585,6 +10604,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#ciGroups`
 - `careers-industry/assets/js/account.js#ciMine`
 - `careers-industry/assets/js/account.js#ciMine.chips`
+- `careers-industry/assets/js/account.js#comingRow`
 - `careers-industry/assets/js/account.js#dirNames`
 - `careers-industry/assets/js/account.js#drawDir`
 - `careers-industry/assets/js/account.js#evRow`
@@ -10634,6 +10654,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#siErr`
 - `careers-industry/assets/js/account.js#stat`
 - `careers-industry/assets/js/account.js#syncHeaderAvatar`
+- `careers-industry/assets/js/account.js#taskRow`
 
 ## `careers-industry/assets/js/account.js#evRow`
 
@@ -11023,6 +11044,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/assets/js/account.js#tag`
 
 - `careers-industry/assets/js/account.js#jobRow`
+
+## `careers-industry/assets/js/account.js#taskRow`
+
+- `careers-industry/assets/js/account.js#adminTab`
 
 ## `careers-industry/assets/js/account.js#toast`
 

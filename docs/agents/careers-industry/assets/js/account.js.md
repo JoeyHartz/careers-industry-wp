@@ -4,7 +4,7 @@ The third part of account.js. Loading the account, choosing what to draw for eac
 
 Page: `/codebase/careers-industry/assets/js/account/account-and-tabs/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/account-and-tabs.mdx`)
 
-Documented: 128. With facts: 128.
+Documented: 130. With facts: 130.
 
 ## `tabsFor`
 
@@ -357,12 +357,46 @@ Draws one upcoming Event with its sign-ups: how many of how many, the waitlist, 
 - Sends:
   - output `returned HTML`: div.ac-item
 
+## `comingRow`
+
+- Id: `careers-industry/assets/js/account.js#comingRow`
+- Page: `/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-comingRow` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/administrator-dashboard.mdx`)
+
+Draws one row of the Overview's Coming up: when, what kind, its title as a link, and how many people.
+
+- Calls:
+  - `careers-industry/assets/js/account.js#esc`
+- Called by:
+  - `careers-industry/assets/js/account.js#adminTab`
+- Sends:
+  - output `returned HTML`: div.ac-item
+- Assumes:
+  - The row's title comes decoded from the server: it is escaped here.
+
+## `taskRow`
+
+- Id: `careers-industry/assets/js/account.js#taskRow`
+- Page: `/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-taskRow` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/administrator-dashboard.mdx`)
+
+Draws one of the Overview's My tasks: a pill saying when it is due, what it is about, and its title as a link to the task on Partners › Tasks.
+
+- Calls:
+  - `careers-industry/assets/js/account.js#esc`
+- Called by:
+  - `careers-industry/assets/js/account.js#adminTab`
+- Reads:
+  - global `URGENCY`: the pill class for each `urgency`
+- Sends:
+  - output `returned HTML`: div.ac-item
+- Assumes:
+  - The task's title and what it is about come decoded from the server: they are escaped here.
+
 ## `inqRow`
 
 - Id: `careers-industry/assets/js/account.js#inqRow`
 - Page: `/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-inqRow` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/administrator-dashboard.mdx`)
 
-Draws one recent inquiry: how long ago, its title, and an Open link.
+Draws one recent inquiry: a New pill when nobody has answered it yet, how long ago, its title, and an Open link.
 
 - Calls:
   - `careers-industry/assets/js/account.js#esc`
@@ -370,7 +404,7 @@ Draws one recent inquiry: how long ago, its title, and an Open link.
 - Called by:
   - `careers-industry/assets/js/account.js#adminTab`
 - Sends:
-  - output `returned HTML`: div.ac-item
+  - output `returned HTML`: div.ac-item, with a `New` pill (`.ac-pill.pending`) when `q.new`, and an Open link named "Open" and the title
 
 ## `adminTab`
 
@@ -387,12 +421,14 @@ Draws whichever tab of the Administrator's dashboard is open, from `A`.
   - `careers-industry/assets/js/account.js#advRow`
   - `careers-industry/assets/js/account.js#inqRow`
   - `careers-industry/assets/js/account.js#evRow`
+  - `careers-industry/assets/js/account.js#comingRow`
+  - `careers-industry/assets/js/account.js#taskRow`
   - `careers-industry/assets/js/account.js#ago`
   - `careers-industry/assets/js/account.js#stat`
 - Called by:
   - `careers-industry/assets/js/account.js#renderTab`
 - Reads:
-  - global `A`
+  - global `A`: the `GET /me/admin` answer, with Home’s `attention`, `coming` and `tasks` (`null` without Manage relationships) for the Overview; Advising & inquiries says `A.inquiries.new`, the New count
   - global `CI.acct.review`: Accounts › Needs review, for the "Everything in Needs review" link; `CI.acct.admin` when missing
   - global `CI.acct.admin`
 - Sends:
@@ -620,7 +656,7 @@ Draws a box for "nothing here yet", with an explanation and a button when there 
 - Id: `careers-industry/assets/js/account.js#stat`
 - Page: `/codebase/careers-industry/assets/js/account/overview/#fn-stat` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/overview.mdx`)
 
-Draws one of the big numbers at the top of an Overview, as a link to the tab it counts.
+Draws one of the big numbers at the top of an Overview, as a link to the tab or list it counts.
 
 - Calls:
   - `careers-industry/assets/js/account.js#esc`
@@ -629,7 +665,7 @@ Draws one of the big numbers at the top of an Overview, as a link to the tab it 
   - `careers-industry/assets/js/account.js#overview2`
   - `careers-industry/assets/js/account.js#overviewTab`
 - Sends:
-  - output `returned HTML`: a.ac-stat
+  - output `returned HTML`: a.ac-stat, with `is-due` when `due` is true
 
 Known quirks:
 
@@ -637,7 +673,7 @@ Known quirks:
 
   CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.
 
-  Evidence: account.css:230-233 override the weights in the font shorthands at 89 (.ac-sec > h2, 800), 95 (.ac-stat .v, 800), 107 (.ac-item h3, 700) and 128 (.ac-empty b, 700); account.js:332 (stat).
+  Evidence: account.css's block at the end (`.ac-stat .v { font-weight: 300 !important; }`, `.ac-item h3, .ac-sec h2 { font-weight: 500 !important; }`, `.ac-empty b { font-weight: 500 !important; }`) overrides the weights in the earlier font shorthands of `.ac-sec > h2` (800), `.ac-stat .v` (800), `.ac-item h3` (700) and `.ac-empty b` (700); account.js#stat draws `.ac-stat .v`.
 
 ## `expoOver`
 
@@ -1822,6 +1858,7 @@ Makes text safe to put in a page: the five characters that mean something in HTM
   - `careers-industry/assets/js/account.js#ciGroups`
   - `careers-industry/assets/js/account.js#ciMine`
   - `careers-industry/assets/js/account.js#ciMine.chips`
+  - `careers-industry/assets/js/account.js#comingRow`
   - `careers-industry/assets/js/account.js#dirNames`
   - `careers-industry/assets/js/account.js#drawDir`
   - `careers-industry/assets/js/account.js#evRow`
@@ -1871,6 +1908,7 @@ Makes text safe to put in a page: the five characters that mean something in HTM
   - `careers-industry/assets/js/account.js#siErr`
   - `careers-industry/assets/js/account.js#stat`
   - `careers-industry/assets/js/account.js#syncHeaderAvatar`
+  - `careers-industry/assets/js/account.js#taskRow`
 - Assumes:
   - PURE. Escapes & < > " and ' for HTML; null and undefined become an empty string.
 

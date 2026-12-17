@@ -32,7 +32,7 @@ Here is what happens when staff mark an inquiry Replied from the list. Choose Ne
 
 Other code that uses this file:
 
-- Home's "New Inquiries" card, in [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention), shows [`cic_inq_new_count`](#fn-cic_inq_new_count) and links to the list's New view.
+- Home's "New Inquiries" card, made by [`cic_home_attention_cards`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards), shows [`cic_inq_new_count`](#fn-cic_inq_new_count) and links to the list's New view. The Administrator's account page shows the same card as a tile, which opens its Advising & inquiries tab.
 - `careers-industry-core/inc/privacy.php` lists `ci_inq_status` as the Status when it gathers a person's inquiries for their personal data.
 - The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) sends an inquiry, checks the From and Status columns and the menu badge, marks it Replied from the row, uses the New and Replied views, and opens it to find the message and the Reply by email button.
 
@@ -47,6 +47,8 @@ WordPress lets a <Term k="plugin">plugin</Term> change its list screens through 
 After the usual first lines (the file stops if WordPress didn't load it), the file sets one <Term k="constant">constant</Term>, `CIC_INQ_STATUS`. It maps each status's key to its label: `new` to New, `replied` to Replied, `closed` to Closed. Everything else adds anonymous functions to hooks. They have no names, so they have no entries of their own below.
 
 **Forget the count on every save** (`save_post_ci_inquiry`). Whenever an inquiry is saved, including when the form makes a new one, it deletes the <Term k="transient">transient</Term> `cic_inq_new`, the saved count of new inquiries.
+
+**Forget the count when one is deleted for good** (`deleted_post`). Deleting a post for good, as a privacy erasure or the daily clean-up in [`contact.php`](/codebase/careers-industry-core/inc/contact/) does, fires no save, so a second anonymous function waits at `deleted_post`, which WordPress runs after any post is deleted for good. It takes the post too (the `2` at the end asks for both arguments), and when that post was an inquiry it deletes `cic_inq_new` as well.
 
 **The one-time status for older inquiries** (`admin_init`). Inquiries had no status before version 1.21.0. The first time any dashboard request runs after the update, this runs once: it sets the <Term k="option">option</Term> `cic_inq_v` to `1` first, so it never runs again, then marks every inquiry older than 14 days that has no status, outside the Trash, as `closed`. Newer ones stay without a status, which counts as New. Then it deletes `cic_inq_new`.
 
@@ -121,7 +123,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 <Function file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_new_count" hash="c58bb7f3e8">
 <Summary>Counts the inquiries that are still New, keeping the count for up to 5 minutes.</Summary>
 
-**When it runs.** For the badges on the Inquiries menu and its Inbox item (on every dashboard page an Administrator opens), for the New link above the list, and for Home's "New inquiries" card in [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page).
+**When it runs.** For the badges on the Inquiries menu and its Inbox item (on every dashboard page an Administrator opens), for the New link above the list, for Home's "New inquiries" card in [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page), and for "N not answered yet" above Recent inquiries on an Administrator's account page, through [`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries).
 
 **What goes in / what comes out.** Nothing goes in. It hands back a whole <Term k="number">number</Term>.
 
@@ -134,9 +136,9 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="10-12">The end of the `if`, then it hands back the count as a whole number.</Step>
 </Walkthrough>
 
-**If you changed this.** The badges, the New link and Home's card would change together. Because the count is saved, a change shows within 5 minutes, or at once after any inquiry is saved or marked, since those delete the transient. Deleting an inquiry for good doesn't delete it, so the count can be 5 minutes behind after the daily clean-up in [`contact.php`](/codebase/careers-industry-core/inc/contact/).
+**If you changed this.** The badges, the New link and Home's card would change together. Because the count is saved, a change shows within 5 minutes, or at once after any inquiry is saved, marked or deleted for good, since those delete the transient. [`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries) picks its New rows with the same condition, so a change to what counts as New here must be made there too; `dev/checks.php` checks the two match.
 
-**Related.** Called by [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) and the anonymous functions for the menu badge and the status links.
+**Related.** Called by [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page), [`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries) and the anonymous functions for the menu badge and the status links.
 </Function>
 
 <Function file="careers-industry-core/inc/inquiries-admin.php" name="cic_inq_set_status" hash="f1c623d1c7">

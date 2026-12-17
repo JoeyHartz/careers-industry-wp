@@ -580,7 +580,14 @@
    "Anyone who opens it has `edit_posts`: the menu item asks for it."
   ]
  },
- "cic_home_attention": {
+ "cic_home_attention_cards": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, given the `$queue` and `$advising` it read, for the `attention` key"
+   }
+  ],
   "calls": [
    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
@@ -589,8 +596,18 @@
    "careers-industry-core/inc/expo/admin.php#cic_expo_dash",
    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
-   "cic_dash_card",
    "cic_admin_url"
+  ],
+  "assumes": [
+   "Called only for Administrators: by `cic_home_attention` on Home, and by the `me/admin` route, which only Administrators may open.",
+   "`$queue` and `$adv`, when given, are what `cic_dash_queue` and `cic_dash_advising` hand back.",
+   "The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says."
+  ]
+ },
+ "cic_home_attention": {
+  "calls": [
+   "cic_home_attention_cards",
+   "cic_dash_card"
   ],
   "sends": [
    {
@@ -600,11 +617,17 @@
    }
   ],
   "assumes": [
-   "Called only for Administrators, by `cic_dashboard_page`.",
-   "The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says."
+   "Called only for Administrators, by `cic_dashboard_page`."
   ]
  },
  "cic_home_coming_rows": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, with 8 and the `$advising` it read, for `coming.rows`"
+   }
+  ],
   "calls": [
    "careers-industry-core/inc/events/store.php#cic_events_query",
    "careers-industry-core/inc/events/store.php#cic_event_facts",
@@ -613,7 +636,8 @@
    "careers-industry-core/inc/expo/expos.php#cic_expo_current",
    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
-   "cic_admin_url"
+   "cic_admin_url",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
   ],
   "reads": [
    {
@@ -623,14 +647,14 @@
    }
   ],
   "assumes": [
-   "Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them."
+   "Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them.",
+   "`$adv`, when given, is what `cic_dash_advising` hands back."
   ]
  },
  "cic_home_coming": {
   "calls": [
    "cic_home_coming_rows",
-   "cic_admin_url",
-   "careers-industry-core/inc/events.php#cic_ev_tz"
+   "cic_admin_url"
   ],
   "sends": [
    {
@@ -640,7 +664,7 @@
    }
   ]
  },
- "cic_home_tasks": {
+ "cic_home_task_rows": {
   "calls": [
    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line",
@@ -652,6 +676,14 @@
     "name": "ci_task",
     "note": "the signed-in person's open Staff tasks, through `cic_task_list`"
    }
+  ],
+  "assumes": [
+   "The caller has checked the person has Manage relationships: `cic_dashboard_page` and the `me/admin` route call it only when `cic_rel_can()` says so."
+  ]
+ },
+ "cic_home_tasks": {
+  "calls": [
+   "cic_home_task_rows"
   ],
   "sends": [
    {

@@ -182,18 +182,18 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Called by most tab functions and by [`drawDir`](/codebase/careers-industry/assets/js/account/students-directory/#fn-drawDir).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="stat" hash="daad116dda">
-<Summary>Draws one of the big numbers at the top of an Overview, as a link to the tab it counts.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="stat" hash="e9ddd07619">
+<Summary>Draws one of the big numbers at the top of an Overview, as a link to the tab or list it counts.</Summary>
 
-**When it runs.** From the Overviews: [`overviewTab`](#fn-overviewTab), [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).
+**When it runs.** From the Overviews: [`overviewTab`](#fn-overviewTab), [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) (the Needs attention tiles) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).
 
-**What goes in / what comes out.** The number (or HTML standing in for one), its label, a small line under it (or `''`) and the link. It hands back an `a.ac-stat`. The label and the small line are escaped; the number and link aren't.
+**What goes in / what comes out.** The number (or HTML standing in for one), its label, a small line under it (or `''`), the link, and `due`: whether something is waiting. It hands back an `a.ac-stat`, with the class `is-due` too when `due` is true. The label and the small line are escaped; the number and link aren't.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="stat">
-  <Step lines="1">A link holding the number in even-width digits (`tabnum`), the bold label and the small line.</Step>
+  <Step lines="1">A link holding the number in even-width digits (`tabnum`), the bold label and the small line. With `due`, the class `is-due`, which [`account.css`](/codebase/careers-industry/assets/css/account/) draws as an orange edge down the tile's left side.</Step>
 </Walkthrough>
 
-**If you changed this.** [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) passes `<span data-dirn>…</span>` as the number, which [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) fills in later, so escaping the number would break it.
+**If you changed this.** [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) passes `<span data-dirn>…</span>` as the number, which [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) fills in later, so escaping the number would break it; [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) escapes its numbers and links before passing them. Only `adminTab` passes `due`, so the student and partner Overviews never get the orange edge.
 
 **Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>

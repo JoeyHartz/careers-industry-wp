@@ -6,7 +6,7 @@ When staff sign in to WordPress, the menu down the left side of the dashboard le
 
 Page: `/codebase/careers-industry-core/inc/admin-menu/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Documented: 34. With facts: 34.
+Documented: 36. With facts: 36.
 
 ## `cic_admin_url`
 
@@ -30,10 +30,10 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/admin-menu.php#cic_content_page`
   - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
-  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
-  - `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
   - `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
   - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
@@ -545,13 +545,15 @@ Draws Home: what needs you today. For Administrators, Needs attention, Coming up
 - Assumes:
   - Anyone who opens it has `edit_posts`: the menu item asks for it.
 
-## `cic_home_attention`
+## `cic_home_attention_cards`
 
-- Id: `careers-industry-core/inc/admin-menu.php#cic_home_attention`
-- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention_cards` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Home's "Needs attention": one card for each list that waits for staff, with how many wait, each card opening that list.
+The cards of Home's "Needs attention" as data: one for each list that waits for staff, with how many wait, a line under the number, and where it leads. Home and the account page's Overview both show these.
 
+- Runs when:
+  - rest `GET /ci/v1/me/admin`: from the route callback, given the `$queue` and `$advising` it read, for the `attention` key
 - Calls:
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
@@ -560,23 +562,40 @@ Home's "Needs attention": one card for each list that waits for staff, with how 
   - `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
-  - `careers-industry-core/inc/admin-menu.php#cic_dash_card`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- Assumes:
+  - Called only for Administrators: by `cic_home_attention` on Home, and by the `me/admin` route, which only Administrators may open.
+  - `$queue` and `$adv`, when given, are what `cic_dash_queue` and `cic_dash_advising` hand back.
+  - The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says.
+
+## `cic_home_attention`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Home's "Needs attention": draws each card of cic_home_attention_cards, with how many wait, each card opening its list.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention_cards`
+  - `careers-industry-core/inc/admin-menu.php#cic_dash_card`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Sends:
   - output `HTML`: the Needs attention heading and its cards
 - Assumes:
   - Called only for Administrators, by `cic_dashboard_page`.
-  - The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says.
 
 ## `cic_home_coming_rows`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-What Home's "Coming up" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first.
+What Home's "Coming up" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first, each with its day and time already written. The account page's Overview lists the same rows.
 
+- Runs when:
+  - rest `GET /ci/v1/me/admin`: from the route callback, with 8 and the `$advising` it read, for `coming.rows`
 - Calls:
   - `careers-industry-core/inc/events/store.php#cic_events_query`
   - `careers-industry-core/inc/events/store.php#cic_event_facts`
@@ -586,12 +605,14 @@ What Home's "Coming up" lists: the next Events, the current Expo and the Advisin
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+  - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
 - Reads:
   - post `ci_event`: the next `$max` Published Events not yet over and not Cancelled
 - Assumes:
   - Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them.
+  - `$adv`, when given, is what `cic_dash_advising` hands back.
 
 ## `cic_home_coming`
 
@@ -603,27 +624,41 @@ Home's "Coming up" table: when, what and how many people, for each row of cic_ho
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
-  - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Sends:
   - output `HTML`: the Coming up table, or a line saying nothing is coming up
 
-## `cic_home_tasks`
+## `cic_home_task_rows`
 
-- Id: `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
-- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_task_rows` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Home's "My tasks": your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with a colored pill saying when.
+Home's "My tasks" as data: your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with when it is due, how urgent, and a link to it on Partners › Tasks. The account page's Overview lists the same tasks.
 
 - Calls:
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_task_rows_decoded`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
 - Reads:
   - post `ci_task`: the signed-in person's open Staff tasks, through `cic_task_list`
+- Assumes:
+  - The caller has checked the person has Manage relationships: `cic_dashboard_page` and the `me/admin` route call it only when `cic_rel_can()` says so.
+
+## `cic_home_tasks`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Home's "My tasks": draws the tasks of cic_home_task_rows as a table, each with a colored pill saying when it is due.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_task_rows`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Sends:
   - output `HTML`: at most 6 tasks with a due pill, and a link to Partners › Tasks
 - Assumes:

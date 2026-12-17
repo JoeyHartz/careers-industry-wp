@@ -7227,6 +7227,55 @@ add_action(
 				},
 			]
 		);
+		// Inquiries for the account page's Recent inquiries (spec 61). inq-make POST { title, status ('new', 'replied' or
+		// 'closed'; default 'new'), ago (days back; default 0) }: a private ci_inquiry with that title, dated that many days
+		// back, its status set as staff set it (cic_inq_set_status(), which clears the New count's cache); { id }. inq-reset
+		// POST: deletes for good every inquiry titled "E2E Inquiry Account …"; { removed }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/inq-make',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$when = time() - (int) $r['ago'] * DAY_IN_SECONDS;
+					$id   = wp_insert_post(
+						[
+							'post_type'     => 'ci_inquiry',
+							'post_status'   => 'private',
+							'post_title'    => (string) $r['title'],
+							'post_content'  => "Interest: Other\nName: E2E Inquiry\nEmail: inquiry@e2e.example\n\nHello",
+							'post_date'     => wp_date( 'Y-m-d H:i:s', $when ),
+							'post_date_gmt' => gmdate( 'Y-m-d H:i:s', $when ),
+						],
+						true
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					$status = (string) $r['status'];
+					cic_inq_set_status( $id, '' !== $status ? $status : 'new' );
+					return new WP_REST_Response( [ 'id' => (int) $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/inq-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_inquiry' AND post_title LIKE %s", $wpdb->esc_like( 'E2E Inquiry Account ' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					foreach ( $ids as $id ) {
+						wp_delete_post( (int) $id, true );
+					}
+					delete_transient( 'cic_inq_new' );
+					return new WP_REST_Response( [ 'removed' => count( $ids ) ] );
+				},
+			]
+		);
 		// Give a Table Registration its table label, the way staff do: ?rid=<id>&tbl=<label>
 		register_rest_route(
 			'ci-e2e/v1',
