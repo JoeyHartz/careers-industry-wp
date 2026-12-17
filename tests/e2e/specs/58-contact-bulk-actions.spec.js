@@ -447,9 +447,13 @@ test('Bulk actions by keyboard alone: select a Contact, choose Set Organization 
   expect((await contact(request, b)).org).toBe(0);
 });
 
-test('the list with Contacts picked, Set Organization chosen and a notice showing is accessible, and fits 320px', async ({ page, request }) => {
+test('the list with Contacts picked, Set Organization chosen and a notice showing is accessible, and fits 320px, even with a long Organization name chosen', async ({ page, request }) => {
   await reset(request);
   await makeOrg(request, 'E2E Contact Bulk Org Axe');
+  // a select is as wide as its longest option: a 170-character Organization name must not push the bar past 320px
+  const LONG = ('E2E Contact Bulk Org Axe Long ' + 'Industrial Design Partners '.repeat(6)).slice(0, 170);
+  expect(LONG).toHaveLength(170);
+  await makeOrg(request, LONG);
   const ids = [await make(request, { name: 'E2E Contact Bulk Axe A', tags: ['e2e-cbulk-axe'] }), await make(request, { name: 'E2E Contact Bulk Axe B' })];
   await login(page, 'admin');
   await permission(page, true);
@@ -475,6 +479,28 @@ test('the list with Contacts picked, Set Organization chosen and a notice showin
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expect(row(page, 'E2E Contact Bulk Axe A').getByRole('button', { name: 'Move to Trash E2E Contact Bulk Axe A', exact: true })).toHaveCSS('opacity', '1');
   expect(await axe()).toEqual([]);
+
+  // the long Organization chosen: both selects stay inside the bar, nothing scrolls sideways, and Apply is on screen
+  await page.selectOption('#cic-rel-bulk-value', { label: LONG });
+  await expect(page.locator('#cic-rel-bulk-value')).toHaveValue(/^\d+$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  for (const s of ['#cic-rel-bulk-action', '#cic-rel-bulk-value']) {
+    const box = await page.locator(s).boundingBox();
+    expect(box.x + box.width, s).toBeLessThanOrEqual(320);
+  }
+  await page.locator('#cic-rel-bulk-apply').scrollIntoViewIfNeeded();
+  await expect(page.locator('#cic-rel-bulk-apply')).toBeInViewport({ ratio: 1 });
+
+  // the Organizations list with that Organization in it fits 320px too
+  await page.goto(ORGS);
+  await expect(page.locator('#cic-rel-count')).toHaveText(/^\d+ of \d+ Organizations/);
+  await page.fill('#cic-rel-q', 'E2E Contact Bulk Org Axe Long');
+  await expect(page.locator('#cic-rel-count')).toContainText('for “E2E Contact Bulk Org Axe Long”');
+  await page.check('#cic-rel-pick-all');
+  await page.selectOption('#cic-rel-bulk-action', { label: 'Take out of the Strip' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.locator('#cic-rel-bulk-apply').scrollIntoViewIfNeeded();
+  await expect(page.locator('#cic-rel-bulk-apply')).toBeInViewport({ ratio: 1 });
 });
 
 test('an Administrator without Manage relationships: a forged Contact Bulk action skips every Contact', async ({ page, request }) => {

@@ -38,7 +38,9 @@
 .cic-rel__bulk[hidden], .cic-rel__notice[hidden] { display: none; }
 .cic-rel__bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
 .cic-rel__all { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; font-weight: 600; cursor: pointer; }
-.cic-rel__bulk-do { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* the action group is capped at the bar's width (a flex item is otherwise as wide as its widest select, and a select as
+   wide as its longest option: a long Organization name), so its selects shrink to fit and show their choice cut short */
+.cic-rel__bulk-do { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .cic-rel__bulk-do select { min-width: 0; max-width: 100%; }
 /* the second select (a Tag or an Organization, for Contacts) is one more item of that row, so it wraps with the rest */
 .cic-rel__bulk-val { display: contents; }
