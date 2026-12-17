@@ -7,7 +7,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 1: Home's lists on the account page's Overview
 
 - Date: 2026-12-17
-- Pull request: pending (the program's single pull request opens at the end of phase 2)
+- Pull request: #117 (the program's single pull request)
 - Status: DONE
 
 ### Shipped
@@ -47,23 +47,10 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - A full local suite on one site shows leftover-data failures in specs 56 and 59; restart the site (`npm run e2e:stop && npm run e2e:start`) and rerun a failing spec alone before blaming the change.
 - The parked Nice items above sit in files phase 2 touches anyway.
 
-### Resume
-
-- Branch: claude/affectionate-darwin-whfndl
-- Plan: docs/superpowers/plans/2026-12-17-account-dashboard-phase-1-homes-lists-on-overview.md
-- Base: 4e6416240683007091c76d193e5c6de775b86a14
-- Pull request: none
-- Task 1: complete (4e64162..454bed8, review clean)
-- Task 2: complete (454bed8..a090cf6, review clean after 2 fixes)
-- Task 3: complete (dc34e61..d4d423b, review clean after 1 fix round and the branch review's fix)
-- Task 4: complete (0d9870e..ee7c183, docs check pass)
-- Checked at ee7c183: `php dev/checks.php` — All 4393 checks passed; `vendor/bin/phpcs -q` — exit 0; the `site` job's commands — pass; docs check — pass
-- Next: phase 2 (this phase opens no pull request)
-
 ## Phase 2: Inquiries and the two fixes
 
 - Date: 2026-12-17
-- Pull request: pending
+- Pull request: #117
 - Status: DONE
 
 ### Shipped
@@ -98,14 +85,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 
 - None: this is the program's last phase.
 
-### Resume
-
-- Branch: claude/affectionate-darwin-whfndl
-- Plan: docs/superpowers/plans/2026-12-17-account-dashboard-phase-2-inquiries-and-the-two-fixes.md
-- Base: 60100826bfab1044c4b03603f8e4742c5deb7c34
-- Pull request: none
-- Task 1: complete (6010082..bffcc6b)
-- Task 2: complete (bffcc6b..7bd63fb)
-- Branch review: 0 Must, 1 Should fixed (f8e0a1d), 2 Nice fixed
-- Task 3: complete (5e951ad..89bd71a, docs check pass)
-- Next: ship
