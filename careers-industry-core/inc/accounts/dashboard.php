@@ -2,7 +2,8 @@
 /**
  * The Administrator's account dashboard (Your account, signed in as Industry Relations): what needs a decision,
  * advising requests waiting for confirmation, recent inquiries, upcoming event sign-ups, the measures of success,
- * recent activity and shortcuts to the WordPress screens. REST: GET ci/v1/me/admin (Administrators only).
+ * recent activity and shortcuts to the WordPress screens, and WordPress Home's Needs attention, Coming up and My tasks
+ * (cic_home_attention_cards(), cic_home_coming_rows(), cic_home_task_rows()). REST: GET ci/v1/me/admin (Administrators only).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -307,10 +308,18 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => fn() => current_user_can( 'manage_options' ),
 				'callback'            => function () {
-					$queue = cic_dash_queue(); // the same five lists the Needs review tab counts, so they're read once
+					$queue    = cic_dash_queue(); // the same five lists the Needs review tab counts, so they're read once
+					$advising = cic_dash_advising(); // read once, for the Advising tab, Needs attention and Coming up
 					return [
 						'queue'        => $queue,
-						'advising'     => cic_dash_advising(),
+						'advising'     => $advising,
+						// WordPress Home's Needs attention, Coming up and My tasks, from the functions Home draws, so the two pages agree
+						'attention'    => cic_home_attention_cards( $queue, $advising ),
+						'coming'       => [
+							'rows' => cic_home_coming_rows( 8, $advising ),
+							'all'  => cic_admin_url( 'cic-events' ),
+						],
+						'tasks'        => cic_rel_can() ? cic_home_task_rows() : null, // Staff tasks are for people with Manage relationships
 						'inquiries'    => cic_dash_inquiries(),
 						'events'       => cic_dash_events(),
 						'accounts'     => cic_dash_accounts(),
