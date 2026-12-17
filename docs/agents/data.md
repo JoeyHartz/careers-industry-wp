@@ -682,6 +682,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
 
+### `.acct-btn .ac-av, .nav-acct .ac-av`
+
+- Written by: `careers-industry/assets/js/account.js#syncHeaderAvatar`
+
 ### `.acct-pop`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`

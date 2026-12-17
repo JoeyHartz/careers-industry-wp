@@ -43,7 +43,7 @@ Read [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/p
 - `job-new` and `job-cancel`: open or close the job form.
 - `job-close` and `prop-withdraw`: after a question, send `POST /me/jobs/close` or `POST /me/proposals/withdraw`.
 - `2fa-cancel`: drops a two-step switch in progress. `emp-again`: forgets the Employer Partner request on the page, so the form shows again to use another email.
-- `org-list` and `org-unlist` (after a question): send `POST /me/org/listing` with `list` or `remove`. `org-logo-del`: after a question, `POST /me/org/logo` with `remove`. `photo-del`: after a question (for an alum, that their public profile will be hidden until they add another), `POST /me/photo` with `remove`, then draws the whole account again with [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), so the initials come back at the top.
+- `org-list` and `org-unlist` (after a question): send `POST /me/org/listing` with `list` or `remove`. `org-logo-del`: after a question, `POST /me/org/logo` with `remove`. `photo-del`: after a question (for an alum, that their public profile will be hidden until they add another), `POST /me/photo` with `remove`, then changes the header's account button with [`syncHeaderAvatar`](/codebase/careers-industry/assets/js/account/overview/#fn-syncHeaderAvatar) and draws the whole account again with [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), so the initials come back at the top.
 
 **`submit` on any form whose id starts `ax-`.** It clears old errors, finds the button and the trap field, then:
 

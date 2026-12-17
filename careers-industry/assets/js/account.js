@@ -339,9 +339,14 @@
   /* priv: the section shows other people's Personal Data, so analytics pauses while it is on the page (analytics.js). */
   // The account's photo, or its initials when it has none. alt is '' where the name is already written beside it.
   function avatar(u, alt) { return u.photo ? '<img class="ac-av lg" src="' + esc(u.photo) + '" alt="' + esc(alt) + '" width="120" height="120">' : '<span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span>'; }
+  // The header's account button and the mobile menu's account link are drawn by the theme when the page loads, so a new
+  // or removed photo is swapped in there too, without a reload.
+  function syncHeaderAvatar(u) {
+    $$('.acct-btn .ac-av, .nav-acct .ac-av').forEach(function (el) { el.outerHTML = u.photo ? '<img class="ac-av" src="' + esc(u.photo) + '" alt="" width="32" height="32">' : '<span class="ac-av" aria-hidden="true">' + esc(initials(u.name)) + '</span>'; });
+  }
   // One photo per account: an alum's is also the one on the Alumni page, so its intro says so.
   function photoSec(u) {
-    return sec('Your <i>photo</i>', u.kind === 'alumni' ? 'Needed for a public profile. A clear, friendly head-and-shoulders photo works best; we crop it square.' : 'Shown on your account page. Only you and Industry Relations can see it. A clear head-and-shoulders photo works best; we crop it square.',
+    return sec('Your <i>photo</i>', u.kind === 'alumni' ? 'Needed for a public profile. A clear, friendly head-and-shoulders photo works best; we crop it square.' : 'Shown on your account page and on your account button at the top of the site. Only you and Industry Relations can see it. A clear head-and-shoulders photo works best; we crop it square.',
       '<div class="ax-photo">' + avatar(u, 'Your photo') +
       '<div class="acts"><input type="file" id="up-photo" accept="image/jpeg,image/png,image/webp" data-ax-photo="1"><label class="btn' + (u.photo ? '' : ' solid') + '" for="up-photo">' + (u.photo ? 'Replace photo' : 'Upload photo') + '</label>' + (u.photo ? '<button class="chip" type="button" data-ax="photo-del">Remove</button>' : '') + '</div></div><span class="ac-err" id="photo-err" aria-live="polite"></span>');
   }
@@ -1080,7 +1085,7 @@
     var err = $('#photo-err'); if (err) err.textContent = '';
     var lbl = t.nextElementSibling; busy(lbl, true, 'Uploading…');
     var fd = new FormData(); fd.append('file', file);
-    api('me/photo', { form: fd }).then(function (d) { D = d; toast('<b>Photo saved.</b>'); renderAccount(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
+    api('me/photo', { form: fd }).then(function (d) { D = d; toast('<b>Photo saved.</b>'); syncHeaderAvatar(D.user); renderAccount(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
   });
 
   document.addEventListener('change', function (e) {
@@ -1412,7 +1417,7 @@
     if (act === 'org-list') { a.disabled = true; api('me/org/listing', { body: { ask: 'list' } }).then(function (d) { D = d; toast('<b>Sent.</b> Industry Relations will email you when they decide.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-unlist') { if (!window.confirm('Take your organization off the public page? It comes off right away. You can ask to be listed again later.')) return; a.disabled = true; api('me/org/listing', { body: { ask: 'remove' } }).then(function (d) { D = d; toast('<b>Done.</b> Your organization is no longer listed.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-logo-del') { if (!window.confirm('Remove your organization’s logo?')) return; api('me/org/logo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Logo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
-    if (act === 'photo-del') { if (!window.confirm(D.user.kind === 'alumni' ? 'Remove your photo? Your public profile will be hidden until you add another.' : 'Remove your photo?')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderAccount(); }).catch(function (er) { toast(esc(er.message)); }); return; }
+    if (act === 'photo-del') { if (!window.confirm(D.user.kind === 'alumni' ? 'Remove your photo? Your public profile will be hidden until you add another.' : 'Remove your photo?')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); syncHeaderAvatar(D.user); renderAccount(); }).catch(function (er) { toast(esc(er.message)); }); return; }
   });
 
   /* ---- forms ---- */

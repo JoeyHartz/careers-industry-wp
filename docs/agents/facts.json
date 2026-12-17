@@ -10211,7 +10211,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/alumni.php#cic_alumni_public",
-    "careers-industry-core/inc/accounts/rest.php#cic_me_data"
+    "careers-industry-core/inc/accounts/rest.php#cic_me_data",
+    "careers-industry/inc/chrome.php#ci_account_button"
    ]
   },
   "careers-industry-core/inc/accounts/alumni.php#cic_public_prefs": {
@@ -74048,6 +74049,7 @@
     "careers-industry/assets/js/account.js#clearBad",
     "careers-industry/assets/js/account.js#markSaved",
     "careers-industry/assets/js/account.js#refreshTabs",
+    "careers-industry/assets/js/account.js#syncHeaderAvatar",
     "careers-industry/assets/js/account.js#unsaved"
    ]
   },
@@ -75131,7 +75133,8 @@
     "careers-industry/assets/js/account.js#savedTab",
     "careers-industry/assets/js/account.js#securityTab",
     "careers-industry/assets/js/account.js#siErr",
-    "careers-industry/assets/js/account.js#stat"
+    "careers-industry/assets/js/account.js#stat",
+    "careers-industry/assets/js/account.js#syncHeaderAvatar"
    ]
   },
   "careers-industry/assets/js/account.js#evRow": {
@@ -75397,7 +75400,8 @@
    ],
    "calledBy": [
     "careers-industry/assets/js/account.js#avatar",
-    "careers-industry/assets/js/account.js#orgPublic"
+    "careers-industry/assets/js/account.js#orgPublic",
+    "careers-industry/assets/js/account.js#syncHeaderAvatar"
    ]
   },
   "careers-industry/assets/js/account.js#inqItem": {
@@ -76562,7 +76566,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "photoSec",
    "page": "/codebase/careers-industry/assets/js/account/overview/#fn-photoSec",
-   "pageHash": "4dfead646d",
+   "pageHash": "6caca3439d",
    "summary": "Draws the Your photo section of the Profile tab: the photo or initials, Upload photo or Replace photo, and Remove.",
    "hasFacts": true,
    "calls": [
@@ -78200,6 +78204,37 @@
    ],
    "calledBy": [
     "careers-industry/assets/js/account.js#renderTab"
+   ]
+  },
+  "careers-industry/assets/js/account.js#syncHeaderAvatar": {
+   "file": "careers-industry/assets/js/account.js",
+   "name": "syncHeaderAvatar",
+   "page": "/codebase/careers-industry/assets/js/account/overview/#fn-syncHeaderAvatar",
+   "pageHash": "30db6eb8ba",
+   "summary": "Swaps the small circle on the header's account button, and on the mobile menu's account link, for the person's new photo, or back to their initials.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "change on [data-ax-photo]",
+     "note": "after the photo is saved"
+    },
+    {
+     "kind": "js-event",
+     "name": "click on [data-ax]",
+     "note": "`photo-del`, after the photo is removed"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/account.js#$$",
+    "careers-industry/assets/js/account.js#esc",
+    "careers-industry/assets/js/account.js#initials"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".acct-btn .ac-av, .nav-acct .ac-av"
+    }
    ]
   },
   "careers-industry/assets/js/account.js#tabCount": {
@@ -102770,8 +102805,8 @@
    "file": "careers-industry/inc/chrome.php",
    "name": "ci_account_button",
    "page": "/codebase/careers-industry/inc/chrome/#fn-ci_account_button",
-   "pageHash": "0ce5f01fb4",
-   "summary": "Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their initials and first name, which open a list of their account page's parts and Sign out.",
+   "pageHash": "2a25b06499",
+   "summary": "Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts and Sign out.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/parts.php#ci_part_text",
@@ -102779,7 +102814,8 @@
     "careers-industry/inc/pages.php#ci_current_view",
     "careers-industry/inc/pages.php#ci_page_url",
     "careers-industry-core/inc/accounts/core.php#cic_user_kind",
-    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
+    "careers-industry-core/inc/accounts/alumni.php#cic_photo_url"
    ],
    "reads": [
     {
@@ -102797,7 +102833,7 @@
     {
      "kind": "output",
      "name": "a.acct-btn / div.acct-menu / a.nav-acct",
-     "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with initials and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)"
+     "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with their photo (or initials) and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)"
     }
    ],
    "assumes": [
@@ -130780,7 +130816,7 @@
   {
    "id": "account-button-dead-fallback",
    "unit": "careers-industry/inc/chrome.php#ci_account_button",
-   "hash": "0ce5f01fb4",
+   "hash": "2a25b06499",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",

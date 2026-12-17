@@ -1,6 +1,6 @@
 ---
 title: 59-profile-photos.spec.js
-description: The profile photo spec. Students, faculty and partners add and remove a photo that shows at the top of their own account page, nobody else can open it, and an account waiting for approval can't add one.
+description: The profile photo spec. Students, faculty and partners add and remove a photo that shows on their own account page and header button, nobody else can open it, and an account waiting for approval can't add one.
 source: tests/e2e/specs/59-profile-photos.spec.js
 ---
 
@@ -13,7 +13,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Every Approved account can add one photo from its Profile tab. The photo shows at the top of the person's own account page, in place of the round badge with their initials, and nobody else sees it there. An alum's photo is also the one on their [Public Alumni Profile](/domain-words/#public-alumni-profile), which other specs check. This <Term k="file">file</Term>'s three <Term k="end-to-end-test">end-to-end tests</Term> check a student, a faculty member and a partner can add and remove a photo, that a student's photo opens for nobody else, and that an account still waiting for approval is refused.
+Every Approved account can add one photo from its Profile tab. The photo shows at the top of the person's own account page and on the header's account button, in place of the round badge with their initials. Only that person sees either. An alum's photo is also the one on their [Public Alumni Profile](/domain-words/#public-alumni-profile), which other specs check. This <Term k="file">file</Term>'s three <Term k="end-to-end-test">end-to-end tests</Term> check a student, a faculty member and a partner can add and remove a photo, that a student's photo opens for nobody else, and that an account still waiting for approval is refused.
 
 <Code file="tests/e2e/specs/59-profile-photos.spec.js" />
 
@@ -37,10 +37,10 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 ### A student adds a photo, sees it on their account, and removes it
 
 1. It starts watching for script errors, signs in as `student3` and uploads the picture with [`upload`](#fn-upload).
-2. The top of the account page must now show an `img` with the class `ac-av`. It opens the account page again, on the Overview tab, and the photo must still be there: the server saved it, and the address in the account data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data)) points at it.
+2. The top of the account page and the header's account button (`.acct-btn`) must now each show an `img` with the class `ac-av`; the button's comes from [`syncHeaderAvatar`](/codebase/careers-industry/assets/js/account/overview/#fn-syncHeaderAvatar), without a reload. It opens the account page again, on the Overview tab, and both must still be there: the server saved the photo, the address in the account data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data)) points at it, and the theme's [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) draws it on the button. Both use the same address, and the button's photo has an empty `alt`, because the button's label already names the person. On the job board (`/jobs/`), a page without the account script, the button still shows it.
 3. It asks for the photo's address as the student. The answer must be `200`, a JPEG (`image/jpeg`, though the upload was a PNG, because [`cic_photo_store`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_store) saves every photo as a JPEG), and must tell the browser not to keep it (`no-store`), because a student's photo is never public.
 4. In a second browser page it signs in as `student2` and asks for the same address: `404`. It clears that page's sign-in and asks again: `404`.
-5. Back on the Profile tab, it removes the photo with [`remove`](#fn-remove). The top of the page must have no `img` and must show the initials badge again, and the old address must now answer `404`.
+5. Back on the Profile tab, it removes the photo with [`remove`](#fn-remove). The top of the page and the header button must have no `img`, the initials badge must be back at the top, the button's badge must read `SS` (for Sam student3), and the old address must now answer `404`.
 6. No script error happened.
 
 ### Faculty and partners can add a photo too
@@ -116,4 +116,4 @@ For `faculty2`, then the partner `employer3`, it signs in, uploads the picture w
 
 - **Who may upload.** If the route went back to alumni only, the second test would get `400` and fail. If it let any signed-in account upload, the third would get `200`.
 - **Who may see a photo.** If the `template_redirect` hook in `alumni.php` sent a student's photo to anyone signed in, step 4 of the first test would get `200`.
-- **The account page.** If the top of the page kept the initials after an upload, step 2 of the first test would fail. The page draws the whole account again after an upload or a removal so the top changes too.
+- **The account page and the header.** If the top of the page or the header button kept the initials after an upload, step 2 of the first test would fail. The page draws the whole account again after an upload or a removal so the top changes too.

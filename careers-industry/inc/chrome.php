@@ -117,7 +117,9 @@ function ci_account_button( $where, $a = [] ) {
 		$parts = preg_split( '/\s+/', trim( (string) $u->display_name ) ) ?: [ '?' ];
 		$ini   = strtoupper( mb_substr( $parts[0], 0, 1 ) . ( count( $parts ) > 1 ? mb_substr( end( $parts ), 0, 1 ) : '' ) );
 		$first = $u->first_name ?: $parts[0];
-		$av    = '<span class="ac-av" aria-hidden="true">' . esc_html( $ini ) . '</span>';
+		// Their photo when they added one (no alt: the name is in the button's label), otherwise their initials.
+		$photo = function_exists( 'cic_photo_url' ) ? cic_photo_url( $u->ID ) : '';
+		$av    = $photo ? '<img class="ac-av" src="' . esc_url( $photo ) . '" alt="" width="32" height="32">' : '<span class="ac-av" aria-hidden="true">' . esc_html( $ini ) . '</span>';
 		$url   = ci_page_url( 'account' );
 		$out   = wp_logout_url( home_url( '/' ) );
 		if ( $where !== 'bar' ) {

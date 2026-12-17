@@ -2962,7 +2962,7 @@
  {
   "id": "account-button-dead-fallback",
   "unit": "careers-industry/inc/chrome.php#ci_account_button",
-  "hash": "0ce5f01fb4",
+  "hash": "2a25b06499",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",

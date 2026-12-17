@@ -114,6 +114,7 @@ Makes the web address of an account's photo, or an empty string when there is no
 - Called by:
   - `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - user-meta `cic_photo`: through `cic_photo`
 - Assumes:

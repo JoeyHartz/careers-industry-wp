@@ -3520,5 +3520,30 @@
     "note": "the Your photo section"
    }
   ]
+ },
+ "syncHeaderAvatar": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change on [data-ax-photo]",
+    "note": "after the photo is saved"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]",
+    "note": "`photo-del`, after the photo is removed"
+   }
+  ],
+  "calls": [
+   "$$",
+   "esc",
+   "initials"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".acct-btn .ac-av, .nav-acct .ac-av"
+   }
+  ]
  }
 }

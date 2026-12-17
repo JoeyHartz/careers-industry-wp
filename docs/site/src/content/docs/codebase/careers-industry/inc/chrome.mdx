@@ -108,8 +108,8 @@ Only the usual first lines: the file stops if WordPress didn't load it. Everythi
 **Related.** Uses [`ci_lockup`](#fn-ci_lockup), [`ci_account_button`](#fn-ci_account_button), [`ci_header_groups`](/codebase/careers-industry/inc/menus/#fn-ci_header_groups), [`ci_is_external`](/codebase/careers-industry/inc/menus/#fn-ci_is_external), [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text), [`ci_part_on`](/codebase/careers-industry/inc/parts/#fn-ci_part_on) and [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view).
 </Function>
 
-<Function file="careers-industry/inc/chrome.php" name="ci_account_button" hash="0ce5f01fb4">
-<Summary>Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their initials and first name, which open a list of their account page's parts and Sign out.</Summary>
+<Function file="careers-industry/inc/chrome.php" name="ci_account_button" hash="2a25b06499">
+<Summary>Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts and Sign out.</Summary>
 
 **When it runs.** In [`ci_render_header`](#fn-ci_render_header), twice per page while the block's account switch is on: `nav` for the mobile menu, `bar` for the header bar.
 
@@ -120,17 +120,17 @@ Only the usual first lines: the file stops if WordPress didn't load it. Everythi
   <Step lines="3-5">Nothing without the plugin, or while the plugin hides accounts from visitors and nobody is signed in ([`cic_acct_visible`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_visible)).</Step>
   <Step lines="6">On the account, Sign In and Create an Account pages, the button is marked as the current page.</Step>
   <Step lines="7-11">For someone signed in: their WordPress user, their initials (the first letters of the first and last words of their display name, in capitals), and the first name to show (their first name, or else the first word of the display name).</Step>
-  <Step lines="12-14">The circle with their initials, the account page's address ([`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url)), and the Sign out address, which comes back to the home page.</Step>
-  <Step lines="15-17">In the mobile menu (anything but `bar`), two plain links: Your account and Sign out.</Step>
-  <Step lines="18-21">In the bar: what kind of account this is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind)) and the parts of their account page ([`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the list matches what the account page shows them.</Step>
-  <Step lines="22-23">The button: the initials, the first name cut to 18 characters with `…`, and the arrow. It opens a list, hidden at first, that starts with their display name and email address.</Step>
-  <Step lines="24-26">One link per part of their account page. Each goes to the account page with the part's name after `#`.</Step>
-  <Step lines="27-29">An admin also gets a link, "WordPress dashboard", to the plugin's Home screen (`admin.php?page=cic-collections`).</Step>
-  <Step lines="30-32">Sign out ends the list, and it is handed back.</Step>
-  <Step lines="33-36">For a visitor who isn't signed in: a Sign in link to the Sign In page, styled as a button in the bar or as a link in the mobile menu.</Step>
+  <Step lines="12-16">Their photo's address from the plugin ([`cic_photo_url`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_url)), empty when they have none. With one, the circle is the photo, an `img` with no `alt`, because the button's `aria-label` already names them. Without one, the circle has their initials. Then the account page's address ([`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url)), and the Sign out address, which comes back to the home page.</Step>
+  <Step lines="17-19">In the mobile menu (anything but `bar`), two plain links: Your account, with the same circle, and Sign out.</Step>
+  <Step lines="20-23">In the bar: what kind of account this is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind)) and the parts of their account page ([`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the list matches what the account page shows them.</Step>
+  <Step lines="24-25">The button: the photo or initials, the first name cut to 18 characters with `…`, and the arrow. It opens a list, hidden at first, that starts with their display name and email address.</Step>
+  <Step lines="26-28">One link per part of their account page. Each goes to the account page with the part's name after `#`.</Step>
+  <Step lines="29-31">An admin also gets a link, "WordPress dashboard", to the plugin's Home screen (`admin.php?page=cic-collections`).</Step>
+  <Step lines="32-34">Sign out ends the list, and it is handed back.</Step>
+  <Step lines="35-38">For a visitor who isn't signed in: a Sign in link to the Sign In page, styled as a button in the bar or as a link in the mobile menu.</Step>
 </Walkthrough>
 
-**If you changed this.** Everyone's header would change. The list shows the person's own name and email address, so a page that holds it must never be kept by a cache and shown to someone else. WordPress itself tells caches not to keep any page it sends to someone signed in, and `inc/setup.php` does the same for the account pages for everyone. The links must match the account page's own parts, which is why they come from `cic_account_tabs` rather than a list here.
+**If you changed this.** Everyone's header would change. When someone adds or removes a photo on the account page, [`syncHeaderAvatar`](/codebase/careers-industry/assets/js/account/overview/#fn-syncHeaderAvatar) in `account.js` swaps the circle in both places without a reload, so it must keep drawing the same markup. `tests/e2e/specs/59-profile-photos.spec.js` checks the photo shows on the button and that the initials come back after it is removed. The list shows the person's own name and email address, so a page that holds it must never be kept by a cache and shown to someone else. WordPress itself tells caches not to keep any page it sends to someone signed in, and `inc/setup.php` does the same for the account pages for everyone. The links must match the account page's own parts, which is why they come from `cic_account_tabs` rather than a list here.
 
 **Related.** Called by [`ci_render_header`](#fn-ci_render_header). Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text) and the plugin functions named in the steps.
 </Function>

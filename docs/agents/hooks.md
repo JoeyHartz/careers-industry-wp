@@ -978,6 +978,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `change on #f-expo-inv`: `careers-industry/assets/js/account.js#toast`
 - `change on .pw-tick`: `careers-industry/assets/js/sections/pathways.js#pickSync` (this file's document `change` listener: after the tick is made, again when the server's list arrives, and when a save fails and is undone)
 - `change on [data-ax-photo]`: `careers-industry/assets/js/account.js#renderAccount` (after the photo is saved)
+- `change on [data-ax-photo]`: `careers-industry/assets/js/account.js#syncHeaderAvatar` (after the photo is saved)
 - `change on a logo box`: `careers-industry/assets/js/account.js#$`
 - `change on a logo box`: `careers-industry/assets/js/account.js#api`
 - `change on a logo box`: `careers-industry/assets/js/account.js#busy`
@@ -1114,6 +1115,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#siErr`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#siRender`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#siRestart`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#syncHeaderAvatar` (`photo-del`, after the photo is removed)
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#toast`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`

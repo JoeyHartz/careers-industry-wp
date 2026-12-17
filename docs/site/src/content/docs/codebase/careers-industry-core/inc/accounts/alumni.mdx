@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 An alum with an account can show their profile on the site's Alumni page: a [Public Alumni Profile](/domain-words/#public-alumni-profile). They switch it on from their account page, once it has a name, a program, a graduation year and a photo. They also choose which other details show, and the ways they will help students. Nobody reviews it first. Partners' profiles are never public.
 
-This <Term k="file">file</Term> keeps those choices, decides whether a profile is public, builds the cards the Alumni page shows, and looks after the photo. Any Approved account, not only an alum's, can add one photo, which shows at the top of their own account page. An alum's is also the photo on the Alumni page. The photo is kept in the <Term k="plugin">plugin</Term>'s private folder, apart from the site's other images. The site hands it to the account itself and to Administrators, and to everyone else only while it belongs to a public alum profile.
+This <Term k="file">file</Term> keeps those choices, decides whether a profile is public, builds the cards the Alumni page shows, and looks after the photo. Any Approved account, not only an alum's, can add one photo, which shows at the top of their own account page and on the header's account button. An alum's is also the photo on the Alumni page. The photo is kept in the <Term k="plugin">plugin</Term>'s private folder, apart from the site's other images. The site hands it to the account itself and to Administrators, and to everyone else only while it belongs to a public alum profile.
 
 ## Where it fits
 
@@ -128,7 +128,7 @@ The end-to-end test "an alum who is a Member shows the organization’s name, an
 <Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_url" hash="c270c6c0f7">
 <Summary>Makes the web address of an account's photo, or an empty string when there is no photo.</Summary>
 
-**When it runs.** In [`cic_alumni_public`](#fn-cic_alumni_public), for each card, and in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), for the top of each person's own account page and their Your photo section.
+**When it runs.** In [`cic_alumni_public`](#fn-cic_alumni_public), for each card, and in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), for the top of each person's own account page and their Your photo section; and in the theme's [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button), for the header's account button.
 
 **What goes in / what comes out.** The account's ID. It hands back the site's home address followed by something like `?cic_photo=42&v=1a2b3c4d`, or `''`.
 
@@ -139,7 +139,7 @@ The end-to-end test "an alum who is a Member shows the organization’s name, an
 
 **If you changed this.** The address has to match what the `template_redirect` hook reads, or every photo stops showing. The `v` part changes only with a new photo, so a browser may keep showing a photo for up to a day after the profile goes private.
 
-**Related.** Uses [`cic_photo`](#fn-cic_photo). Called by [`cic_alumni_public`](#fn-cic_alumni_public) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+**Related.** Uses [`cic_photo`](#fn-cic_photo). Called by [`cic_alumni_public`](#fn-cic_alumni_public), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) and [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_alumni_public" hash="e757bef605">

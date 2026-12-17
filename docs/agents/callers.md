@@ -1557,6 +1557,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+- `careers-industry/inc/chrome.php#ci_account_button`
 
 ## `careers-industry-core/inc/accounts/alumni.php#cic_public_prefs`
 
@@ -10441,6 +10442,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#clearBad`
 - `careers-industry/assets/js/account.js#markSaved`
 - `careers-industry/assets/js/account.js#refreshTabs`
+- `careers-industry/assets/js/account.js#syncHeaderAvatar`
 - `careers-industry/assets/js/account.js#unsaved`
 
 ## `careers-industry/assets/js/account.js#adminTab`
@@ -10631,6 +10633,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#securityTab`
 - `careers-industry/assets/js/account.js#siErr`
 - `careers-industry/assets/js/account.js#stat`
+- `careers-industry/assets/js/account.js#syncHeaderAvatar`
 
 ## `careers-industry/assets/js/account.js#evRow`
 
@@ -10697,6 +10700,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/account.js#avatar`
 - `careers-industry/assets/js/account.js#orgPublic`
+- `careers-industry/assets/js/account.js#syncHeaderAvatar`
 
 ## `careers-industry/assets/js/account.js#inqItem`
 

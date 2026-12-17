@@ -1,4 +1,4 @@
-// Profile photos: every Approved account can add one photo, shown on its own account page and to nobody else.
+// Profile photos: every Approved account can add one photo, shown on its own account page and header button, and to nobody else.
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
@@ -29,12 +29,20 @@ test('a student adds a photo, sees it on their account, and removes it', async (
   await login(page, 'student3');
   await upload(page);
 
-  // the header's initials become the photo, on the profile tab and after a reload on any other tab
+  // the initials become the photo at the top of the account page and on the header's account button: at once, on the
+  // profile tab, and after a reload on any other tab, when the theme draws the button
   const hero = page.locator('.ac-hero .who img.ac-av');
+  const btn = page.locator('.acct-btn img.ac-av');
   await expect(hero).toBeVisible();
+  await expect(btn).toBeVisible();
   await page.goto('/account/');
   await expect(hero).toBeVisible();
+  await expect(btn).toBeVisible();
   const src = await hero.getAttribute('src');
+  expect(await btn.getAttribute('src')).toBe(src);
+  await expect(btn).toHaveAttribute('alt', ''); // the button's label already names them
+  await page.goto('/jobs/');
+  await expect(btn).toBeVisible();
 
   // the photo is served to its owner, cropped square and re-saved as a JPEG
   const own = await page.request.get(src);
@@ -54,6 +62,8 @@ test('a student adds a photo, sees it on their account, and removes it', async (
   await remove(page);
   await expect(page.locator('.ac-hero .who img')).toHaveCount(0);
   await expect(page.locator('.ac-hero .who .ac-av')).toBeVisible();
+  await expect(page.locator('.acct-btn img')).toHaveCount(0);
+  await expect(page.locator('.acct-btn span.ac-av')).toHaveText('SS');
   expect((await page.request.get(src)).status()).toBe(404);
   expect(errs).toEqual([]);
 });

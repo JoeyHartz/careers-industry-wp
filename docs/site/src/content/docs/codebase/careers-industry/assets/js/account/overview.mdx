@@ -19,7 +19,7 @@ This part of [`account.js`](/codebase/careers-industry/assets/js/account/) holds
 
 - **The job board's roles** ([`loadJobs`](#fn-loadJobs), [`jobByKey`](#fn-jobByKey), [`tag`](#fn-tag)). A student's saved jobs are kept as keys; the roles themselves come from the job board, so the account can show their details and notice which are no longer listed.
 - **Three small helpers every tab draws with**: a section ([`sec`](#fn-sec)), an empty-state box ([`empty`](#fn-empty)) and a number with its label ([`stat`](#fn-stat)).
-- **The account's photo** ([`avatar`](#fn-avatar), [`photoSec`](#fn-photoSec)). Every Approved account can add one photo. It shows at the top of their own account page and nowhere else, except that an alum's is also the photo on their [Public Alumni Profile](/domain-words/#public-alumni-profile).
+- **The account's photo** ([`avatar`](#fn-avatar), [`syncHeaderAvatar`](#fn-syncHeaderAvatar), [`photoSec`](#fn-photoSec)). Every Approved account can add one photo. It shows at the top of their own account page and on the header's account button, which only they see. An alum's is also the photo on their [Public Alumni Profile](/domain-words/#public-alumni-profile).
 - **The My Expo card** ([`myExpoCard`](#fn-myExpoCard)): a link to [My Expo](/domain-words/#my-expo) for anyone taking part in the current [Expo](/domain-words/#expo), until it ends.
 - **The Return Invitations switch** ([`expoInvitesCard`](#fn-expoInvitesCard)): "Don't invite me to future Illinois Design Expos", the one promotional email anyone can turn off. A [Return Invitation](/domain-words/#return-invitation) goes only to people who took part in the last Expo.
 - **A student's Overview** ([`overviewTab`](#fn-overviewTab)): four numbers, the two cards above, Next steps, and New roles they haven't saved.
@@ -112,7 +112,25 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Uses [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="photoSec" hash="4dfead646d">
+<Function file="careers-industry/assets/js/account.js" name="syncHeaderAvatar" hash="30db6eb8ba">
+<Summary>Swaps the small circle on the header's account button, and on the mobile menu's account link, for the person's new photo, or back to their initials.</Summary>
+
+**When it runs.** After a photo is saved or removed: in the `change` listener for the photo box, and on Remove (`photo-del`).
+
+**What goes in / what comes out.** The person (`D.user`, of which it reads `photo` and `name`). It changes the page and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="syncHeaderAvatar">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">For each circle in the header's account button (`.acct-btn`) and the mobile menu's account link (`.nav-acct`), it replaces the whole element (`outerHTML`): with a photo, an `img` 32 pixels square with no `alt`; without one, a `span` with the initials from [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials), hidden from screen readers.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The theme draws those two circles when the page loads, in [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button), and [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount) only redraws the account page itself. Without this, the header would show the old circle until the next page load. Its markup should match what `ci_account_button` draws, or the circle would look different after a reload. The theme's initials come from PHP and these from `initials`; both take the first letters of the first and last words. `tests/e2e/specs/59-profile-photos.spec.js` checks the button shows the photo at once, and the initials after removal.
+
+**Related.** Uses [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="photoSec" hash="6caca3439d">
 <Summary>Draws the Your photo section of the Profile tab: the photo or initials, Upload photo or Replace photo, and Remove.</Summary>
 
 **When it runs.** At the top of every Profile tab: a student's ([`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab)) and everyone else's ([`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2)).
@@ -121,7 +139,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="photoSec">
   <Step lines="1">The function's name.</Step>
-  <Step lines="2">The heading, Your photo, and its introduction. An alum reads that a photo is needed for a public profile. Everyone else reads that it shows on their account page and only they and Industry Relations can see it. Both say a head-and-shoulders photo works best and that it is cropped square.</Step>
+  <Step lines="2">The heading, Your photo, and its introduction. An alum reads that a photo is needed for a public profile. Everyone else reads that it shows on their account page and on their account button at the top of the site, and only they and Industry Relations can see it. Both say a head-and-shoulders photo works best and that it is cropped square.</Step>
   <Step lines="3">The photo, or the initials, from [`avatar`](#fn-avatar), with the `alt` text "Your photo".</Step>
   <Step lines="4">A file box for JPG, PNG and WebP images (`data-ax-photo`), with a label that looks like a button: Upload photo, or Replace photo once there is one. Remove (`data-ax="photo-del"`) when there is a photo. Then a place for an upload's error, `#photo-err`, which a screen reader reads out when it changes (`aria-live`).</Step>
   <Step lines="5">The end of the function.</Step>

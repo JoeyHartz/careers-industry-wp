@@ -1,8 +1,8 @@
 # tests/e2e/specs/59-profile-photos.spec.js
 
-The profile photo spec. Students, faculty and partners add and remove a photo that shows at the top of their own account page, nobody else can open it, and an account waiting for approval can't add one.
+The profile photo spec. Students, faculty and partners add and remove a photo that shows on their own account page and header button, nobody else can open it, and an account waiting for approval can't add one.
 
-Every Approved account can add one photo from its Profile tab. The photo shows at the top of the person's own account page, in place of the round badge with their initials, and nobody else sees it there. An alum's photo is also the one on their Public Alumni Profile, which other specs check. This file's three end-to-end tests check a student, a faculty member and a partner can add and remove a photo, that a student's photo opens for nobody else, and that an account still waiting for approval is refused.
+Every Approved account can add one photo from its Profile tab. The photo shows at the top of the person's own account page and on the header's account button, in place of the round badge with their initials. Only that person sees either. An alum's photo is also the one on their Public Alumni Profile, which other specs check. This file's three end-to-end tests check a student, a faculty member and a partner can add and remove a photo, that a student's photo opens for nobody else, and that an account still waiting for approval is refused.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/59-profile-photosspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/59-profile-photos.spec.mdx`)
 

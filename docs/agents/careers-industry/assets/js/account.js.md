@@ -4,7 +4,7 @@ The third part of account.js. Loading the account, choosing what to draw for eac
 
 Page: `/codebase/careers-industry/assets/js/account/account-and-tabs/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/account-and-tabs.mdx`)
 
-Documented: 127. With facts: 127.
+Documented: 128. With facts: 128.
 
 ## `tabsFor`
 
@@ -522,6 +522,24 @@ Draws a person's photo as a circle, or a badge with their initials when they hav
   - `careers-industry/assets/js/account.js#renderAccount`
 - Sends:
   - output `returned HTML`: an `img.ac-av.lg`, or a `span.ac-av.lg` with the initials
+
+## `syncHeaderAvatar`
+
+- Id: `careers-industry/assets/js/account.js#syncHeaderAvatar`
+- Page: `/codebase/careers-industry/assets/js/account/overview/#fn-syncHeaderAvatar` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/overview.mdx`)
+
+Swaps the small circle on the header's account button, and on the mobile menu's account link, for the person's new photo, or back to their initials.
+
+- Runs when:
+  - js-event `change on [data-ax-photo]`: after the photo is saved
+  - js-event `click on [data-ax]`: `photo-del`, after the photo is removed
+- Calls:
+  - `careers-industry/assets/js/account.js#$$`
+  - `careers-industry/assets/js/account.js#esc`
+  - `careers-industry/assets/js/account.js#initials`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - dom `.acct-btn .ac-av, .nav-acct .ac-av`
 
 ## `photoSec`
 
@@ -1771,6 +1789,7 @@ Finds everything on the page that matches a selector, as a list.
   - `careers-industry/assets/js/account.js#clearBad`
   - `careers-industry/assets/js/account.js#markSaved`
   - `careers-industry/assets/js/account.js#refreshTabs`
+  - `careers-industry/assets/js/account.js#syncHeaderAvatar`
   - `careers-industry/assets/js/account.js#unsaved`
 - Reads:
   - dom `the root given, or the document`: `querySelectorAll`, as an array
@@ -1851,6 +1870,7 @@ Makes text safe to put in a page: the five characters that mean something in HTM
   - `careers-industry/assets/js/account.js#securityTab`
   - `careers-industry/assets/js/account.js#siErr`
   - `careers-industry/assets/js/account.js#stat`
+  - `careers-industry/assets/js/account.js#syncHeaderAvatar`
 - Assumes:
   - PURE. Escapes & < > " and ' for HTML; null and undefined become an empty string.
 
@@ -2002,6 +2022,7 @@ Makes a person's or organization's initials, for the round badge shown when ther
 - Called by:
   - `careers-industry/assets/js/account.js#avatar`
   - `careers-industry/assets/js/account.js#orgPublic`
+  - `careers-industry/assets/js/account.js#syncHeaderAvatar`
 - Assumes:
   - PURE.
 
