@@ -8075,6 +8075,7 @@ if ( '' !== $bkSrc ) {
 }
 $bkHelp = (string) file_get_contents( "$core/admin-help.php" );
 check( 'bulk: Partners › Organizations has a help tab, Organizations, that explains Bulk actions and the Trash', false !== strpos( $bkHelp, "'cic-orgs'        => [\n\t\t\t'Organizations' => '<p>Every Organization, with a search box and filters." ) && false !== strpos( $bkHelp, '<b>Select all</b> then offers to select every one that matches.' ) && false !== strpos( $bkHelp, 'An Organization with Members can’t be moved to the Trash: move or remove its Members first.' ) && false !== strpos( $bkHelp, 'The Trash isn’t emptied on its own.</p>' ) );
+check( 'bulk: Partners has a help tab, Contacts, after Organizations, that explains Bulk actions, the account rule and the Trash', false !== strpos( $bkHelp, "The Trash isn’t emptied on its own.</p>',\n\t\t\t'Contacts'      => '<p>Every Contact, with a search box and filters." ) && false !== strpos( $bkHelp, 'a Contact connected to an account keeps the Organization its account gives it' ) && false !== strpos( $bkHelp, 'add or remove a tag, set their Organization, or move them to the Trash.' ) );
 check( 'bulk: the Help says select, never tick (docs/voice.md)', false !== strpos( $bkHelp, 'To change many at once, select their checkboxes (or <b>Select all</b>)' ) && false !== strpos( $bkHelp, 'NetID students can be approved together: select them and use <b>Approve selected</b>.' ) && ! preg_match( '/\btick/i', $bkHelp ) );
 
 $summary = true;

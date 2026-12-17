@@ -7842,6 +7842,56 @@ add_action(
 				},
 			]
 		);
+		// Spec 58 (Contact bulk actions; its Contacts come from spec 42's helpers). contact-bulk-status GET ?id=: { status }, the
+		// post's status read fresh ('' when there is no post). contact-bulk-tags GET: { tags: [ { id, name } ] }, every
+		// ci_contact_tag whose name starts e2e-cbulk- (the Trash's Contacts' too, empty ones included), its name as stored
+		// (WordPress stores & as &amp;); POST: deletes them all (a Tag left on no Contact, which contact-reset misses); { deleted }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-bulk-status',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					clean_post_cache( $id );
+					return new WP_REST_Response( [ 'status' => (string) get_post_status( $id ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/contact-bulk-tags',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$terms = get_terms(
+						[
+							'taxonomy'   => 'ci_contact_tag',
+							'hide_empty' => false,
+							'fields'     => 'id=>name',
+						]
+					);
+					$mine  = [];
+					foreach ( is_wp_error( $terms ) ? [] : $terms as $tid => $name ) {
+						if ( str_starts_with( (string) $name, 'e2e-cbulk-' ) ) {
+							$mine[] = [
+								'id'   => (int) $tid,
+								'name' => (string) $name,
+							];
+						}
+					}
+					if ( 'POST' !== $r->get_method() ) {
+						return new WP_REST_Response( [ 'tags' => $mine ] );
+					}
+					foreach ( $mine as $t ) {
+						wp_delete_term( $t['id'], 'ci_contact_tag' );
+					}
+					return new WP_REST_Response( [ 'deleted' => count( $mine ) ] );
+				},
+			]
+		);
 		// Run a background task now (the mail queue, the job feed refresh) instead of waiting for WP-Cron.
 		register_rest_route(
 			'ci-e2e/v1',

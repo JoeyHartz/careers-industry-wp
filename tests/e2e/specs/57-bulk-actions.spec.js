@@ -326,7 +326,7 @@ test('the Trash isn’t emptied on its own, and the list links to it', async ({ 
   await expect(actions.nth(1)).toHaveAttribute('href', /edit\.php\?post_type=ci_org&post_status=trash$/);
   // the page's Help says how Bulk actions and the Trash work
   await page.click('#contextual-help-link');
-  await expect(page.locator('#contextual-help-columns .contextual-help-tabs li')).toHaveText(['Organizations']);
+  await expect(page.locator('#contextual-help-columns .contextual-help-tabs li')).toHaveText(['Organizations', 'Contacts']);
   await expect(page.locator('#contextual-help-wrap .help-tab-content.active')).toContainText('An Organization with Members can’t be moved to the Trash: move or remove its Members first.');
 });
 
