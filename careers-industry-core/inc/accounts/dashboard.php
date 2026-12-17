@@ -298,6 +298,22 @@ function cic_dash_links() {
 	];
 }
 
+/**
+ * WordPress Home's My tasks (cic_home_task_rows()) for the account page: each task's title and what it's about decoded,
+ * since they're post titles (a title saved without unfiltered_html keeps & as &amp;) and account.js escapes them again.
+ */
+function cic_dash_task_rows_decoded() {
+	$d         = cic_home_task_rows();
+	$d['rows'] = array_map(
+		fn( $t ) => [
+			'title' => html_entity_decode( $t['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			'about' => html_entity_decode( $t['about'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+		] + $t,
+		$d['rows']
+	);
+	return $d;
+}
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -324,7 +340,7 @@ add_action(
 							),
 							'all'  => cic_admin_url( 'cic-events' ),
 						],
-						'tasks'        => cic_rel_can() ? cic_home_task_rows() : null, // Staff tasks are for people with Manage relationships
+						'tasks'        => cic_rel_can() ? cic_dash_task_rows_decoded() : null, // Staff tasks are for people with Manage relationships
 						'inquiries'    => cic_dash_inquiries(),
 						'events'       => cic_dash_events(),
 						'accounts'     => cic_dash_accounts(),
