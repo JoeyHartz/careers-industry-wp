@@ -705,6 +705,16 @@
    {
     "kind": "js-event",
     "name": "submit on ac- forms"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on [data-ax-photo]",
+    "note": "after the photo is saved"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]",
+    "note": "`photo-del`, after the photo is removed"
    }
   ],
   "calls": [
@@ -718,7 +728,7 @@
    "tabFromHash",
    "heroSub",
    "esc",
-   "initials",
+   "avatar",
    "phead",
    "tabCount",
    "renderTab"
@@ -2050,6 +2060,7 @@
    }
   ],
   "calls": [
+   "photoSec",
    "sec",
    "esc",
    "field",
@@ -3314,11 +3325,11 @@
  },
  "profile2": {
   "calls": [
+   "photoSec",
    "esc",
    "sec",
    "field",
    "deleteSec",
-   "initials",
    "years"
   ],
   "reads": [
@@ -3481,6 +3492,57 @@
    {
     "kind": "global",
     "name": "D"
+   }
+  ]
+ },
+ "avatar": {
+  "calls": [
+   "initials",
+   "esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "an `img.ac-av.lg`, or a `span.ac-av.lg` with the initials"
+   }
+  ]
+ },
+ "photoSec": {
+  "calls": [
+   "sec",
+   "avatar"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "returned HTML",
+    "note": "the Your photo section"
+   }
+  ]
+ },
+ "syncHeaderAvatar": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change on [data-ax-photo]",
+    "note": "after the photo is saved"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-ax]",
+    "note": "`photo-del`, after the photo is removed"
+   }
+  ],
+  "calls": [
+   "$$",
+   "esc",
+   "initials"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".acct-btn .ac-av, .nav-acct .ac-av"
    }
   ]
  }

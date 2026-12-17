@@ -1542,7 +1542,7 @@
  {
   "id": "senior-banner-month-test-always-true",
   "unit": "careers-industry-core/inc/accounts/rest.php#cic_me_data",
-  "hash": "f5ee2fbd9f",
+  "hash": "e9480ad2cc",
   "kind": "dead-code",
   "status": "open",
   "summary": "`seniorBanner` is `cic_is_senior( $uid ) && (int) wp_date( 'n' ) >= 1`. Every month number is 1 or more, so the second test is always true and `seniorBanner` always equals `senior`.",
@@ -2962,7 +2962,7 @@
  {
   "id": "account-button-dead-fallback",
   "unit": "careers-industry/inc/chrome.php#ci_account_button",
-  "hash": "0ce5f01fb4",
+  "hash": "2a25b06499",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",
@@ -3472,7 +3472,7 @@
  {
   "id": "account-sharing-form-says-partners-open-soon",
   "unit": "careers-industry/assets/js/account.js#profileTab",
-  "hash": "d467282cb0",
+  "hash": "31b71a62b1",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The sharing form always says \"Partner and alumni accounts open soon. Until then, only ID and GD faculty and Industry Relations can see what you share.\", whatever CI.acct.extOpen says. Invited partners and alumni with directory access can already see shared profiles.",
@@ -5372,7 +5372,7 @@
  {
   "id": "privacy-notice-omits-posthog",
   "unit": "careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html",
-  "hash": "608fa10314",
+  "hash": "e3879e5c3e",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The privacy notice's \"Services we use\" and \"Cookies\" parts don't mention PostHog, which the site loads on front-end pages, with its cookie, once a Project API key is saved in Settings › Analytics.",

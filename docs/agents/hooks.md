@@ -977,6 +977,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `change on #f-expo-inv`: `careers-industry/assets/js/account.js#esc`
 - `change on #f-expo-inv`: `careers-industry/assets/js/account.js#toast`
 - `change on .pw-tick`: `careers-industry/assets/js/sections/pathways.js#pickSync` (this file's document `change` listener: after the tick is made, again when the server's list arrives, and when a save fails and is undone)
+- `change on [data-ax-photo]`: `careers-industry/assets/js/account.js#renderAccount` (after the photo is saved)
+- `change on [data-ax-photo]`: `careers-industry/assets/js/account.js#syncHeaderAvatar` (after the photo is saved)
 - `change on a logo box`: `careers-industry/assets/js/account.js#$`
 - `change on a logo box`: `careers-industry/assets/js/account.js#api`
 - `change on a logo box`: `careers-industry/assets/js/account.js#busy`
@@ -1108,10 +1110,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#api`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#esc`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#openStudent`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#renderAccount` (`photo-del`, after the photo is removed)
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#renderTab`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#siErr`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#siRender`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#siRestart`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#syncHeaderAvatar` (`photo-del`, after the photo is removed)
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#toast`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
@@ -3305,6 +3309,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/58-contact-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `tests/e2e/specs/58-contact-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
 - `tests/e2e/specs/58-contact-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
+- `tests/e2e/specs/59-profile-photos.spec.js`: `tests/e2e/specs/59-profile-photos.spec.js#pend` (an account waiting for approval can’t add a photo)
+- `tests/e2e/specs/59-profile-photos.spec.js`: `tests/e2e/specs/59-profile-photos.spec.js#remove` (the first two tests)
+- `tests/e2e/specs/59-profile-photos.spec.js`: `tests/e2e/specs/59-profile-photos.spec.js#upload` (the first two tests)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

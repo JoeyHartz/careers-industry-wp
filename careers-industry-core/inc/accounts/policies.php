@@ -102,9 +102,9 @@ function cic_policy_privacy_html() {
 			[
 				[ 'Everyone who visits', 'The pages you visit, what you click, the forms you send, your browser and device, and roughly where you are from your IP address. This is recorded by PostHog (see Services we use).' ],
 				[ 'Everyone with an account', 'Name, email address, role, sign-in dates, and what you do on the site: saved jobs, event sign-ups, submissions and inquiries' ],
-				[ 'Students', 'NetID, major, expected graduation year, a personal email if you add one, your profile, resume and portfolio files, application tracker notes and advising sign-ups, and the Pathways and Industries you tick as career interests' ],
-				[ 'Faculty', 'NetID and the jobs, events and invitations you submit' ],
-				[ 'Employer and community partners', 'Organization, title, work email, password (stored only in scrambled form), 2FA settings, and the jobs, proposals and invitations you submit' ],
+				[ 'Students', 'NetID, major, expected graduation year, a personal email if you add one, your profile, a photo if you add one, resume and portfolio files, application tracker notes and advising sign-ups, and the Pathways and Industries you tick as career interests' ],
+				[ 'Faculty', 'NetID, a photo if you add one, and the jobs, events and invitations you submit' ],
+				[ 'Employer and community partners', 'Organization, title, work email, a photo if you add one, password (stored only in scrambled form), 2FA settings, and the jobs, proposals and invitations you submit' ],
 				[ 'Alumni', 'Graduation year, program, profile, photo, password (stored only in scrambled form), 2FA settings, and anything you choose to show publicly' ],
 			]
 		)

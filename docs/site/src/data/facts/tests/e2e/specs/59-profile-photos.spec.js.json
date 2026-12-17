@@ -1,0 +1,49 @@
+{
+ "upload": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/59-profile-photos.spec.js",
+    "note": "the first two tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/photo",
+    "note": "from the account page's file box"
+   }
+  ]
+ },
+ "remove": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/59-profile-photos.spec.js",
+    "note": "the first two tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/photo",
+    "note": "with `remove`, from the account page's Remove button"
+   }
+  ]
+ },
+ "pend": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/59-profile-photos.spec.js",
+    "note": "an account waiting for approval can’t add a photo"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/pending-account"
+   }
+  ]
+ }
+}

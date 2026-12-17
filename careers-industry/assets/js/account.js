@@ -137,7 +137,7 @@
     TAB = tabFromHash();
     if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = 'overview';
     var sub = heroSub(u);
-    var hero = '<div class="ac-hero" style="margin-top:4px"><div class="who"><span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span><div><b style="display:block">' + esc(u.name) + '</b><span class="small muted">' + esc(sub) + ' · ' + esc(u.netid || u.email) + '</span><a class="link small" href="' + esc(ACCT.logout) + '">Sign out</a></div></div>' +
+    var hero = '<div class="ac-hero" style="margin-top:4px"><div class="who">' + avatar(u, '') + '<div><b style="display:block">' + esc(u.name) + '</b><span class="small muted">' + esc(sub) + ' · ' + esc(u.netid || u.email) + '</span><a class="link small" href="' + esc(ACCT.logout) + '">Sign out</a></div></div>' +
       (u.kind === 'admin' ? '<span style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace(/admin\.php.*$/, '')) + '">WordPress dashboard</a></span>' : '') + '</div>';
     view.innerHTML = phead(KIND_LABEL[u.kind] || 'Your account', 'Hi, ' + (u.first || u.name) + '.', '', hero +
       '<nav class="ac-tabs" aria-label="Account sections">' + tabs.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === TAB ? ' aria-current="true"' : '') + '>' + esc(t[1]) + tabCount(t[0]) + '</a>'; }).join('') + '</nav>') +
@@ -337,6 +337,19 @@
 
   /* ---- tabs ---- */
   /* priv: the section shows other people's Personal Data, so analytics pauses while it is on the page (analytics.js). */
+  // The account's photo, or its initials when it has none. alt is '' where the name is already written beside it.
+  function avatar(u, alt) { return u.photo ? '<img class="ac-av lg" src="' + esc(u.photo) + '" alt="' + esc(alt) + '" width="120" height="120">' : '<span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span>'; }
+  // The header's account button and the mobile menu's account link are drawn by the theme when the page loads, so a new
+  // or removed photo is swapped in there too, without a reload.
+  function syncHeaderAvatar(u) {
+    $$('.acct-btn .ac-av, .nav-acct .ac-av').forEach(function (el) { el.outerHTML = u.photo ? '<img class="ac-av" src="' + esc(u.photo) + '" alt="" width="32" height="32">' : '<span class="ac-av" aria-hidden="true">' + esc(initials(u.name)) + '</span>'; });
+  }
+  // One photo per account: an alum's is also the one on the Alumni page, so its intro says so.
+  function photoSec(u) {
+    return sec('Your <i>photo</i>', u.kind === 'alumni' ? 'Needed for a public profile. A clear, friendly head-and-shoulders photo works best; we crop it square.' : 'Shown on your account page and on your account button at the top of the site. Only you and Industry Relations can see it. A clear head-and-shoulders photo works best; we crop it square.',
+      '<div class="ax-photo">' + avatar(u, 'Your photo') +
+      '<div class="acts"><input type="file" id="up-photo" accept="image/jpeg,image/png,image/webp" data-ax-photo="1"><label class="btn' + (u.photo ? '' : ' solid') + '" for="up-photo">' + (u.photo ? 'Replace photo' : 'Upload photo') + '</label>' + (u.photo ? '<button class="chip" type="button" data-ax="photo-del">Remove</button>' : '') + '</div></div><span class="ac-err" id="photo-err" aria-live="polite"></span>');
+  }
   function sec(h2, intro, inner, priv) { return '<section class="ac-sec' + (priv ? ' ph-no-capture" data-ci-private>' : '">') + '<h2>' + h2 + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + inner + '</section>'; }
   function empty(t, d, btn) { return '<div class="ac-empty"><b>' + t + '</b>' + (d ? '<p style="margin:0">' + d + '</p>' : '') + (btn ? '<div style="margin-top:12px">' + btn + '</div>' : '') + '</div>'; }
   function stat(v, label, sub, href) { return '<a class="ac-stat" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
@@ -647,7 +660,7 @@
         '<input type="file" id="up-' + slot + '" accept="application/pdf,.pdf" data-slot="' + slot + '"><label class="btn' + (f ? '' : ' solid') + '" for="up-' + slot + '">' + (f ? 'Replace' : 'Upload') + '</label>' +
         (f ? '<button class="chip" type="button" data-ac="file-del" data-slot="' + slot + '">Remove</button>' : '') + '</div></div>';
     };
-    return sec('Your <i>profile</i>', 'Only you and Industry Relations can see this until you choose to share it below.',
+    return photoSec(u) + sec('Your <i>profile</i>', 'Only you and Industry Relations can see this until you choose to share it below.',
       '<form class="ac-form" id="ac-prof" novalidate>' +
       '<dl class="ac-dl"><dt>Name</dt><dd>' + esc(u.name) + ' <span class="small muted">(from Illinois Login)</span></dd><dt>NetID</dt><dd>' + esc(u.netid) + '</dd><dt>Email</dt><dd>' + esc(u.email) + '</dd></dl>' +
       '<div class="form-grid">' + field('major', 'Major', { options: MAJOR_OPTS, value: u.major }) + field('gradYear', 'Expected graduation year', { options: years(THIS_YEAR - 1, THIS_YEAR + 7), value: u.gradYear || THIS_YEAR }) + '</div>' +
@@ -1072,7 +1085,7 @@
     var err = $('#photo-err'); if (err) err.textContent = '';
     var lbl = t.nextElementSibling; busy(lbl, true, 'Uploading…');
     var fd = new FormData(); fd.append('file', file);
-    api('me/photo', { form: fd }).then(function (d) { D = d; toast('<b>Photo saved.</b>'); renderTab(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
+    api('me/photo', { form: fd }).then(function (d) { D = d; toast('<b>Photo saved.</b>'); syncHeaderAvatar(D.user); renderAccount(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
   });
 
   document.addEventListener('change', function (e) {
@@ -1331,13 +1344,10 @@
     var u = D.user, p = D.profile, k = u.kind;
     var who = '<dl class="ac-dl"><dt>Name</dt><dd>' + esc(u.name) + '</dd><dt>Email</dt><dd>' + esc(u.email) + '</dd>' + (D.org ? '<dt>Organization</dt><dd>' + esc(D.org.name) + '</dd>' : '') + '</dl>';
     if (k !== 'alumni') {
-      return sec(k === 'faculty' ? 'Your <i>profile</i>' : 'Your <i>details</i>', k === 'faculty' ? '' : 'Seen by Industry Relations and your colleagues. Partner profiles are never public.',
+      return photoSec(u) + sec(k === 'faculty' ? 'Your <i>profile</i>' : 'Your <i>details</i>', k === 'faculty' ? '' : 'Seen by Industry Relations and your colleagues. Partner profiles are never public.',
         '<form class="ac-form" id="ax-prof" novalidate>' + who + '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div><button class="btn solid" type="submit">Save</button></form>') + deleteSec();
     }
     var al = D.alumni || {}, pub = al.public || {};
-    var photo = sec('Your <i>photo</i>', 'Needed for a public profile. A clear, friendly head-and-shoulders photo works best; we crop it square.',
-      '<div class="ax-photo">' + (al.photo ? '<img src="' + esc(al.photo) + '" alt="Your photo" width="120" height="120">' : '<span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span>') +
-      '<div class="acts"><input type="file" id="up-photo" accept="image/jpeg,image/png,image/webp" data-ax-photo="1"><label class="btn' + (al.photo ? '' : ' solid') + '" for="up-photo">' + (al.photo ? 'Replace photo' : 'Upload photo') + '</label>' + (al.photo ? '<button class="chip" type="button" data-ax="photo-del">Remove</button>' : '') + '</div></div><span class="ac-err" id="photo-err" aria-live="polite"></span>');
     var miss = al.missing || [];
     var pubSec = sec('Public <i>profile</i>', 'Show your profile on the <a class="link" href="' + esc(al.page || '#') + '" target="_blank" rel="noopener">Alumni page</a> so students can see where an Illinois design degree leads. It needs your name, program, graduation year and a photo. Nobody reviews it, and you can turn it off any time.',
       '<form class="ac-form" id="ax-public" novalidate>' +
@@ -1346,7 +1356,7 @@
       '<fieldset class="ac-grp"><legend>Also show (name, program, year and photo always show)</legend>' + Object.keys(al.fields || {}).map(function (k) { return '<label class="ac-check"><input type="checkbox" name="pubf" value="' + k + '"' + (pub[k] ? ' checked' : '') + '><span>' + esc(al.fields[k]) + '</span></label>'; }).join('') + '</fieldset>' +
       '<fieldset class="ac-grp"><legend>Ways I can help students</legend>' + Object.keys(al.ways || {}).map(function (k) { return '<label class="ac-check"><input type="checkbox" name="pubw" value="' + esc(k) + '"' + ((pub.ways || []).indexOf(k) > -1 ? ' checked' : '') + '><span>' + esc(al.ways[k]) + '</span></label>'; }).join('') + '</fieldset>' +
       '<button class="btn solid" type="submit">Save public profile</button></form>');
-    return photo + sec('Your <i>profile</i>', 'Only Industry Relations sees what you don’t choose to make public below.',
+    return photoSec(u) + sec('Your <i>profile</i>', 'Only Industry Relations sees what you don’t choose to make public below.',
       '<form class="ac-form" id="ax-prof" novalidate>' + who +
       '<div class="form-grid">' + field('pf-program', 'Program', { options: [['id', 'Industrial Design'], ['gd', 'Graphic Design'], ['other', 'Other']], value: u.program }) + field('pf-year', 'Graduation year', { options: years(1960, THIS_YEAR).reverse(), value: u.alumYear || '' }) + '</div>' +
       '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', u.companyLocked ? { value: u.company, ro: 1, hint: 'Set by your organization, ' + u.company + '.' } : { value: u.company }) + '</div>' +
@@ -1407,7 +1417,7 @@
     if (act === 'org-list') { a.disabled = true; api('me/org/listing', { body: { ask: 'list' } }).then(function (d) { D = d; toast('<b>Sent.</b> Industry Relations will email you when they decide.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-unlist') { if (!window.confirm('Take your organization off the public page? It comes off right away. You can ask to be listed again later.')) return; a.disabled = true; api('me/org/listing', { body: { ask: 'remove' } }).then(function (d) { D = d; toast('<b>Done.</b> Your organization is no longer listed.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-logo-del') { if (!window.confirm('Remove your organization’s logo?')) return; api('me/org/logo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Logo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
-    if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
+    if (act === 'photo-del') { if (!window.confirm(D.user.kind === 'alumni' ? 'Remove your photo? Your public profile will be hidden until you add another.' : 'Remove your photo?')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); syncHeaderAvatar(D.user); renderAccount(); }).catch(function (er) { toast(esc(er.message)); }); return; }
   });
 
   /* ---- forms ---- */

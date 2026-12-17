@@ -49,7 +49,7 @@ Read [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/p
 
 **`input` on the page.** Typing in the Students tab's search box (`#f-dir-q`) keeps the words in `DIR.q` and draws the list 150 ms after typing pauses, not on every key.
 
-**`change` on a photo box** (`data-ax-photo`, on an alum's profile). Uploads the image at once to `POST /me/photo` ([`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/)), with its label as the busy button, then says "Photo saved." and draws the tab. An error shows in `#photo-err`.
+**`change` on a photo box** (`data-ax-photo`, in the Your photo section of any Profile tab). Uploads the image at once to `POST /me/photo` ([`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/)), with its label as the busy button, then says "Photo saved.", changes the header's account button with [`syncHeaderAvatar`](/codebase/careers-industry/assets/js/account/overview/#fn-syncHeaderAvatar), and draws the whole account again with [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), so the new photo also shows at the top. An error shows in `#photo-err`.
 
 **`change` on an organization logo box** (`data-ax-orglogo`, on the Organization tab). Uploads it to `POST /me/org/logo` ([`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/)) the same way, saying "Logo saved." An error shows in `#orglogo-err`.
 

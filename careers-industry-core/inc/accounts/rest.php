@@ -116,6 +116,7 @@ function cic_me_data( $uid ) {
 			'netid'          => cic_user_netid( $u ),
 			'kind'           => $kind,
 			'status'         => $status,
+			'photo'          => function_exists( 'cic_photo_url' ) ? cic_photo_url( $uid ) : '',
 			'requestedRole'  => get_user_meta( $uid, 'cic_req_role', true ) ?: '',
 			'major'          => get_user_meta( $uid, 'cic_major', true ) ?: '',
 			'majorOther'     => get_user_meta( $uid, 'cic_major_other', true ) ?: '',

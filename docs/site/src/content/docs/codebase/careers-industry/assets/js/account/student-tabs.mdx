@@ -321,8 +321,8 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **Related.** Uses [`advItem`](#fn-advItem), [`inqItem`](#fn-inqItem), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="profileTab" hash="d467282cb0">
-<Summary>Draws a student's Profile tab: their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="profileTab" hash="31b71a62b1">
+<Summary>Draws a student's Profile tab: their photo, their profile form, their resume and portfolio files, My interests, what they share with partners, and Delete account.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Profile tab, for a student.
 
@@ -331,7 +331,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 <Walkthrough file="careers-industry/assets/js/account.js" name="profileTab">
   <Step lines="1-2">The function's name, and short names for what it reads.</Step>
   <Step lines="3-9">[`fileRow`](#fn-profileTab-fileRow) draws one file's row.</Step>
-  <Step lines="10-12">Your profile: the `#ac-prof` form, starting with their name, NetID and email from Illinois Login.</Step>
+  <Step lines="10-12">Your photo, from [`photoSec`](/codebase/careers-industry/assets/js/account/overview/#fn-photoSec). Then Your profile: the `#ac-prof` form, starting with their name, NetID and email from Illinois Login.</Step>
   <Step lines="13-14">Major and Expected graduation year (this year when none is saved), and Your major for Other.</Step>
   <Step lines="15-17">About you, Experience and Education.</Step>
   <Step lines="18">Portfolio website and Phone.</Step>
@@ -351,7 +351,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 
 **If you changed this.** The sharing form's wording is the consent the site records, under FERPA, the US law on students' records, so change it with the people who own that wording. The end-to-end tests in [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) count the five sharing boxes and tick the Career Interests one.
 
-**Related.** Uses [`profileTab.fileRow`](#fn-profileTab-fileRow), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`ciSection`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciSection), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+**Related.** Uses [`profileTab.fileRow`](#fn-profileTab-fileRow), [`photoSec`](/codebase/careers-industry/assets/js/account/overview/#fn-photoSec), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`ciSection`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciSection), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
 <Function file="careers-industry/assets/js/account.js" name="profileTab.fileRow" hash="494b9acf09">

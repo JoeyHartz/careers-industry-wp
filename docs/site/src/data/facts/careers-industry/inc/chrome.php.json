@@ -93,7 +93,8 @@
    "careers-industry/inc/pages.php#ci_current_view",
    "careers-industry/inc/pages.php#ci_page_url",
    "careers-industry-core/inc/accounts/core.php#cic_user_kind",
-   "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+   "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
+   "careers-industry-core/inc/accounts/alumni.php#cic_photo_url"
   ],
   "reads": [
    {
@@ -111,7 +112,7 @@
    {
     "kind": "output",
     "name": "a.acct-btn / div.acct-menu / a.nav-acct",
-    "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with initials and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)"
+    "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with their photo (or initials) and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)"
    }
   ],
   "assumes": [

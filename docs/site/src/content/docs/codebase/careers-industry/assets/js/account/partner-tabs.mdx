@@ -23,10 +23,10 @@ This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws
 | Proposals, or Submit events | [`propsTab`](#fn-propsTab) | Send an Event, an Event idea or a sponsored project idea |
 | Invite | [`inviteTab`](#fn-inviteTab) | Invite a colleague, a fellow alum, or (faculty) partners and students |
 | Organization | [`orgTab`](#fn-orgTab) | See their organization's people; keep its public details |
-| Profile, or Your details | [`profile2`](#fn-profile2) | Their own details; for an alum, a photo and a [Public Alumni Profile](/domain-words/#public-alumni-profile) |
+| Profile, or Your details | [`profile2`](#fn-profile2) | Their photo and their own details; for an alum, a [Public Alumni Profile](/domain-words/#public-alumni-profile) |
 | Security | [`securityTab`](#fn-securityTab) | Switch two-step verification, and change the password |
 
-Their buttons (`data-ax`) and forms (`ax-` ids) are answered on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for). Each form's route is in the plugin: jobs and proposals in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), invitations in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), the organization's public details in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), an alum's photo and public profile in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), and the password and two-step routes in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/).
+Their buttons (`data-ax`) and forms (`ax-` ids) are answered on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for). Each form's route is in the plugin: jobs and proposals in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), invitations in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), the organization's public details in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), the photo and an alum's public profile in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), and the password and two-step routes in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/).
 
 ## Where it fits
 
@@ -217,46 +217,43 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
 **Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="profile2" hash="9c3e1697ce">
-<Summary>Draws the Profile tab for anyone but a student: a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="profile2" hash="e7ea9ff178">
+<Summary>Draws the Profile tab for anyone but a student: a photo and a short form for faculty and partners, and for an alum, a photo, a full profile and the public profile choices.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Profile tab, for faculty, partners and alumni.
 
-**What goes in / what comes out.** Nothing goes in. It reads `D.user`, `D.profile`, `D.org` and, for an alum, `D.alumni` (`photo`, `public`, `missing`, `page`, `isPublic`, `fields` and `ways`). It hands back the tab's HTML.
+**What goes in / what comes out.** Nothing goes in. It reads `D.user` (with `photo`), `D.profile`, `D.org` and, for an alum, `D.alumni` (`public`, `missing`, `page`, `isPublic`, `fields` and `ways`). It hands back the tab's HTML.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="profile2">
   <Step lines="1">The function's name.</Step>
   <Step lines="2">The person, their profile, and their kind.</Step>
   <Step lines="3">Their name, email and organization, which they can't change here.</Step>
   <Step lines="4">Faculty and partners:</Step>
-  <Step lines="5">Your profile, or Your details (seen by Industry Relations and colleagues, never public).</Step>
+  <Step lines="5">Your photo, from [`photoSec`](/codebase/careers-industry/assets/js/account/overview/#fn-photoSec), then Your profile, or Your details (seen by Industry Relations and colleagues, never public).</Step>
   <Step lines="6">The `#ax-prof` form with Job title and Phone, and Delete account.</Step>
   <Step lines="7">The end of that part.</Step>
   <Step lines="8">An alum: their alumni settings, and their public profile's choices.</Step>
-  <Step lines="9">Your photo, needed for a public profile.</Step>
-  <Step lines="10">The photo, or their initials.</Step>
-  <Step lines="11">Upload photo or Replace photo (`data-ax-photo`), Remove (`photo-del`), and a place for an error.</Step>
-  <Step lines="12">What is still missing for a public profile.</Step>
-  <Step lines="13">Public profile: show it on the Alumni page, what it needs, and that nobody reviews it.</Step>
-  <Step lines="14">The `#ax-public` form.</Step>
-  <Step lines="15">"Add your photo to go public", or "Your profile is on the Alumni page."</Step>
-  <Step lines="16">Show my profile on the Alumni page, turned off while something is missing (unless it is already on).</Step>
-  <Step lines="17">Also show: the other parts they may make public.</Step>
-  <Step lines="18">Ways I can help students.</Step>
-  <Step lines="19">Save public profile.</Step>
-  <Step lines="20">The photo, then Your profile, seen only by Industry Relations unless made public.</Step>
-  <Step lines="21">The `#ax-prof` form.</Step>
-  <Step lines="22">Program and Graduation year.</Step>
-  <Step lines="23">Job title, and Company, read-only when their organization sets it.</Step>
-  <Step lines="24">About you, Experience and Education.</Step>
-  <Step lines="25">Portfolio or website, and Phone.</Step>
-  <Step lines="26">Save profile, then the public profile and Delete account.</Step>
-  <Step lines="27">The end of the function.</Step>
+  <Step lines="9">What is still missing for a public profile.</Step>
+  <Step lines="10">Public profile: show it on the Alumni page, what it needs, and that nobody reviews it.</Step>
+  <Step lines="11">The `#ax-public` form.</Step>
+  <Step lines="12">"Add your photo to go public", or "Your profile is on the Alumni page."</Step>
+  <Step lines="13">Show my profile on the Alumni page, turned off while something is missing (unless it is already on).</Step>
+  <Step lines="14">Also show: the other parts they may make public.</Step>
+  <Step lines="15">Ways I can help students.</Step>
+  <Step lines="16">Save public profile.</Step>
+  <Step lines="17">Your photo, which is also the one on the Alumni page, then Your profile, seen only by Industry Relations unless made public.</Step>
+  <Step lines="18">The `#ax-prof` form.</Step>
+  <Step lines="19">Program and Graduation year.</Step>
+  <Step lines="20">Job title, and Company, read-only when their organization sets it.</Step>
+  <Step lines="21">About you, Experience and Education.</Step>
+  <Step lines="22">Portfolio or website, and Phone.</Step>
+  <Step lines="23">Save profile, then the public profile and Delete account.</Step>
+  <Step lines="24">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Both forms have the id `ax-prof`; the `submit` listener sends the alum's extra fields only for an alum. The alum's choices for the public profile come from the server (`fields` and `ways`), so adding one is a plugin change.
 
-**Related.** Uses [`deleteSec`](#fn-deleteSec), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+**Related.** Uses [`photoSec`](/codebase/careers-industry/assets/js/account/overview/#fn-photoSec), [`deleteSec`](#fn-deleteSec), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
 <Function file="careers-industry/assets/js/account.js" name="deleteSec" hash="19a6ae049b">

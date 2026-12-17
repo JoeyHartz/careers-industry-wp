@@ -31,7 +31,7 @@ This file keeps them safe. It picks a private <Term k="folder">folder</Term> on 
 - [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` lists the student's files, each with a link from [`cic_file_url`](#fn-cic_file_url). The upload and remove routes in `rest.php` call [`cic_file_store`](#fn-cic_file_store) and [`cic_file_remove`](#fn-cic_file_remove).
 - The student directory, in [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/), shows a student's resume or portfolio to the people allowed to use the directory (faculty, partners and alumni, by default), when the student shares it. It adds that permission through the <Term k="filter">filter</Term> `cic_file_can_view`.
 - The reviews code in [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) lets a [Reviewer](/domain-words/#reviewer) open a booked student's portfolio. It adds to the same filter, and to `cic_file_anon_ok` for a Reviewer who has no account.
-- An alum's profile photo, in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), is kept in the same private folder.
+- An account's photo, in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), is kept in the same private folder.
 - When an account is deleted, [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `core.php` calls [`cic_files_delete_all`](#fn-cic_files_delete_all). So does the privacy eraser in [`careers-industry-core/inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
 - The Settings screen, [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings), shows which folder is in use and whether it is outside WordPress's folder.
 
@@ -81,7 +81,7 @@ The end-to-end test "a resume opens only for its owner, through a signed link, a
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir" hash="467042759c">
-<Summary>Finds, and makes if needed, the private folder where students' files and alumni photos are kept, and hands back its path, or an empty string when there is nowhere to write.</Summary>
+<Summary>Finds, and makes if needed, the private folder where students' files and account photos are kept, and hands back its path, or an empty string when there is nowhere to write.</Summary>
 
 **When it runs.** Whenever a private file is saved, opened or removed: [`cic_file_store`](#fn-cic_file_store), [`cic_file_remove`](#fn-cic_file_remove), [`cic_files_delete_all`](#fn-cic_files_delete_all) and the file route in this file. In [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), [`cic_photo_store`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_store), [`cic_photo_remove`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_remove) and the photo route. The Settings screen ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)) and [`cic_private_dir_outside_web`](#fn-cic_private_dir_outside_web). And on dashboard pages through this file's `admin_init` function, until the folder is recorded. The end-to-end test helper [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) uses it to put a test resume in place.
 
@@ -224,7 +224,7 @@ The end-to-end test "a resume opens only for its owner, through a signed link, a
 <Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_files_delete_all">
   <Step lines="1">The function's name and the account's ID.</Step>
   <Step lines="2-5">With no private folder, there is nothing to delete, and it stops. The list in `cic_files` stays too.</Step>
-  <Step lines="6-8">PHP's `glob` lists every file in the person's folder, and each is deleted. An alum's profile photo lives in the same folder, so it goes too.</Step>
+  <Step lines="6-8">PHP's `glob` lists every file in the person's folder, and each is deleted. The account's photo lives in the same folder, so it goes too.</Step>
   <Step lines="9">It removes the now-empty folder.</Step>
   <Step lines="10">It deletes the user meta `cic_files`. The photo's record, `cic_photo`, is left for its own code to remove.</Step>
   <Step lines="11">The end of the function.</Step>

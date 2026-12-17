@@ -27,7 +27,7 @@ Makes the short text this site writes into its private folder, so the folder can
 - Id: `careers-industry-core/inc/accounts/files.php#cic_private_dir`
 - Page: `/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/files.mdx`)
 
-Finds, and makes if needed, the private folder where students' files and alumni photos are kept, and hands back its path, or an empty string when there is nowhere to write.
+Finds, and makes if needed, the private folder where students' files and account photos are kept, and hands back its path, or an empty string when there is nowhere to write.
 
 - Runs when:
   - hook `admin_init`: from this file's anonymous function, while the option `cic_private_dir_used` is empty
