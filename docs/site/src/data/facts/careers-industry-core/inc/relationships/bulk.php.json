@@ -31,7 +31,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "the `bulk judge:` table of cases"
+    "note": "the `bulk judge:` table of cases, and `bulk: a Contact whose Organization its account gives…`"
    }
   ],
   "calls": [
@@ -62,8 +62,11 @@
    {
     "kind": "response",
     "name": "400 cic_rel_bulk_bad",
-    "note": "\"Choose a bulk action first.\", \"Select at least one row first.\" or \"Too many at once: choose 5000 or fewer.\""
+    "note": "\"Choose a bulk action first.\" (also for a value the action can't take), \"Select at least one row first.\" or \"Too many at once: choose 5000 or fewer.\""
    }
+  ],
+  "assumes": [
+   "Whether a Tag or an Organization named by the value exists is checked by the route, not here."
   ]
  },
  "cic_rel_bulk_name": {
@@ -73,9 +76,35 @@
   "reads": [
    {
     "kind": "post",
-    "name": "ci_org",
+    "name": "ci_org, ci_contact",
     "note": "its type and title"
    }
+  ]
+ },
+ "cic_rel_bulk_trash_one": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk trash:` checks, read as text"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "EMPTY_TRASH_DAYS",
+    "note": "WordPress's constant: 0 means the site has no Trash"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_org, ci_contact",
+    "note": "moved to the Trash with `wp_trash_post`, never on a site with no Trash"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the record exists, is of its kind and that the person may delete it (`cic_rel_bulk_judge`)."
   ]
  },
  "cic_rel_bulk_org": {
@@ -83,6 +112,7 @@
    "cic_rel_bulk_reasons",
    "cic_rel_bulk_judge",
    "cic_rel_bulk_name",
+   "cic_rel_bulk_trash_one",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
@@ -121,7 +151,7 @@
    {
     "kind": "post",
     "name": "ci_org",
-    "note": "moved to the Trash with `wp_trash_post`"
+    "note": "moved to the Trash through `cic_rel_bulk_trash_one`"
    },
    {
     "kind": "table",
@@ -140,6 +170,75 @@
    "The route has checked the person is a signed-in Administrator; this checks the capability for the one record."
   ]
  },
+ "cic_rel_bulk_contact": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk contact:` checks, read as text"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/58-contact-bulk-actions.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_rel_bulk_reasons",
+   "cic_rel_bulk_judge",
+   "cic_rel_bulk_name",
+   "cic_rel_bulk_trash_one",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_contact",
+    "note": "everything stored, through `cic_contact_get`, and its tags (`ci_contact_tag`)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_user",
+    "note": "through `cic_contact_locked`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_org",
+    "note": "read again after Set Organization"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_contact",
+    "note": "moved to the Trash through `cic_rel_bulk_trash_one`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_org, cic_contact_past_orgs",
+    "note": "through `cic_rel_contact_save`"
+   },
+   {
+    "kind": "other",
+    "name": "ci_contact_tag terms",
+    "note": "the Contact's tags replaced through `cic_rel_contact_save`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_contact_saved",
+    "note": "through `cic_rel_contact_save`, for a tag or Organization change"
+   }
+  ],
+  "assumes": [
+   "The route has checked the value: the Tag exists with exactly that name, and the Organization is '0' or a live one.",
+   "Nothing is logged, as the panel's Contact save logs nothing."
+  ]
+ },
  "cic_rel_bulk_route": {
   "triggers": [
    {
@@ -149,13 +248,20 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/58-contact-bulk-actions.spec.js"
    }
   ],
   "calls": [
    "cic_rel_bulk_input",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "cic_rel_bulk_kinds",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
    "cic_rel_bulk_org",
+   "cic_rel_bulk_contact",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
   ],
   "sends": [
@@ -163,6 +269,18 @@
     "kind": "response",
     "name": "{ kind, action, changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }",
     "note": "through `cic_rel_private` (no-store); or a 400"
+   },
+   {
+    "kind": "response",
+    "name": "400 cic_rel_bulk_bad",
+    "note": "for Contacts with Manage relationships: \"Tag: choose one from the list.\" or \"Organization: choose one from the list.\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "ci_contact_tag terms",
+    "note": "by name with `get_terms`, for Add tag and Remove tag"
    }
   ]
  },
@@ -175,6 +293,10 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/58-contact-bulk-actions.spec.js"
    }
   ],
   "calls": [
@@ -188,7 +310,7 @@
   "writes": [
    {
     "kind": "post",
-    "name": "ci_org",
+    "name": "ci_org, ci_contact",
     "note": "restored with `wp_untrash_post`, to the state `cic_rel_untrash_status` gives"
    }
   ],

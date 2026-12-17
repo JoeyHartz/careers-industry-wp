@@ -1,0 +1,405 @@
+---
+title: 58-contact-bulk-actions.spec.js
+description: The end-to-end tests of Bulk actions on the Contacts list. Add tag, Remove tag and Set Organization with the account rule, the bar kept when drawn again, Move to Trash from a row, the panel and the bar with Undo, the keyboard, WCAG 2 AA at 320px, a forged action without Manage relationships, and the Help.
+source: tests/e2e/specs/58-contact-bulk-actions.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Bulk actions on Partners › Contacts, added on 17 December 2026 (phase 2, [Contacts](/domain-words/#contact)). It checks the browser side, [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/), and the routes in [`bulk.php`](/codebase/careers-industry-core/inc/relationships/bulk/) with the kind `contact`, as staff meet them. [Spec 57](/codebase/checking-and-shipping/tests/e2e/specs/57-bulk-actionsspec/) checks the same on the Organizations list.
+
+## Where it fits
+
+- Its Contacts, Organizations and accounts come from spec 42's helper routes (`contact-make`, `contact-org`, `contact-account` and `contact`), and an account is given an Organization with spec 41's `rel-link`, which its connected Contact follows. So `contact-reset` deletes them, the Trash included.
+- Two helper routes of its own, `contact-bulk-status` and `contact-bulk-tags` ([the Bulk actions routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#bulk-actions)), read a Contact's post status and the spec's Tags. It borrows spec 57's `bulk-trash-age` and runs `cron/wp_scheduled_delete`.
+- Its test data are named "E2E Contact Bulk …" and its Tags `e2e-cbulk-…`.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built; spec 57's page explains the same helpers for Organizations.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `runCron` from `helpers.js`, and reads axe-core's script for the accessibility test. It keeps the helper routes' address, the Administration tab's, the Contacts tab's and the Organizations page's.
+
+- **The tests run in order** (`mode: 'serial'`).
+- **Before them and after them**, [`reset`](#fn-reset).
+
+## The tests
+
+- **Add tag and Remove tag**: the menu reads Bulk actions, Add tag, Remove tag, Set Organization and Move to Trash, with the second select hidden; Add tag, its select labelled "Tag" and showing no Tag until one is chosen, gives three Contacts the Tag ("3 Contacts changed.", no Undo, the selection emptied); Remove tag takes it from one; adding it again to one that has it is "Nothing changed.".
+- **Set Organization** moves two Contacts (its select labelled "Organization", "No Organization" first) and keeps the Organization they had under Past organizations, in the panel too. With a Contact connected to an account in the selection, that one is named "(its Organization comes from its account)" and keeps its account's Organization. No Organization clears it.
+- **Nothing chosen in the second select**: with Set Organization chosen, the Organization select shows nothing (`selectedIndex` -1, "No Organization" first among its options), and Apply says "Choose an Organization first." with the focus on Apply; choosing an Organization empties the message. With Add tag, Apply says "Choose a Tag first.". No request is sent, and neither Contact changes.
+- **The bar drawn again**: when the last tagged Contact goes to the Trash, the menu loses Add tag and Remove tag, and Set Organization and the Organization chosen stay chosen, so Apply moves the two selected. The test keeps the page's index to this spec's own Tags (`page.route`), since other specs on a shared site may leave Tags.
+- **While searching** on the Contacts tab, only the Contact rows have checkboxes and row actions.
+- **Move to Trash** from a row (its name in the question and in the buttons for screen readers, the notice with Undo takes the focus, Undo restores it), from the side panel (which closes, and the list's notice shows with Undo), and in bulk ("Move 2 Contacts to the Trash? You can restore them from the Trash."), where the header's Trash count goes up and Undo brings them back Published. A Contact dated 40 days in the Trash survives `wp_scheduled_delete`.
+- **A Tag with an `&`** ("e2e-cbulk-A & B") is added as that Tag, and no new Tag is made.
+- **By keyboard alone**: Tab to a checkbox and Space; Shift+Tab to Bulk actions and the arrow keys to Set Organization; Tab to the Organization select and the arrow keys; Tab to Apply and Enter; the focus on the notice.
+- **Accessibility**: with Contacts picked, Set Organization chosen and a notice showing, axe finds no WCAG 2 A or AA problem ([`axe`](#fn-axe)), and at 320 pixels the second select shows, nothing scrolls sideways and the row actions are visible. With an Organization whose name is 170 characters long chosen, both selects still end inside 320 pixels, nothing scrolls sideways and Apply is fully on screen; the Organizations list, with that Organization found and an action chosen, fits too.
+- **Without Manage relationships**: each Contact action sent by hand (Add tag, Remove tag, Add tag with a Tag that doesn't exist, Set Organization, Move to Trash) answers 200 with every Contact skipped as "you can’t change it", and nothing changes.
+- **The Help**: Partners has the tabs Organizations and Contacts, and the Contacts tab explains Bulk actions, the account rule and the Trash.
+
+## Functions
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="reset" hash="6d806280fb">
+<Summary>Deletes the spec's test data: `contact-reset`, then `contact-bulk-tags`.</Summary>
+
+**When it runs.** Before all the tests and after them, and at the start of most tests.
+
+**What goes in / what comes out.** `request`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="reset">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`contact-reset` deletes every test Contact (the Trash too), the Organizations `contact-org` made, the test accounts and the Tags those Contacts hold, and takes Manage relationships away.</Step>
+  <Step lines="3">`contact-bulk-tags` deletes every `e2e-cbulk-` Tag, including one no Contact holds any more.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Tag removed from every Contact would stay on the site and be offered by the next run. See [`contact-bulk-tags`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#bulk-actions).
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="permission" hash="adacc0c07f">
+<Summary>Gives or takes Manage relationships for `admin`, on Settings › Administration, as spec 57 does.</Summary>
+
+**When it runs.** In each test, before the Contacts list is opened (or, in the forged test, to take it away).
+
+**What goes in / what comes out.** `page`, signed in as `admin`, and `on`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="permission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Opens the Administration tab and finds `admin@example.com`'s Manage relationships checkbox.</Step>
+  <Step lines="4-5">Ticks or unticks it.</Step>
+  <Step lines="6-7">Saves, and waits for "Saved.".</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Contacts list is only for staff with Manage relationships, so without it the tests would find no list.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="make" hash="cd0faf85ba">
+<Summary>Makes a Contact through spec 42's `contact-make`.</Summary>
+
+**When it runs.** At the start of each test.
+
+**What goes in / what comes out.** `request` and the body: `name`, and any of `email`, `org`, `tags` and the rest. It hands back the Contact's ID.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="make">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Posts it, and fails with the route's answer when it isn't OK.</Step>
+  <Step lines="4-5">The ID. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** See [`contact-make`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts).
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="makeOrg" hash="816273f13d">
+<Summary>Makes a published Organization through spec 42's `contact-org`.</Summary>
+
+**When it runs.** In the Set Organization, keyboard, accessibility, search and forged tests.
+
+**What goes in / what comes out.** `request` and the title. It hands back the Organization's ID.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="makeOrg">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Posts it, and fails with the route's answer when it isn't OK.</Step>
+  <Step lines="4-5">The ID. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `contact-reset` deletes what it made. See [`contact-org`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#contacts).
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="contact" hash="1908149643">
+<Summary>What a Contact holds now, from spec 42's `contact` helper route.</Summary>
+
+**When it runs.** After a Bulk action, to check what the server stored.
+
+**What goes in / what comes out.** `request` and the ID. It hands back what [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) reads: `org`, `past_orgs`, `tags`, `user` and the rest.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="contact">
+  <Step lines="1-3">Asks `contact` and reads the JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests compare the Organization, the past Organizations and the tags with what the action should have done.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="status" hash="f6e4f67ef0">
+<Summary>A Contact's post status, from `contact-bulk-status`.</Summary>
+
+**When it runs.** After a Move to Trash or an Undo.
+
+**What goes in / what comes out.** `request` and the ID. It hands back `trash`, `publish` or `''`.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="status">
+  <Step lines="1-3">Asks `contact-bulk-status` and reads `status`.</Step>
+</Walkthrough>
+
+**If you changed this.** See [`contact-bulk-status`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#bulk-actions).
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="find" hash="d3f7405df2">
+<Summary>Opens the Contacts list and searches it.</Summary>
+
+**When it runs.** In each test, to show only the test's Contacts.
+
+**What goes in / what comes out.** `page` and the search. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="find">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Opens Partners › Contacts and waits for its count line ("\{n\} of \{total\} Contacts").</Step>
+  <Step lines="4-5">Types the search and waits for "… for “\{search\}”".</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests read rows only after the search has drawn.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="row" hash="6430e63165">
+<Summary>A Contact's row in the list, by its exact name.</Summary>
+
+**When it runs.** All through the tests.
+
+**What goes in / what comes out.** `page` and the name. It hands back a <Term k="playwright">Playwright</Term> locator.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="row">
+  <Step lines="1-3">The Contact rows (`data-kind="contacts"`) whose name button has exactly that text.</Step>
+</Walkthrough>
+
+**If you changed this.** Similar names ("E2E Contact Bulk Move One" and "… Move Linked") would match each other without `text-is`.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="lines" hash="a69104208a">
+<Summary>The notice's lines, without its Undo button.</Summary>
+
+**When it runs.** When a test reads the notice.
+
+**What goes in / what comes out.** `page`. It hands back a locator.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="lines">
+  <Step lines="1-3">The paragraphs of `#cic-rel-notice` that hold no `[data-undo]`.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests compare the lines word for word.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="pick" hash="a5545857c1">
+<Summary>Ticks a Contact's checkbox.</Summary>
+
+**When it runs.** Before each Bulk action.
+
+**What goes in / what comes out.** `page` and the ID. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="pick">
+  <Step lines="1-3">Checks `#cic-rel-pick-contacts-{id}`, the box [`pickCell`](/codebase/careers-industry-core/assets/relationships-js/#fn-pickCell) draws.</Step>
+</Walkthrough>
+
+**If you changed this.** The box's ID names the list, so a Contact's box is never an Organization's.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="choose" hash="27d2e67128">
+<Summary>Chooses a Bulk action by its words and, when given, its Tag or Organization by its words.</Summary>
+
+**When it runs.** In [`apply`](#fn-apply), and alone where a test checks the bar before pressing Apply.
+
+**What goes in / what comes out.** `page`, the menu's label and the second select's label (none for Move to Trash). Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="choose">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Selects the action.</Step>
+  <Step lines="3">Stops when there is no second value.</Step>
+  <Step lines="4">Waits for the second select to show ([`field`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-field)).</Step>
+  <Step lines="5">Selects the Tag or Organization by its words.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Choosing by label checks the menu's and the options' words too.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="apply" hash="44ae645083">
+<Summary>Chooses a Bulk action, and its Tag or Organization, and presses Apply.</Summary>
+
+**When it runs.** In the tests of each action.
+
+**What goes in / what comes out.** `page`, the menu's label and the second select's label. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="apply">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">[`choose`](#fn-choose), then a click on Apply.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Bulk action in the spec goes through it.
+
+**Related.** Uses [`choose`](#fn-choose). Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="confirmNext" hash="de737a4b24">
+<Summary>Accepts the next confirm, after checking its question.</Summary>
+
+**When it runs.** Before each Move to Trash.
+
+**What goes in / what comes out.** `page` and the question. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="confirmNext">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-6">On the next dialog: it must be a confirm with that question, then it is accepted.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 58 checks both of `relBulkConfirm`'s sentences for Contacts this way.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="openPanel" hash="1f2a9cdcdc">
+<Summary>Opens a Contact's panel from its name, with its Details fold open, where Past organizations and Move to Trash are.</Summary>
+
+**When it runs.** In the Set Organization and Trash tests.
+
+**What goes in / what comes out.** `page` and the name. It hands back the panel's locator.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="openPanel">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Clicks the name and waits for the panel's heading.</Step>
+  <Step lines="5-7">Opens Details when it is closed.</Step>
+  <Step lines="8-9">Hands back the panel. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel remembers open folds, so it opens Details only when needed.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="closePanel" hash="01c08bb9f5">
+<Summary>Closes the side panel.</Summary>
+
+**When it runs.** In the Set Organization test, after reading Past organizations.
+
+**What goes in / what comes out.** `page`. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="closePanel">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">Clicks the panel's first close button and waits for it to hide.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list behind a modal panel can't be clicked.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="trashCount" hash="25a0c154f7">
+<Summary>The Contacts tab's "Trash (\{n\})" count in the header.</Summary>
+
+**When it runs.** In the Trash test, before and after.
+
+**What goes in / what comes out.** `page` (it opens Partners › Contacts in it). It hands back the count, or 0 when the header has no Trash link.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="trashCount">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Opens the Contacts tab and finds a header link that reads "Trash (\{n\})".</Step>
+  <Step lines="4">None: 0.</Step>
+  <Step lines="5">The link leads to WordPress's Trash of Contacts.</Step>
+  <Step lines="6-7">The number. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The test runs it in a second tab so the first keeps its notice and Undo.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="bulk" hash="ddf137b4e1">
+<Summary>Posts to `ci/v1/rel/bulk` as the signed-in page, with the REST nonce the open page was given.</Summary>
+
+**When it runs.** In the forged test, which sends Contact actions by hand.
+
+**What goes in / what comes out.** `page` and the body. It hands back Playwright's response.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="bulk">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reads `cicRel.nonce` from the open page.</Step>
+  <Step lines="3">Posts with `X-WP-Nonce`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce WordPress treats the request as signed out.
+
+**Related.** Used by the tests below.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="tags" hash="4dd2262ba3">
+<Summary>The `e2e-cbulk-` Tags on the site, from `contact-bulk-tags`.</Summary>
+
+**When it runs.** In the test of a Tag whose name has an `&`, before and after Add tag.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `[ { id, name } ]`, each name as stored.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="tags">
+  <Step lines="1">Asks `contact-bulk-tags` and reads `tags`.</Step>
+</Walkthrough>
+
+**If you changed this.** The test checks that Add tag made no new Tag: the list is the same before and after.
+
+**Related.** Inside that test.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="focused" hash="5862c1872c">
+<Summary>The ID of the element that has the focus.</Summary>
+
+**When it runs.** In the keyboard test.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the ID.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="focused">
+  <Step lines="1">Reads `document.activeElement` in the page.</Step>
+</Walkthrough>
+
+**If you changed this.** The keyboard test checks the focus after each key.
+
+**Related.** Inside the keyboard test.
+</Function>
+
+<Function file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="axe" hash="f85ebd1320">
+<Summary>Runs axe on the app for WCAG 2 A and AA, and lists the problems.</Summary>
+
+**When it runs.** In the accessibility test, with Contacts picked, Set Organization chosen and a notice showing, at full width and at 320 pixels.
+
+**What goes in / what comes out.** Nothing goes in. It hands back each problem as its rule and where.
+
+<Walkthrough file="tests/e2e/specs/58-contact-bulk-actions.spec.js" name="axe">
+  <Step lines="1-2">Adds axe to the page.</Step>
+  <Step lines="3-4">Runs it on `#cic-rel` and lists each problem.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The test expects an empty list.
+
+**Related.** Inside the accessibility test.
+</Function>

@@ -1,6 +1,6 @@
 ---
 title: bulk.php
-description: Bulk actions, the two routes that change many Organizations at once (POST ci/v1/rel/bulk) and bring them back from the Trash (POST ci/v1/rel/untrash). Each record goes through the function the single change uses, and a record the rules refuse is skipped with the reason.
+description: Bulk actions, the two routes that change many Organizations or Contacts at once (POST ci/v1/rel/bulk) and bring them back from the Trash (POST ci/v1/rel/untrash). Each record goes through the function the single change uses, and a record the rules refuse is skipped with the reason.
 source: careers-industry-core/inc/relationships/bulk.php
 ---
 
@@ -12,19 +12,20 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Organizations list, staff can select many [Organizations](/domain-words/#organization) and change them in one go: set their Relationship to Prospect, Engaged or Dormant, turn [Listed](/domain-words/#listed) on or off, put them [In the Strip](/domain-words/#in-the-strip) or take them out, or move them to the Trash. This <Term k="file">file</Term> holds the two <Term k="route">routes</Term> that do it on the <Term k="server">server</Term>, and the rules that decide, record by record, whether the change may happen.
+On the Organizations list, staff can select many [Organizations](/domain-words/#organization) and change them in one go: set their Relationship to Prospect, Engaged or Dormant, turn [Listed](/domain-words/#listed) on or off, put them [In the Strip](/domain-words/#in-the-strip) or take them out, or move them to the Trash. On the Contacts list, staff can do the same with [Contacts](/domain-words/#contact): add a tag or remove one, set their Organization, or move them to the Trash. This <Term k="file">file</Term> holds the two <Term k="route">routes</Term> that do it on the <Term k="server">server</Term>, and the rules that decide, record by record, whether the change may happen.
 
-The idea it is built on: a Bulk action does to each record exactly what the single change does. A Relationship goes through `cic_rel_set`, the function the side panel uses; Listed and In the Strip through [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed) and [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip), which the edit screen uses; the Trash through WordPress's `wp_trash_post`. So the same rules, log lines, emails and rebuilding of the public data happen. A record the rules refuse is never forced: it is skipped, and the answer names it with the reason, such as "has 2 Members: move or remove them first".
+The idea it is built on: a Bulk action does to each record exactly what the single change does. A Relationship goes through `cic_rel_set`, the function the side panel uses; Listed and In the Strip through [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed) and [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip), which the edit screen uses; a Contact's tags and Organization through [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save), which the Contact's side panel uses; the Trash through WordPress's `wp_trash_post`, in [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one). So the same rules, log lines, emails and rebuilding of the public data happen. A record the rules refuse is never forced: it is skipped, and the answer names it with the reason, such as "has 2 Members: move or remove them first".
 
-Nothing here deletes a record for good. `trash` moves Organizations to the Trash, and `untrash` (the notice's Undo) brings them back, each as it was ([`cic_rel_untrash_status`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_rel_untrash_status)).
+Nothing here deletes a record for good. `trash` moves Organizations and Contacts to the Trash, never on a site without one ([`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one)), and `untrash` (the notice's Undo) brings them back, each as it was ([`cic_rel_untrash_status`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_rel_untrash_status)).
 
 ## Where it fits
 
 - The plugin's main file loads it among the Relationships files, right after `rest.php`, whose `cic_rel_rest_read`, `cic_rel_private` and `cic_rel_is` it uses.
 - The browser side is [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/): the bar above the list, the row actions, the side panel's Move to Trash and the notice with Undo all post here.
 - The rules come from elsewhere: the Relationship's from `cic_rel_clean_choice` in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/), Listed's from [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), and the Trash's from [`trash.php`](/codebase/careers-industry-core/inc/relationships/trash/), whose guard refuses an Organization with [Members](/domain-words/#member).
-- Organizations are the only kind now ([`cic_rel_bulk_kinds`](#fn-cic_rel_bulk_kinds)); Contacts are planned as a second kind.
-- `dev/checks.php` runs the pure functions and reads the rest as text; spec `57-bulk-actions` uses the routes through the list.
+- A Contact's rules come from the Contact's own code: [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked) says which fields its account gives it (an Organization among them is never changed here), and `cic_rel_contact_save` cleans and checks what is saved, as for the panel.
+- There are two kinds, Organizations and Contacts ([`cic_rel_bulk_kinds`](#fn-cic_rel_bulk_kinds)), each with its own function for one record: [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact).
+- `dev/checks.php` runs the pure functions and reads the rest as text; spec `57-bulk-actions` uses the routes through the Organizations list, and spec `58-contact-bulk-actions` through the Contacts list.
 
 ## Before reading this
 
@@ -56,82 +57,90 @@ The file stops if `ABSPATH` isn't defined. It adds one hook:
 **Related.** Called by [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input) and `cic_rel_page_config`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_kinds" hash="f250f2cbde">
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_kinds" hash="60990fcffd">
 <Summary>The kinds of record the routes change, each with its post type, its Bulk actions and the function that changes one record.</Summary>
 
 **When it runs.** In [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input), [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
 
-**What goes in / what comes out.** Nothing goes in. It hands back `[ 'org' => [ type, actions, one ] ]`: post type `ci_org`; the actions `rel`, `listed-on`, `listed-off`, `strip-on`, `strip-off` and `trash`; and `cic_rel_bulk_org`. It is a <Term k="pure-function">pure function</Term>.
+**What goes in / what comes out.** Nothing goes in. It hands back two kinds, each `[ type, actions, one ]`. `org`: post type `ci_org`; the actions `rel`, `listed-on`, `listed-off`, `strip-on`, `strip-off` and `trash`; and `cic_rel_bulk_org`. `contact`: post type `ci_contact`; the actions `tag-add`, `tag-remove`, `set-org` and `trash`; and `cic_rel_bulk_contact`. It is a <Term k="pure-function">pure function</Term>.
 
 <Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_kinds">
   <Step lines="1">The name.</Step>
-  <Step lines="2-8">The one kind, `org`.</Step>
-  <Step lines="9">The end of the function.</Step>
+  <Step lines="2-7">Organizations, `org`.</Step>
+  <Step lines="8-12">Contacts, `contact`: Add tag, Remove tag, Set Organization and Move to Trash.</Step>
+  <Step lines="13-14">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A kind added here is taken by both routes, with its own function for one record. `dev/checks.php` checks that Organizations are the only kind for now.
+**If you changed this.** A kind added here is taken by both routes, with its own function for one record; `rel/untrash` brings back records of any kind listed here. `dev/checks.php` checks both kinds, their post types, actions and functions, and that an action of one kind is refused for the other.
 
-**Related.** Names [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org).
+**Related.** Names [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_reasons" hash="ced69b7a48">
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_reasons" hash="59e4459c3b">
 <Summary>The words for why a record was skipped, as staff read them after its name.</Summary>
 
-**When it runs.** In [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
+**When it runs.** In [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org), [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
 
-**What goes in / what comes out.** Nothing goes in. It hands back five reasons by key: `gone` "no longer exists", `cant` "you can’t change it", `level` "is a Partner while it has a Partnership level", `prospect` "has Members, so it can’t be a Prospect" and `publish` "isn’t published: publish it, then turn Listed on". The sixth, Has Members, is [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason), because it holds a count. It is a pure function.
+**What goes in / what comes out.** Nothing goes in. It hands back six reasons by key: `gone` "no longer exists", `cant` "you can’t change it", `level` "is a Partner while it has a Partnership level", `prospect` "has Members, so it can’t be a Prospect", `publish` "isn’t published: publish it, then turn Listed on" and `account` "its Organization comes from its account" (a Contact's, for Set Organization). The seventh, Has Members, is [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason), because it holds a count. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_reasons">
   <Step lines="1">The name.</Step>
-  <Step lines="2-8">The five reasons.</Step>
-  <Step lines="9">The end of the function.</Step>
+  <Step lines="2-9">The six reasons.</Step>
+  <Step lines="10">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The notice above the list and the panel's status line show these words. `dev/checks.php` checks them word for word.
 
-**Related.** Called by [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
+**Related.** Called by [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org), [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_judge" hash="190b83959b">
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_judge" hash="cb6bb62db2">
 <Summary>Decides whether an action may be done to one record, from what is known about it: `''` when it may, else the reason it is skipped.</Summary>
 
-**When it runs.** In [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) for each Organization of a Bulk action, and in [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route) for each record of an Undo, before anything is changed.
+**When it runs.** In [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) for each record of a Bulk action, and in [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route) for each record of an Undo, before anything is changed.
 
-**What goes in / what comes out.** `$action` and `$f`, the record's facts: `exists`, `can` (the person may do this to it), `level` (its Partnership level), `members` (how many), `waiting` (a request to be listed waits and it isn't Listed), `published` (as [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) judges it) and `value` (the Relationship asked for). It hands back `''` or one reason. It reads nothing else, so it is a pure function the checks can run on every case.
+**What goes in / what comes out.** `$action` and `$f`, the record's facts: `exists`, `can` (the person may do this to it), `level` (its Partnership level), `members` (how many), `waiting` (a request to be listed waits and it isn't Listed), `published` (as [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) judges it) and `value` (the Relationship asked for); for a Contact also `locked` (its account gives its Organization) and `split` (one of its tags has a comma in its name). It hands back `''` or one reason. It reads nothing else, so it is a pure function the checks can run on every case.
 
 <Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_judge">
   <Step lines="1-3">The name. The reasons, and the Members count as a number.</Step>
   <Step lines="4-9">First, a record that doesn't exist is "no longer exists"; then one the person may not change is "you can’t change it". These come before any rule, whatever the action.</Step>
-  <Step lines="10-15">A Relationship: `cic_rel_clean_choice`, the rule the panel's save uses, says what would be stored for this value, level and Members. When that is the value asked for, the change may happen.</Step>
-  <Step lines="16-19">When it isn't, the reason is chosen as the panel's save chooses its message: a Partnership level keeps it Partner ("is a Partner while it has a Partnership level"), else a Prospect with Members ("has Members, so it can’t be a Prospect"), else "you can’t change it".</Step>
-  <Step lines="20">The end of the Relationship's rule.</Step>
-  <Step lines="21-23">Turn Listed on, while a request waits and the Organization isn't published: "isn’t published: publish it, then turn Listed on". Approving the request would tell the Member their Organization is listed when it can't show.</Step>
-  <Step lines="24-26">Move to Trash, with Members: [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason), such as "has 2 Members: move or remove them first".</Step>
-  <Step lines="27-28">Anything else may happen: `''`. Turning Listed off, the Strip and `untrash` have no rule of their own.</Step>
+  <Step lines="10-12">Set Organization on a Contact whose account gives its Organization: "its Organization comes from its account". The panel shows that Organization as text, not a select, for the same reason.</Step>
+  <Step lines="13-15">Add tag or Remove tag on a Contact with a tag whose name has a comma: "you can’t change it". The tags are saved as one line split at the commas, as the panel saves them, so that tag would come back as two.</Step>
+  <Step lines="16-18">A Relationship: `cic_rel_clean_choice`, the rule the panel's save uses, says what would be stored for this value, level and Members.</Step>
+  <Step lines="19-21">When that is the value asked for, the change may happen.</Step>
+  <Step lines="22-25">When it isn't, the reason is chosen as the panel's save chooses its message: a Partnership level keeps it Partner ("is a Partner while it has a Partnership level"), else a Prospect with Members ("has Members, so it can’t be a Prospect"), else "you can’t change it".</Step>
+  <Step lines="26">The end of the Relationship's rule.</Step>
+  <Step lines="27-29">Turn Listed on, while a request waits and the Organization isn't published: "isn’t published: publish it, then turn Listed on". Approving the request would tell the Member their Organization is listed when it can't show.</Step>
+  <Step lines="30-32">Move to Trash, with Members: [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason), such as "has 2 Members: move or remove them first". A Contact has no Members (its `members` is 0), so this never stops one.</Step>
+  <Step lines="33-34">Anything else may happen: `''`. Turning Listed off, the Strip and `untrash` have no rule of their own.</Step>
 </Walkthrough>
 
-**If you changed this.** The order matters: a record that's gone is never reported as not allowed, and one not allowed never reveals its Members. `dev/checks.php` runs it on a table of cases, the order among them.
+**If you changed this.** The order matters: a record that's gone is never reported as not allowed, and one not allowed never reveals its Members or its account. `dev/checks.php` runs it on a table of cases, the order among them, and the Contact's `locked` reason.
 
-**Related.** Uses [`cic_rel_bulk_reasons`](#fn-cic_rel_bulk_reasons), `cic_rel_clean_choice` in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/) and [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason). Called by [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
+**Related.** Uses [`cic_rel_bulk_reasons`](#fn-cic_rel_bulk_reasons), `cic_rel_clean_choice` in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/) and [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason). Called by [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org), [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_input" hash="2e46f3e30e">
-<Summary>Checks a request's kind, action, value and IDs, and cleans the IDs: the four as an array, or the 400 error to answer.</Summary>
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_input" hash="246d7426e8">
+<Summary>Checks a request's kind, action, value and IDs, and cleans the value and the IDs: the four as an array, or the 400 error to answer.</Summary>
 
 **When it runs.** At the start of both routes.
 
-**What goes in / what comes out.** `$p`, the request's `kind`, `action`, `value` and `ids`, and `$untrash`, true for `rel/untrash`, whose action is always `untrash`. It hands back `[ 'kind', 'action', 'value', 'ids' ]`, or a `WP_Error` `cic_rel_bulk_bad` with status 400: "Choose a bulk action first." for an unknown kind or action, or a Relationship other than Prospect, Engaged or Dormant; "Select at least one row first." for no IDs; "Too many at once: choose 5000 or fewer." for more than [`cic_rel_bulk_max`](#fn-cic_rel_bulk_max).
+**What goes in / what comes out.** `$p`, the request's `kind`, `action`, `value` and `ids`, and `$untrash`, true for `rel/untrash`, whose action is always `untrash`. It hands back `[ 'kind', 'action', 'value', 'ids' ]`, or a `WP_Error` `cic_rel_bulk_bad` with status 400: "Choose a bulk action first." for an unknown kind, an action the kind doesn't have, or a value the action can't take; "Select at least one row first." for no IDs; "Too many at once: choose 5000 or fewer." for more than [`cic_rel_bulk_max`](#fn-cic_rel_bulk_max). The value is the Relationship for `rel` (Prospect, Engaged or Dormant), the Tag's name for `tag-add` and `tag-remove` (trimmed, 1 to 200 characters, no comma), the Organization's ID for `set-org` (digits only, kept as text, `'0'` for No Organization), and `''` for every other action. It checks only the shape: whether the Tag or Organization exists is [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route)'s job. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_input">
   <Step lines="1-2">The name. `$bad` makes the 400 error with a message.</Step>
-  <Step lines="3-6">The kinds, and the kind, action and value, each taken only when it is a string. The value is kept only for `rel`.</Step>
-  <Step lines="7-9">An unknown kind, an action the kind doesn't have (not asked for `untrash`), or a Relationship that isn't `prospect`, `engaged` or `dormant` (never `partner`): "Choose a bulk action first.". This comes before the IDs.</Step>
-  <Step lines="10-20">The IDs: each number or numeric string made a whole number above 0 with `absint`, kept once, in the order it came; anything else is dropped. The loop stops once it has one more than the most, so a huge list isn't read to the end.</Step>
-  <Step lines="21-26">No IDs left: "Select at least one row first."; too many: "Too many at once: choose 5000 or fewer.".</Step>
-  <Step lines="27-33">The cleaned request.</Step>
+  <Step lines="3-5">The kinds, and the kind and action, each taken only when it is a string.</Step>
+  <Step lines="6-8">The value as sent, the value kept (`''` to start) and whether it is right (yes, for an action that takes none).</Step>
+  <Step lines="9-11">`rel`: a string, one of `prospect`, `engaged` or `dormant` (never `partner`).</Step>
+  <Step lines="12-14">`tag-add` and `tag-remove`: a string, trimmed, not empty, at most 200 characters, and with no comma, since a comma would split it into two tags when saved.</Step>
+  <Step lines="15-18">`set-org`: a string or a whole number, made text, all digits. The pattern ends with `\z` rather than `$`, so "12" followed by a new line is refused.</Step>
+  <Step lines="19-21">An unknown kind, an action the kind doesn't have (not asked for `untrash`), or a wrong value: "Choose a bulk action first.". This comes before the IDs.</Step>
+  <Step lines="22-32">The IDs: each number or numeric string made a whole number above 0 with `absint`, kept once, in the order it came; anything else is dropped. The loop stops once it has one more than the most, so a huge list isn't read to the end.</Step>
+  <Step lines="33-38">No IDs left: "Select at least one row first."; too many: "Too many at once: choose 5000 or fewer.".</Step>
+  <Step lines="39-45">The cleaned request.</Step>
 </Walkthrough>
 
-**If you changed this.** The bar in the browser checks the same two things first, with the same words, so staff rarely see these. `dev/checks.php` runs it on every refusal, the cleaning of the IDs and the cap after duplicates go.
+**If you changed this.** The bar in the browser checks the same things first, with the same words, so staff rarely see these. `dev/checks.php` runs it on every refusal, each Contact action and value, the cleaning of the IDs and the cap after duplicates go.
 
 **Related.** Uses [`cic_rel_bulk_kinds`](#fn-cic_rel_bulk_kinds) and [`cic_rel_bulk_max`](#fn-cic_rel_bulk_max). Called by [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
 </Function>
@@ -139,7 +148,7 @@ The file stops if `ABSPATH` isn't defined. It adds one hook:
 <Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_name" hash="4cb7f7907c">
 <Summary>A record's name as the answers give it: decoded, "(No name)" when empty, `''` when there is no record of that type.</Summary>
 
-**When it runs.** In [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route), for each record.
+**When it runs.** In [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org), [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route), for each record.
 
 **What goes in / what comes out.** The ID and the post type. It hands back the name.
 
@@ -151,10 +160,29 @@ The file stops if `ABSPATH` isn't defined. It adds one hook:
 
 **If you changed this.** The notice names skipped records by this. `dev/checks.php` checks the decoding and both fallbacks.
 
-**Related.** Uses `cic_ptitle` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+**Related.** Uses `cic_ptitle` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Called by [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org), [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) and [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_org" hash="cb038e48cd">
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_trash_one" hash="3f7470b118">
+<Summary>Moves one record to the Trash, as its own Move to Trash does, and never deletes it for good: it says whether the record moved.</Summary>
+
+**When it runs.** In [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact), for each record a Move to Trash reaches once the judge has let it through.
+
+**What goes in / what comes out.** `$id`, the record's ID. It hands back `true` when the record moved to the Trash, and `false` when the site has no Trash or `wp_trash_post` refused it. The caller gives the reason: an Organization's counts its Members again, a Contact's says "you can’t change it".
+
+<Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_trash_one">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">On a site whose `EMPTY_TRASH_DAYS` is 0 there is no Trash, and `wp_trash_post` would delete the record for good there. A Bulk action never does that, so the answer is `false` and nothing happens.</Step>
+  <Step lines="5">`wp_trash_post`, WordPress's Move to Trash, which runs the same guards as one record moved by hand ([`trash.php`](/codebase/careers-industry-core/inc/relationships/trash/)'s, which refuses an Organization with Members). `wp_trash_post` hands back the post when it moved it, and `false` or `null` when it didn't; `(bool)` turns that into `true` or `false`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the one place a Bulk action moves anything to the Trash, so it is the one place that keeps the promise that nothing is deleted for good. Without its first check, a site with no Trash would lose every Organization or Contact a Move to Trash reached. `dev/checks.php` reads it as text: the `EMPTY_TRASH_DAYS` check before `wp_trash_post`, no `wp_delete_post`, and that no other function in the file calls `wp_trash_post` or reads `EMPTY_TRASH_DAYS`. Specs 57 and 58 move records to the Trash and back.
+
+**Related.** Called by [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact). [`cic_rel_untrash_route`](#fn-cic_rel_untrash_route) brings records back.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_org" hash="e96793db9a">
 <Summary>Does one Bulk action to one Organization, as the single change does, and says whether it changed, was so already, or was skipped and why.</Summary>
 
 **When it runs.** In [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route), once for each ID, as the `org` kind's `one`.
@@ -167,37 +195,68 @@ The file stops if `ABSPATH` isn't defined. It adds one hook:
   <Step lines="13-17">For Turn Listed on only: `waiting`, a request waits and it isn't Listed, from the requests; and `published`, as [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) judges it, the rule [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed) uses, so the two can't drift apart.</Step>
   <Step lines="18-26">The answer starts as skipped, with its name ([`cic_rel_bulk_name`](#fn-cic_rel_bulk_name)) and the judge's reason. With a reason, it goes back now, before anything is changed.</Step>
   <Step lines="27-28">A Relationship: `cic_rel_set` with the cleaned choice, as the panel's save. It logs `org_relationship`, and rebuilds the public data when Prospect is entered or left. `true` when it changed.</Step>
-  <Step lines="29-33">Move to Trash, on a site whose `EMPTY_TRASH_DAYS` is 0 (no Trash): skipped as "you can’t change it", because `wp_trash_post` would delete it for good there.</Step>
-  <Step lines="34-39">`wp_trash_post`. When it trashes nothing, [`trash.php`](/codebase/careers-industry-core/inc/relationships/trash/)'s guard refused it: a Member joined since the facts were read. The Members are counted again for the reason ("you can’t change it" if there are none now).</Step>
-  <Step lines="40-45">Listed: [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed), which approves a waiting request and emails the Member. An error is a skip: `cic_org_list_blocked` reads "isn’t published: publish it, then turn Listed on", any other its own message (such as "Lots of requests right now…").</Step>
-  <Step lines="46-48">In the Strip: [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip).</Step>
-  <Step lines="49-51">A changed Listed or Strip logs `org_public_saved` with its title, as the edit screen's save does.</Step>
-  <Step lines="52-54">`changed` or `same`.</Step>
+  <Step lines="29-35">Move to Trash through [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one). When it moves nothing, either the site has no Trash or [`trash.php`](/codebase/careers-industry-core/inc/relationships/trash/)'s guard refused it: a Member joined since the facts were read. The Members are counted again for the reason, "you can’t change it" if there are none now (always so on a site with no Trash, as the judge already skipped an Organization with Members).</Step>
+  <Step lines="36-41">Listed: [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed), which approves a waiting request and emails the Member. An error is a skip: `cic_org_list_blocked` reads "isn’t published: publish it, then turn Listed on", any other its own message (such as "Lots of requests right now…").</Step>
+  <Step lines="42-44">In the Strip: [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip).</Step>
+  <Step lines="45-47">A changed Listed or Strip logs `org_public_saved` with its title, as the edit screen's save does.</Step>
+  <Step lines="48-50">`changed` or `same`.</Step>
 </Walkthrough>
 
-**If you changed this.** Every rule a single change keeps must stay here too. `dev/checks.php` reads it as text: the capability per action, the judge before any change, the same functions as the single changes, the log, the recount after a refused trash, the `EMPTY_TRASH_DAYS` guard, and no `wp_delete_post`. Spec 57 runs each action through the list.
+**If you changed this.** Every rule a single change keeps must stay here too. `dev/checks.php` reads it as text: the capability per action, the judge before any change, the same functions as the single changes, the log, the trash through [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one) with the recount after a refused trash, and no `wp_trash_post`, `EMPTY_TRASH_DAYS` or `wp_delete_post` of its own. Spec 57 runs each action through the list.
 
-**Related.** Uses [`cic_rel_bulk_reasons`](#fn-cic_rel_bulk_reasons), [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_name`](#fn-cic_rel_bulk_name), `cic_rel_is` in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), `cic_rel_can`, [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), `cic_org_members`, [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), `cic_rel_set` and `cic_rel_clean_choice`, [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason), [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed), [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip) and `cic_log`. Called by [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route).
+**Related.** Uses [`cic_rel_bulk_reasons`](#fn-cic_rel_bulk_reasons), [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_name`](#fn-cic_rel_bulk_name), [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one), `cic_rel_is` in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), `cic_rel_can`, [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), `cic_org_members`, [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), `cic_rel_set` and `cic_rel_clean_choice`, [`cic_org_members_reason`](/codebase/careers-industry-core/inc/relationships/trash/#fn-cic_org_members_reason), [`cic_org_set_listed`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed), [`cic_org_set_strip`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip) and `cic_log`. Called by [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_route" hash="8c9144daf3">
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_contact" hash="270ed065fb">
+<Summary>Does one Bulk action to one Contact, as the Contact's side panel does, and says whether it changed, was so already, or was skipped and why.</Summary>
+
+**When it runs.** In [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route), once for each ID, as the `contact` kind's `one`.
+
+**What goes in / what comes out.** `$cid`, `$action` (`tag-add`, `tag-remove`, `set-org` or `trash`), `$value` (a Tag's name, or an Organization's ID as text with `'0'` for No Organization, both already checked by the route) and `$unused`, the route's waiting requests to be listed, which only Organizations use. It hands back `[ id, name, result, reason ]`, as [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) does, `result` `changed`, `same` or `skipped`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_contact">
+  <Step lines="1-3">The name. The reasons, and `$exists`: a Contact not in the Trash and not an unsaved draft (`cic_rel_is`).</Step>
+  <Step lines="4-5">Everything stored about it, read once ([`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)), and its tags as names with `&amp;` and the like turned back into characters, as the panel shows them (WordPress stores a tag's `&` as `&amp;`).</Step>
+  <Step lines="6-12">The facts for [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge). `can`: Manage relationships (`cic_rel_can`) for every action, then `delete_post` on it for `trash` or `edit_post` for the rest. `members` is 0: a Contact has none. `locked`: its account gives its Organization ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked) lists `org`). `split`: one of its tags has a comma.</Step>
+  <Step lines="13-21">The answer starts as skipped, with its name ([`cic_rel_bulk_name`](#fn-cic_rel_bulk_name)) and the judge's reason. With a reason, it goes back now, before anything is changed.</Step>
+  <Step lines="22-26">Move to Trash through [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one). When it moves nothing (the site has no Trash, or `wp_trash_post` refused), "you can’t change it".</Step>
+  <Step lines="27-29">Moved: `changed`.</Step>
+  <Step lines="30-32">Set Organization: `same` when the Contact's Organization is already that one (`'0'` matches a Contact with none). What to save is the Organization alone.</Step>
+  <Step lines="33-37">Add tag or Remove tag: whether it has the tag, compared exactly with the decoded names. Adding one it has, or removing one it hasn't, is `same`. What to save is the whole list of tags joined with ", ", with the tag added or left out (an empty list when none is left, which removes them all, as an empty Tags box in the panel does).</Step>
+  <Step lines="38-41">Nothing to change: `same`.</Step>
+  <Step lines="42">[`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save), the panel's save, with only that one field. It cleans and checks the Organization as the panel's does, moves the Organization it had to Past organizations, sets the tags, and fires `cic_contact_saved`. Nothing is logged, as nothing is when the panel saves a Contact.</Step>
+  <Step lines="43-48">A refusal from the save is a skip: its Organization message when it has one (such as "Organization: choose one from the list."), else "you can’t change it".</Step>
+  <Step lines="49-52">After Set Organization, the stored Organization is read again: when it is still the one it had, the account locked it since the facts were read, so "you can’t change it".</Step>
+  <Step lines="53-55">`changed`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every rule a single change keeps must stay here too. `dev/checks.php` reads it as text: the capability per action, the Contact read once, the tags decoded, the judge before any change, the panel's save for tags and Organization, the refused save's message, the Organization read again after the save, the trash through [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one) with no `wp_trash_post`, `EMPTY_TRASH_DAYS` or `wp_delete_post` of its own, and no log. Spec 58 runs each action through the Contacts list.
+
+**Related.** Uses [`cic_rel_bulk_reasons`](#fn-cic_rel_bulk_reasons), [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_name`](#fn-cic_rel_bulk_name), [`cic_rel_bulk_trash_one`](#fn-cic_rel_bulk_trash_one), `cic_rel_is` in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), `cic_rel_can`, [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked) and [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save). Called by [`cic_rel_bulk_route`](#fn-cic_rel_bulk_route).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_route" hash="d203772d0f">
 <Summary>Answers `POST ci/v1/rel/bulk`: does the action to each record in turn and says which changed, how many were so already, and which were skipped and why.</Summary>
 
-**When it runs.** When a signed-in Administrator presses Apply in the Bulk actions bar, Move to Trash under a row's name, or Move to Trash in the side panel. WordPress has already checked the REST nonce and [`cic_rel_bulk_routes`](#fn-cic_rel_bulk_routes)'s permission.
+**When it runs.** When a signed-in Administrator presses Apply in the Bulk actions bar, Move to Trash under a row's name, or Move to Trash in the side panel, on the Organizations list or the Contacts list. WordPress has already checked the REST nonce and [`cic_rel_bulk_routes`](#fn-cic_rel_bulk_routes)'s permission.
 
-**What goes in / what comes out.** The request's body `{ kind, action, ids, value? }`. It answers `{ kind, action, changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }`, the skipped in the order the IDs came, or the 400 from [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input). Every answer goes through `cic_rel_private`, so nothing caches it.
+**What goes in / what comes out.** The request's body `{ kind, action, ids, value? }`. It answers `{ kind, action, changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }`, the skipped in the order the IDs came, or a 400 `cic_rel_bulk_bad`: [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input)'s, or, for Contacts, "Tag: choose one from the list." for a Tag that doesn't exist and "Organization: choose one from the list." for an Organization that isn't `'0'` or a live one. Every answer goes through `cic_rel_private`, so nothing caches it.
 
 <Walkthrough file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_bulk_route">
   <Step lines="1-12">The name. The request's four values, checked; a refusal is answered at once.</Step>
-  <Step lines="13-14">The kind's function for one record, and, for Turn Listed on, the waiting requests, read once for every record rather than once each.</Step>
-  <Step lines="15-18">The three lists. `_prime_post_caches` loads every record and its meta in a few queries, so the loop doesn't ask the database for each.</Step>
-  <Step lines="19-35">Each ID in turn: a changed one goes in `changed` with its name, one so already adds to `same`, a skipped one goes in `skipped` with its name and reason.</Step>
-  <Step lines="36-45">The answer.</Step>
+  <Step lines="13-14">For Contacts, and only when the person has Manage relationships, the value is checked against the site, once, before any record. Without it, every Contact is skipped as "you can’t change it" below, and the value isn't looked at, so the answer can't tell which Tags exist.</Step>
+  <Step lines="15-22">Add tag or Remove tag: the Tags (`ci_contact_tag`, empty ones too) with that name. They are looked up by name with `get_terms`, so a Tag named "2026" is never read as the ID 2026.</Step>
+  <Step lines="23-27">The database matches names without minding capitals or accents, so "Cafe" finds "Café": only a Tag whose decoded name is exactly the value counts. None: "Tag: choose one from the list.".</Step>
+  <Step lines="28-31">Set Organization: `'0'` (No Organization) or an Organization `cic_rel_is` finds (not in the Trash, not an unsaved draft); else "Organization: choose one from the list.", the words the panel's save uses.</Step>
+  <Step lines="32-33">The kind's function for one record, and, for Turn Listed on, the waiting requests, read once for every record rather than once each.</Step>
+  <Step lines="34-37">The three lists. `_prime_post_caches` loads every record and its meta in a few queries, so the loop doesn't ask the database for each.</Step>
+  <Step lines="38-54">Each ID in turn: a changed one goes in `changed` with its name, one so already adds to `same`, a skipped one goes in `skipped` with its name and reason.</Step>
+  <Step lines="55-64">The answer.</Step>
 </Walkthrough>
 
-**If you changed this.** [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/)'s [`relBulkNotice`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkNotice) reads this answer. The route busts nothing itself: the functions it calls do. `dev/checks.php` checks the shape of the answer and that the requests are read once.
+**If you changed this.** [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/)'s [`relBulkNotice`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkNotice) reads this answer. The route busts nothing itself: the functions it calls do. `dev/checks.php` checks the shape of the answer, that the requests are read once, and the Tag and Organization checks: by name with `get_terms`, the exact match, only for Contacts with Manage relationships, once before the loop, and both 400s. Spec 58 sends a forged Contact action without Manage relationships and sees every Contact skipped.
 
-**Related.** Uses [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input), [`cic_rel_bulk_kinds`](#fn-cic_rel_bulk_kinds), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org) and `cic_rel_private`.
+**Related.** Uses [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input), `cic_rel_can`, `cic_rel_is`, [`cic_rel_bulk_kinds`](#fn-cic_rel_bulk_kinds), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_rel_bulk_org`](#fn-cic_rel_bulk_org), [`cic_rel_bulk_contact`](#fn-cic_rel_bulk_contact) and `cic_rel_private`.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/bulk.php" name="cic_rel_untrash_route" hash="b0344602a0">
@@ -216,7 +275,7 @@ The file stops if `ABSPATH` isn't defined. It adds one hook:
   <Step lines="42-49">The answer.</Step>
 </Walkthrough>
 
-**If you changed this.** Undo would restore records differently from WordPress's own Restore, which goes through the same filter. `dev/checks.php` checks that only a record in the Trash of the kind's type, with `delete_post`, is restored. Spec 57 presses Undo and finds the Organizations Published again.
+**If you changed this.** Undo would restore records differently from WordPress's own Restore, which goes through the same filter. `dev/checks.php` checks that only a record in the Trash of the kind's type, with `delete_post`, is restored, and that `contact` is taken too. Specs 57 and 58 press Undo and find the Organizations and the Contacts Published again.
 
 **Related.** Uses [`cic_rel_bulk_input`](#fn-cic_rel_bulk_input), [`cic_rel_bulk_kinds`](#fn-cic_rel_bulk_kinds), [`cic_rel_bulk_name`](#fn-cic_rel_bulk_name), [`cic_rel_bulk_judge`](#fn-cic_rel_bulk_judge), [`cic_rel_bulk_reasons`](#fn-cic_rel_bulk_reasons) and `cic_rel_private`.
 </Function>
@@ -235,7 +294,7 @@ The file stops if `ABSPATH` isn't defined. It adds one hook:
   <Step lines="21">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Both take `cic_rel_rest_read` as their permission: any signed-in Administrator (401 signed out, 403 otherwise), with or without Manage relationships, since the Organizations list is every Administrator's. Each record is then checked for its own capability. `dev/checks.php` checks the methods, the permission and the callbacks, and that `/rel/` routes are registered only here and in `rest.php`. Spec 57 sends both routes signed out and without the nonce, and once with it.
+**If you changed this.** Both take `cic_rel_rest_read` as their permission: any signed-in Administrator (401 signed out, 403 otherwise), with or without Manage relationships, since the Organizations list is every Administrator's. Each record is then checked for its own capability; every Contact action also needs Manage relationships, so without it every Contact is skipped. `dev/checks.php` checks the methods, the permission and the callbacks, and that `/rel/` routes are registered only here and in `rest.php`. Spec 57 sends both routes signed out and without the nonce, and once with it.
 
 **Related.** Uses `cic_rel_rest_read` in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 </Function>

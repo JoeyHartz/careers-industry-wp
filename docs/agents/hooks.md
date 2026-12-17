@@ -971,6 +971,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `change of a task form's Repeats select`: `careers-industry-core/assets/relationships-panel.js#relTaskRepeat`
 - `change of an [data-elig] box`: `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
 - `change of prefers-color-scheme`: `careers-industry/assets/js/site.js#window.CI_SITE.onSys` (on the site only)
+- `change on #cic-rel-bulk-action`: `careers-industry-core/assets/relationships-bulk.js#field`
 - `change on #expo-logo`: `careers-industry/assets/js/sections/expo-live.js#drawAll`
 - `change on #f-expo-inv`: `careers-industry/assets/js/account.js#api`
 - `change on #f-expo-inv`: `careers-industry/assets/js/account.js#esc`
@@ -1831,9 +1832,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `Playwright's globalSetup`: `tests/e2e/global-setup.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec)
 - `Playwright's globalTeardown`: `tests/e2e/global-teardown.js#module.exports` (named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#apply` (run with a stand-in page by the `rel bulk (fix wave)` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkConfirm` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkKind` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkNotice` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relBulkOptions` (cut out with js_fn_src() and run with node by the `rel bulk (contacts)` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-bulk.js#relPlural` (cut out with js_fn_src() and run with node by the `rel bulk` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relCsvHeader` (lifted and run by the rel import checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpButton` (lifted and run by the rel import checks)
@@ -1847,6 +1850,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#save` (reads the file for the revision sent with a change and the 409 branch)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#close` (checks that it gives the focus back to the opener)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#orgOptions` (cut out with js_fn_src() and run with `relBulkOptions` by the `rel panel (fix wave)` checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relConnected` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldOpen` (lifted with js_fn_src() and run with js_run() by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldSummary` (lifted and run by the rel panel checks)
@@ -2218,11 +2222,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_name` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_plan` (lifted and run by the checks, on made-up Role Titles and on `data/pathways.json`)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_similar` (lifted and run by the checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact` (the `bulk contact:` checks, read as text)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input` (the `bulk input:` checks)
-- `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge` (the `bulk judge:` table of cases)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge` (the `bulk judge:` table of cases, and `bulk: a Contact whose Organization its account gives…`)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds` (the `bulk` checks, lifted and run)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_max` (the `bulk` checks, lifted and run)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons` (the `bulk` checks, lifted and run)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one` (the `bulk trash:` checks, read as text)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_differs` (lifted and run on fixed values)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite` (reads the invites table by user_id)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_is_near` (lifted and run on fixed values)
@@ -3296,6 +3302,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/57-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
 - `tests/e2e/specs/57-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/trash.php#cic_org_keep_trash` (a trashed Organization dated 40 days back survives `wp_scheduled_delete`)
 - `tests/e2e/specs/57-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal`
+- `tests/e2e/specs/58-contact-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
+- `tests/e2e/specs/58-contact-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
+- `tests/e2e/specs/58-contact-bulk-actions.spec.js`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

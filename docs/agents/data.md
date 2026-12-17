@@ -146,6 +146,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/assets/relationships-bulk.js#update`
 
+### `#cic-rel-bulk-action, #cic-rel-bulk-value`
+
+- Read by: `careers-industry-core/assets/relationships-bulk.js#apply`, `careers-industry-core/assets/relationships-bulk.js#field`, `careers-industry-core/assets/relationships-bulk.js#sync`
+
 ### `#cic-rel-bulk-msg (role=alert)`
 
 - Written by: `careers-industry-core/assets/relationships-bulk.js#say`
@@ -731,6 +735,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `.cic-rel-sj__feed`
 
 - Written by: `careers-industry-core/assets/relationships-saved.js#bars`
+
+### `.cic-rel__bulk-val`
+
+- Written by: `careers-industry-core/assets/relationships-bulk.js#field`
 
 ### `.cic-rel__row`
 
@@ -4693,8 +4701,12 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `window.cicRel.data`
 
-- Read by: `careers-industry-core/assets/relationships-bulk.js#nameOf`, `careers-industry-core/assets/relationships-panel.js#contactDetails`
+- Read by: `careers-industry-core/assets/relationships-bulk.js#field`, `careers-industry-core/assets/relationships-bulk.js#nameOf`, `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`, `careers-industry-core/assets/relationships-panel.js#contactDetails`, `careers-industry-core/assets/relationships-panel.js#orgOptions`
 - Written by: `careers-industry-core/assets/relationships.js#R.load`
+
+### `window.cicRel.data.tags`
+
+- Read by: `careers-industry-core/assets/relationships-bulk.js#hasTags`
 
 ### `window.cicRel.data.toLink`
 
@@ -4727,6 +4739,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `window.cicRel.me and window.cicRel.staff`
 
 - Read by: `careers-industry-core/assets/relationships-panel.js#tasks`
+
+### `window.cicRel.nonce`
+
+- Read by: `tests/e2e/specs/58-contact-bulk-actions.spec.js#bulk`
 
 ### `window.cicRel.opener`
 
@@ -5233,6 +5249,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 
+### `EMPTY_TRASH_DAYS`
+
+- Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
+
 ### `GitHub release v<version>`
 
 - Read by: `.github/workflows/release.yml#jobs.plan`, `.github/workflows/release.yml#jobs.release`
@@ -5579,7 +5599,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_contact_tag terms`
 
-- Written by: `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+- Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
+- Written by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`, `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 
 ### `ci_degree term meta`
 
@@ -6277,8 +6298,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_contact`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`, `careers-industry-core/inc/privacy.php#cic_priv_groups`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`, `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`, `careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell`, `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`, `careers-industry-core/inc/relationships/import.php#cic_imp_values`, `careers-industry-core/inc/relationships/people.php#cic_people_contacts`, `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
-- Written by: `careers-industry-core/inc/privacy.php#cic_priv_groups`, `careers-industry-core/inc/relationships/import.php#cic_imp_write`, `careers-industry-core/inc/relationships/people.php#cic_people_create_contact`, `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`, `careers-industry-core/inc/privacy.php#cic_priv_groups`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`, `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`, `careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell`, `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`, `careers-industry-core/inc/relationships/import.php#cic_imp_values`, `careers-industry-core/inc/relationships/people.php#cic_people_contacts`, `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
+- Written by: `careers-industry-core/inc/privacy.php#cic_priv_groups`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`, `careers-industry-core/inc/relationships/import.php#cic_imp_write`, `careers-industry-core/inc/relationships/people.php#cic_people_create_contact`, `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 
 ### `ci_contact, ci_touchpoint and the options cic_people_held and cic_people_done`
 
@@ -6341,12 +6362,13 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_org`
 
-- Read by: `careers-industry-core/inc/accounts/admin.php#cic_org_select`, `careers-industry-core/inc/accounts/admin.php#cic_queue_listing`, `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`, `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`, `careers-industry-core/inc/accounts/invites.php#cic_invite_allows`, `careers-industry-core/inc/accounts/invites.php#cic_invite_send`, `careers-industry-core/inc/accounts/org-move.php#cic_org_move_orgs`, `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`, `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`, `careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked`, `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`, `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`, `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`, `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`, `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all`, `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`, `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`, `careers-industry-core/inc/accounts/orgs.php#cic_org_get`, `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`, `careers-industry-core/inc/accounts/orgs.php#cic_user_org`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/accounts/submissions.php#cic_job_data`, `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok`, `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`, `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`, `careers-industry-core/inc/expo/day.php#cic_expo_report`, `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`, `careers-industry-core/inc/expo/notify.php#cic_expo_alert`, `careers-industry-core/inc/expo/notify.php#cic_expo_mail`, `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`, `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`, `careers-industry-core/inc/expo/program.php#cic_expo_person_org`, `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`, `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`, `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`, `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`, `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`, `careers-industry-core/inc/pathway-pages.php#cic_pp_view`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`, `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`, `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`, `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`, `careers-industry-core/inc/relationships/import.php#cic_imp_own`, `careers-industry-core/inc/relationships/import.php#cic_imp_values`, `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`, `careers-industry-core/inc/relationships/rest.php#cic_rel_is`, `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`, `careers-industry-core/inc/relationships/saved.php#cic_sj_look`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`, `careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal`
-- Written by: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`, `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`, `careers-industry-core/inc/accounts/orgs.php#cic_org_create`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`, `careers-industry-core/inc/relationships/import.php#cic_imp_write`, `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`, `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`, `careers-industry-core/inc/seed.php#cic_seed_employers`
+- Read by: `careers-industry-core/inc/accounts/admin.php#cic_org_select`, `careers-industry-core/inc/accounts/admin.php#cic_queue_listing`, `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`, `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`, `careers-industry-core/inc/accounts/invites.php#cic_invite_allows`, `careers-industry-core/inc/accounts/invites.php#cic_invite_send`, `careers-industry-core/inc/accounts/org-move.php#cic_org_move_orgs`, `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`, `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`, `careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked`, `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`, `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`, `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`, `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`, `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_all`, `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`, `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`, `careers-industry-core/inc/accounts/orgs.php#cic_org_get`, `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`, `careers-industry-core/inc/accounts/orgs.php#cic_user_org`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/accounts/submissions.php#cic_job_data`, `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok`, `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`, `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`, `careers-industry-core/inc/expo/day.php#cic_expo_report`, `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`, `careers-industry-core/inc/expo/notify.php#cic_expo_alert`, `careers-industry-core/inc/expo/notify.php#cic_expo_mail`, `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`, `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`, `careers-industry-core/inc/expo/program.php#cic_expo_person_org`, `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`, `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`, `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`, `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`, `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`, `careers-industry-core/inc/pathway-pages.php#cic_pp_view`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`, `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`, `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`, `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`, `careers-industry-core/inc/relationships/import.php#cic_imp_own`, `careers-industry-core/inc/relationships/import.php#cic_imp_values`, `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`, `careers-industry-core/inc/relationships/rest.php#cic_rel_is`, `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`, `careers-industry-core/inc/relationships/saved.php#cic_sj_look`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`, `careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal`
+- Written by: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`, `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`, `careers-industry-core/inc/accounts/orgs.php#cic_org_create`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`, `careers-industry-core/inc/relationships/import.php#cic_imp_write`, `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`, `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`, `careers-industry-core/inc/seed.php#cic_seed_employers`
 
 ### `ci_org, ci_contact`
 
-- Read by: `careers-industry-core/inc/relationships/trash.php#cic_rel_untrash_status`
+- Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`, `careers-industry-core/inc/relationships/trash.php#cic_rel_untrash_status`
+- Written by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`, `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 
 ### `ci_pathway`
 
@@ -6836,8 +6858,12 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_contact_org`
 
-- Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`, `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+- Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`, `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Written by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields`, `careers-industry-core/inc/relationships/people.php#cic_people_fill`
+
+### `cic_contact_org, cic_contact_past_orgs`
+
+- Written by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 
 ### `cic_contact_past_orgs`
 
@@ -6856,7 +6882,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_contact_user`
 
-- Read by: `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`, `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`, `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`, `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`, `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+- Read by: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`, `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`, `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_for_invite`, `careers-industry-core/inc/relationships/connect.php#cic_contact_ids_for_user`, `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`, `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`, `careers-industry-core/inc/relationships/connect.php#cic_contact_sync`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_boxes`, `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_keep_title`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user`, `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 - Written by: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`, `careers-industry-core/inc/relationships/connect.php#cic_contact_disconnect`
 
 ### `cic_decided`
@@ -8952,7 +8978,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_rel_manage`
 
 - Read by: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`, `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`, `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
-- Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `tests/e2e/specs/57-bulk-actions.spec.js#permission`
+- Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `tests/e2e/specs/57-bulk-actions.spec.js#permission`, `tests/e2e/specs/58-contact-bulk-actions.spec.js#permission`
 
 ### `cic_req_role`
 

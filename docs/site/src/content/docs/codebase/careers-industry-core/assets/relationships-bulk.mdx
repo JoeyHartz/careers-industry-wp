@@ -1,6 +1,6 @@
 ---
 title: relationships-bulk.js
-description: Bulk actions on the Relationships app's Organizations list. The row checkboxes, Select all, the Bulk actions bar, a row's Move to Trash, and the notice with Undo, which post to the routes in bulk.php.
+description: Bulk actions on the Relationships app's Organizations and Contacts lists. The row checkboxes, Select all, the Bulk actions bar, a row's Move to Trash, and the notice with Undo, which post to the routes in bulk.php.
 source: careers-industry-core/assets/relationships-bulk.js
 ---
 
@@ -12,10 +12,10 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Organizations list, staff can select many [Organizations](/domain-words/#organization) and change them at once. This <Term k="file">file</Term> is that part of the page, in the <Term k="browser">browser</Term>:
+On the Organizations list, staff can select many [Organizations](/domain-words/#organization) and change them at once, and on the Contacts list many [Contacts](/domain-words/#contact). This <Term k="file">file</Term> is that part of the page, in the <Term k="browser">browser</Term>:
 
 - **The checkboxes.** [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) draws a checkbox before each row and "Open | Move to Trash" under each name, and tells this file after each draw which rows it drew and which match ([`sync`](#fn-sync)). This file keeps the selection, a set of IDs per list.
-- **The bar** above the list: Select all (every row drawn), the Bulk actions menu, Apply, "\{n\} selected", and, after Select all when more match than the list shows, "Select all \{N\} matching". Without Manage relationships the menu has no Relationship actions.
+- **The bar** above the list: Select all (every row drawn), the Bulk actions menu, for Contacts a second select (the Tag for Add tag and Remove tag, the Organization for Set Organization; it starts with nothing chosen, and Apply asks for one), Apply, "\{n\} selected", and, after Select all when more match than the list shows, "Select all \{N\} matching". Without Manage relationships the menu has no Relationship actions. The Contacts list is only for staff with Manage relationships; its menu has Add tag and Remove tag only while some Contact has a Tag.
 - **Apply** posts the action and the selected IDs to `POST ci/v1/rel/bulk` ([`cic_rel_bulk_route`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_route)). Move to Trash asks first. The answer becomes **the notice** above the list: how many changed and which were skipped, with their reasons, and after a Move to Trash an Undo button, which posts to `POST ci/v1/rel/untrash`. The list then loads again.
 - **The side panel**'s Move to Trash, in [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), uses this file's [`trash`](#fn-trash).
 
@@ -33,13 +33,13 @@ Changing the search, a segment, the type or a filter empties the selection; "Sho
 
 ## What runs when the file loads
 
-The four helpers at the top, [`relPlural`](#fn-relPlural) to [`relBulkConfirm`](#fn-relBulkConfirm), are declared outside everything else, so `dev/checks.php` can cut them out and run them with <Term k="node">Node.js</Term>.
+The five helpers at the top, [`relPlural`](#fn-relPlural) to [`relBulkConfirm`](#fn-relBulkConfirm), are declared outside everything else, so `dev/checks.php` can cut them out and run them with <Term k="node">Node.js</Term>.
 
 The rest runs inside a function that runs straight away:
 
 1. `R` is `window.cicRel`. It finds the bar, the notice and the list, and stops if any is missing (on a screen without the lists).
-2. It declares `B`, the state: the open list's `kind`, the IDs `drawn` and `match`, the selection `sel`, the kind the bar was drawn for, whether a call is `busy`, and what `undo` would bring back.
-3. It adds the listeners: a change of a row's checkbox picks or unpicks it and announces the count; a click on a row's Move to Trash calls [`trash`](#fn-trash); in the bar, choosing an action empties the message, Select all picks every row drawn (or empties the list's selection), Apply calls [`apply`](#fn-apply), and "Select all \{N\} matching" picks every match and gives the focus to Select all; a click on Undo calls [`undo`](#fn-undo).
+2. It declares `B`, the state: the open list's `kind`, the IDs `drawn` and `match`, the selection `sel`, what the bar was drawn for (`drew`, from [`drawKey`](#fn-drawKey)), whether a call is `busy`, and what `undo` would bring back. `FIELDS` holds the second select's label for each field: Tag for `tag`, Organization for `org`.
+3. It adds the listeners: a change of a row's checkbox picks or unpicks it and announces the count; a click on a row's Move to Trash calls [`trash`](#fn-trash); in the bar, choosing an action shows or hides the second select ([`field`](#fn-field)) and empties the message, choosing a Tag or Organization in the second select empties the message, Select all picks every row drawn (or empties the list's selection), Apply calls [`apply`](#fn-apply), and "Select all \{N\} matching" picks every match and gives the focus to Select all; a click on Undo calls [`undo`](#fn-undo).
 4. It sets `cicRel.bulk` to `{ picked, isPicked, clear, sync, trash, notice }`.
 5. If the index had already loaded, the list was drawn without checkboxes, so it calls `cicRel.render()` to draw it again.
 
@@ -64,23 +64,44 @@ The rest runs inside a function that runs straight away:
 **Related.** Called by [`relBulkNotice`](#fn-relBulkNotice) and [`relBulkConfirm`](#fn-relBulkConfirm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-bulk.js" name="relBulkKind" hash="1439890442">
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="relBulkKind" hash="c48f679f5e">
 <Summary>A list's Bulk actions: the kind the routes take, its words for one and many, and its menu. `null` for a list without Bulk actions.</Summary>
 
-**When it runs.** In [`relBulkNotice`](#fn-relBulkNotice), [`relBulkConfirm`](#fn-relBulkConfirm), [`bar`](#fn-bar), [`sync`](#fn-sync), [`run`](#fn-run), [`trash`](#fn-trash) and [`undo`](#fn-undo).
+**When it runs.** In [`relBulkNotice`](#fn-relBulkNotice), [`relBulkConfirm`](#fn-relBulkConfirm), [`drawKey`](#fn-drawKey), [`entry`](#fn-entry), [`bar`](#fn-bar), [`sync`](#fn-sync), [`run`](#fn-run), [`trash`](#fn-trash) and [`undo`](#fn-undo).
 
-**What goes in / what comes out.** `kind`, a list (`orgs`). It hands back `{ route, one, many, menu }`, each menu item `[ value, label, needs Manage relationships ]`, or `null`. A value with a colon (`rel:prospect`) sends the part after it as the route's `value`. It is a pure function.
+**What goes in / what comes out.** `kind`, a list (`orgs` or `contacts`). It hands back `{ route, one, many, menu }`, each menu item `[ value, label, needs Manage relationships, field ]`, or `null`. A value with a colon (`rel:prospect`) sends the part after it as the route's `value`. An item with a field (`tag` or `org`) sends instead the value chosen in the bar's second select, whose options come from [`relBulkOptions`](#fn-relBulkOptions); an item without one has no second select. It is a pure function.
 
 <Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="relBulkKind">
   <Step lines="1">The name.</Step>
-  <Step lines="2-18">The one list with Bulk actions now, `orgs`: the route's kind `org`, "Organization" and "Organizations", and its menu in order: Set Relationship to Prospect, Engaged and Dormant (these three need Manage relationships), Turn Listed on, Turn Listed off, Put In the Strip, Take out of the Strip and Move to Trash.</Step>
-  <Step lines="19">The list's entry, or `null`. `hasOwnProperty` keeps a name like `toString` from matching.</Step>
-  <Step lines="20">The end of the function.</Step>
+  <Step lines="2-17">Organizations, `orgs`: the route's kind `org`, "Organization" and "Organizations", and its menu in order: Set Relationship to Prospect, Engaged and Dormant (these three need Manage relationships), Turn Listed on, Turn Listed off, Put In the Strip, Take out of the Strip and Move to Trash.</Step>
+  <Step lines="18-28">Contacts, `contacts`: the route's kind `contact`, "Contact" and "Contacts", and its menu in order: Add tag and Remove tag (field `tag`), Set Organization (field `org`) and Move to Trash. All four are marked as needing Manage relationships, which the Contacts list needs anyway.</Step>
+  <Step lines="29-30">The list's entry, or `null`. `hasOwnProperty` keeps a name like `toString` from matching.</Step>
+  <Step lines="31">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The menu's words are the ones staff read. `dev/checks.php` checks the menu in full and without Manage relationships, and that an unknown list answers `null`. Contacts are planned as a second list here.
+**If you changed this.** The menu's words are the ones staff read. `dev/checks.php` checks both menus in full, the Organizations' without Manage relationships, the Contacts' fields, and that an unknown list answers `null`.
 
 **Related.** Called by the helpers and functions of this file.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="relBulkOptions" hash="501ec6f32f">
+<Summary>The options of the bar's second select for a menu item's field: the Tags for `tag`, No Organization and every Organization for `org`.</Summary>
+
+**When it runs.** In [`field`](#fn-field), each time the second select is filled, and in the side panel's [`orgOptions`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions), each time a Contact's details are drawn.
+
+**What goes in / what comes out.** `field` (`tag` or `org`) and `data`, the index `relationships.js` loaded (`cicRel.data`). It hands back a list of `[ value, label ]`: for `tag`, each of `data.tags` as both, in the index's order; for `org`, "No Organization" (`'0'`) first, then each of `data.orgs` by its ID as text, named "(No name)" when it has none, sorted by name with `localeCompare`. The side panel's Organization select is built from it too ([`orgOptions`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions)), with None in place of No Organization. Any other field, `[]`. It is a pure function.
+
+<Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="relBulkOptions">
+  <Step lines="1-2">The name. The data, or an empty object.</Step>
+  <Step lines="3">Tags: each name as value and label.</Step>
+  <Step lines="4">Any field but `org`: none.</Step>
+  <Step lines="5-6">Each Organization's ID and name, sorted by name.</Step>
+  <Step lines="7-8">"No Organization" before them. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The value sent is what the route checks: a Tag must exist with exactly that name, and an Organization must be `'0'` or a live one. `dev/checks.php` runs it on Tags with an `&`, Organizations out of order and one with no name, no data and an unknown field. A change to the `org` list changes the side panel's Organization select too.
+
+**Related.** Called by [`field`](#fn-field) and the side panel's [`orgOptions`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-bulk.js" name="relBulkNotice" hash="1a6c6b281f">
@@ -260,35 +281,115 @@ The rest runs inside a function that runs straight away:
 **Related.** Called by [`notice`](#fn-notice), [`run`](#fn-run) and [`undo`](#fn-undo).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-bulk.js" name="bar" hash="ad2a189162">
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="hasTags" hash="dfaaf1678b">
+<Summary>Whether the index has any Tags to offer.</Summary>
+
+**When it runs.** In [`drawKey`](#fn-drawKey) and [`bar`](#fn-bar).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when `cicRel.data.tags` has at least one Tag. The index lists the Tags of Contacts not in the Trash, so the last tagged Contact moved to the Trash takes them away.
+
+<Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="hasTags">
+  <Step lines="1">One line.</Step>
+</Walkthrough>
+
+**If you changed this.** Add tag and Remove tag would be offered with no Tag to choose.
+
+**Related.** Called by [`drawKey`](#fn-drawKey) and [`bar`](#fn-bar).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="drawKey" hash="d53c979d58">
+<Summary>What the bar is drawn for: the list, and, for a menu with Tag actions, whether there are Tags to offer.</Summary>
+
+**When it runs.** In [`sync`](#fn-sync), which draws the bar again when this changes.
+
+**What goes in / what comes out.** `kind`, a list with Bulk actions. It hands back the kind (`contacts`), or the kind and `:no-tags` (`contacts:no-tags`) when its menu has a Tag action and the index has no Tags.
+
+<Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="drawKey">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Whether any menu item's field is `tag`.</Step>
+  <Step lines="3-4">The key. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The bar would keep offering Add tag after the last Tag went, or miss it when one came back. `dev/checks.php` checks that the bar is drawn again when that changes.
+
+**Related.** Uses [`relBulkKind`](#fn-relBulkKind) and [`hasTags`](#fn-hasTags). Called by [`sync`](#fn-sync).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="entry" hash="e34b06a527">
+<Summary>The open list's menu item for a value of the Bulk actions select.</Summary>
+
+**When it runs.** In [`field`](#fn-field) and [`apply`](#fn-apply).
+
+**What goes in / what comes out.** `v`, the select's value. It hands back the item `[ value, label, needs Manage relationships, field ]`, or `null` (no list open, or "Bulk actions" chosen).
+
+<Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="entry">
+  <Step lines="1-2">The name. The open list's menu, or none.</Step>
+  <Step lines="3">The item with that value.</Step>
+  <Step lines="4-5">`null` when none. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The second select and Apply read the field from it.
+
+**Related.** Uses [`relBulkKind`](#fn-relBulkKind). Called by [`field`](#fn-field) and [`apply`](#fn-apply).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="bar" hash="16c2e1a129">
 <Summary>Builds the Bulk actions bar for a list.</Summary>
 
-**When it runs.** In [`sync`](#fn-sync), once per list, the first time it is drawn.
+**When it runs.** In [`sync`](#fn-sync), the first time a list is drawn, and again when what it was drawn for changes ([`drawKey`](#fn-drawKey)).
 
 **What goes in / what comes out.** `kind`. It hands back the bar's HTML.
 
 <Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="bar">
   <Step lines="1">The name.</Step>
   <Step lines="2">`full`: whether the person has Manage relationships (`cicRel.full` isn't `false`).</Step>
-  <Step lines="3-5">The menu's options, without the three Relationship actions when not `full`, each escaped with `relEsc`.</Step>
+  <Step lines="3-5">The menu's options, each escaped with `relEsc`: without the items that need Manage relationships when not `full`, and without Add tag and Remove tag when the index has no Tags ([`hasTags`](#fn-hasTags)).</Step>
   <Step lines="6">Select all, a checkbox `#cic-rel-pick-all` in its label.</Step>
   <Step lines="7">The menu `#cic-rel-bulk-action`, with a label "Bulk actions" only screen readers read, and a first empty option "Bulk actions".</Step>
-  <Step lines="8">Apply, `#cic-rel-bulk-apply`.</Step>
-  <Step lines="9">The count "0 selected", `#cic-rel-bulk-n` inside a polite live region.</Step>
-  <Step lines="10">"Select all \{N\} matching", `#cic-rel-bulk-every`, hidden.</Step>
-  <Step lines="11">The bar's message line, `#cic-rel-bulk-msg`, `role="alert"`.</Step>
-  <Step lines="12">The end of the function.</Step>
+  <Step lines="8">The second select `#cic-rel-bulk-value`, in `.cic-rel__bulk-val`, hidden and empty, with a label only screen readers read; [`field`](#fn-field) fills it.</Step>
+  <Step lines="9">Apply, `#cic-rel-bulk-apply`.</Step>
+  <Step lines="10">The count "0 selected", `#cic-rel-bulk-n` inside a polite live region.</Step>
+  <Step lines="11">"Select all \{N\} matching", `#cic-rel-bulk-every`, hidden.</Step>
+  <Step lines="12">The bar's message line, `#cic-rel-bulk-msg`, `role="alert"`.</Step>
+  <Step lines="13">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The IDs are what the listeners and spec 57 find. `dev/checks.php` checks the bar's parts.
+**If you changed this.** The IDs are what the listeners and specs 57 and 58 find. `dev/checks.php` checks the bar's parts, the second select between the menu and Apply, and that Add tag and Remove tag are left out while there are no Tags.
 
-**Related.** Uses [`relBulkKind`](#fn-relBulkKind) and `relEsc`. Called by [`sync`](#fn-sync).
+**Related.** Uses [`relBulkKind`](#fn-relBulkKind), [`hasTags`](#fn-hasTags) and `relEsc`. Called by [`sync`](#fn-sync).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="field" hash="650ca8c863">
+<Summary>Shows the second select for the chosen action's field, labelled and filled, or hides it.</Summary>
+
+**When it runs.** When an action is chosen in the menu (the bar's change listener), and in [`sync`](#fn-sync) after every draw of the list, since the index loads again after every Apply.
+
+**What goes in / what comes out.** `keep`, `{ field, value }`: what the second select held before `sync` drew the bar again (which emptied it); without it, the select itself is read. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="field">
+  <Step lines="1-3">The name. The second select's wrapper and the menu, or stop.</Step>
+  <Step lines="4">The chosen item ([`entry`](#fn-entry)), its field (`tag`, `org` or none) and the second select.</Step>
+  <Step lines="5">Shown only for an action with a field.</Step>
+  <Step lines="6-11">Without one: emptied, with no field, and stop.</Step>
+  <Step lines="12">The value to keep: the one it held, when it was for the same field. The options, from [`relBulkOptions`](#fn-relBulkOptions) and the index.</Step>
+  <Step lines="13">The options' HTML, each escaped.</Step>
+  <Step lines="14">The label, "Tag" or "Organization", set only when it changes.</Step>
+  <Step lines="15">The options put in only when they differ from the ones last drawn, so a reload that changes nothing leaves the select alone. It compares with what it drew, because the browser writes options back in its own way.</Step>
+  <Step lines="16">The field noted on the select.</Step>
+  <Step lines="17">The value kept when it is still offered.</Step>
+  <Step lines="18">Otherwise nothing is chosen: `selectedIndex` -1, so the select shows empty. Putting options in makes the browser choose the first one (No Organization, or the first Tag), and one press of Apply would then set it on every Contact selected. So the person has to choose.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** After an Apply reloads the list, staff would find a different Tag or Organization chosen. If the select kept the browser's first option, choosing Set Organization and pressing Apply would clear every selected Contact's Organization, with no Undo. `dev/checks.php` runs it with a stand-in page that behaves like a browser's select: the label, the options, nothing chosen at first, the value kept and lost, and the select hidden for other actions. Spec 58 checks that the Organization chosen stays when the bar is drawn again, and that the select starts empty.
+
+**Related.** Uses [`entry`](#fn-entry), [`relBulkOptions`](#fn-relBulkOptions) and `relEsc`. Called by [`sync`](#fn-sync) and the bar's change listener.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-bulk.js" name="say" hash="0443bd9a4c">
 <Summary>Says why Apply did nothing, in the bar's alert line.</Summary>
 
-**When it runs.** In [`apply`](#fn-apply) ("Select at least one row first.", "Choose a bulk action first."), and to empty it when the selection or the action changes.
+**When it runs.** In [`apply`](#fn-apply) ("Select at least one row first.", "Choose a bulk action first.", "Choose a Tag first.", "Choose an Organization first."), and to empty it when the selection, the action or the second select's choice changes.
 
 **What goes in / what comes out.** `text`. Nothing comes back.
 
@@ -346,7 +447,7 @@ The rest runs inside a function that runs straight away:
 **Related.** Uses [`say`](#fn-say) and [`update`](#fn-update).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-bulk.js" name="sync" hash="70ceef49f2">
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="sync" hash="f48e5d0578">
 <Summary>Takes what `relationships.js` drew: the open list's kind, the rows drawn and the records that match.</Summary>
 
 **When it runs.** From [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) after every draw, and from [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) when the load failed.
@@ -358,14 +459,18 @@ The rest runs inside a function that runs straight away:
   <Step lines="2">The kind, kept only when it has Bulk actions.</Step>
   <Step lines="3-4">The IDs as numbers.</Step>
   <Step lines="5-9">A selected record that no longer matches (the panel moved it out of the segment, say) leaves the selection, so Apply never reaches a row the list doesn't show.</Step>
-  <Step lines="10-13">The bar is built once for each kind ([`bar`](#fn-bar)).</Step>
-  <Step lines="14">[`update`](#fn-update), without a word.</Step>
-  <Step lines="15">The end of the function.</Step>
+  <Step lines="10-11">The bar is drawn again only when what it was drawn for ([`drawKey`](#fn-drawKey)) changed: another list, or the Contacts' Tags came or went.</Step>
+  <Step lines="12-15">For the same list, the action chosen and the second select's field and value are read first, since drawing the bar empties them.</Step>
+  <Step lines="16-17">The bar drawn ([`bar`](#fn-bar)), and what it was drawn for noted.</Step>
+  <Step lines="18-20">The action chosen back, when the new menu still offers it. The end of the redraw.</Step>
+  <Step lines="21">For a list with Bulk actions, the second select filled again from the index as it has loaded now ([`field`](#fn-field)), keeping its value when still offered.</Step>
+  <Step lines="22">[`update`](#fn-update), without a word.</Step>
+  <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Select all and "Select all \{N\} matching" pick from these lists. `dev/checks.php` checks the pruning.
+**If you changed this.** Select all and "Select all \{N\} matching" pick from these lists. A list with no Bulk actions (`''`, such as the Contacts tab's "To link") leaves the bar as it was drawn, hidden, so going back to Contacts finds the action and the value chosen before. `dev/checks.php` checks the pruning and the redraw when the Tags run out or come back.
 
-**Related.** Uses [`relBulkKind`](#fn-relBulkKind), [`pick`](#fn-pick), [`picked`](#fn-picked), [`bar`](#fn-bar) and [`update`](#fn-update).
+**Related.** Uses [`relBulkKind`](#fn-relBulkKind), [`pick`](#fn-pick), [`picked`](#fn-picked), [`drawKey`](#fn-drawKey), [`bar`](#fn-bar), [`field`](#fn-field) and [`update`](#fn-update).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-bulk.js" name="notice" hash="8c4dcf6abf">
@@ -512,7 +617,7 @@ The rest runs inside a function that runs straight away:
 **Related.** Uses [`relBulkKind`](#fn-relBulkKind), [`relBulkConfirm`](#fn-relBulkConfirm) and [`run`](#fn-run).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-bulk.js" name="apply" hash="40556cb317">
+<Function file="careers-industry-core/assets/relationships-bulk.js" name="apply" hash="03c14a423e">
 <Summary>Apply: the chosen Bulk action on the selected records, or why not.</Summary>
 
 **When it runs.** When Apply is pressed.
@@ -522,17 +627,19 @@ The rest runs inside a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-bulk.js" name="apply">
   <Step lines="1">The name.</Step>
   <Step lines="2">Apply itself, the list, the selected IDs and the chosen action.</Step>
-  <Step lines="3">Nothing for no list or while a call runs.</Step>
-  <Step lines="4-5">"Select at least one row first." or "Choose a bulk action first." in the message line; the focus stays on Apply.</Step>
-  <Step lines="6-7">The message emptied, and the action split at the colon into action and value.</Step>
-  <Step lines="8">Move to Trash through [`trash`](#fn-trash) (with the name when only one is selected), anything else through [`run`](#fn-run), clearing the whole selection.</Step>
-  <Step lines="9">An error is already in the notice, so it is caught here.</Step>
-  <Step lines="10">The end of the function.</Step>
+  <Step lines="3">The action's menu item ([`entry`](#fn-entry)) and, when it has a field, the second select's value.</Step>
+  <Step lines="4">Nothing for no list or while a call runs.</Step>
+  <Step lines="5-6">"Select at least one row first.", or "Choose a bulk action first." when no action is chosen, in the message line; the focus stays on Apply.</Step>
+  <Step lines="7">An action with a field and nothing chosen in the second select: "Choose an Organization first." for Set Organization, "Choose a Tag first." for Add tag and Remove tag. The focus stays on Apply here too.</Step>
+  <Step lines="8-9">The message emptied. The action and its value: the second select's value for an action with a field, else the action split at the colon.</Step>
+  <Step lines="10">Move to Trash through [`trash`](#fn-trash) (with the name when only one is selected), anything else through [`run`](#fn-run), clearing the whole selection.</Step>
+  <Step lines="11">An error is already in the notice, so it is caught here.</Step>
+  <Step lines="12">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 57 presses Apply with nothing selected and with no action.
+**If you changed this.** Spec 57 presses Apply with nothing selected and with no action; spec 58 presses it with Set Organization and Add tag and nothing chosen in the second select, and applies Add tag, Remove tag and Set Organization with their second select, by mouse and by keyboard. `dev/checks.php` runs it with a stand-in page: each message, and the value sent (`'0'` for No Organization).
 
-**Related.** Uses [`picked`](#fn-picked), [`say`](#fn-say), [`nameOf`](#fn-nameOf), [`trash`](#fn-trash) and [`run`](#fn-run).
+**Related.** Uses [`picked`](#fn-picked), [`entry`](#fn-entry), [`say`](#fn-say), [`nameOf`](#fn-nameOf), [`trash`](#fn-trash) and [`run`](#fn-run).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-bulk.js" name="undo" hash="1c04312f64">

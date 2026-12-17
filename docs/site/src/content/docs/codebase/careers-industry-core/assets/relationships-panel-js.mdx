@@ -58,7 +58,7 @@ The rest is wrapped in a function that runs straight away:
 2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `PLAIN`, the plain panel's four ([`foldsOf`](#fn-foldsOf) picks between them); `TITLES`, their names; `KP`, the Knowledge menu's address (`admin.php?page=cic-knowledge`), and `KPK`, the knowledge kinds' names from `cicRel.kp`; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`tasks`](#fn-tasks), [`touchpoints`](#fn-touchpoints), [`saved`](#fn-saved~2), [`notes`](#fn-notes), [`knowledge`](#fn-knowledge), [`contacts`](#fn-contacts), [`members`](#fn-members), [`subs`](#fn-subs), [`events`](#fn-events), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`task`](#fn-task), [`task-edit`](#fn-task-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
 3. It sets `R.panel = { open: open, close: close, redraw: redraw }`.
 4. It adds the listeners:
-   - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "trash", an Organization's Move to Trash ([`trashBtn`](#fn-trashBtn)), hands the record to `cicRel.bulk`'s [`trash`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-trash) (its list's kind from `LIST`, `org` to `orgs`), whose `window.confirm()` asks "Move “\{name\}” to the Trash? You can restore it from the Trash." (so the panel's own "leave without saving?" question isn't asked), shows the button busy and posts `rel/bulk`; [`still`](#fn-still) says whether the panel still shows that record, as another may have been opened while the route ran. When it was moved, the panel closes (only while it still shows it) and the list's notice, with Undo, takes the focus; when it was skipped, the panel says "Not moved to the Trash: \{reason\}." (for example "has 2 Members: move or remove them first") in its status line while it still shows the record, and the list's notice says it otherwise; an error's message goes the same way; "log", "task" and "note", the header's buttons, open their fold and put the focus in "What happened", "Task" or "New note" ([`reveal`](#fn-reveal)); "fu" shows or hides the follow-up fields, clearing them when they are hidden ("Add a follow-up task" and "No follow-up"); "t-edit" and "t-cancel" turn a task's row into its form and back; "t-done" and "t-reopen" finish or reopen a task ([`setTaskStatus`](#fn-setTaskStatus)); "t-del" deletes one after a confirm ([`removeTask`](#fn-removeTask)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
+   - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "trash", an Organization's or a Contact's Move to Trash ([`trashBtn`](#fn-trashBtn)), hands the record to `cicRel.bulk`'s [`trash`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-trash) (its list's kind from `LIST`, `org` to `orgs` and `contact` to `contacts`), whose `window.confirm()` asks "Move “\{name\}” to the Trash? You can restore it from the Trash." (so the panel's own "leave without saving?" question isn't asked), shows the button busy and posts `rel/bulk`; [`still`](#fn-still) says whether the panel still shows that record, as another may have been opened while the route ran. When it was moved, the panel closes (only while it still shows it) and the list's notice, with Undo, takes the focus; when it was skipped, the panel says "Not moved to the Trash: \{reason\}." (for example "has 2 Members: move or remove them first") in its status line while it still shows the record, and the list's notice says it otherwise; an error's message goes the same way; "log", "task" and "note", the header's buttons, open their fold and put the focus in "What happened", "Task" or "New note" ([`reveal`](#fn-reveal)); "fu" shows or hides the follow-up fields, clearing them when they are hidden ("Add a follow-up task" and "No follow-up"); "t-edit" and "t-cancel" turn a task's row into its form and back; "t-done" and "t-reopen" finish or reopen a task ([`setTaskStatus`](#fn-setTaskStatus)); "t-del" deletes one after a confirm ([`removeTask`](#fn-removeTask)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
    - **A form sent** (Enter, or its submit button): stops the browser's own sending and calls the form's entry in `SUBMIT`.
    - **A change of a task form's Repeats select** shows or hides Every and Counted from ([`relTaskRepeat`](#fn-relTaskRepeat)).
    - **A change of the Relationship select** turns the select off and sends `{ relationship }` to `POST rel/org/{id}`, so a second choice can't race the first. Refused, the select comes back on with its value before and the focus; saved, the header is drawn again from the answer, the focus goes back to the select, the status line says "Saved." and the list reloads.
@@ -1155,9 +1155,9 @@ The rest is wrapped in a function that runs straight away:
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="trashBtn" hash="6fab48dab9">
-<Summary>An Organization's "Move to Trash" button in its Details.</Summary>
+<Summary>An Organization's or a Contact's "Move to Trash" button in its Details.</Summary>
 
-**When it runs.** In [`orgDetails`](#fn-orgDetails) and [`orgFacts`](#fn-orgFacts).
+**When it runs.** In [`orgDetails`](#fn-orgDetails), [`orgFacts`](#fn-orgFacts) and [`contactDetails`](#fn-contactDetails).
 
 **What goes in / what comes out.** Nothing goes in. It hands back the button: `type="button"`, so it never sends the Details form, class `button button-delete` and `data-p="trash"`, which the panel's click listener answers.
 
@@ -1165,31 +1165,31 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1">Returns the button's markup.</Step>
 </Walkthrough>
 
-**If you changed this.** A Contact's panel has no such button. `dev/checks.php` checks the button's markup and where it sits; spec 57 presses it.
+**If you changed this.** `dev/checks.php` checks the button's markup and where it sits; spec 57 presses it on an Organization and spec 58 on a Contact.
 
-**Related.** Called by [`orgDetails`](#fn-orgDetails) and [`orgFacts`](#fn-orgFacts). The click goes to `cicRel.bulk`'s [`trash`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-trash).
+**Related.** Called by [`orgDetails`](#fn-orgDetails), [`orgFacts`](#fn-orgFacts) and [`contactDetails`](#fn-contactDetails). The click goes to `cicRel.bulk`'s [`trash`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-trash).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="orgOptions" hash="38c2d3ee4d">
-<Summary>The choices of a Contact's "Organization" select: "None", then every Organization, by name.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="orgOptions" hash="15745cc88e">
+<Summary>The choices of a Contact's "Organization" select: "None", then every Organization, by name, from the same list the Bulk actions bar uses.</Summary>
 
 **When it runs.** In [`contactDetails`](#fn-contactDetails), each time a Contact's panel is drawn, and again when the lists arrive ([`redraw`](#fn-redraw)).
 
-**What goes in / what comes out.** `d`, the Contact's panel. It hands back value and label pairs.
+**What goes in / what comes out.** `d`, the Contact's panel. It hands back value and label pairs: `['0', 'None']`, then each Organization's ID as text and its name ("(No name)" when it has none), sorted by name.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="orgOptions">
-  <Step lines="1-2">The name. Every Organization in the lists `relationships.js` loaded (`R.data`).</Step>
-  <Step lines="3">The Contact's own when it isn't among them (the lists hadn't loaded yet, say), so the select never shows the wrong one. Once the lists arrive, [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) has the panel drawn again with all of them.</Step>
-  <Step lines="4-6">Sorted by name, after "None" (0). The end of the function.</Step>
+  <Step lines="1-2">The name. Every Organization in the lists `relationships.js` loaded (`R.data`), or none.</Step>
+  <Step lines="3">The Contact's own added when it isn't among them (the lists hadn't loaded yet, say), so the select never shows the wrong one. Once the lists arrive, [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load) has the panel drawn again with all of them.</Step>
+  <Step lines="4-5">The Bulk actions bar's Organization list, [`relBulkOptions`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions) with `org`, which names and sorts them, without its "No Organization", after the panel's own "None" (0). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the Contact's own Organization, saving Details would move it to "None". Spec 43 holds the lists back, opens a Contact from its address, and checks the select has only "None" and its own Organization until they arrive, and every Organization after.
+**If you changed this.** Without the Contact's own Organization, saving Details would move it to "None". A change to how [`relBulkOptions`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions) names or sorts Organizations changes this select too. `relationships-bulk.js` loads before this file and declares `relBulkOptions` outside any function, so it is always there. `dev/checks.php` runs this with `relBulkOptions`: "None" first, the sort, "(No name)", and the Contact's own Organization sorted in. Spec 43 holds the lists back, opens a Contact from its address, and checks the select has only "None" and its own Organization until they arrive, and every Organization after.
 
-**Related.** The lists come from [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load).
+**Related.** Uses [`relBulkOptions`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions). The lists come from [`R.load`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="contactDetails" hash="f622fc37b5">
-<Summary>A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="contactDetails" hash="32b2ba0896">
+<Summary>A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details, the edit screen link and Move to Trash.</Summary>
 
 **When it runs.** In [`details`](#fn-details).
 
@@ -1204,12 +1204,12 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="20-23">Otherwise a select for the Organization ([`orgOptions`](#fn-orgOptions)) and degree, a box of four digits for the class year, or an input of its type, through [`fld`](#fn-fld).</Step>
   <Step lines="24-27">"Past organizations": each a [`link`](#fn-link) to its panel when it is in the lists, else its name ("a deleted Organization").</Step>
   <Step lines="28-29">That list, or "None".</Step>
-  <Step lines="30-32">"Save details" and "Open the full edit screen". The end of the function.</Step>
+  <Step lines="30-32">"Save details", "Open the full edit screen" and "Move to Trash" ([`trashBtn`](#fn-trashBtn)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43 saves a connected Contact's LinkedIn and tags and checks the account's fields have no input; and finds Acme in Sam's past Organizations after Remove.
+**If you changed this.** Spec 43 saves a connected Contact's LinkedIn and tags and checks the account's fields have no input; and finds Acme in Sam's past Organizations after Remove. Spec 58 moves a Contact to the Trash from the panel, which closes. `dev/checks.php` checks that Move to Trash comes after the full edit screen link.
 
-**Related.** Saved by [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save), which ignores the locked fields even if they were sent.
+**Related.** Saved by [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save), which ignores the locked fields even if they were sent. Uses [`trashBtn`](#fn-trashBtn).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="focusKey" hash="cd1d340b65">

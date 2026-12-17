@@ -62,7 +62,9 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`

@@ -6,7 +6,7 @@ In the Organizations list (and the Contacts list), pressing a name opens a panel
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 94. With facts: 57.
+Documented: 94. With facts: 58.
 
 ## `relFoldOpen`
 
@@ -317,6 +317,7 @@ How to scroll: smoothly, or at once when the person asked their computer for red
 Writes one HTML attribute with its value escaped: ` name="value"`.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
   - `careers-industry-core/assets/relationships-panel.js#events`
   - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#orgDetails`
@@ -752,11 +753,12 @@ An Organization's Details as text, for the plain panel: Website, Location and Em
 - Id: `careers-industry-core/assets/relationships-panel.js#trashBtn`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-trashBtn` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-An Organization's "Move to Trash" button in its Details.
+An Organization's or a Contact's "Move to Trash" button in its Details.
 
 - Runs when:
   - test `dev/checks.php`: the rel panel checks read its markup
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#contactDetails`
   - `careers-industry-core/assets/relationships-panel.js#orgDetails`
   - `careers-industry-core/assets/relationships-panel.js#orgFacts`
 - Sends:
@@ -767,18 +769,25 @@ An Organization's "Move to Trash" button in its Details.
 - Id: `careers-industry-core/assets/relationships-panel.js#orgOptions`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgOptions` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The choices of a Contact's "Organization" select: "None", then every Organization, by name.
+The choices of a Contact's "Organization" select: "None", then every Organization, by name, from the same list the Bulk actions bar uses.
 
+- Runs when:
+  - test `dev/checks.php`: cut out with js_fn_src() and run with `relBulkOptions` by the `rel panel (fix wave)` checks
+- Calls:
+  - `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
-- Facts: none recorded yet.
+- Reads:
+  - global `window.cicRel.data`: its `orgs`
+- Assumes:
+  - `relationships-bulk.js`, which declares `relBulkOptions` outside any function, has loaded before this file (page.php enqueues it first).
 
 ## `contactDetails`
 
 - Id: `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-contactDetails` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details and the edit screen link.
+A Contact's Details: the connected sentence, every field (as text where its account owns it), the past Organizations, Save details, the edit screen link and Move to Trash.
 
 - Calls:
   - `careers-industry-core/assets/relationships-panel.js#relConnected`
@@ -790,6 +799,8 @@ A Contact's Details: the connected sentence, every field (as text where its acco
   - `careers-industry-core/assets/relationships-panel.js#link`
   - `careers-industry-core/assets/relationships-panel.js#formEnd`
   - `careers-industry-core/assets/relationships-panel.js#submit`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+  - `careers-industry-core/assets/relationships-panel.js#trashBtn`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `window.cicRel.data`: the Organizations, for past Organizations' links

@@ -405,7 +405,9 @@
    "inp",
    "link",
    "formEnd",
-   "submit"
+   "submit",
+   "attr",
+   "trashBtn"
   ],
   "reads": [
    {
@@ -796,6 +798,28 @@
     "name": "the answer to a panel's Move to Trash",
     "note": "through `cicRel.bulk.trash()`"
    }
+  ]
+ },
+ "orgOptions": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "cut out with js_fn_src() and run with `relBulkOptions` by the `rel panel (fix wave)` checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/assets/relationships-bulk.js#relBulkOptions"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.data",
+    "note": "its `orgs`"
+   }
+  ],
+  "assumes": [
+   "`relationships-bulk.js`, which declares `relBulkOptions` outside any function, has loaded before this file (page.php enqueues it first)."
   ]
  }
 }

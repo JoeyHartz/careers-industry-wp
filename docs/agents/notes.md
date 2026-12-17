@@ -444,11 +444,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-help.php
 
-- `cic_help_tabs`, **question, open** (`help-orgs-tab-on-every-partners-tab`, found bulk actions phase 1, docs close-out (2026-12-17)): The Partners Help tab "Organizations", about the Organizations list's Bulk actions and Trash, also shows on Partners › Contacts, Tasks, Proposals, Import and export and Settings.
+- `cic_help_tabs`, **question, open** (`help-orgs-tab-on-every-partners-tab`, found bulk actions phase 1, docs close-out (2026-12-17)): The Partners Help tabs "Organizations" and "Contacts", about each list's Bulk actions and Trash, both show on every Partners tab: Organizations, Contacts, Tasks, Proposals, Import and export and Settings, also to an Administrator without Manage relationships, who can't open the Contacts list.
 
-  The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on the Contacts tab read about Organizations' checkboxes, which the Contacts list doesn't have yet. Keying the part by `page` and `tab`, or wording the tab for all of Partners, would avoid it.
+  The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on Tasks or Proposals read about the lists' checkboxes, and an Administrator without Manage relationships reads the Contacts tab about a list they can't open (the plan's builder ruled this acceptable in bulk actions phase 2, since the text names no record). Keying the part by `page` and `tab`, or by capability, would avoid it.
 
-  Evidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']`), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).
+  Bulk actions phase 2 (2026-12-17) added the Contacts tab and gave the Contacts list its checkboxes, so the Contacts tab no longer reads only about a list it doesn't have; the rest still holds.
+
+  Evidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']` with 'Organizations' and 'Contacts'), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).
 
 ### careers-industry-core/inc/admin-menu.php
 
@@ -926,6 +928,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Removing the date moves nothing (`$to_day` empty). The next save comes from no old day, so `$days` is 0 and only a step with no due date gets one (`cic_plan_due` from `cic_task_offset`); a step whose due date was computed from the removed date keeps it, as does any date staff gave it. The site can't tell a due date computed from the old date from one staff typed. Staff move those steps by hand. Remembering the last real day (in meta, when the date is removed) would let the next date move them by the real difference.
 
   Evidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).
+
+### careers-industry-core/inc/relationships/rest.php
+
+- `cic_rel_contact_save`, **bug, open** (`contact-tags-saved-by-name-slug-first`, found bulk actions phase 2, branch review (2026-12-17)): A Contact's Tags are saved by name, and WordPress finds a Tag by its slug first, so where two Tags share a slug ("A B" and "A & B", "Cafe" and "Café", "RD" and "R&D") saving can give the Contact the other one.
+
+  `cic_rel_contact_save` passes the Tags' names to `wp_set_object_terms`, which looks each one up with `term_exists`: by `sanitize_title( $name )` first, and by name only when no slug matches. "A & B" and "A B" both give the slug `a-b`, so the first Tag made wins. Every save sends the Contact's whole Tag list, so a panel Save details, and a bulk Add tag or Remove tag (`cic_rel_bulk_contact`, which goes through the same function on purpose: Global constraint 1 of the bulk actions brief), can swap an untouched Tag for its slug-twin. The bulk route's exact-name check (`cic_rel_bulk_route`) only picks the Tag the person meant; the save can still write the other. Writing Tags by term ID (`wp_set_object_terms` with IDs, or `wp_add_object_terms` / `wp_remove_object_terms`) in both the panel and bulk, or refusing a new Tag whose slug another has, would avoid it. Found in bulk actions phase 2's branch review; left for the owner.
+
+  Evidence: careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save (`wp_set_object_terms( $cid, $tags, 'ci_contact_tag' )` with names), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact (`cic_rel_contact_save( $cid, [ 'tags' => … ], false )`).
 
 ### careers-industry-core/inc/reviews/admin.php
 

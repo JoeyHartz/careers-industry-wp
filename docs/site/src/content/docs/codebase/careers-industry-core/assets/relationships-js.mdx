@@ -22,7 +22,7 @@ Every Administrator sees the Organizations list. `cicRel.full`, which `page.php`
 - **One search** across both lists, by name, email or employer, as staff type. While there is a search, the list shows "Organizations" and "Contacts" headings with every match, whatever the tab, segment or filters, and the segment bar is greyed. Choosing a segment or filter then ends the search.
 - **A count line**: "11 of 13 Organizations", or "2 matches for “acme”". It is the list's live region (`role="status"` in the frame; the panel has its own status line, `#cic-rel-p-status`), so a screen reader says the new count after each search or click; the list itself is not announced. The count line is set only when its words change, so a reload after a Bulk action that leaves the count as it was isn't said again.
 - **Paging**: the first 100 rows, then a button "Show 100 more" (or however many are left).
-- **Bulk actions** on the Organizations list (searching there too): a checkbox before each Organization's row and the row actions "Open | Move to Trash" under its name. The bar above the list, the selection, the confirm question and the notice with Undo belong to a third script, [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/). This file draws the checkboxes and row actions, and after each draw tells that script which rows it drew and which match ([`render`](#fn-render)). The Contacts list has no Bulk actions yet.
+- **Bulk actions** on the Organizations and Contacts lists (searching there too): a checkbox before each row of the open tab's list and the row actions "Open | Move to Trash" under its name. The bar above the list, the selection, the confirm question and the notice with Undo belong to a third script, [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/). This file draws the checkboxes and row actions, and after each draw tells that script which rows it drew and which match ([`render`](#fn-render)).
 
 A name in a row is a button that opens that record's side panel. The panel is drawn by a second script, [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). This file only sets the page's address to `#org-12` or `#contact-34` and, once the panel script has defined `cicRel.panel`, asks it to open. When the lists arrive with Organizations the panel hasn't seen, it asks the panel to draw itself again, so a Contact's "Organization" select lists them all.
 
@@ -50,7 +50,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 1. `R` is `window.cicRel`, the settings `page.php` put there. [`R.api`](#fn-R-api) is added to it.
 2. It looks for `#cic-rel`, the page's frame, and stops if it isn't there.
-3. It keeps the settings it uses (`TODAY`, `REL`, `TYPE`), the page size `PAGE` (100), `FULL` (true unless `cicRel.full` is `false`), the segments `SEGS` (the plain ones without `FULL`), the types `TYPES`, the empty-list texts `EMPTY` (the search's names Contacts only with `FULL`), the failure text `FAIL`, `BULK` (the lists with Bulk actions: only `orgs`), the state `S` (its first Organizations segment "Active", or "All" without `FULL`), the page's elements, `TABS` (the parts the app can show: all seven with `FULL`, only the Organizations list without), and `orgsWere`, the Organizations of the last load, which [`R.load`](#fn-R-load) compares. It declares the functions below and adds `render`, `load`, `refresh` and `open` to `R`.
+3. It keeps the settings it uses (`TODAY`, `REL`, `TYPE`), the page size `PAGE` (100), `FULL` (true unless `cicRel.full` is `false`), the segments `SEGS` (the plain ones without `FULL`), the types `TYPES`, the empty-list texts `EMPTY` (the search's names Contacts only with `FULL`), the failure text `FAIL`, `BULK` (the lists with Bulk actions: `orgs` and `contacts`), the state `S` (its first Organizations segment "Active", or "All" without `FULL`), the page's elements, `TABS` (the parts the app can show: all seven with `FULL`, only the Organizations list without), and `orgsWere`, the Organizations of the last load, which [`R.load`](#fn-R-load) compares. It declares the functions below and adds `render`, `load`, `refresh` and `open` to `R`.
 4. It adds the listeners:
    - **Typing in the search box** waits 150 milliseconds after the last key, then keeps the text in `S.q`, goes back to the first 100 rows, empties the Bulk actions selection (`cicRel.bulk.clear()`, once [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/) has run) and calls [`render`](#fn-render). The wait means a fast typist's list is drawn once, not at every letter.
    - **A click** anywhere in the frame but the panel. A name or an Organization (`data-open`) calls [`R.open`](#fn-R-open). "Show … more" (`data-more`) shows 100 rows more, redraws, and puts the <Term k="focus">focus</Term> on the first new row's name, so someone using the keyboard carries on from there. A segment (`data-seg`) or a type (`data-type`) ends any search, keeps the choice in `S`, empties the Bulk actions selection, goes back to the first 100 rows and calls `render`. "Show … more" keeps the selection.
@@ -396,7 +396,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="17">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43 checks Acme's row: "Employer · Chicago, IL", the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago". Spec 32 checks that a Listed Organization in the Strip shows "Listed" and "In the Strip"; spec 41 that the plain row has no Relationship chip. Spec 57 ticks the checkboxes by their "Select" labels and uses both row actions, and `dev/checks.php` checks the checkbox's and row actions' markup, and that a Contact's row has none.
+**If you changed this.** Spec 43 checks Acme's row: "Employer · Chicago, IL", the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago". Spec 32 checks that a Listed Organization in the Strip shows "Listed" and "In the Strip"; spec 41 that the plain row has no Relationship chip. Spec 57 ticks the checkboxes by their "Select" labels and uses both row actions, and `dev/checks.php` checks the checkbox's and row actions' markup.
 
 **Related.** Called by [`rows`](#fn-rows). Uses [`relQuiet`](#fn-relQuiet), [`relOrgCounts`](#fn-relOrgCounts), [`pickCell`](#fn-pickCell), [`rowActs`](#fn-rowActs) and [`relSince`](#fn-relSince).
 </Function>
@@ -406,13 +406,13 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 **When it runs.** In [`pickCell`](#fn-pickCell) and [`rowActs`](#fn-rowActs), once per row drawn.
 
-**What goes in / what comes out.** `kind`, a list (`orgs` or `contacts`). It hands back `true` when `cicRel.bulk` exists (the Bulk actions script has run), the open tab is that list, and `BULK` holds it (only `orgs` in this phase); otherwise `false`.
+**What goes in / what comes out.** `kind`, a list (`orgs` or `contacts`). It hands back `true` when `cicRel.bulk` exists (the Bulk actions script has run), the open tab is that list, and `BULK` holds it (`orgs` and `contacts`); otherwise `false`.
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="bulkOn">
   <Step lines="1-3">The three tests, joined with `&&`.</Step>
 </Walkthrough>
 
-**If you changed this.** While searching from the Organizations tab, only the Organization rows have checkboxes, because the Contact rows' kind isn't the open tab. Adding `contacts` to `BULK` gives Contact rows their checkboxes once `contactRow` calls `pickCell` and `rowActs`, as the comment on `BULK` says phase 2 will.
+**If you changed this.** While searching, only the rows of the open tab's list have checkboxes and row actions: from the Organizations tab the Organization rows, from the Contacts tab the Contact rows, because the other rows' kind isn't the open tab. Spec 58 checks this from the Contacts tab.
 
 **Related.** Called by [`pickCell`](#fn-pickCell) and [`rowActs`](#fn-rowActs).
 </Function>
@@ -420,7 +420,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Function file="careers-industry-core/assets/relationships.js" name="pickCell" hash="d671da6824">
 <Summary>The checkbox before a row, for Bulk actions, with a label only screen readers read: "Select" and the record's name.</Summary>
 
-**When it runs.** In [`orgRow`](#fn-orgRow), for each Organization row drawn.
+**When it runs.** In [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow), for each row drawn.
 
 **What goes in / what comes out.** `kind` (the list), `id` and `name` of the record. It hands back the markup, or `''` when [`bulkOn`](#fn-bulkOn) says the list has no Bulk actions now. Every value goes through [`relEsc`](#fn-relEsc).
 
@@ -431,15 +431,15 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/) listens for changes on `.cic-rel__pick` and reads `data-pick` and the value. Spec 57 ticks the boxes by their labels; `dev/checks.php` checks the markup.
+**If you changed this.** [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/) listens for changes on `.cic-rel__pick` and reads `data-pick` and the value. Specs 57 and 58 tick the boxes by their labels; `dev/checks.php` checks the markup.
 
-**Related.** Uses [`bulkOn`](#fn-bulkOn), [`relEsc`](#fn-relEsc) and [`isPicked`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-isPicked). Called by [`orgRow`](#fn-orgRow).
+**Related.** Uses [`bulkOn`](#fn-bulkOn), [`relEsc`](#fn-relEsc) and [`isPicked`](/codebase/careers-industry-core/assets/relationships-bulk/#fn-isPicked). Called by [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships.js" name="rowActs" hash="77b910270f">
 <Summary>The row actions under a row's name: "Open | Move to Trash", each with the record's name for screen readers.</Summary>
 
-**When it runs.** In [`orgRow`](#fn-orgRow), for each Organization row drawn.
+**When it runs.** In [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow), for each row drawn.
 
 **What goes in / what comes out.** `kind` (the list), `id` and `name` of the record. It hands back the markup, or `''` when [`bulkOn`](#fn-bulkOn) says the list has no Bulk actions now.
 
@@ -450,13 +450,13 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The styles show the row actions on hover and focus, and always on a phone or a screen without hover. Spec 57 uses both buttons; `dev/checks.php` checks the markup.
+**If you changed this.** The styles show the row actions on hover and focus, and always on a phone or a screen without hover. Specs 57 and 58 use both buttons; `dev/checks.php` checks the markup.
 
-**Related.** Uses [`bulkOn`](#fn-bulkOn) and [`relEsc`](#fn-relEsc). Called by [`orgRow`](#fn-orgRow).
+**Related.** Uses [`bulkOn`](#fn-bulkOn) and [`relEsc`](#fn-relEsc). Called by [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="contactRow" hash="7474a538ba">
-<Summary>Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected or "Account to confirm" when an account may be theirs, and the last touchpoint.</Summary>
+<Function file="careers-industry-core/assets/relationships.js" name="contactRow" hash="adf5af330a">
+<Summary>Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected or "Account to confirm" when an account may be theirs, and the last touchpoint. On the Contacts tab it also has a checkbox for Bulk actions and the row actions "Open | Move to Trash".</Summary>
 
 **When it runs.** In [`rows`](#fn-rows), for each Contact shown.
 
@@ -464,17 +464,19 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="contactRow">
   <Step lines="1-2">The name. `cls` is the class line from [`relClassLine`](#fn-relClassLine).</Step>
-  <Step lines="3-4">The Organization: a button that opens its panel when it is in the index, or its name as text when it isn't (one in the Trash, say).</Step>
-  <Step lines="5">The work line: "\{Job title\} at \{Organization\}", or whichever of the two there is.</Step>
-  <Step lines="6">A chip for each tag.</Step>
-  <Step lines="7-8">"Account" when the Contact is connected to an account. Otherwise "Account to confirm" (class `is-confirm`) when the index row's `confirm` says an account was found that may be theirs and staff haven't decided yet; the WordPress Contacts table calls this "To confirm" in its Account column.</Step>
-  <Step lines="9-15">The row: the name button (`data-open="contact"`) and class line, then each line only when it has something, and on the right [`relSince`](#fn-relSince)'s line.</Step>
-  <Step lines="16">The end of the function.</Step>
+  <Step lines="3">The Bulk actions parts: the checkbox from [`pickCell`](#fn-pickCell) and the row actions "Open | Move to Trash" from [`rowActs`](#fn-rowActs). Both are `''` unless the Contacts tab is open (searching there included) and [`relationships-bulk.js`](/codebase/careers-industry-core/assets/relationships-bulk/) has run ([`bulkOn`](#fn-bulkOn)).</Step>
+  <Step lines="4-5">The Organization: a button that opens its panel when it is in the index, or its name as text when it isn't (one in the Trash, say).</Step>
+  <Step lines="6">The work line: "\{Job title\} at \{Organization\}", or whichever of the two there is.</Step>
+  <Step lines="7">A chip for each tag.</Step>
+  <Step lines="8-9">"Account" when the Contact is connected to an account. Otherwise "Account to confirm" (class `is-confirm`) when the index row's `confirm` says an account was found that may be theirs and staff haven't decided yet; the WordPress Contacts table calls this "To confirm" in its Account column.</Step>
+  <Step lines="10-15">The row, with the class `is-pick` when it has a checkbox: the checkbox, the name button (`data-open="contact"`) and class line, then each line only when it has something, and the row actions at the end of its main part.</Step>
+  <Step lines="16">On the right, [`relSince`](#fn-relSince)'s line.</Step>
+  <Step lines="17">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43 checks Dana's row: "GD ’19", "Design director at E2E Relp Acme Studio" and the tag. Spec 42 checks "Account to confirm" on a Contact with a near-matching account.
+**If you changed this.** Spec 43 checks Dana's row: "GD ’19", "Design director at E2E Relp Acme Studio" and the tag. Spec 42 checks "Account to confirm" on a Contact with a near-matching account. Spec 58 ticks the checkboxes by their "Select" labels and uses both row actions, and `dev/checks.php` checks that the row is `is-pick` with its checkbox before `.cic-rel__main` and the row actions at the end of it on the Contacts tab, and has neither on the Organizations tab.
 
-**Related.** Called by [`rows`](#fn-rows). `S.byOrg`, filled by [`R.load`](#fn-R-load), says which Organizations are in the index.
+**Related.** Called by [`rows`](#fn-rows). Uses [`relClassLine`](#fn-relClassLine), [`pickCell`](#fn-pickCell), [`rowActs`](#fn-rowActs) and [`relSince`](#fn-relSince). `S.byOrg`, filled by [`R.load`](#fn-R-load), says which Organizations are in the index.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships.js" name="rows" hash="5a8ac5ccee">
@@ -581,7 +583,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="render">
   <Step lines="1-3">The name. Before the data has loaded, or while a tab with a panel of its own is open (Tasks, Import and export, Plan templates, Saved jobs or Knowledge: [`own`](#fn-own)), it does nothing. It updates the buttons first ([`syncBars`](#fn-syncBars)).</Step>
-  <Step lines="4">The search, without spaces at either end. `bk` is the open tab when it has Bulk actions (it is in `BULK`, so only `orgs`), else `''`. `match` will hold the records the count line counts.</Step>
+  <Step lines="4">The search, without spaces at either end. `bk` is the open tab when it has Bulk actions (it is in `BULK`: `orgs` or `contacts`), else `''`. `match` will hold the records the count line counts.</Step>
   <Step lines="5-9">Without a search, on the Contacts tab's "To link": it tells `cicRel.bulk` there is no list with Bulk actions (which hides the bar), passes the list and the count line to [`show`](/codebase/careers-industry-core/assets/relationships-people-js/#fn-show) in [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), which draws both, and stops. A search still searches both lists, as below.</Step>
   <Step lines="10-12">With a search: every Organization and every Contact [`relMatch`](#fn-relMatch) says matches, whatever the tab, segment or filters.</Step>
   <Step lines="13">The matches of the open tab's kind: the Organizations on the Organizations tab, the Contacts on the Contacts tab.</Step>

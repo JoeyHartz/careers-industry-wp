@@ -154,7 +154,9 @@ Makes one lowercase line of words to search, from a list of parts.
 Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
@@ -389,6 +391,7 @@ Saves a Contact edited from a panel, or makes a new one, in the Contact box's or
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/people.php#cic_people_create_contact`
   - `careers-industry-core/inc/relationships/people.php#cic_people_fill`
@@ -405,6 +408,14 @@ Saves a Contact edited from a panel, or makes a new one, in the Contact box's or
   - response `400 cic_invalid "Not saved. Check the fields marked below."`: with data.fields keyed by the body's names
 - Assumes:
   - The order is cic_contact_box_save's: locked, clean, validate, refuse on any error, save the fields, tags, cic_contact_saved.
+
+Known quirks:
+
+- **bug, open** (`contact-tags-saved-by-name-slug-first`, found bulk actions phase 2, branch review (2026-12-17)): A Contact's Tags are saved by name, and WordPress finds a Tag by its slug first, so where two Tags share a slug ("A B" and "A & B", "Cafe" and "Café", "RD" and "R&D") saving can give the Contact the other one.
+
+  `cic_rel_contact_save` passes the Tags' names to `wp_set_object_terms`, which looks each one up with `term_exists`: by `sanitize_title( $name )` first, and by name only when no slug matches. "A & B" and "A B" both give the slug `a-b`, so the first Tag made wins. Every save sends the Contact's whole Tag list, so a panel Save details, and a bulk Add tag or Remove tag (`cic_rel_bulk_contact`, which goes through the same function on purpose: Global constraint 1 of the bulk actions brief), can swap an untouched Tag for its slug-twin. The bulk route's exact-name check (`cic_rel_bulk_route`) only picks the Tag the person meant; the save can still write the other. Writing Tags by term ID (`wp_set_object_terms` with IDs, or `wp_add_object_terms` / `wp_remove_object_terms`) in both the panel and bulk, or refusing a new Tag whose slug another has, would avoid it. Found in bulk actions phase 2's branch review; left for the owner.
+
+  Evidence: careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save (`wp_set_object_terms( $cid, $tags, 'ci_contact_tag' )` with names), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact (`cic_rel_contact_save( $cid, [ 'tags' => … ], false )`).
 
 ## `cic_rel_from_panel`
 

@@ -47,11 +47,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-bulk.js#apply`
 - `careers-industry-core/assets/relationships-bulk.js#back`
 - `careers-industry-core/assets/relationships-bulk.js#busy`
+- `careers-industry-core/assets/relationships-bulk.js#field`
+- `careers-industry-core/assets/relationships-bulk.js#sync`
 - `careers-industry-core/assets/relationships-bulk.js#undo`
 - `careers-industry-core/assets/relationships-bulk.js#update`
 
 ## `careers-industry-core/assets/relationships-bulk.js#$$`
 
+- `careers-industry-core/assets/relationships-bulk.js#sync`
 - `careers-industry-core/assets/relationships-bulk.js#update`
 
 ## `careers-industry-core/assets/relationships-bulk.js#back`
@@ -67,6 +70,24 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/relationships-bulk.js#run`
 - `careers-industry-core/assets/relationships-bulk.js#undo`
+
+## `careers-industry-core/assets/relationships-bulk.js#drawKey`
+
+- `careers-industry-core/assets/relationships-bulk.js#sync`
+
+## `careers-industry-core/assets/relationships-bulk.js#entry`
+
+- `careers-industry-core/assets/relationships-bulk.js#apply`
+- `careers-industry-core/assets/relationships-bulk.js#field`
+
+## `careers-industry-core/assets/relationships-bulk.js#field`
+
+- `careers-industry-core/assets/relationships-bulk.js#sync`
+
+## `careers-industry-core/assets/relationships-bulk.js#hasTags`
+
+- `careers-industry-core/assets/relationships-bulk.js#bar`
+- `careers-industry-core/assets/relationships-bulk.js#drawKey`
 
 ## `careers-industry-core/assets/relationships-bulk.js#isPicked`
 
@@ -106,6 +127,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships-bulk.js#relBulkKind`
 
 - `careers-industry-core/assets/relationships-bulk.js#bar`
+- `careers-industry-core/assets/relationships-bulk.js#drawKey`
+- `careers-industry-core/assets/relationships-bulk.js#entry`
 - `careers-industry-core/assets/relationships-bulk.js#relBulkConfirm`
 - `careers-industry-core/assets/relationships-bulk.js#relBulkNotice`
 - `careers-industry-core/assets/relationships-bulk.js#run`
@@ -117,6 +140,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/assets/relationships-bulk.js#run`
 - `careers-industry-core/assets/relationships-bulk.js#undo`
+
+## `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`
+
+- `careers-industry-core/assets/relationships-bulk.js#field`
+- `careers-industry-core/assets/relationships-panel.js#orgOptions`
 
 ## `careers-industry-core/assets/relationships-bulk.js#relPlural`
 
@@ -474,6 +502,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#attr`
 
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - `careers-industry-core/assets/relationships-panel.js#events`
 - `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#orgDetails`
@@ -715,6 +744,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#trashBtn`
 
+- `careers-industry-core/assets/relationships-panel.js#contactDetails`
 - `careers-industry-core/assets/relationships-panel.js#orgDetails`
 - `careers-industry-core/assets/relationships-panel.js#orgFacts`
 
@@ -1192,6 +1222,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#pickCell`
 
+- `careers-industry-core/assets/relationships.js#contactRow`
 - `careers-industry-core/assets/relationships.js#orgRow`
 
 ## `careers-industry-core/assets/relationships.js#relClassLine`
@@ -1225,6 +1256,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships.js#relEsc`
 
 - `careers-industry-core/assets/relationships-bulk.js#bar`
+- `careers-industry-core/assets/relationships-bulk.js#field`
 - `careers-industry-core/assets/relationships-bulk.js#notice`
 - `careers-industry-core/assets/relationships-knowledge.js#field`
 - `careers-industry-core/assets/relationships-knowledge.js#frame`
@@ -1304,6 +1336,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#rowActs`
 
+- `careers-industry-core/assets/relationships.js#contactRow`
 - `careers-industry-core/assets/relationships.js#orgRow`
 
 ## `careers-industry-core/assets/relationships.js#rows`
@@ -7567,6 +7600,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
 
+## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
+
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
+
 ## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input`
 
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
@@ -7574,6 +7611,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
 
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 
@@ -7590,6 +7628,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`
 
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 
@@ -7599,9 +7638,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons`
 
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
+
+## `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_trash_one`
+
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 
@@ -7662,6 +7707,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
 
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
@@ -7721,6 +7767,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
 
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
@@ -7796,7 +7843,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_add`
 - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
 - `careers-industry-core/inc/relationships/admin.php#cic_task_event_box_add`
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
@@ -8588,6 +8637,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
 - `careers-industry-core/inc/relationships/people.php#cic_people_create_contact`
 - `careers-industry-core/inc/relationships/people.php#cic_people_fill`
@@ -8627,7 +8677,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
 
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
 - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+- `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
 - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
@@ -16442,6 +16494,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/56-coming-soon.spec.js#ciKeys`
 
 - `tests/e2e/specs/56-coming-soon.spec.js#noSiteData`
+
+## `tests/e2e/specs/58-contact-bulk-actions.spec.js#choose`
+
+- `tests/e2e/specs/58-contact-bulk-actions.spec.js#apply`
 
 ## `tools/copy-migration.js#byHeadline`
 
