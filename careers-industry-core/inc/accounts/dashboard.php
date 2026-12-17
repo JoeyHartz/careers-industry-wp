@@ -316,7 +316,12 @@ add_action(
 						// WordPress Home's Needs attention, Coming up and My tasks, from the functions Home draws, so the two pages agree
 						'attention'    => cic_home_attention_cards( $queue, $advising ),
 						'coming'       => [
-							'rows' => cic_home_coming_rows( 8, $advising ),
+							// decoded here, not in cic_home_coming_rows(): get_the_title() writes & as &#038;, which Home's esc_html()
+							// leaves alone but account.js's esc() would escape again
+							'rows' => array_map(
+								fn( $r ) => [ 'title' => html_entity_decode( $r['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ] + $r,
+								cic_home_coming_rows( 8, $advising )
+							),
 							'all'  => cic_admin_url( 'cic-events' ),
 						],
 						'tasks'        => cic_rel_can() ? cic_home_task_rows() : null, // Staff tasks are for people with Manage relationships
