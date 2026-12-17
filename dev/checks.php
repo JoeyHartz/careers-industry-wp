@@ -7890,7 +7890,7 @@ if ( '' !== $bkSrc ) {
 	check( 'bulk: names decoded, (No name) for an empty one, \'\' when there is no record', false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), 'wp_specialchars_decode( cic_ptitle( $id ), ENT_QUOTES )' ) && false !== strpos( fn_body( $bkFile, 'cic_rel_bulk_name' ), "'(No name)'" ) );
 }
 $bkHelp = (string) file_get_contents( "$core/admin-help.php" );
-check( 'bulk: Partners › Organizations has a help tab, Organizations, that explains Bulk actions and the Trash', false !== strpos( $bkHelp, "'cic-orgs'        => [\n\t\t\t'Organizations' => '<p>Every Organization, with a search box and filters." ) && false !== strpos( $bkHelp, '<b>Select all {N} matching</b> selects every one.' ) && false !== strpos( $bkHelp, 'An Organization with Members can’t be moved to the Trash: move or remove its Members first.' ) && false !== strpos( $bkHelp, 'The Trash isn’t emptied on its own.</p>' ) );
+check( 'bulk: Partners › Organizations has a help tab, Organizations, that explains Bulk actions and the Trash', false !== strpos( $bkHelp, "'cic-orgs'        => [\n\t\t\t'Organizations' => '<p>Every Organization, with a search box and filters." ) && false !== strpos( $bkHelp, '<b>Select all</b> then offers to select every one that matches.' ) && false !== strpos( $bkHelp, 'An Organization with Members can’t be moved to the Trash: move or remove its Members first.' ) && false !== strpos( $bkHelp, 'The Trash isn’t emptied on its own.</p>' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
