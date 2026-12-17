@@ -285,8 +285,9 @@ function cic_rel_bulk_contact( int $cid, string $action, string $value, ?array $
 /**
  * POST ci/v1/rel/bulk { kind, action, ids, value? }: do the action to each record in turn. Answers { kind, action,
  * changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }, or a 400 cic_rel_bulk_bad. The value is checked
- * once, before any record is changed: a Tag must exist, found by its name (so a numeric name is never read as an ID),
- * and is then used as stored; an Organization must be '0' (No Organization) or a live one.
+ * once, before any record is changed, and only with Manage relationships (without it every Contact is skipped): a Tag
+ * must exist with exactly that name (looked up by name, so a numeric name is never read as an ID; Cafe isn't Café), and
+ * an Organization must be '0' (No Organization) or a live one.
  */
 function cic_rel_bulk_route( WP_REST_Request $r ) {
 	$in = cic_rel_bulk_input(
@@ -300,14 +301,24 @@ function cic_rel_bulk_route( WP_REST_Request $r ) {
 	if ( is_wp_error( $in ) ) {
 		return cic_rel_private( $in );
 	}
-	if ( 'tag-add' === $in['action'] || 'tag-remove' === $in['action'] ) {
-		$term = get_term_by( 'name', $in['value'], 'ci_contact_tag' );
-		if ( ! $term ) {
-			return cic_rel_private( new WP_Error( 'cic_rel_bulk_bad', 'Tag: choose one from the list.', [ 'status' => 400 ] ) );
+	// without Manage relationships every Contact is skipped below, so the value isn't looked at (it would tell which Tags exist)
+	if ( 'contact' === $in['kind'] && cic_rel_can() ) {
+		if ( 'tag-add' === $in['action'] || 'tag-remove' === $in['action'] ) {
+			$terms = get_terms(
+				[
+					'taxonomy'   => 'ci_contact_tag',
+					'name'       => $in['value'],
+					'hide_empty' => false,
+				]
+			);
+			// the database matches names ignoring case and accents (Cafe and Café): only the exact Tag counts
+			$exact = array_filter( is_array( $terms ) ? $terms : [], fn( $t ) => wp_specialchars_decode( $t->name, ENT_QUOTES ) === $in['value'] );
+			if ( ! $exact ) {
+				return cic_rel_private( new WP_Error( 'cic_rel_bulk_bad', 'Tag: choose one from the list.', [ 'status' => 400 ] ) );
+			}
+		} elseif ( 'set-org' === $in['action'] && '0' !== $in['value'] && ! cic_rel_is( (int) $in['value'], 'ci_org' ) ) {
+			return cic_rel_private( new WP_Error( 'cic_rel_bulk_bad', 'Organization: choose one from the list.', [ 'status' => 400 ] ) );
 		}
-		$in['value'] = wp_specialchars_decode( $term->name, ENT_QUOTES ); // the Tag as stored, so it matches a Contact's tags exactly
-	} elseif ( 'set-org' === $in['action'] && '0' !== $in['value'] && ! cic_rel_is( (int) $in['value'], 'ci_org' ) ) {
-		return cic_rel_private( new WP_Error( 'cic_rel_bulk_bad', 'Organization: choose one from the list.', [ 'status' => 400 ] ) );
 	}
 	$one      = cic_rel_bulk_kinds()[ $in['kind'] ]['one'];
 	$requests = 'org' === $in['kind'] && 'listed-on' === $in['action'] ? cic_org_list_requests() : null;
