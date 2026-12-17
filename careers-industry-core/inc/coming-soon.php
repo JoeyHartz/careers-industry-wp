@@ -523,6 +523,8 @@ function cic_soon_rest_routes(): array {
 		'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)'         => 'closed',
 		'POST /ci/v1/rel/import/preview'                  => 'closed',
 		'POST /ci/v1/rel/import'                          => 'closed',
+		'POST /ci/v1/rel/bulk'                            => 'closed',
+		'POST /ci/v1/rel/untrash'                         => 'closed',
 		'GET /ci/v1/rel/people'                           => 'closed',
 		'POST /ci/v1/rel/people/(?P<key>[a-z0-9-]+)'      => 'closed',
 		'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers' => 'closed', // Public Reviewer sign-up: closed while the mode is on

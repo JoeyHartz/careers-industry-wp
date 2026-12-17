@@ -26250,7 +26250,7 @@
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_rest_routes",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes",
-   "pageHash": "99e3e70b67",
+   "pageHash": "a23a01e047",
    "summary": "The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.",
    "hasFacts": true,
    "triggers": [

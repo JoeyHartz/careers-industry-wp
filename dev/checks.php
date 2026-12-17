@@ -7663,7 +7663,7 @@ $csRestKeys = [
 	'GET /ci/v1/rel/templates', 'POST /ci/v1/rel/templates', 'POST /ci/v1/rel/templates/(?P<id>\d+)', 'DELETE /ci/v1/rel/templates/(?P<id>\d+)',
 	'POST /ci/v1/rel/templates/(?P<id>\d+)/apply', 'POST /ci/v1/rel/plans', 'GET /ci/v1/rel/export', 'GET /ci/v1/rel/saved',
 	'GET /ci/v1/rel/saved/export', 'POST /ci/v1/rel/saved/prospect', 'GET /ci/v1/rel/knowledge', 'POST /ci/v1/rel/knowledge',
-	'POST /ci/v1/rel/knowledge/(?P<id>\d+)', 'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)', 'POST /ci/v1/rel/import/preview', 'POST /ci/v1/rel/import',
+	'POST /ci/v1/rel/knowledge/(?P<id>\d+)', 'DELETE /ci/v1/rel/knowledge/(?P<id>\d+)', 'POST /ci/v1/rel/import/preview', 'POST /ci/v1/rel/import', 'POST /ci/v1/rel/bulk', 'POST /ci/v1/rel/untrash',
 	'GET /ci/v1/rel/people', 'POST /ci/v1/rel/people/(?P<key>[a-z0-9-]+)', 'POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers',
 	'GET /ci/v1/reviews/survey/(?P<sid>\d+)', 'POST /ci/v1/reviews/survey/(?P<sid>\d+)', 'GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)',
 	'GET /ci/v1/reviews/reviewer/(?P<rid>\d+)', 'PATCH /ci/v1/reviews/reviewer/(?P<rid>\d+)', 'DELETE /ci/v1/reviews/reviewer/(?P<rid>\d+)',
@@ -7714,7 +7714,7 @@ $csRestOpen = [
 ];
 if ( function_exists( 'cic_soon_rest_routes' ) ) {
 	$csRows = cic_soon_rest_routes();
-	check( 'coming soon REST: the inventory has 129 rows', 129 === count( $csRestKeys ) && 129 === count( array_unique( $csRestKeys ) ) );
+	check( 'coming soon REST: the inventory has 131 rows', 131 === count( $csRestKeys ) && 131 === count( array_unique( $csRestKeys ) ) );
 	check( 'coming soon REST: cic_soon_rest_routes() holds exactly the inventory\'s 129 rows, in its order', $csRestKeys === array_keys( $csRows ) );
 	check( 'coming soon REST: every decision is open, self or closed', [] === array_diff( array_values( $csRows ), [ 'open', 'self', 'closed' ] ) );
 	check( 'coming soon REST: the open and self rows are exactly the 32 the inventory lists', 32 === count( $csRestOpen ) && $csRestOpen === array_filter( $csRows, fn( $d ) => 'closed' !== $d ) );
