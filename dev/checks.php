@@ -2823,7 +2823,7 @@ check( 'waitlist: ordered by when each joined (a sign-up again keeps its old row
 $pm_a2 = (string) file_get_contents( "$core/accounts/perms.php" );
 check( 'permissions: a save with no overrides deletes the key, and the list reads only non-empty ones', false !== strpos( $pm_a2, "delete_user_meta( \$uid, 'cic_perm_over' );" ) && false !== strpos( $pm_a2, "'value'   => [ '', 'a:0:{}' ]," ) && false === strpos( $pm_a2, "'meta_compare' => 'EXISTS'" ) );
 $og_a2 = (string) file_get_contents( "$core/accounts/orgs.php" );
-check( 'organization: ticking Listed says why when the waiting request could not be approved', before( $og_a2, "\$res = cic_org_list_decide( \$id, true );", "cic_flash( 'warning', 'Not Listed: ' . \$res->get_error_message() );" ) );
+check( 'organization: ticking Listed says why when the waiting request could not be approved', false !== strpos( fn_body( "$core/accounts/org-public.php", 'cic_org_set_listed' ), 'return cic_org_list_decide( $oid, true );' ) && before( $og_a2, "\$listed = cic_org_set_listed( \$id,", "cic_flash( 'warning', 'Not Listed: ' . \$listed->get_error_message() );" ) );
 $em_a2 = substr( $og_a2, (int) strpos( $og_a2, "if ( empty( \$_GET['cic_empmail'] ) ) {" ), 3000 );
 check( 'work email link: opening it only asks; the button confirms and uses the link up', in_order( strpos( $em_a2, 'if ( ! cic_is_post() ) {' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t, false )" ), strpos( $em_a2, '<form method="post">' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t ) )" ), strpos( $em_a2, "\$r['status'] = 'pending';" ) ) );
 $vf_a5 = substr( $ext26, (int) strpos( $ext26, "if ( empty( \$_GET['cic_verify'] ) ) {" ), 3000 );
@@ -7663,6 +7663,55 @@ check( 'coming soon REST no-store: cic_soon_rest_no_store runs late on rest_post
 check( 'coming soon REST no-store: unchanged while the mode is off; otherwise every REST answer is Cache-Control: no-store', (bool) preg_match( '/^function cic_soon_rest_no_store\( \$response, \$server, \$request \) \{\s*if \( ! cic_soon_on\(\) \|\| ! \$response instanceof WP_HTTP_Response \) \{\s*return \$response;\s*\}\s*\$response->header\( \'Cache-Control\', \'no-store\' \);\s*return \$response;\s*\}$/', $csNs ) );
 $csJs = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
 check( 'coming soon REST: the Job board\'s list sends the REST nonce while the mode is on, and fetches as before otherwise', false !== strpos( block( $csJs, 'function loadFeed() {' ), "var h = {};\n      if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;\n      var get = function (u) { return (ACCT.soon && CI.nonce ? fetch(u, { credentials: 'same-origin', headers: h }) : fetch(u)).then(" ) );
+
+// Listed and In the Strip as shared functions (accounts/org-public.php): the edit screen and the bulk route change them the same way
+$slFile = "$core/accounts/org-public.php";
+foreach ( [ 'cic_org_set_listed', 'cic_org_set_strip' ] as $fn ) lift( $slFile, $fn );
+if ( ! function_exists( 'cic_org_list_requests' ) ) { function cic_org_list_requests(): array { return $GLOBALS['__sl_req'] ?? []; } }
+if ( ! function_exists( 'cic_org_list_blocked' ) ) { function cic_org_list_blocked( int $oid ): string { return $GLOBALS['__sl_blocked'][ $oid ] ?? ''; } }
+if ( ! function_exists( 'cic_org_list_decide' ) ) { function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) { $GLOBALS['__sl_decide'][] = [ $oid, $approve ]; return $GLOBALS['__sl_decide_ret'] ?? true; } }
+if ( ! function_exists( 'cic_bust_site_data' ) ) { function cic_bust_site_data() { $GLOBALS['__sl_bust'] = ( $GLOBALS['__sl_bust'] ?? 0 ) + 1; } }
+$slReset = function ( array $meta = [], array $req = [], array $blocked = [], $ret = true ) {
+	$GLOBALS['__meta_write']   = true;
+	$GLOBALS['__meta']         = [ 70 => $meta ];
+	$GLOBALS['__sl_req']       = $req;
+	$GLOBALS['__sl_blocked']   = $blocked;
+	$GLOBALS['__sl_decide']    = [];
+	$GLOBALS['__sl_decide_ret'] = $ret;
+	$GLOBALS['__sl_bust']      = 0;
+};
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, not Listed, no request waiting: changed, Listed now, a stale request removed, data busted once', true === $slR && (int) ( $GLOBALS['__meta'][70]['cic_org_listed'] ?? 0 ) > 0 && ! isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) && 1 === $GLOBALS['__sl_bust'] && [] === $GLOBALS['__sl_decide'] );
+$slReset( [ 'cic_org_listed' => 1234 ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, already Listed: false, the time kept, nothing busted', false === $slR && 1234 === $GLOBALS['__meta'][70]['cic_org_listed'] && 0 === $GLOBALS['__sl_bust'] );
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ], [ 70 => [ 'by' => 5, 'at' => 1 ] ], [ 70 => 'Acme isn’t published.' ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, a request waiting, not published: a cic_org_list_blocked WP_Error with cic_org_list_blocked()\'s words, nothing written, nobody told', $slR instanceof WP_Error && 'cic_org_list_blocked' === $slR->get_error_code() && 'Acme isn’t published.' === $slR->get_error_message() && ! isset( $GLOBALS['__meta'][70]['cic_org_listed'] ) && isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) && [] === $GLOBALS['__sl_decide'] && 0 === $GLOBALS['__sl_bust'] );
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ], [ 70 => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, true );
+check( 'listed: on, a request waiting, published: the request is approved through cic_org_list_decide( $oid, true ), which writes and busts', true === $slR && [ [ 70, true ] ] === $GLOBALS['__sl_decide'] && ! isset( $GLOBALS['__meta'][70]['cic_org_listed'] ) && 0 === $GLOBALS['__sl_bust'] );
+$slErr = new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+$slReset( [], [ 70 => [ 'by' => 5, 'at' => 1 ] ], [], $slErr );
+check( 'listed: cic_org_list_decide()\'s WP_Error is passed through', $slErr === cic_org_set_listed( 70, true ) );
+$slReset( [ 'cic_org_listed' => 1234, 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, false );
+check( 'listed: off, Listed: changed, Listed gone, busted once, a request left alone', true === $slR && ! isset( $GLOBALS['__meta'][70]['cic_org_listed'] ) && 1 === $GLOBALS['__sl_bust'] && isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) );
+$slReset( [ 'cic_org_list_req' => [ 'by' => 5, 'at' => 1 ] ] );
+$slR = cic_org_set_listed( 70, false );
+check( 'listed: off, not Listed: false, nothing busted, a request left alone', false === $slR && 0 === $GLOBALS['__sl_bust'] && isset( $GLOBALS['__meta'][70]['cic_org_list_req'] ) && [] === $GLOBALS['__sl_decide'] );
+$slReset();
+check( 'strip: on, not In the Strip: changed, set to 1, busted once', true === cic_org_set_strip( 70, true ) && 1 === $GLOBALS['__meta'][70]['cic_org_strip'] && 1 === $GLOBALS['__sl_bust'] );
+check( 'strip: on, already In the Strip: false, still 1, not busted again', false === cic_org_set_strip( 70, true ) && 1 === $GLOBALS['__meta'][70]['cic_org_strip'] && 1 === $GLOBALS['__sl_bust'] );
+check( 'strip: off, In the Strip: changed, gone, busted', true === cic_org_set_strip( 70, false ) && ! isset( $GLOBALS['__meta'][70]['cic_org_strip'] ) && 2 === $GLOBALS['__sl_bust'] );
+check( 'strip: off, not In the Strip: false, not busted', false === cic_org_set_strip( 70, false ) && 2 === $GLOBALS['__sl_bust'] );
+unset( $GLOBALS['__meta_write'], $GLOBALS['__sl_req'], $GLOBALS['__sl_blocked'], $GLOBALS['__sl_decide'], $GLOBALS['__sl_decide_ret'], $GLOBALS['__sl_bust'] );
+$GLOBALS['__meta'] = [];
+$slSave = fn_body( "$core/accounts/orgs.php", 'cic_org_save_public_fields' );
+check( 'edit screen: cic_org_save_public_fields sets Listed and In the Strip through the shared functions, not by hand', false !== strpos( $slSave, "\$listed = cic_org_set_listed( \$id, ! empty( \$_POST['cic_org_listed'] ) );" ) && false !== strpos( $slSave, "cic_org_set_strip( \$id, ! empty( \$_POST['cic_org_strip'] ) );" ) && false === strpos( $slSave, "'cic_org_list_req'" ) && false === strpos( $slSave, 'cic_org_list_decide(' ) && false === strpos( $slSave, "update_post_meta( \$id, 'cic_org_strip'" ) );
+check( 'edit screen: a refused Listed keeps both flashes word for word, the blocked one for cic_org_list_blocked', in_order( strpos( $slSave, "if ( is_wp_error( \$listed ) && 'cic_org_list_blocked' === \$listed->get_error_code() ) {" ), strpos( $slSave, "cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( \$id ) . ' The Member’s request is still waiting.' );" ), strpos( $slSave, '} elseif ( is_wp_error( $listed ) ) {' ), strpos( $slSave, "cic_flash( 'warning', 'Not Listed: ' . \$listed->get_error_message() );" ) ) );
+check( 'edit screen: the save still logs org_public_saved and busts the site data after Listed and In the Strip', in_order( strpos( $slSave, 'cic_org_set_listed(' ), strpos( $slSave, 'cic_org_set_strip(' ), strpos( $slSave, "cic_log( 'org_public_saved', \$id, get_the_title( \$id ) );" ), strrpos( $slSave, 'cic_bust_site_data();' ) ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

@@ -688,6 +688,52 @@ function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) {
 	return true;
 }
 
+/**
+ * Turn an organization's Listed on or off, as staff do on its edit screen or in Bulk actions. Turning it on answers a
+ * waiting request to be listed: the request is approved and the Member is emailed (cic_org_list_decide()), and that is
+ * refused while the organization isn't published. True when it changed, false when it was so already, or a WP_Error:
+ * cic_org_list_blocked (not published, the request still waits) or the one cic_org_list_decide() returned.
+ */
+function cic_org_set_listed( int $oid, bool $on ) {
+	$was = (bool) (int) get_post_meta( $oid, 'cic_org_listed', true );
+	if ( ! $on ) {
+		delete_post_meta( $oid, 'cic_org_listed' );
+		if ( $was ) {
+			cic_bust_site_data();
+		}
+		return $was;
+	}
+	$waiting = ! $was && ! empty( cic_org_list_requests()[ $oid ] );
+	if ( $waiting && cic_org_list_blocked( $oid ) ) { // not published: approving would tell the Member "listed" untruly
+		return new WP_Error( 'cic_org_list_blocked', cic_org_list_blocked( $oid ) );
+	}
+	if ( $waiting ) {
+		return cic_org_list_decide( $oid, true ); // Listed answers a waiting request: it's approved, and the Member is told
+	}
+	delete_post_meta( $oid, 'cic_org_list_req' );
+	if ( $was ) {
+		return false;
+	}
+	update_post_meta( $oid, 'cic_org_listed', time() );
+	cic_bust_site_data();
+	return true;
+}
+
+/** Put an organization In the Strip or take it out. True when that changed it. */
+function cic_org_set_strip( int $oid, bool $on ): bool {
+	$was = (bool) get_post_meta( $oid, 'cic_org_strip', true );
+	if ( $on ) {
+		update_post_meta( $oid, 'cic_org_strip', 1 );
+	} else {
+		delete_post_meta( $oid, 'cic_org_strip' );
+	}
+	if ( $was === $on ) {
+		return false;
+	}
+	cic_bust_site_data();
+	return true;
+}
+
 /** Remove a logo a Member (or staff) set: the file goes too if it's ours and no other organization uses it. */
 function cic_org_logo_remove( int $oid ): void {
 	$old = (int) get_post_meta( $oid, '_thumbnail_id', true );
