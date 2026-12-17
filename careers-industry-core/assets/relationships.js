@@ -120,8 +120,8 @@ function relClassLine(c) {
       : [['all', 'All'], ['listed', 'Listed'], ['asked', 'Asked to be listed']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]
   };
-  // the lists whose rows can be selected for Bulk actions (relationships-bulk.js); phase 2 adds contacts, and contactRow() calls pickCell() and rowActs()
-  var BULK = ['orgs'];
+  // the lists whose rows can be selected for Bulk actions (relationships-bulk.js): orgRow() and contactRow() call pickCell() and rowActs()
+  var BULK = ['orgs', 'contacts'];
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
   var EMPTY = {
     search: FULL ? 'No Organization or Contact matches that search. Check the spelling, or search by email or employer.' : 'No Organization matches that search. Check the spelling, or search by email domain or member.',
@@ -208,21 +208,26 @@ function relClassLine(c) {
       '<button type="button" class="button-link button-link-delete" data-trash="' + relEsc(kind) + '" data-id="' + i + '" data-name="' + n + '">Move to Trash' + sr + '</button></div>';
   }
 
-  /** One Contact's row. The Organization is a button that opens its panel, when it is in the list. */
+  /**
+   * One Contact's row. The Organization is a button that opens its panel, when it is in the list. On the Contacts tab
+   * (searching there included) the row can be selected for Bulk actions: pickCell() before it and rowActs() at the end
+   * of its main part.
+   */
   function contactRow(c) {
     var cls = relClassLine(c), org = '', work, chips = '';
+    var box = pickCell('contacts', c.id, c.name), acts = rowActs('contacts', c.id, c.name);
     if (c.org && S.byOrg[c.org]) org = '<button type="button" class="cic-rel__link" data-open="org" data-id="' + relEsc(c.org) + '">' + relEsc(c.orgName) + '</button>';
     else if (c.org) org = relEsc(c.orgName);
     work = c.title && org ? relEsc(c.title) + ' at ' + org : c.title ? relEsc(c.title) : org;
     (c.tags || []).forEach(function (t) { chips += '<span class="cic-rel__tag">' + relEsc(t) + '</span>'; });
     if (c.connected) chips += '<span class="cic-rel__chip is-account">Account</span>';
     else if (c.confirm) chips += '<span class="cic-rel__chip is-confirm">Account to confirm</span>';
-    return '<li class="cic-rel__row" data-kind="contacts"><div class="cic-rel__main">' +
+    return '<li class="cic-rel__row' + (box ? ' is-pick' : '') + '" data-kind="contacts">' + box + '<div class="cic-rel__main">' +
       '<div class="cic-rel__line"><button type="button" class="cic-rel__name" data-open="contact" data-id="' + relEsc(c.id) + '">' + relEsc(c.name || '(No name)') + '</button>' +
       (cls ? ' <span class="cic-rel__class">' + relEsc(cls) + '</span>' : '') + '</div>' +
       (work ? '<div class="cic-rel__sub">' + work + '</div>' : '') +
       (c.email ? '<div class="cic-rel__email">' + relEsc(c.email) + '</div>' : '') +
-      (chips ? '<div class="cic-rel__chips">' + chips + '</div>' : '') + '</div>' +
+      (chips ? '<div class="cic-rel__chips">' + chips + '</div>' : '') + acts + '</div>' +
       '<div class="cic-rel__side"><div class="cic-rel__last">' + relEsc(relSince(c.last, TODAY)) + '</div></div></li>';
   }
 

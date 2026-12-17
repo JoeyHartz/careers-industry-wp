@@ -221,7 +221,7 @@ function relFormValues(form) {
   var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'subs', 'events', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
   // an Organization's page for an Administrator without Manage relationships (its panel's full is false)
   var PLAIN = ['members', 'subs', 'events', 'details'];
-  // a record's kind as the lists (and cicRel.bulk) name them; Move to Trash is drawn on Organizations only for now
+  // a record's kind as the lists (and cicRel.bulk) name them: Move to Trash (trashBtn()) is on Organizations and Contacts
   var LIST = { org: 'orgs', contact: 'contacts' };
   var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', subs: 'Proposals', events: 'Events', details: 'Details' };
   var KP = 'admin.php?page=cic-knowledge'; // the Knowledge menu's address, from this page's own
@@ -522,7 +522,7 @@ function relFormValues(form) {
       '<p><a class="button cic-rel-p__edit"' + attr('href', d.edit) + '>Edit details</a> ' + trashBtn() + '</p>';
   }
 
-  /** An Organization's Move to Trash: a plain button, so it never submits the details form (the click asks first, see the click handler). */
+  /** An Organization's or a Contact's Move to Trash: a plain button, so it never submits the details form (the click asks first, see the click handler). */
   function trashBtn() { return '<button type="button" class="button button-delete" data-p="trash">Move to Trash</button>'; }
 
   /** The Organization select: "None" and every Organization in the index, and the Contact's own if it isn't there. */
@@ -563,7 +563,7 @@ function relFormValues(form) {
     h += '<div class="cic-rel-p__field cic-rel-p__past"><span class="cic-rel-p__label">Past organizations</span>' +
       (past ? '<ul>' + past + '</ul>' : '<span class="cic-rel-p__value">None</span>') + '</div>';
     return '<form class="cic-rel-p__form" data-form="details" novalidate>' + h +
-      formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>') + '</form>';
+      formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>' + trashBtn()) + '</form>';
   }
 
   /* ---------- Drawing ---------- */
