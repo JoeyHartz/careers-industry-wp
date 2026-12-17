@@ -7,7 +7,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 1: Organizations: bulk actions, row actions and Trash
 
 - Date: 2026-12-17
-- Pull request: pending
+- Pull request: #114
 - Status: DONE
 
 ### Shipped
@@ -63,19 +63,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `trash.php` already restores Contacts in their old status; Contacts' keep-trash is `cic_contact_keep_trash()` (unchanged).
 - The panel's trash branch takes the kind from the open record; the button is drawn only on Organization panels (`trashBtn()` in `relationships-panel.js`).
 - Spec 57's helpers (`bulk-reset`, `bulk-seed`, `bulk-org`, `bulk-trash-age`) are in `tests/e2e/mu-plugins/ci-e2e.php`; extend them for Contacts. Restart the e2e site before running spec 43 when other runs left trashed Organizations.
-
-### Resume
-
-- Branch: claude/bulk-actions-phase-1-organizations
-- Plan: docs/superpowers/plans/2026-12-17-bulk-actions-phase-1-organizations.md
-- Base: 2cf93009aee65b58a58673a25997f28431d06585
-- Pull request: none
-- Task 1: complete (2cf9300..01e0bd9, review clean)
-- Task 2: complete (01e0bd9..cdf240d, review clean)
-- Task 3: complete (cdf240d..8b35b6a, review clean, 3 minors)
-- Task 4: complete (8b35b6a..b36c024, review clean after 1 fix round)
-- Task 5: complete (8e13c05..0910524, review clean)
-- Task 6: complete (0910524..d1adec7, reviewed in the branch review)
-- Task 7: complete (bd05fb5..880eda3, docs check pass)
-- Checked at 880eda3: `php dev/checks.php` — All 4301 checks passed
-- Next: ship
