@@ -450,7 +450,7 @@
     return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + (URGENCY[t.urgency] || 'closed') + '">' + esc(t.line) + '</span>' + (t.about ? '<span class="muted">' + esc(t.about) + '</span>' : '') + '</div>' +
       '<h3><a class="link" href="' + esc(t.url) + '">' + esc(t.title) + '</a></h3></div></div>';
   }
-  function inqRow(q) { return '<div class="ac-item"><div><div class="meta"><span class="muted">' + esc(ago(q.at)) + '</span></div><h3>' + esc(q.title) + '</h3></div><div class="ac-acts"><a class="chip" href="' + esc(q.url) + '">Open</a></div></div>'; }
+  function inqRow(q) { return '<div class="ac-item"><div><div class="meta">' + (q.new ? '<span class="ac-pill pending">New</span>' : '') + '<span class="muted">' + esc(ago(q.at)) + '</span></div><h3>' + esc(q.title) + '</h3></div><div class="ac-acts"><a class="chip" href="' + esc(q.url) + '" aria-label="Open ' + esc(q.title) + '">Open</a></div></div>'; }
   function adminTab(t) {
     if (!A) return '<p class="muted">Loading the dashboard…</p>';
     var q = A.queue, adv = A.advising, ev = A.events, links = A.links;
@@ -463,7 +463,7 @@
       return sec('Waiting for <i>confirmation</i>', 'Times students requested. Confirm sends them a calendar invite; decline lets them know and frees the time.',
         adv.pending.length ? '<div class="ac-list">' + adv.pending.map(function (a) { return advRow(a, true); }).join('') + '</div>' : empty('No requests waiting.', '', '')) +
         sec('Coming <i>up</i>', 'Confirmed appointments in the next three weeks.', adv.upcoming.length ? '<div class="ac-list">' + adv.upcoming.map(function (a) { return advRow(a, false); }).join('') + '</div>' : empty('Nothing booked yet.', '', '')) +
-        sec('Recent <i>inquiries</i>', A.inquiries.month + ' in the last 30 days. Replies go by email; these open the full message.',
+        sec('Recent <i>inquiries</i>', esc(String(A.inquiries.new)) + ' not answered yet. Replies go by email; these open the full message.',
           A.inquiries.recent.length ? '<div class="ac-list">' + A.inquiries.recent.map(inqRow).join('') + '</div>' : empty('No inquiries yet.', '', '')) +
         '<p style="margin:0"><a class="link" href="' + esc(links[4][2]) + '">Advising requests and settings ' + ARR + '</a></p>';
     }
