@@ -120,6 +120,7 @@ Reads one Review Session from the database by its ID.
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_event_id`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`

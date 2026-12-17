@@ -25118,15 +25118,17 @@
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_link_ok",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_link_ok",
-   "pageHash": "62c2058a1f",
-   "summary": "Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.",
+   "pageHash": "b792c69c50",
+   "summary": "Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on the page of its own Review Event, or an Expo link on the Expo page or a page under it.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_link_kind",
     "careers-industry-core/inc/reviews/events.php#cic_rev_page",
     "careers-industry-core/inc/reviews/events.php#cic_rev_requested",
+    "careers-industry-core/inc/events/booking.php#cic_event_rev",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_session",
     "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok",
     "careers-industry-core/inc/expo/notify.php#cic_expo_page",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_check",
@@ -27590,6 +27592,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
     "careers-industry-core/inc/events/admin.php#cic_event_cancel_screen",
@@ -69791,6 +69794,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_event_id",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run",
@@ -129130,9 +129134,9 @@
   {
    "id": "coming-soon-link-ok-comment-review-event-page",
    "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
-   "hash": "62c2058a1f",
+   "hash": "b792c69c50",
    "kind": "comment-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.",
    "detail": "The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right (\"an Event's page, or a Review Event's own page\").\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).",
    "found": "Coming Soon mode phase 1 docs (2026-12-16)"

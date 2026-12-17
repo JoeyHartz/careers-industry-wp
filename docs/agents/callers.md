@@ -3804,6 +3804,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/events/booking.php#cic_event_rev`
 
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+- `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_event_apply`
 - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
@@ -9833,6 +9834,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/sessions.php#cic_rev_session`
 
+- `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_event_id`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`

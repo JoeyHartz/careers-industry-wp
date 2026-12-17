@@ -228,14 +228,16 @@ Sends the coming-soon page in place of the page asked for, with the headers that
 - Id: `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - Page: `/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_link_ok` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/coming-soon.mdx`)
 
-Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.
+Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on the page of its own Review Event, or an Expo link on the Expo page or a page under it.
 
 - Calls:
   - `careers-industry-core/inc/coming-soon.php#cic_soon_link_kind`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_page`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_requested`
+  - `careers-industry-core/inc/events/booking.php#cic_event_rev`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer`
+  - `careers-industry-core/inc/reviews/sessions.php#cic_rev_session`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_check`
@@ -249,14 +251,6 @@ Says whether the request is a private link that checks out, on its own kind of p
   - request `r, t, survey, w, sig, rep, panel, do, optout`: the names `cic_soon_link_kind` asks for; a value that isn't a string fails the link
 - Assumes:
   - Runs on `template_redirect`, after WordPress has worked out the page asked for.
-
-Known quirks:
-
-- **comment-mismatch, open** (`coming-soon-link-ok-comment-review-event-page`, found Coming Soon mode phase 1 docs (2026-12-16)): The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.
-
-  The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right ("an Event's page, or a Review Event's own page").
-
-  Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).
 
 ## `cic_soon_gate`
 

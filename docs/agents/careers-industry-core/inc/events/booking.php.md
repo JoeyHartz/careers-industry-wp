@@ -62,6 +62,7 @@ Finds an Event's Review Event: its row, with its settings read, or `null` when i
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_uid`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`
   - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`

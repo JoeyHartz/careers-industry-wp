@@ -5442,9 +5442,9 @@
  {
   "id": "coming-soon-link-ok-comment-review-event-page",
   "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
-  "hash": "62c2058a1f",
+  "hash": "b792c69c50",
   "kind": "comment-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.",
   "detail": "The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right (\"an Event's page, or a Review Event's own page\").\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).",
   "found": "Coming Soon mode phase 1 docs (2026-12-16)"
