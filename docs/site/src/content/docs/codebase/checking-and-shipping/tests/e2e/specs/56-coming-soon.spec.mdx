@@ -1,6 +1,6 @@
 ---
 title: 56-coming-soon.spec.js
-description: The end-to-end tests of Coming Soon mode's page gate. The coming-soon page in place of the site, the pages that stay open, where sign-in lands, an account waiting for approval, private links on their own pages, email links, and WCAG 2 AA in light and dark mode.
+description: The end-to-end tests of Coming Soon mode. The coming-soon page in place of the site, the pages that stay open, where sign-in lands, an account waiting for approval, private links on their own pages, email links, WCAG 2 AA in light and dark mode, and the data gate on the REST API, feeds, embeds, the sitemap and oEmbed.
 source: tests/e2e/specs/56-coming-soon.spec.js
 ---
 
@@ -12,12 +12,12 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [Coming Soon mode](/domain-words/#coming-soon-mode)'s first phase, the page gate, added on 16 December 2026. While the mode is on, only Approved accounts, Administrators and Editors use the site, and everyone else gets the coming-soon page. The tests turn the mode on through a helper <Term k="route">route</Term> and check what each kind of person gets on each kind of page. The file's first comment says so. It has nine tests.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [Coming Soon mode](/domain-words/#coming-soon-mode), added on 16 December 2026: the page gate (the first nine tests) and the data gate (a `data gate` group of fourteen more). While the mode is on, only Approved accounts, Administrators and Editors use the site, and everyone else gets the coming-soon page. The tests turn the mode on through a helper <Term k="route">route</Term> and check what each kind of person gets on each kind of page. The file's first comment says so.
 
 ## Where it fits
 
-- The gate and the page are in [`coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/) in the <Term k="plugin">plugin</Term>. Where sign-in lands is decided there too, and on the Sign In page by [`signinTo`](/codebase/careers-industry/assets/js/account/sign-in/#fn-signinTo) and [`localUrl`](/codebase/careers-industry/assets/js/account/sign-in/#fn-localUrl).
-- The test site's helper plugin, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/), adds the two routes this spec uses: `soon` turns the mode on or off, and `soon-pending` makes the account `soonpend`, waiting for approval and not set up. It also uses routes other specs use: `limits`, `event`, `rev-seed`, `rev-reviewer`, `rev-approve`, `rev-status`, `expo-seed`, `expo-surveys` and `contact-delete-user`.
+- The gate and the page are in [`coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/) in the <Term k="plugin">plugin</Term>, with the data gate ([`cic_soon_rest_gate`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_gate)) and its table of routes ([`cic_soon_rest_routes`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes)). Where sign-in lands is decided there too, and on the Sign In page by [`signinTo`](/codebase/careers-industry/assets/js/account/sign-in/#fn-signinTo) and [`localUrl`](/codebase/careers-industry/assets/js/account/sign-in/#fn-localUrl).
+- The test site's helper plugin, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/), adds the routes this spec uses: `soon` turns the mode on or off, `soon-pending` makes the account `soonpend`, waiting for approval and not set up, and `soon-routes` lists every route under `ci/` with no decision in the data gate's table, and every decision with no route. It also opens its own `ci-e2e/v1` routes through the filter `cic_soon_rest_rule` so the helpers work with the mode on, registers the probe route `ci-e2e-probe/v1/new` (a route with no decision, in a namespace the filter doesn't open), and drops WordPress's no-cache headers from a REST request that sends `X-CI-No-Nocache`. It also uses routes other specs use: `limits`, `event`, `rev-seed`, `rev-reviewer`, `rev-approve`, `rev-status`, `expo-seed`, `expo-surveys` and `contact-delete-user`.
 - [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) turns the mode off before every run, in case a run of this spec stopped halfway.
 - `student`, `editor` and `admin` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
 - In CI it runs in shard 6, after every other spec there: it leaves a withdrawn Reviewer on Portfolio Review Night and a new current [Expo](/domain-words/#expo), which [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) and the Expo specs would otherwise meet.
@@ -53,6 +53,22 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
 **Mode on: a Review Event's page, where Reviewers sign up, gets the coming-soon page.** Without a link, the Review Event's page is the coming-soon page, with no Reviewer sign-up form.
 
 **Mode on: an email link with a bad token gets its handler's own answer on the home page, and the coming-soon page anywhere else.** `/?cic_verify=1&t=bad` is sent on (302) to Sign In with `m=link-expired` by the email confirmation's own handler, and the browser lands there. `/?p=1&cic_verify=1&t=x`, the home path asking for a post by its ID, and `/sign-in/?cic_verify=1&t=bad` get the coming-soon page. `/?cic_adv=confirm&r=1&s=x`, an advising link that WordPress reads as a search, still reaches the advising handler, which answers 403 "Link not valid", not the coming-soon page.
+
+**Data gate, signed out: the site's data, WordPress's own routes, `OPTIONS` and a batch are refused.** With the mode on, `/wp-json/ci/v1/events`, `/jobs`, `/wp-json/wp/v2/pages`, `/wp-json/`, `/wp-json/ci/v1`, `?rest_route=/ci/v1/events` and the oEmbed route, `OPTIONS` on `/ci/v1/me`, and a `/batch/v1` call with two requests each pass [`isRefused`](#fn-isRefused): 401, `cic_coming_soon`, "This site isn’t open yet.", `no-store` and nothing of the test Event.
+
+**Data gate, signed out: the open routes answer as themselves.** A wrong password at `auth/signin` gets sign-in's own 4xx. The Expo survey link answers 200 with its signature and its own error with a bad one. The Reviewer link answers 200 with its token and 401 `cic_rev_forbidden` with a wrong one.
+
+**Data gate: a new route starts closed.** `ci-e2e-probe/v1/new` is refused with the mode on and answers `{ ok: true }` with it off.
+
+**Data gate: every route under `ci/` has a decision, and every decision a route.** The test site's `soon-routes` answers `{ undecided: [], stale: [] }`. A new route fails this test until it has a row in [`cic_soon_rest_routes`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes).
+
+**Data gate: the account waiting for approval reads its own account, and nothing else.** `soonpend`, signed in through `wp-login.php` and with the REST nonce, reads `/ci/v1/me` (200) and is refused `/events` and `POST /me/profile`.
+
+**Data gate: an Approved student reads the site's data with the REST nonce, and the Job board loads its list.** `/events` is 200 with the nonce and refused without it (a cookie alone is signed out to WordPress). The Jobs list answers `no-store` and not `public`, also with the test site's `X-CI-No-Nocache` header, which turns WordPress's own no-cache headers off. On `/jobs/` the feed status is `live` and the list has a job card.
+
+**Data gate: the sign-in and link flows with the mode on.** A partner signs up (`auth/join`), confirms their email, sets up two-step verification by email (`auth/setup`, `auth/setup/confirm`) and is sent to their account page, where `/me` says `pending` and `/events` is refused. An invitation's link opens Create an Account as itself, `auth/invite` answers it and `auth/join` accepts it. A student signing in from the coming-soon page lands on the home page, and their account page and the Job board load. A Reviewer's link in a signed-out browser draws the Reviewer's sign-up and times. A Session Survey link draws its questions and its answers are taken.
+
+**Data gate: feeds, embeds, the sitemap, the Event calendar file and oEmbed.** Signed out with the mode on, `/feed/`, `/comments/feed/`, `?feed=rss2`, `/sign-in/feed/`, `/sign-in/embed/`, `/wp-sitemap.xml` and the test Event's `?ics=1` pass [`isSoonResponse`](#fn-isSoonResponse) and carry none of `<rss`, `<feed`, `<urlset`, `<sitemapindex` or `BEGIN:VCALENDAR`. `robots.txt` has no `Sitemap:` line, Sign In's head has no oEmbed link, and `/site-calendar.ics` is still the calendar. With the mode off, `/feed/` and the sitemap are XML again, `/sign-in/embed/` isn't the coming-soon page, `/ci/v1/events` answers 200 and the Jobs list keeps its `public` cache header.
 
 ## Functions
 
@@ -110,6 +126,26 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
 **If you changed this.** It is the check of the page's promise: nothing of the page asked for, and nothing a cache or search engine keeps.
 
 **Related.** Used throughout the tests, beside [`isSoonPage`](#fn-isSoonPage).
+</Function>
+
+<Function file="tests/e2e/specs/56-coming-soon.spec.js" name="isRefused" hash="a1f70c38d2">
+<Summary>Checks that an answer from the REST API is the data gate's refusal: 401, no cache, the gate's error and nothing of the test Event.</Summary>
+
+**When it runs.** In the `data gate` tests, on answers fetched without a browser.
+
+**What goes in / what comes out.** `r`, an answer, and `what`, a label shown with a failure. Nothing comes back. It is defined inside the `data gate` group.
+
+<Walkthrough file="tests/e2e/specs/56-coming-soon.spec.js" name="isRefused">
+  <Step lines="1">An async function with its two arguments.</Step>
+  <Step lines="2">The <Term k="status-code">status code</Term> is 401.</Step>
+  <Step lines="3">`Cache-Control` has `no-store`.</Step>
+  <Step lines="4-6">The body reads as JSON and equals the gate's refusal, `REFUSED`: the code `cic_coming_soon`, the message "This site isn’t open yet." and status 401. The body doesn't hold the test Event's title.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the check of the data gate's promise: nothing of the site's data in the answer, and nothing a cache keeps. Phase 1's page gate has its own, [`isSoonResponse`](#fn-isSoonResponse).
+
+**Related.** Used by the `data gate` tests, beside [`isSoonResponse`](#fn-isSoonResponse).
 </Function>
 
 <Function file="tests/e2e/specs/56-coming-soon.spec.js" name="isSoonPage" hash="4333e61cad">

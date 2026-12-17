@@ -3343,6 +3343,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
 - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
 - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+- `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
+- `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
 
 ## `careers-industry-core/inc/coming-soon.php#cic_soon_link_kind`
 
@@ -3359,6 +3361,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
 - `careers-industry-core/inc/coming-soon.php#cic_soon_front_data`
 - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+- `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
+- `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
+- `careers-industry-core/inc/coming-soon.php#cic_soon_rest_no_store`
 
 ## `careers-industry-core/inc/coming-soon.php#cic_soon_other_query`
 
@@ -3371,6 +3376,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 
 - `careers-industry-core/inc/coming-soon.php#cic_soon_gate`
+
+## `careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes`
+
+- `careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule`
+
+## `careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule`
+
+- `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate`
 
 ## `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 

@@ -580,7 +580,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `request`: `careers-industry-core/inc/events/routes.php#cic_event_route_vars` (priority 11; its `route` is stored in `$GLOBALS['cic_event_route']` when not null)
 - `request`: `careers-industry-core/inc/pathway-pages.php#cic_pp_base` (this file's anonymous function)
 - `request`: `careers-industry-core/inc/reviews/events.php#cic_rev_page` (the closure in this file that serves a real page under the Reviews page instead of a Review Event address)
+- `rest_post_dispatch`: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_no_store` (priority 999, 3 arguments)
 - `rest_pre_dispatch`: `careers-industry-core/inc/accounts/actas.php#cic_acting_admin` (the closure in this file that refuses seven `ci/v1` routes while acting)
+- `rest_pre_dispatch`: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_gate` (priority 0, 3 arguments)
 - `rest_pre_insert_ci_event`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (the status a REST save asks for (from a hook in `lifecycle.php`))
 - `rest_pre_insert_ci_event`: `careers-industry-core/inc/events/lifecycle.php#cic_event_rest_status` (from a hook in `lifecycle.php`)
 - `rest_pre_insert_page`: `careers-industry/inc/snippet.php#ci_snippet` (this file's anonymous function (priority 10, 2 arguments), for an existing page saved through the REST API as `publish` or `future` when the request carries no `_ci_snippet`)
@@ -881,6 +883,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `updated_user_meta`: `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed` (three arguments)
 - `updated_user_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
 - `user_register`: `careers-industry-core/inc/accounts/signin.php#cic_netid_analytics` (through a closure in this file, right after it logs `account_created`)
+- `wp`: `careers-industry-core/inc/coming-soon.php#cic_soon_no_oembed_discovery`
 - `wp`: `careers-industry/inc/convert-admin.php#ci_conv_can` (the Preview's anonymous function, priority 1)
 - `wp`: `careers-industry/inc/convert-admin.php#ci_conv_preview_request` (this file's anonymous function, priority 1)
 - `wp`: `careers-industry/inc/convert.php#ci_conv_page` (the Preview: an anonymous function in `convert-admin.php`, priority 1)
@@ -1956,6 +1959,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_link_kind` (the `coming soon` checks)
 - `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_other_query` (the `coming soon other query` checks)
 - `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_page_html` (the `coming soon` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes` (the `coming soon REST` checks)
+- `dev/checks.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_rule` (the `coming soon REST rule` checks)
 - `dev/checks.php`: `careers-industry-core/inc/contact.php#cic_inquiry_confirm_fill` (the `inquiry confirmation` checks, which lift it and run it with made-up names)
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_block` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_clean`
@@ -2392,6 +2397,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/accounts/core.php#cic_profile` (its test-only REST routes)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/accounts/core.php#cic_user_kind` (its test-only REST routes)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/accounts/core.php#cic_user_status` (its test-only REST routes)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/coming-soon.php#cic_soon_rest_routes` (`GET ci-e2e/v1/soon-routes`, which spec 56 calls)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (its test-only REST routes)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/events.php#cic_ev_tz` (its test-only REST routes)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/events.php#cic_events_for_site` (its test-only REST routes for the cached list)
@@ -3232,6 +3238,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/55-trends.spec.js`: `tests/e2e/specs/55-trends.spec.js#tiles`
 - `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#ciKeys`
 - `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#esc` (inside the signed-out test)
+- `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#isRefused` (the `data gate` tests)
 - `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#isSoonPage`
 - `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#isSoonResponse`
 - `tests/e2e/specs/56-coming-soon.spec.js`: `tests/e2e/specs/56-coming-soon.spec.js#noSiteData`

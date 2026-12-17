@@ -17,6 +17,7 @@ This is the first part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e
 - **The fixtures folder.** A <Term k="constant">constant</Term> naming the folder of made-up data.
 - **A stand-in personal API key.** A constant that lets Erasure delete from PostHog while a test wants it to.
 - **Three switches.** Small changes to how the site behaves, so the tests can work without fighting it.
+- **Two filters for Coming Soon mode's data gate.** One opens the test site's own routes to the gate; one lets a request turn WordPress's no-cache headers off.
 - **Four <Term k="query">query</Term> <Term k="filter">filters</Term>.** One keeps the [Expo](/domain-words/#expo)'s public data fresh after a test changes it directly. Three make a chosen write to the <Term k="database">database</Term> fail, so a test can check that the <Term k="plugin">plugin</Term> copes.
 
 None of this has a name, so none of it has an entry of its own. Each piece is explained below in the order it appears.
@@ -63,6 +64,13 @@ WordPress's sign-in page, `wp-login.php`, puts the cursor in the username box an
 ### A home address in a folder: `X-CI-Home-Folder`
 
 Some real sites live in a folder, like `https://example.edu/careers/`, and the plugin must make its addresses work there too. When a request sends the header `X-CI-Home-Folder` with a short name (lowercase letters, digits and hyphens, at most 40), the file adds a function to the filter `option_home`. For that one request, the home address reads as the real one with `/` and the name added. The option itself is never changed, so the next request sees the site as it was. The web server already sends every address it doesn't know to WordPress, so `/<name>/events/` arrives. Spec `33-site-events` uses it.
+
+## Two filters for Coming Soon mode
+
+While [Coming Soon mode](/domain-words/#coming-soon-mode) is on, the plugin's data gate ([`cic_soon_rest_gate`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_gate)) refuses every REST route that its table doesn't list. Two filters keep the test site working and let a test see what the site itself sends.
+
+- **The test routes stay open.** A function on the plugin's filter `cic_soon_rest_rule` (two arguments: the decision and the request) answers `open` for every route that starts with `/ci-e2e/v1/`, and leaves every other decision as it was. Without it, a spec could not turn the mode off again once it was on. The probe route `ci-e2e-probe/v1/new` (see [the partners and Pathways routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)) is in another namespace on purpose, so it has no decision and is refused while the mode is on.
+- **No WordPress no-cache headers on request: `X-CI-No-Nocache`.** WordPress adds its own no-cache headers to a signed-in REST request, which would hide whether the plugin's own `Cache-Control: no-store` ([`cic_soon_rest_no_store`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_no_store)) is there. When a request sends the header `X-CI-No-Nocache` with any value, a function on the filter `rest_send_nocache_headers` (priority 99) answers `false`, so WordPress sends none, as on a host that turns them off. Without the header, WordPress's own answer is left alone.
 
 ## The query filters
 

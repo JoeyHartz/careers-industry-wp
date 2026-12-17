@@ -14,7 +14,7 @@ This page covers what every change needs: the layout, the design system, persona
 | [pathways.md](developing/pathways.md) | Pathways, the Site Content › Pathways screen, Pathway and Industry pages, Career Interests |
 | [jobs.md](developing/jobs.md) | Jobs stored from the feed (Jobs › Active and Closed); Jobs › Application tracking; Jobs › Trends; pay on submitted jobs |
 | [analytics.md](developing/analytics.md) | PostHog analytics |
-| [coming-soon.md](developing/coming-soon.md) | Coming Soon mode: the setting, who is let in, the page gate and what stays open, what the open pages' `window.CI` keeps, the coming-soon page, where sign-in lands |
+| [coming-soon.md](developing/coming-soon.md) | Coming Soon mode: the setting, who is let in, the page gate and what stays open, what the open pages' `window.CI` keeps, the coming-soon page, where sign-in lands, the data gate (the REST route table, feeds, embeds, the sitemap) |
 | [admin-look.md](developing/admin-look.md) | The look of the staff screens: the admin design system, light and dark mode, the admin color scheme |
 | [copy-migration.md](developing/copy-migration.md) | The copy migration |
 | [audit-fixes.md](developing/audit-fixes.md) | Behaviour the November 2026 audit fixes changed |

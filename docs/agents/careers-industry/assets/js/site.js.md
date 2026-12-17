@@ -1466,8 +1466,10 @@ Asks for the job feed once per page, and gives up after 12 seconds.
 - Reads:
   - global `CI.rest`
   - global `CI.feedRaw`: only without the plugin's REST API
+  - global `CI.nonce`: sent as `X-WP-Nonce` while Coming Soon mode is on
+  - global `CI.acct.soon`: through `ACCT.soon`: whether Coming Soon mode is on
 - Sends:
-  - http `GET /ci/v1/jobs`: the site's own copy of the job feed; the raw feed address when there is no REST API
+  - http `GET /ci/v1/jobs`: the site's own copy of the job feed (with the REST nonce and cookie only while Coming Soon mode is on); the raw feed address when there is no REST API
 - Assumes:
   - It runs once per page (`feedStarted`).
 
@@ -1524,7 +1526,7 @@ Fetches an address and reads its answer as JSON, failing on an error status.
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
 - Sends:
-  - http `the address it is given`: `fetch`; rejects on a status that is not OK
+  - http `the address it is given`: `fetch`; with `credentials: 'same-origin'` and `X-WP-Nonce` while Coming Soon mode is on and there is a nonce; rejects on a status that is not OK
 
 ## `window.CI_SITE.centralTs`
 
