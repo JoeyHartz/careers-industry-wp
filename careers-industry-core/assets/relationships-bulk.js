@@ -160,9 +160,10 @@ function relBulkConfirm(kind, n, name) {
   /**
    * Shows the second select for the chosen action's field ('tag', 'org'), labelled Tag or Organization, with its options
    * from relBulkOptions() and the index, keeping the value chosen when the same field still offers it (the index reloads
-   * after every Apply); hides and empties it for an action without one.
+   * after every Apply); hides and empties it for an action without one. keep ({ field, value }) is the value the second
+   * select had before sync() drew the bar again, which emptied it.
    */
-  function field() {
+  function field(keep) {
     var wrap = $('.cic-rel__bulk-val', barEl), act = $('#cic-rel-bulk-action', barEl);
     if (!wrap || !act) return;
     var m = entry(act.value), f = m && m[3] ? m[3] : '', sel = $('#cic-rel-bulk-value', wrap);
@@ -173,7 +174,7 @@ function relBulkConfirm(kind, n, name) {
       sel.removeAttribute('data-field');
       return;
     }
-    var was = sel.getAttribute('data-field') === f ? sel.value : '', opts = relBulkOptions(f, R.data);
+    var had = keep || { field: sel.getAttribute('data-field'), value: sel.value }, was = had.field === f ? had.value : '', opts = relBulkOptions(f, R.data);
     var html = opts.map(function (o) { return '<option value="' + relEsc(o[0]) + '">' + relEsc(o[1]) + '</option>'; }).join('');
     if ($('label', wrap).textContent !== FIELDS[f]) $('label', wrap).textContent = FIELDS[f];
     if (sel.cicOpts !== html) { sel.innerHTML = html; sel.cicOpts = html; } // the browser writes the options back its own way, so compare with what was drawn
@@ -227,7 +228,8 @@ function relBulkConfirm(kind, n, name) {
    * bar), the ids of the rows drawn and the ids of every record matching. A picked record that no longer matches (its
    * panel moved it out of the segment, say) leaves the selection, so Apply never reaches a row the list doesn't show.
    * The bar is drawn when the kind (or, for Contacts, whether there are Tags to offer: drawKey()) differs from the last
-   * draw, and fresh after a list with no bar; then the second select is filled again from the index just loaded (field()).
+   * draw; drawn again for the same kind, it keeps the action and the second select's value chosen when they are still
+   * offered. Then the second select is filled again from the index just loaded (field()).
    */
   function sync(kind, drawn, match) {
     B.kind = relBulkKind(kind) ? kind : '';
@@ -238,15 +240,18 @@ function relBulkConfirm(kind, n, name) {
       B.match.forEach(function (id) { still[id] = true; });
       pick(B.kind, picked(B.kind).filter(function (id) { return !still[id]; }), false);
     }
-    if (!B.kind) B.drew = ''; // a list with no bar (To link): the bar is drawn fresh when one comes back
+    var keep = null;
     if (B.kind && B.drew !== drawKey(B.kind)) {
-      var chose = B.drew.split(':')[0] === B.kind ? ($('#cic-rel-bulk-action', barEl) || {}).value || '' : '';
+      // Tags came or went: the action and the second select's value chosen stay when they are still offered
+      var same = B.drew.split(':')[0] === B.kind, act = $('#cic-rel-bulk-action', barEl), val = $('#cic-rel-bulk-value', barEl);
+      var chose = same && act ? act.value : '';
+      keep = same && val ? { field: val.getAttribute('data-field'), value: val.value } : null;
       barEl.innerHTML = bar(B.kind);
       B.drew = drawKey(B.kind);
-      var act = $('#cic-rel-bulk-action', barEl);
-      if (chose && $$('option', act).some(function (o) { return o.value === chose; })) act.value = chose; // Tags came or went: the action chosen stays when it is still offered
+      act = $('#cic-rel-bulk-action', barEl);
+      if (chose && $$('option', act).some(function (o) { return o.value === chose; })) act.value = chose;
     }
-    if (B.kind) field();
+    if (B.kind) field(keep);
     update();
   }
 
