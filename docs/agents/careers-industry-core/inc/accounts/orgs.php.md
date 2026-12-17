@@ -204,9 +204,11 @@ Lists the accounts that belong to an Organization, by name.
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/trash.php#cic_org_trash_refusal`
 - Reads:
   - user-meta `cic_org`: the accounts whose `cic_org` is this ID, at most 500, by display name
 - Assumes:
@@ -359,13 +361,14 @@ Saves what `cic_org_public_fields` showed: the details, the Partnership level, L
 
 - Runs when:
   - hook `save_post_ci_org`: after the nonce `cic_org_save` and `manage_options` are checked
+  - test `dev/checks.php`: the `edit screen:` checks that Listed and In the Strip go through `cic_org_set_listed` and `cic_org_set_strip` and the two warnings keep their words
 - Calls:
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_save_details`
   - `careers-industry-core/inc/helpers.php#cic_flash`
-  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked`
-  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
@@ -373,14 +376,14 @@ Saves what `cic_org_public_fields` showed: the details, the Partnership level, L
   - request `cic_pub`: site, loc, summary, focus, industries[], majors[]
   - request `cic_org_level, cic_org_listed, cic_org_strip, cic_org_ticks`
   - post `ci_industry`: the published IDs, so only those can be saved
-  - post-meta `cic_org_listed`
-  - post-meta `cic_org_list_req`: on every organization, through `cic_org_list_requests`
+  - post-meta `cic_org_listed`: through `cic_org_set_listed`
+  - post-meta `cic_org_list_req`: on every organization, through `cic_org_set_listed` and `cic_org_list_requests`
 - Writes:
   - post-meta `cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors`: through `cic_org_save_details`; a website with an error is left as it was
   - post-meta `cic_org_level`: set for an employer with a known level, deleted otherwise
-  - post-meta `cic_org_listed`: deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)
-  - post-meta `cic_org_list_req`: deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one
-  - post-meta `cic_org_strip`: 1, or deleted
+  - post-meta `cic_org_listed`: through `cic_org_set_listed`: deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)
+  - post-meta `cic_org_list_req`: through `cic_org_set_listed`: deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one
+  - post-meta `cic_org_strip`: through `cic_org_set_strip`: 1, or deleted
   - post-meta `cic_org_ticks`: the known ticks, or deleted when none
   - transient `cic_flash_<user id>`: through `cic_flash`: "Website not saved: …", or "Not Listed: …" when the request can't be approved (not published, or `cic_org_list_decide` failed)
   - transient `cic_site_data`: deleted, through `cic_bust_site_data`
@@ -392,6 +395,7 @@ Saves what `cic_org_public_fields` showed: the details, the Partnership level, L
   - The caller has checked the nonce and that the person is staff.
   - When `cic_org_list_decide` hands back an error (busy, or the request has gone), staff see "Not Listed: " and its message, and the box stays unticked.
   - `cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with "Lots of requests right now…".
+  - `cic_org_set_listed` and `cic_org_set_strip` may also bust the site data; the bust at the end runs anyway.
 
 ## `cic_emp_req`
 

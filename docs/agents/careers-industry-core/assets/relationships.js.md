@@ -6,7 +6,7 @@ The Organizations list, and the other tabs of Partners, the Knowledge menu and J
 
 Page: `/codebase/careers-industry-core/assets/relationships-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Documented: 29. With facts: 29.
+Documented: 33. With facts: 33.
 
 ## `relEsc`
 
@@ -18,6 +18,8 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
 - Runs when:
   - test `dev/checks.php`: lifted with js_fn_src() and run with js_run() by the rel page checks
 - Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#bar`
+  - `careers-industry-core/assets/relationships-bulk.js#notice`
   - `careers-industry-core/assets/relationships-knowledge.js#field`
   - `careers-industry-core/assets/relationships-knowledge.js#frame`
   - `careers-industry-core/assets/relationships-knowledge.js#links`
@@ -58,7 +60,9 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - `careers-industry-core/assets/relationships.js#drawBars`
   - `careers-industry-core/assets/relationships.js#drawBars.opt`
   - `careers-industry-core/assets/relationships.js#orgRow`
+  - `careers-industry-core/assets/relationships.js#pickCell`
   - `careers-industry-core/assets/relationships.js#render`
+  - `careers-industry-core/assets/relationships.js#rowActs`
   - `careers-industry-core/assets/relationships.js#rows`
 
 ## `relMatch`
@@ -225,6 +229,8 @@ Writes a Contact's class line: "GD ’19" or "ID ’05" with a degree, "Class of
 Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands back its answer, or fails with the route's message, status and data.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#run`
+  - `careers-industry-core/assets/relationships-bulk.js#undo`
   - `careers-industry-core/assets/relationships-knowledge.js#load`
   - `careers-industry-core/assets/relationships-knowledge.js#remove`
   - `careers-industry-core/assets/relationships-knowledge.js#save`
@@ -305,15 +311,61 @@ Gives a list's records that pass its filters: the type for Organizations, the ta
 - Id: `careers-industry-core/assets/relationships.js#orgRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and "90+ days quiet" (with Manage relationships), how it shows on the site, and on the right its counts and last touchpoint.
+Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and "90+ days quiet" (with Manage relationships), how it shows on the site, and on the right its counts and last touchpoint. On the Organizations tab it also has a checkbox for Bulk actions and the row actions "Open | Move to Trash".
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#relEsc`
   - `careers-industry-core/assets/relationships.js#relQuiet`
   - `careers-industry-core/assets/relationships.js#relOrgCounts`
   - `careers-industry-core/assets/relationships.js#relSince`
+  - `careers-industry-core/assets/relationships.js#pickCell`
+  - `careers-industry-core/assets/relationships.js#rowActs`
 - Called by:
   - `careers-industry-core/assets/relationships.js#rows`
+
+## `bulkOn`
+
+- Id: `careers-industry-core/assets/relationships.js#bulkOn`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-bulkOn` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+Says whether a list's rows get a checkbox and row actions for Bulk actions: its tab is open and it is one of the lists with Bulk actions.
+
+- Called by:
+  - `careers-industry-core/assets/relationships.js#pickCell`
+  - `careers-industry-core/assets/relationships.js#rowActs`
+- Reads:
+  - global `window.cicRel.bulk`: set by relationships-bulk.js
+
+## `pickCell`
+
+- Id: `careers-industry-core/assets/relationships.js#pickCell`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-pickCell` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+The checkbox before a row, for Bulk actions, with a label only screen readers read: "Select" and the record's name.
+
+- Runs when:
+  - test `dev/checks.php`: the `rel bulk` checks of the row markup
+- Calls:
+  - `careers-industry-core/assets/relationships.js#bulkOn`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships-bulk.js#isPicked`
+- Called by:
+  - `careers-industry-core/assets/relationships.js#orgRow`
+
+## `rowActs`
+
+- Id: `careers-industry-core/assets/relationships.js#rowActs`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-rowActs` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+The row actions under a row's name: "Open | Move to Trash", each with the record's name for screen readers.
+
+- Runs when:
+  - test `dev/checks.php`: the `rel bulk` checks of the row markup
+- Calls:
+  - `careers-industry-core/assets/relationships.js#bulkOn`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+- Called by:
+  - `careers-industry-core/assets/relationships.js#orgRow`
 
 ## `contactRow`
 
@@ -389,16 +441,28 @@ Updates the segment and type buttons: each segment's count, which one is pressed
 - Writes:
   - dom `[data-seg] and [data-type] aria-pressed, button-primary and counts; #cic-rel-bars.is-idle`
 
+## `ids`
+
+- Id: `careers-industry-core/assets/relationships.js#ids`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-ids` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+The IDs of a list of records, in the same order.
+
+- Called by:
+  - `careers-industry-core/assets/relationships.js#render`
+- Facts: checked, nothing to record.
+
 ## `render`
 
 - Id: `careers-industry-core/assets/relationships.js#render`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-render` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's "To link" segment it hands to `cicRel.people.show()`.
+Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's "To link" segment it hands to `cicRel.people.show()`. Then it tells the Bulk actions script which rows it drew and which match.
 
 - Runs when:
   - timer `150 ms after the last key in #cic-rel-q`
   - js-event `click on a segment, a type or Show … more; change of the tag or class year select`
+  - call `careers-industry-core/assets/relationships-bulk.js`: `cicRel.render()` when the index loaded before the Bulk actions script ran
 - Calls:
   - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#syncBars`
@@ -407,11 +471,13 @@ Draws the count line and the list from the state: the matches of a search across
   - `careers-industry-core/assets/relationships.js#inSeg`
   - `careers-industry-core/assets/relationships.js#rows`
   - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships.js#ids`
+  - `careers-industry-core/assets/relationships-bulk.js#sync`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.load`
   - `careers-industry-core/assets/relationships.js#showTab`
 - Writes:
-  - dom `#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)`
+  - dom `#cic-rel-count text (role=status, announced; set only when the words change) and #cic-rel-list (not announced)`
 
 ## `showTab`
 
@@ -467,6 +533,7 @@ Asks the site for every Organization and Contact, keeps them (also as `cicRel.da
   - `careers-industry-core/assets/relationships.js#render`
   - `careers-industry-core/assets/relationships.js#relEsc`
   - `careers-industry-core/assets/relationships-panel.js#redraw`
+  - `careers-industry-core/assets/relationships-bulk.js#sync`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.refresh`
 - Writes:
@@ -485,6 +552,8 @@ Loads the lists again and redraws them, keeping the search, segment, filters, ro
 - Calls:
   - `careers-industry-core/assets/relationships.js#R.load`
 - Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#run`
+  - `careers-industry-core/assets/relationships-bulk.js#undo`
   - `careers-industry-core/assets/relationships-panel.js#contact`
   - `careers-industry-core/assets/relationships-panel.js#details~2`
   - `careers-industry-core/assets/relationships-panel.js#log~2`

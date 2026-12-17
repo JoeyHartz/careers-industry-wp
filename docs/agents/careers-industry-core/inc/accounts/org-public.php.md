@@ -6,7 +6,7 @@ The site's Employers and Community pages show the Organizations the program work
 
 Page: `/codebase/careers-industry-core/inc/accounts/org-public/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
 
-Documented: 26. With facts: 26.
+Documented: 28. With facts: 28.
 
 ## `cic_org_clean_details`
 
@@ -178,6 +178,7 @@ Gathers everything the public pages and the Member's form know about one organiz
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_front`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
@@ -359,7 +360,9 @@ Lists the organizations with a request to be Listed waiting, oldest request firs
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_queue`
   - `careers-industry-core/inc/accounts/admin.php#cic_pending_count`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
-  - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
 - Reads:
   - post `ci_org`: up to 200 with the meta `cic_org_list_req`, any status
   - post-meta `cic_org_list_req`
@@ -413,8 +416,10 @@ Says why a request to be Listed can't be approved yet, or gives an empty string 
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_queue_listing`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
 - Reads:
   - post `ci_org`: its status, and its title when it is not `publish`
 
@@ -545,7 +550,7 @@ Staff approve or decline a waiting request to be Listed. Approving lists the org
   - `careers-industry-core/inc/accounts/signin.php#cic_account_url`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
-  - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`
 - Reads:
   - post `ci_org`: its post type, its status (through `cic_org_list_blocked`) and its title
   - post-meta `cic_org_list_req`: only on a `ci_org` post
@@ -564,6 +569,70 @@ Staff approve or decline a waiting request to be Listed. Approving lists the org
 - Assumes:
   - The caller has checked the person is staff.
   - Approving an organization that is already Listed still deletes the request and sends `org_listing_approved`.
+
+## `cic_org_set_listed`
+
+- Id: `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`
+- Page: `/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_listed` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
+
+Turns an Organization's Listed on or off, as staff do on its edit screen or with Bulk actions. Turning it on while a Member's request to be listed waits approves the request, which emails the Member, and is refused while the Organization isn't published.
+
+- Runs when:
+  - test `dev/checks.php`: the `listed:` checks, lifted and run with stand-ins
+  - test `tests/e2e/specs/57-bulk-actions.spec.js`
+- Calls:
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
+  - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
+- Called by:
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+- Reads:
+  - post-meta `cic_org_listed`
+  - post-meta `cic_org_list_req`: through `cic_org_list_requests`, only when turning it on
+  - post `ci_org`: its status, through `cic_org_list_blocked`, when a request waits
+- Writes:
+  - post-meta `cic_org_listed`: deleted when off; set to `time()` when on and not set (through `cic_org_list_decide` when a request waits)
+  - post-meta `cic_org_list_req`: deleted when on and no request waits for a decision, or by `cic_org_list_decide` when it approves one
+  - transient `cic_site_data`: deleted when Listed changed, through `cic_bust_site_data` or `cic_org_list_decide`
+  - table `wp_cic_log`: an `org_list_approved` line, through `cic_org_list_decide`
+- Sends:
+  - email `org_listing_approved`: through `cic_org_list_decide`, when it is turned on while a request waits and the Organization is published
+  - response `true, false or a WP_Error`: `cic_org_list_blocked` (with `cic_org_list_blocked()`'s sentence), or `cic_org_list_decide`'s error
+- Assumes:
+  - The caller has checked the person may edit the Organization.
+  - A request on an Organization past the first 200 that `cic_org_list_requests` reads isn't seen as waiting.
+
+Known quirks:
+
+- **bug, open** (`org-set-listed-misses-requests-past-200`, found bulk actions phase 1, docs close-out (2026-12-17)): Turning Listed on asks `cic_org_list_requests` whether a request waits, and that reads at most 200 Organizations with a request, so past 200 a waiting request is missed: the Organization is Listed at once (even a Draft) and the request deleted, with no approval email to the Member.
+
+  `cic_org_list_requests` asks `get_posts` for 200 `ci_org` IDs with the meta `cic_org_list_req`, by ID, then drops those already Listed. An Organization past those 200 isn't in its answer, so `cic_org_set_listed( $oid, true )` takes the no-request branch: it deletes the request and sets `cic_org_listed`, without `cic_org_list_blocked` (a Draft is Listed) or `cic_org_list_decide` (no `org_listing_approved` email, no `org_list_approved` log line). Bulk actions' Turn Listed on asks the same list once (`cic_rel_bulk_route`), so `cic_rel_bulk_judge` doesn't skip such a Draft either. The limit was there before (the edit screen's tick read the same list); Bulk actions make it easier to reach. It only matters with more than 200 Organizations holding a request meta. Reading the one Organization's `cic_org_list_req` directly would avoid it.
+
+  Evidence: careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests (`'numberposts' => 200`), #cic_org_set_listed (`$waiting = ! $was && ! empty( cic_org_list_requests()[ $oid ] )`), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org.
+
+## `cic_org_set_strip`
+
+- Id: `careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip`
+- Page: `/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_set_strip` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-public.mdx`)
+
+Puts an Organization In the Strip, the logo strip on the public pages, or takes it out.
+
+- Runs when:
+  - test `dev/checks.php`: the `strip:` checks, lifted and run
+- Calls:
+  - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
+- Called by:
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+- Reads:
+  - post-meta `cic_org_strip`
+- Writes:
+  - post-meta `cic_org_strip`: 1, or deleted
+  - transient `cic_site_data`: deleted when it changed, through `cic_bust_site_data`
+- Assumes:
+  - The caller has checked the person may edit the Organization.
 
 ## `cic_org_logo_remove`
 

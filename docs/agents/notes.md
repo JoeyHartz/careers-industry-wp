@@ -291,6 +291,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Harmless. `dev/checks.php` (P1) requires exactly one `cic_expo_front_bust();` in this function, so removing the call means updating that check too.
 
   Evidence: careers-industry-core/inc/accounts/org-public.php:213-216; careers-industry-core/inc/site-data.php:10-11 (`delete_transient( 'cic_site_data' )`); careers-industry-core/inc/expo/expos.php:43 `add_action( 'delete_transient_cic_site_data', 'cic_expo_front_bust' );` (WordPress's delete_transient fires that action every time, and the hook is registered whenever the function_exists guard would pass); dev/checks.php:2727.
+- `cic_org_set_listed`, **bug, open** (`org-set-listed-misses-requests-past-200`, found bulk actions phase 1, docs close-out (2026-12-17)): Turning Listed on asks `cic_org_list_requests` whether a request waits, and that reads at most 200 Organizations with a request, so past 200 a waiting request is missed: the Organization is Listed at once (even a Draft) and the request deleted, with no approval email to the Member.
+
+  `cic_org_list_requests` asks `get_posts` for 200 `ci_org` IDs with the meta `cic_org_list_req`, by ID, then drops those already Listed. An Organization past those 200 isn't in its answer, so `cic_org_set_listed( $oid, true )` takes the no-request branch: it deletes the request and sets `cic_org_listed`, without `cic_org_list_blocked` (a Draft is Listed) or `cic_org_list_decide` (no `org_listing_approved` email, no `org_list_approved` log line). Bulk actions' Turn Listed on asks the same list once (`cic_rel_bulk_route`), so `cic_rel_bulk_judge` doesn't skip such a Draft either. The limit was there before (the edit screen's tick read the same list); Bulk actions make it easier to reach. It only matters with more than 200 Organizations holding a request meta. Reading the one Organization's `cic_org_list_req` directly would avoid it.
+
+  Evidence: careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests (`'numberposts' => 200`), #cic_org_set_listed (`$waiting = ! $was && ! empty( cic_org_list_requests()[ $oid ] )`), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org.
 - `cic_org_unlist`, **question, open** (`member-can-unlist-without-staff`, found batch 3 (Accounts)): CONTEXT.md says Members may ask to be Listed or removed and only staff decide, but cic_org_unlist lets a Member take a Listed organization off the page at once, with staff only told afterwards.
 
   It deletes the `cic_org_listed` and `cic_org_list_req` post meta, then emails `org_unlisted` to `cic_notify_to( 'accounts' )`. Either CONTEXT.md should say removal needs no decision, or the code differs from the intended rule. The tour describes what the code does.
@@ -436,6 +441,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The form refuses a past date only when the job is sent (`cic_job_fields`). `cic_job_status` turns only `live` jobs into `closed` by date, so the queue still shows the expired job as pending (with "by <date>"), and `cic_sub_decide` approves it without looking at the date, sending `job_live` with ", until its apply-by date". Question for the owner: should the queue mark or refuse such jobs?
 
   Evidence: careers-industry-core/inc/accounts/submissions.php:80-87, 280-281, 630, 649; careers-industry-core/inc/accounts/admin.php:511.
+
+### careers-industry-core/inc/admin-help.php
+
+- `cic_help_tabs`, **question, open** (`help-orgs-tab-on-every-partners-tab`, found bulk actions phase 1, docs close-out (2026-12-17)): The Partners Help tab "Organizations", about the Organizations list's Bulk actions and Trash, also shows on Partners › Contacts, Tasks, Proposals, Import and export and Settings.
+
+  The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on the Contacts tab read about Organizations' checkboxes, which the Contacts list doesn't have yet. Keying the part by `page` and `tab`, or wording the tab for all of Partners, would avoid it.
+
+  Evidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']`), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).
 
 ### careers-industry-core/inc/admin-menu.php
 
@@ -897,6 +910,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.
 
   Evidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).
+
+### careers-industry-core/inc/relationships/page.php
+
+- `cic_rel_page_config`, **dead-code, open** (`rel-config-trashurl-bulkmax-unread`, found bulk actions phase 1, docs close-out (2026-12-17)): `cicRel.trashUrl` and `cicRel.bulkMax` are sent to the page but no script reads them.
+
+  The plan put them in the config for the Bulk actions script. `relationships-bulk.js` never reads either: the Trash link staff use is the header's "Trash ({n})" from `cic_orgs_tabs`, and "Select all {N} matching" can select more than `bulkMax`, which the route then refuses with "Too many at once: choose 5000 or fewer." in the notice. Either use them (link the notice to the Trash, warn before Apply) or drop them.
+
+  Evidence: careers-industry-core/inc/relationships/page.php#cic_rel_page_config (`'trashUrl'`, `'bulkMax'`); no `trashUrl` or `bulkMax` in careers-industry-core/assets/ or tests/.
 
 ### careers-industry-core/inc/relationships/plan-follow.php
 
@@ -1749,11 +1770,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Related to event-slug-check-expects-stand-in-output (punctuation); this is the accent case, which no check exercises today.
 
   Evidence: dev/wp_shim.php:97 %-encodes every byte above 127 (`php -r` with the shim: sanitize_title('Café Night') = `caf%c3%a9-night`, and cic_event_slug's `%xx` strip then leaves `caf-night`). WordPress's `sanitize_title` calls `remove_accents` first (é -> e). careers-industry-core/inc/events/rules.php:93.
-- `update_post_meta`, **question, open** (`shim-update-post-meta-stores-nothing`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The `update_post_meta` stand-in returns true but writes nothing, while `get_post_meta` reads `$GLOBALS['__meta']`, so a value saved through the stand-in can never be read back.
-
-  Not called by a full checks run today.
-
-  Evidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.
 - `wp_kses`, **question, open** (`shim-wp-kses-keeps-everything`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The `wp_kses` stand-in returns the HTML unchanged, so a check of code that relies on `wp_kses` to remove unsafe markup would pass whatever that code did.
 
   Not called by a full checks run today; worth a guard (or a comment) before any security check relies on it.
@@ -3065,6 +3081,16 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   After a staff member saves a change on Site messages, a header or footer block placed straight in a pre-1.24 customized template (with no wording of its own) shows the theme's original wording instead of the wording saved on the old screen.
 
   Evidence: site-text.php:56 (`array_intersect_key( $o, ci_text_fields() )`), :168 (`$saved = ci_text_saved()`), :205-206 (`if ( $n ) update_option( CI_TEXT_OPT, $saved, true )`); site-text.json has no `Header & footer|` keys (tools/site-text.js:90 only finds literal `ci_t()` calls in chrome.php, pages.php and blocks.php; parts.php:85 builds the key at run time); parts.php:81-85 (`ci_part_text` falls back to `ci_t( 'Header & footer|…' )`), parts.php:161-163 (the moved wording "also stays in the option … for header and footer blocks placed straight in a template customized before 1.24"); sections.php:729-730 (the sections move deliberately keeps only the `Header & footer|` keys); tests/e2e/specs/14-site-parts.spec.js:107 expects those keys to be left in the option.
+
+### dev/wp_shim.php
+
+- `update_post_meta`, **question, fixed** (`shim-update-post-meta-stores-nothing`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The `update_post_meta` stand-in returns true but writes nothing, while `get_post_meta` reads `$GLOBALS['__meta']`, so a value saved through the stand-in can never be read back.
+
+  Not called by a full checks run today.
+
+  Evidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.
+
+  Fixed: in Bulk actions phase 1 (2026-12-17) `update_post_meta` writes to `$GLOBALS['__meta']` while a check sets `$GLOBALS['__meta_write']`, so the Listed and In the Strip checks read back what `cic_org_set_listed` and `cic_org_set_strip` saved. Without the flag it still writes nothing, so other checks are unchanged.
 
 ### tests/e2e/mu-plugins/ci-e2e.php
 

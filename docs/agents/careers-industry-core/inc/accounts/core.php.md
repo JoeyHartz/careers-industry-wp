@@ -171,6 +171,7 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
   - `careers-industry-core/inc/admin-menu.php#cic_org_admin_link`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_copy`
@@ -571,6 +572,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_invite_post`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`

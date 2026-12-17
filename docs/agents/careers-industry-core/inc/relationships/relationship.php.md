@@ -33,6 +33,8 @@ The rule for a staff choice: works out what to store when staff pick a Relations
   - test `dev/checks.php`: lifted and run by the "Relationships: the rules" checks
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
 - Assumes:
@@ -88,6 +90,7 @@ Stores an Organization's Relationship, records the change in the activity log, a
   - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_default`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_changed`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_level_deleted`

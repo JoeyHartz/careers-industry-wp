@@ -26,6 +26,8 @@ Throws away the saved copy of the site data, so the next page visit builds it ag
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_remove`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_save_details`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_unlist`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`

@@ -6,7 +6,7 @@ Small stand-ins for the WordPress functions that the plugin's and theme's code c
 
 Page: `/codebase/checking-and-shipping/dev/wp_shim/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Documented: 106. With facts: 106.
+Documented: 107. With facts: 107.
 
 ## `WP_Error::__construct`
 
@@ -29,6 +29,17 @@ Hands back the error's message, as WordPress's `get_error_message` does.
 
 - Runs when:
   - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `WP_Error::get_error_code`
+
+- Id: `dev/wp_shim.php#WP_Error::get_error_code`
+- Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-WP_Error--get_error_code` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
+
+Hands back the error's code, as WordPress's `get_error_code` does.
+
+- Runs when:
+  - test `dev/checks.php`: the Listed and Bulk actions checks
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `WP_REST_Response::__construct`
@@ -612,7 +623,7 @@ Stands in for WordPress's `get_post_meta`: it reads a post's post meta from a li
   - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - global `$GLOBALS['__meta']`: filled by checks directly; `$single` ignored, `''` when missing
+  - global `$GLOBALS['__meta']`: filled by checks directly, or by `update_post_meta` while `__meta_write` is set; `$single` ignored, `''` when missing
 
 ## `get_post_status`
 
@@ -1114,19 +1125,17 @@ Stands in for WordPress's `is_preview`. It always says this is not a preview.
 - Id: `dev/wp_shim.php#update_post_meta`
 - Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-update_post_meta` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Stands in for WordPress's `update_post_meta`. It says the value was saved, but saves nothing.
+Stands in for WordPress's `update_post_meta`. It says the value was saved, and saves it where `get_post_meta` reads only while a check asks it to.
 
+- Runs when:
+  - test `dev/checks.php`: the Listed and In the Strip checks, through the lifted `cic_org_set_listed` and `cic_org_set_strip`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__meta_write']`
+- Writes:
+  - global `$GLOBALS['__meta']`: only while `__meta_write` is set
 - Assumes:
-  - Returns `true` but writes nothing, so `get_post_meta` cannot read the value back.
-
-Known quirks:
-
-- **question, open** (`shim-update-post-meta-stores-nothing`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The `update_post_meta` stand-in returns true but writes nothing, while `get_post_meta` reads `$GLOBALS['__meta']`, so a value saved through the stand-in can never be read back.
-
-  Not called by a full checks run today.
-
-  Evidence: dev/wp_shim.php:117 (`function update_post_meta() { return true; }`), :90 (get_post_meta reads `$GLOBALS['__meta']`); dev/checks.php:3051 declares its own `delete_post_meta` that does touch `__meta`.
+  - Returns `true` whether or not it wrote.
 
 ## `get_the_terms`
 
@@ -1143,10 +1152,13 @@ Stands in for WordPress's `get_the_terms`. It always says a post has no terms.
 - Id: `dev/wp_shim.php#get_post_type`
 - Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-get_post_type` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Stands in for WordPress's `get_post_type`. It always says there is no such post.
+Stands in for WordPress's `get_post_type`: it reads a post's type from a list a check fills in, and says there is no such post otherwise.
 
+- Runs when:
+  - test `dev/checks.php`: the Trash checks, through the lifted `cic_rel_untrash_status`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Facts: checked, nothing to record.
+- Reads:
+  - global `$GLOBALS['__post_type']`: `[ id => type ]`, filled by checks directly; `false` when missing
 
 ## `trailingslashit`
 
