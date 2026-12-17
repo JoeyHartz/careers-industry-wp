@@ -67,7 +67,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 2: Contacts: bulk actions, row actions and Trash
 
 - Date: 2026-12-17
-- Pull request: pending
+- Pull request: #115
 - Status: DONE
 
 ### Shipped
@@ -114,16 +114,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - No phase follows in the brief. A later round could take up the parked Tag-by-ID change (both the panel and bulk) and the deleted-Organization references the brief leaves "Not yet specified".
 - `relBulkKind()` entries are `[value, label, needsFull, field?]`; `relBulkOptions(field, data)` builds the second select and the panel's Organization list; `cic_rel_bulk_kinds()` maps a route kind to its post type, actions and per-record function; `cic_rel_bulk_trash_one()` is the only trash path.
 - Spec 58 needs `contact-reset` and `contact-bulk-tags` before and after; restart the e2e site before a full local run.
-
-### Resume
-
-- Branch: claude/bulk-actions-phase-2-contacts
-- Plan: docs/superpowers/plans/2026-12-17-bulk-actions-phase-2-contacts.md
-- Base: e218639705e06acdc075497d6966d5cfe3ad84cf
-- Pull request: none
-- Task 1: complete (644234d..ddc6dcd, review clean)
-- Task 2: complete (2452dcf..c2f8d56, review clean)
-- Task 3: complete (727c821..760a7dc, review clean)
-- Task 4: complete (7315b05, docs check pass)
-- Checked at 1f472449: `php dev/checks.php` — 4385 passed; docs check — pass; `npx playwright test` smoke + Relationships specs (01, 02, 03, 07, 08, 10, 16, 17, 32, 41–45, 47–49, 57, 58), retries 0 — 292 passed, 0 failed
-- Next: ship
