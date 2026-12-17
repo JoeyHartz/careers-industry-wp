@@ -49,3 +49,37 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `cic_soon_link_ok()` calls the Expo checks that count failures against the IP rate limit; it runs from the gate and from `cic_soon_front_data()`.
 - Spec 56 leaves a withdrawn Reviewer row on Portfolio Review Night and replaces the current Expo; it runs last in shard 6. `tests/e2e/global-setup.js` turns the mode off at the start of every run.
 - The partner two-step landing (`account` flag in `cic_ext_signin_done()`) has no e2e test yet.
+
+## Phase 2: The data gate
+
+- Date: 2026-12-17
+- Pull request: pending
+- Status: IN PROGRESS
+
+### Shipped
+
+- (in progress)
+
+### Rulings
+
+- Ruling: Rulings 1–12 in docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md (in progress).
+
+### Parked or left over
+
+- (in progress)
+
+### For the next phase
+
+- (in progress)
+
+### Route inventory
+
+The decision for every route and method under `ci/v1` (plugin and theme) is the table "Route inventory" in docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md (129 rows: 28 open, 4 self, 97 closed; from the live e2e site's `rest_get_server()->get_routes()`, checked at d450d33). Open: `auth/*`, `snapshot`, `reviews/reviewer/{rid}` (GET, PATCH, DELETE, `/copy`, `/terms`), DELETE `reviews/session/{sid}`, GET `reviews/session/{sid}/portfolio`, `reviews/survey/{sid}` (GET, POST), GET `expo/rep`, `expo/panel`, `expo/survey`, `expo/optout` (GET, POST). Self (a signed-in account not let in): GET `me`, POST `me/onboard`, `me/agree`, `me/career-interests`. Everything else, and every route outside `ci/…`, is closed.
+
+### Resume
+
+- Branch: claude/coming-soon-phase-2
+- Plan: docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md
+- Base: d450d3310c8160ae9679be067648d0b51a55830e
+- Pull request: none
+- Next: Task 1
