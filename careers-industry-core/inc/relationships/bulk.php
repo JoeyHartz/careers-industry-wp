@@ -157,6 +157,18 @@ function cic_rel_bulk_name( int $id, string $type ): string {
 }
 
 /**
+ * Move one record to the Trash with wp_trash_post(), as its Move to Trash does: true when it moved; false when this site
+ * has no Trash (EMPTY_TRASH_DAYS 0, where wp_trash_post() would delete it for good, which a Bulk action never does) or
+ * wp_trash_post() refused it (an Organization's Members guard, say). The caller says why.
+ */
+function cic_rel_bulk_trash_one( int $id ): bool {
+	if ( defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS ) {
+		return false;
+	}
+	return (bool) wp_trash_post( $id );
+}
+
+/**
  * Do one Bulk action to one Organization, as the single change does: [ id, name, result, reason ], result 'changed',
  * 'same' (it had the value already) or 'skipped' (reason says why). $requests are the waiting requests to be listed
  * (cic_org_list_requests()), asked for once by the route; null asks for them here.
@@ -190,11 +202,7 @@ function cic_rel_bulk_org( int $oid, string $action, string $value, ?array $requ
 	if ( 'rel' === $action ) {
 		$done = cic_rel_set( $oid, cic_rel_clean_choice( $value, $f['level'], $f['members'] ) );
 	} elseif ( 'trash' === $action ) {
-		if ( defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS ) { // with no Trash, wp_trash_post() would delete it for good
-			$out['reason'] = $why['cant'];
-			return $out;
-		}
-		if ( ! wp_trash_post( $oid ) ) { // the Members guard refused it: a Member joined since the facts were read
+		if ( ! cic_rel_bulk_trash_one( $oid ) ) { // no Trash, or the Members guard refused it: a Member joined since the facts were read
 			$k             = count( cic_org_members( $oid ) );
 			$out['reason'] = $k > 0 ? cic_org_members_reason( $k ) : $why['cant'];
 			return $out;
@@ -219,7 +227,7 @@ function cic_rel_bulk_org( int $oid, string $action, string $value, ?array $requ
 /**
  * Do one Bulk action to one Contact, as the panel's save does: [ id, name, result, reason ], as cic_rel_bulk_org().
  * Tags and the Organization go through cic_rel_contact_save(), so cic_contact_saved and the past-Organizations rule
- * follow, and nothing is logged (the panel's Contact save logs nothing); trash through wp_trash_post(). $value is a Tag's
+ * follow, and nothing is logged (the panel's Contact save logs nothing); trash through cic_rel_bulk_trash_one(). $value is a Tag's
  * name or an Organization's ID, checked by the route. $unused is Organizations' waiting requests, ignored here.
  */
 function cic_rel_bulk_contact( int $cid, string $action, string $value, ?array $unused = null ): array {
@@ -244,11 +252,7 @@ function cic_rel_bulk_contact( int $cid, string $action, string $value, ?array $
 		return $out;
 	}
 	if ( 'trash' === $action ) {
-		if ( defined( 'EMPTY_TRASH_DAYS' ) && ! EMPTY_TRASH_DAYS ) { // with no Trash, wp_trash_post() would delete it for good
-			$out['reason'] = $why['cant'];
-			return $out;
-		}
-		if ( ! wp_trash_post( $cid ) ) {
+		if ( ! cic_rel_bulk_trash_one( $cid ) ) {
 			$out['reason'] = $why['cant'];
 			return $out;
 		}
