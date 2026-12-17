@@ -491,11 +491,16 @@ test('every Administrator sees the Organizations list; Manage relationships adds
   await login(page, 'admin');
   await takePermission(page);
   const menu = () => page.locator('#toplevel_page_cic-orgs .wp-submenu a').evaluateAll((as) => as.map((a) => a.textContent.trim()));
+  // how many Organizations WordPress's own table counts in the Trash (an earlier test here left one there)
+  await page.goto('/wp-admin/edit.php?post_type=ci_org');
+  const count = page.locator('.subsubsub .trash .count');
+  const inTrash = (await count.count()) ? parseInt((await count.innerText()).replace(/\D/g, ''), 10) : 0;
   await page.goto('/wp-admin/');
   expect(await menu()).toEqual(['Organizations', 'Proposals', 'Settings']);
   await openPage(page);
   await expect(page.locator('.wrap h1')).toHaveText('Partners');
-  await expect(page.locator('.wrap .page-title-action')).toHaveText(['Add Organization']);
+  // Add Organization, and Trash ({n}) while the Trash holds any
+  await expect(page.locator('.wrap .page-title-action')).toHaveText(inTrash ? ['Add Organization', `Trash (${inTrash})`] : ['Add Organization']);
   await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Proposals', 'Settings']);
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations by name, email domain or member');
   // the list without relationship data: listing segments, no Contacts

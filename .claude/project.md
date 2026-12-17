@@ -96,7 +96,7 @@ Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
 | Events | careers-industry-core/inc/events/**, careers-industry-core/inc/{events,ics}.php, careers-industry/inc/event-page.php | 33-site-events, 34-event-sign-ups, 36-series-and-site-calendar, 46-event-plans | 1.0.0 |
 | Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.4 |
 | Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.4 |
-| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages | 1.4.0 |
+| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages, 57-bulk-actions | 1.4.0 |
 | Pathways | careers-industry-core/inc/{pathways,pathway-pages,pathways-admin}.php, careers-industry/inc/pathway-page.php, careers-industry-core/data/pathways.json | 37-pathways, 38-career-interests, 39-pathway-pages, 52-pathways-admin | 1.0.0 |
 | Jobs | careers-industry-core/inc/jobs*.php | 40-job-pay, 53-jobs-admin, 54-application-tracking, 55-trends | 1.0.1 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.2 |
