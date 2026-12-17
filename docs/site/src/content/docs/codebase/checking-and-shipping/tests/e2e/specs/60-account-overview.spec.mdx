@@ -1,6 +1,6 @@
 ---
 title: 60-account-overview.spec.js
-description: The end-to-end tests of an Administrator's account page Overview. It shows WordPress Home's Needs attention, Coming up and My tasks from the same data, with the same numbers, rows and links; My tasks only with Manage relationships; and the Overview meets WCAG 2 AA in light and dark mode.
+description: The end-to-end tests of an Administrator's account page Overview. It shows WordPress Home's Needs attention, Coming up and My tasks from the same data, with the same numbers, rows and links; My tasks only with Manage relationships; and the Overview meets WCAG 2.2 AA in light and dark mode.
 source: tests/e2e/specs/60-account-overview.spec.js
 ---
 
@@ -53,14 +53,14 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 4. The Event's row must show its title as text, with no `i` element made from it; link to the Event's edit screen; say `7:00 am` and `Event`; and say "0 people", since it takes sign-ups and has none. All events must link to Events.
 5. No PHP error was logged. Whether that passed or not (`finally`), it deletes the Event for good, so it doesn't crowd the Events lists other specs check.
 
-### My tasks: the same six tasks as Home; WCAG 2 AA
+### My tasks: the same six tasks as Home; WCAG 2.2 AA
 
 1. It runs `task-reset`, signs in as `admin` and gives the admin Manage relationships with [`givePermission`](#fn-givePermission).
-2. With [`make`](#fn-make) it makes nine tasks: one overdue by 2 days, one due today, six due in 1 to 5 days, and one due in 30 days.
+2. With [`make`](#fn-make) it makes nine tasks: one overdue by 2 days, one due today, six due in 1 to 5 days, and one due in 30 days. The one due in 4 days is titled `soon 4 Q&A "prep" <b>bold</b>`, to check that a title shows as typed.
 3. On Home, My tasks must list six, the overdue one first, and its link must read "All my tasks (8 due)": the task due in 30 days isn't due this week.
-4. On the account page, the My tasks box (`#ac-tasks`) must have its heading and six rows, with Home's titles in Home's order. With [`row`](#fn-row): the overdue task's pill must have the class `pending` and read "Overdue since…", today's `confirmed` and "Due today", and the first of the soon ones `closed`. The task due in 30 days must not show. The first six tasks must each link to `#task-` and their ID on Partners › Tasks, and All my tasks (8 due) must link there too.
+4. On the account page, the My tasks box (`#ac-tasks`) must have its heading and six rows, with Home's titles in Home's order. The sixth row's link, the oddly titled task, must read `Q&A "prep"` with no `&amp;` or `&#038;`, hold no `b` element (markup in a title is text) and link to its own `#task-`. With [`row`](#fn-row): the overdue task's pill must have the class `pending` and read "Overdue since…", today's `confirmed` and "Due today", and the first of the soon ones `closed`. The task due in 30 days must not show. The first five tasks must each link to `#task-` and their ID on Partners › Tasks, and All my tasks (8 due) must link there too.
 5. It follows the overdue task's link. Partners › Tasks must open with the task's row, `#task-` and its ID, holding its edit form with its title.
-6. It puts `employer5` back to waiting again, so a tile has something waiting. In light mode and then dark mode, it opens the Overview, waits for My tasks and a tile with `is-due`, waits for the sections' fade-in to end, and runs axe for WCAG 2 A and AA. Whether that passed or not, it approves `employer5` again.
+6. It puts `employer5` back to waiting again, so a tile has something waiting. In light mode and then dark mode, it opens the Overview, waits for My tasks and a tile with `is-due`, waits for the sections' fade-in to end, and runs axe for WCAG 2, 2.1 and 2.2 A and AA. Whether that passed or not, it approves `employer5` again.
 7. No axe problem was found in either mode, and no PHP error was logged.
 
 ## Functions

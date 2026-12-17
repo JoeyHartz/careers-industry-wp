@@ -130,7 +130,7 @@ test('Coming up: the same rows as Home, each opening its own screen, with Home�
   }
 });
 
-test('My tasks: with Manage relationships, the same six tasks as Home, each opening its row in Partners › Tasks; WCAG 2 AA', async ({ page, request }) => {
+test('My tasks: with Manage relationships, the same six tasks as Home, each opening its row in Partners › Tasks; WCAG 2.2 AA', async ({ page, request }) => {
   await request.post(R + 'task-reset');
   await login(page, 'admin');
   await givePermission(page);
@@ -142,7 +142,8 @@ test('My tasks: with Manage relationships, the same six tasks as Home, each open
   const ids = {};
   ids.overdue = await make('overdue', day(-2));
   ids.today = await make('today', day(0));
-  for (const [n, d] of [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 5]]) ids['soon ' + n] = await make('soon ' + n, day(d));
+  for (const [n, d] of [[1, 1], [2, 2], [3, 3], [5, 5], [6, 5]]) ids['soon ' + n] = await make('soon ' + n, day(d));
+  ids['soon 4'] = await make('soon 4 Q&A "prep" <b>bold</b>', day(4)); // shown as typed: decoded by the route, escaped once by account.js
   ids.later = await make('next month', day(30));
 
   await page.goto(HOME);
@@ -158,6 +159,11 @@ test('My tasks: with Manage relationships, the same six tasks as Home, each open
   const rows = tasks.locator('.ac-item');
   await expect(rows).toHaveCount(6);
   expect(await texts(rows.locator('h3 a'))).toEqual(home);
+  const odd = rows.nth(5).locator('h3 a');
+  await expect(odd).toContainText('E2E Task Account soon 4 Q&A "prep"');
+  await expect(odd).not.toContainText('&amp;');
+  await expect(odd).not.toContainText('&#038;');
+  await expect(odd.locator('b')).toHaveCount(0); // markup in a title is text, never drawn
   const row = (t) => rows.filter({ has: page.getByRole('link', { name: 'E2E Task Account ' + t, exact: true }) });
   await expect(row('overdue').locator('.ac-pill')).toHaveClass(/\bpending\b/);
   await expect(row('overdue').locator('.ac-pill')).toHaveText(/^Overdue since/i);
@@ -165,9 +171,10 @@ test('My tasks: with Manage relationships, the same six tasks as Home, each open
   await expect(row('today').locator('.ac-pill')).toHaveText(/^Due today$/i);
   await expect(row('soon 1').locator('.ac-pill')).toHaveClass(/\bclosed\b/);
   await expect(tasks).not.toContainText('E2E Task Account next month');
-  for (const t of ['overdue', 'today', 'soon 1', 'soon 2', 'soon 3', 'soon 4']) {
+  for (const t of ['overdue', 'today', 'soon 1', 'soon 2', 'soon 3']) {
     await expect(row(t).locator('h3 a'), t).toHaveAttribute('href', new RegExp('page=cic-orgs&tab=tasks#task-' + ids[t] + '$'));
   }
+  await expect(odd).toHaveAttribute('href', new RegExp('page=cic-orgs&tab=tasks#task-' + ids['soon 4'] + '$'));
   await expect(tasks.getByRole('link', { name: 'All my tasks (8 due)' })).toHaveAttribute('href', /page=cic-orgs&tab=tasks/);
 
   // the overdue task's link opens Partners › Tasks with its row
@@ -187,7 +194,7 @@ test('My tasks: with Manage relationships, the same six tasks as Home, each open
       await expect(page.locator('#ac-attn .ac-stat.is-due').first()).toBeVisible();
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished))); // the sections fade in
       await page.addScriptTag({ content: AXE });
-      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
         .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')));
       for (const x of v) problems.push(mode + ' ' + x);
     }
