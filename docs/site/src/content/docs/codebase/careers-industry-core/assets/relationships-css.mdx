@@ -41,6 +41,10 @@ While there is a search, the script adds `is-idle` and the segments and filters 
 - `.cic-rel__main` may shrink (`min-width:0`) and breaks long words anywhere, so a long email address can't push the row wider than the screen.
 - `.cic-rel__h` is the "Organizations" and "Contacts" heading while searching. `.cic-rel__empty` is the box for an empty list or a failure.
 
+### Bulk actions
+
+The bar above the count line (`.cic-rel__bulk`) is one wrapping row: Select all (`.cic-rel__all`), the menu with its second select and Apply (`.cic-rel__bulk-do`), the count (`.cic-rel__bulk-n`, muted), and the message line (`.cic-rel__bulk-msg`, red and on a line of its own, gone while empty). The second select, the Tag or Organization for a Contacts action, sits in `.cic-rel__bulk-val` with `display: contents`, so it wraps as one more item of that row, and is gone while `hidden`. The checkboxes are 24 pixels square. A row's actions (`.cic-rel__acts`) show on hover and focus, while a Bulk action runs on them, and always below 782 pixels or on a screen without hover. The notice (`.cic-rel__notice`) is a card with a green left edge, red with `.is-bad`, and a focus ring, since the script moves the focus to it. Below 782 pixels the bar's selects grow to fill the row, and a row with a checkbox keeps it on the left, with the rest stacked beside it.
+
 ### Names that open a panel
 
 `.cic-rel__name` (a record's name) and `.cic-rel__link` (a Contact's Organization) are buttons, because they act on the page rather than go to another one. They look like links: the link color, no border or background, orange and underlined on hover, with the focus ring.

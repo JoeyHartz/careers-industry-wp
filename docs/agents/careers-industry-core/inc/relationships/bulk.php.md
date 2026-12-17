@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/bulk.php
 
-Bulk actions, the two routes that change many Organizations at once (POST ci/v1/rel/bulk) and bring them back from the Trash (POST ci/v1/rel/untrash). Each record goes through the function the single change uses, and a record the rules refuse is skipped with the reason.
+Bulk actions, the two routes that change many Organizations or Contacts at once (POST ci/v1/rel/bulk) and bring them back from the Trash (POST ci/v1/rel/untrash). Each record goes through the function the single change uses, and a record the rules refuse is skipped with the reason.
 
-On the Organizations list, staff can select many Organizations and change them in one go: set their Relationship to Prospect, Engaged or Dormant, turn Listed on or off, put them In the Strip or take them out, or move them to the Trash. This file holds the two routes that do it on the server, and the rules that decide, record by record, whether the change may happen.
+On the Organizations list, staff can select many Organizations and change them in one go: set their Relationship to Prospect, Engaged or Dormant, turn Listed on or off, put them In the Strip or take them out, or move them to the Trash. On the Contacts list, staff can do the same with Contacts: add a tag or remove one, set their Organization, or move them to the Trash. This file holds the two routes that do it on the server, and the rules that decide, record by record, whether the change may happen.
 
 Page: `/codebase/careers-industry-core/inc/relationships/bulk/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/bulk.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 11. With facts: 11.
 
 ## `cic_rel_bulk_max`
 
@@ -45,6 +45,7 @@ The words for why a record was skipped, as staff read them after its name.
 - Runs when:
   - test `dev/checks.php`: the `bulk` checks, lifted and run
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
@@ -57,12 +58,13 @@ The words for why a record was skipped, as staff read them after its name.
 Decides whether an action may be done to one record, from what is known about it: `''` when it may, else the reason it is skipped.
 
 - Runs when:
-  - test `dev/checks.php`: the `bulk judge:` table of cases
+  - test `dev/checks.php`: the `bulk judge:` table of cases, and `bulk: a Contact whose Organization its account gives…`
 - Calls:
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice`
   - `careers-industry-core/inc/relationships/trash.php#cic_org_members_reason`
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 
@@ -71,7 +73,7 @@ Decides whether an action may be done to one record, from what is known about it
 - Id: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input`
 - Page: `/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_input` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/bulk.mdx`)
 
-Checks a request's kind, action, value and IDs, and cleans the IDs: the four as an array, or the 400 error to answer.
+Checks a request's kind, action, value and IDs, and cleans the value and the IDs: the four as an array, or the 400 error to answer.
 
 - Runs when:
   - test `dev/checks.php`: the `bulk input:` checks
@@ -84,7 +86,9 @@ Checks a request's kind, action, value and IDs, and cleans the IDs: the four as 
 - Reads:
   - request `kind, action, value, ids`
 - Sends:
-  - response `400 cic_rel_bulk_bad`: "Choose a bulk action first.", "Select at least one row first." or "Too many at once: choose 5000 or fewer."
+  - response `400 cic_rel_bulk_bad`: "Choose a bulk action first." (also for a value the action can't take), "Select at least one row first." or "Too many at once: choose 5000 or fewer."
+- Assumes:
+  - Whether a Tag or an Organization named by the value exists is checked by the route, not here.
 
 ## `cic_rel_bulk_name`
 
@@ -96,10 +100,11 @@ A record's name as the answers give it: decoded, "(No name)" when empty, `''` wh
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_untrash_route`
 - Reads:
-  - post `ci_org`: its type and title
+  - post `ci_org, ci_contact`: its type and title
 
 ## `cic_rel_bulk_org`
 
@@ -139,6 +144,41 @@ Does one Bulk action to one Organization, as the single change does, and says wh
 - Assumes:
   - The route has checked the person is a signed-in Administrator; this checks the capability for the one record.
 
+## `cic_rel_bulk_contact`
+
+- Id: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
+- Page: `/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_contact` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/bulk.mdx`)
+
+Does one Bulk action to one Contact, as the Contact's side panel does, and says whether it changed, was so already, or was skipped and why.
+
+- Runs when:
+  - test `dev/checks.php`: the `bulk contact:` checks, read as text
+  - test `tests/e2e/specs/58-contact-bulk-actions.spec.js`
+- Calls:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_reasons`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_judge`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_name`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/relationships/connect.php#cic_contact_locked`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
+- Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
+- Reads:
+  - post `ci_contact`: everything stored, through `cic_contact_get`, and its tags (`ci_contact_tag`)
+  - post-meta `cic_contact_user`: through `cic_contact_locked`
+  - post-meta `cic_contact_org`: read again after Set Organization
+- Writes:
+  - post `ci_contact`: moved to the Trash with `wp_trash_post`
+  - post-meta `cic_contact_org, cic_contact_past_orgs`: through `cic_rel_contact_save`
+  - other `ci_contact_tag terms`: the Contact's tags replaced through `cic_rel_contact_save`
+- Sends:
+  - event `cic_contact_saved`: through `cic_rel_contact_save`, for a tag or Organization change
+- Assumes:
+  - The route has checked the value: the Tag exists with exactly that name, and the Organization is '0' or a live one.
+  - Nothing is logged, as the panel's Contact save logs nothing.
+
 ## `cic_rel_bulk_route`
 
 - Id: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
@@ -149,15 +189,22 @@ Answers `POST ci/v1/rel/bulk`: does the action to each record in turn and says w
 - Runs when:
   - rest `POST /ci/v1/rel/bulk`
   - test `tests/e2e/specs/57-bulk-actions.spec.js`
+  - test `tests/e2e/specs/58-contact-bulk-actions.spec.js`
 - Calls:
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `ci_contact_tag terms`: by name with `get_terms`, for Add tag and Remove tag
 - Sends:
   - response `{ kind, action, changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }`: through `cic_rel_private` (no-store); or a 400
+  - response `400 cic_rel_bulk_bad`: for Contacts with Manage relationships: "Tag: choose one from the list." or "Organization: choose one from the list."
 
 ## `cic_rel_untrash_route`
 
@@ -169,6 +216,7 @@ Answers `POST ci/v1/rel/untrash`, the notice's Undo: brings records back from th
 - Runs when:
   - rest `POST /ci/v1/rel/untrash`
   - test `tests/e2e/specs/57-bulk-actions.spec.js`
+  - test `tests/e2e/specs/58-contact-bulk-actions.spec.js`
 - Calls:
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_input`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_kinds`
@@ -178,7 +226,7 @@ Answers `POST ci/v1/rel/untrash`, the notice's Undo: brings records back from th
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - post `ci_org`: restored with `wp_untrash_post`, to the state `cic_rel_untrash_status` gives
+  - post `ci_org, ci_contact`: restored with `wp_untrash_post`, to the state `cic_rel_untrash_status` gives
 - Sends:
   - response `{ kind, changed: [ { id, name } ], skipped: [ { id, name, reason } ] }`: through `cic_rel_private`; or a 400
 

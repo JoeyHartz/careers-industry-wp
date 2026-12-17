@@ -17,6 +17,22 @@
    }
   ]
  },
+ "relBulkOptions": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "cut out with js_fn_src() and run with node by the `rel bulk (contacts)` checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.data",
+    "note": "its `tags` and `orgs`, passed in as `data`"
+   }
+  ]
+ },
  "relBulkNotice": {
   "triggers": [
    {
@@ -93,15 +109,66 @@
    }
   ]
  },
+ "hasTags": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.data.tags"
+   }
+  ]
+ },
+ "drawKey": {
+  "calls": [
+   "relBulkKind",
+   "hasTags"
+  ]
+ },
+ "entry": {
+  "calls": [
+   "relBulkKind"
+  ]
+ },
  "bar": {
   "calls": [
    "relBulkKind",
+   "hasTags",
    "careers-industry-core/assets/relationships.js#relEsc"
   ],
   "reads": [
    {
     "kind": "global",
     "name": "window.cicRel.full"
+   }
+  ]
+ },
+ "field": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change on #cic-rel-bulk-action"
+   }
+  ],
+  "calls": [
+   "$",
+   "entry",
+   "relBulkOptions",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bulk-action, #cic-rel-bulk-value"
+   },
+   {
+    "kind": "global",
+    "name": "window.cicRel.data"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".cic-rel__bulk-val",
+    "note": "shown or hidden, its label and `#cic-rel-bulk-value`'s options, value and `data-field`"
    }
   ]
  },
@@ -157,14 +224,25 @@
    "relBulkKind",
    "pick",
    "picked",
+   "$",
+   "$$",
+   "drawKey",
    "bar",
+   "field",
    "update"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bulk-action, #cic-rel-bulk-value",
+    "note": "the action and value chosen, before a redraw"
+   }
   ],
   "writes": [
    {
     "kind": "dom",
     "name": "#cic-rel-bulk",
-    "note": "the bar, built once per kind"
+    "note": "the bar, drawn again when `drawKey` changes"
    }
   ]
  },
@@ -260,10 +338,17 @@
   "calls": [
    "$",
    "picked",
+   "entry",
    "say",
    "nameOf",
    "trash",
    "run"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-bulk-action, #cic-rel-bulk-value"
+   }
   ]
  },
  "undo": {

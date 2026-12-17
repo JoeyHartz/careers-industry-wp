@@ -19,6 +19,7 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - test `dev/checks.php`: lifted with js_fn_src() and run with js_run() by the rel page checks
 - Called by:
   - `careers-industry-core/assets/relationships-bulk.js#bar`
+  - `careers-industry-core/assets/relationships-bulk.js#field`
   - `careers-industry-core/assets/relationships-bulk.js#notice`
   - `careers-industry-core/assets/relationships-knowledge.js#field`
   - `careers-industry-core/assets/relationships-knowledge.js#frame`
@@ -350,6 +351,7 @@ The checkbox before a row, for Bulk actions, with a label only screen readers re
   - `careers-industry-core/assets/relationships.js#relEsc`
   - `careers-industry-core/assets/relationships-bulk.js#isPicked`
 - Called by:
+  - `careers-industry-core/assets/relationships.js#contactRow`
   - `careers-industry-core/assets/relationships.js#orgRow`
 
 ## `rowActs`
@@ -365,6 +367,7 @@ The row actions under a row's name: "Open | Move to Trash", each with the record
   - `careers-industry-core/assets/relationships.js#bulkOn`
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
+  - `careers-industry-core/assets/relationships.js#contactRow`
   - `careers-industry-core/assets/relationships.js#orgRow`
 
 ## `contactRow`
@@ -372,12 +375,14 @@ The row actions under a row's name: "Open | Move to Trash", each with the record
 - Id: `careers-industry-core/assets/relationships.js#contactRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-contactRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected or "Account to confirm" when an account may be theirs, and the last touchpoint.
+Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected or "Account to confirm" when an account may be theirs, and the last touchpoint. On the Contacts tab it also has a checkbox for Bulk actions and the row actions "Open | Move to Trash".
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#relEsc`
   - `careers-industry-core/assets/relationships.js#relClassLine`
   - `careers-industry-core/assets/relationships.js#relSince`
+  - `careers-industry-core/assets/relationships.js#pickCell`
+  - `careers-industry-core/assets/relationships.js#rowActs`
 - Called by:
   - `careers-industry-core/assets/relationships.js#rows`
 

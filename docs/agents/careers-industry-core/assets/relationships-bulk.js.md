@@ -1,12 +1,12 @@
 # careers-industry-core/assets/relationships-bulk.js
 
-Bulk actions on the Relationships app's Organizations list. The row checkboxes, Select all, the Bulk actions bar, a row's Move to Trash, and the notice with Undo, which post to the routes in bulk.php.
+Bulk actions on the Relationships app's Organizations and Contacts lists. The row checkboxes, Select all, the Bulk actions bar, a row's Move to Trash, and the notice with Undo, which post to the routes in bulk.php.
 
-On the Organizations list, staff can select many Organizations and change them at once. This file is that part of the page, in the browser:
+On the Organizations list, staff can select many Organizations and change them at once, and on the Contacts list many Contacts. This file is that part of the page, in the browser:
 
 Page: `/codebase/careers-industry-core/assets/relationships-bulk/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-bulk.mdx`)
 
-Documented: 26. With facts: 26.
+Documented: 31. With facts: 31.
 
 ## `relPlural`
 
@@ -32,12 +32,28 @@ A list's Bulk actions: the kind the routes take, its words for one and many, and
   - test `dev/checks.php`: cut out with js_fn_src() and run with node by the `rel bulk` checks
 - Called by:
   - `careers-industry-core/assets/relationships-bulk.js#bar`
+  - `careers-industry-core/assets/relationships-bulk.js#drawKey`
+  - `careers-industry-core/assets/relationships-bulk.js#entry`
   - `careers-industry-core/assets/relationships-bulk.js#relBulkConfirm`
   - `careers-industry-core/assets/relationships-bulk.js#relBulkNotice`
   - `careers-industry-core/assets/relationships-bulk.js#run`
   - `careers-industry-core/assets/relationships-bulk.js#sync`
   - `careers-industry-core/assets/relationships-bulk.js#trash`
   - `careers-industry-core/assets/relationships-bulk.js#undo`
+
+## `relBulkOptions`
+
+- Id: `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`
+- Page: `/codebase/careers-industry-core/assets/relationships-bulk/#fn-relBulkOptions` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-bulk.mdx`)
+
+The options of the bar's second select for a menu item's field: the Tags for `tag`, No Organization and every Organization for `org`.
+
+- Runs when:
+  - test `dev/checks.php`: cut out with js_fn_src() and run with node by the `rel bulk (contacts)` checks
+- Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#field`
+- Reads:
+  - global `window.cicRel.data`: its `tags` and `orgs`, passed in as `data`
 
 ## `relBulkNotice`
 
@@ -81,6 +97,8 @@ The first element a selector finds, in the page or in `r`.
   - `careers-industry-core/assets/relationships-bulk.js#apply`
   - `careers-industry-core/assets/relationships-bulk.js#back`
   - `careers-industry-core/assets/relationships-bulk.js#busy`
+  - `careers-industry-core/assets/relationships-bulk.js#field`
+  - `careers-industry-core/assets/relationships-bulk.js#sync`
   - `careers-industry-core/assets/relationships-bulk.js#undo`
   - `careers-industry-core/assets/relationships-bulk.js#update`
 - Facts: checked, nothing to record.
@@ -93,6 +111,7 @@ The first element a selector finds, in the page or in `r`.
 Every element a selector finds, in the page or in `r`, as a plain list.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#sync`
   - `careers-industry-core/assets/relationships-bulk.js#update`
 - Facts: checked, nothing to record.
 
@@ -174,6 +193,45 @@ Whether the side panel is open.
 - Reads:
   - dom `#cic-rel-panel`
 
+## `hasTags`
+
+- Id: `careers-industry-core/assets/relationships-bulk.js#hasTags`
+- Page: `/codebase/careers-industry-core/assets/relationships-bulk/#fn-hasTags` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-bulk.mdx`)
+
+Whether the index has any Tags to offer.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#bar`
+  - `careers-industry-core/assets/relationships-bulk.js#drawKey`
+- Reads:
+  - global `window.cicRel.data.tags`
+
+## `drawKey`
+
+- Id: `careers-industry-core/assets/relationships-bulk.js#drawKey`
+- Page: `/codebase/careers-industry-core/assets/relationships-bulk/#fn-drawKey` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-bulk.mdx`)
+
+What the bar is drawn for: the list, and, for a menu with Tag actions, whether there are Tags to offer.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-bulk.js#relBulkKind`
+  - `careers-industry-core/assets/relationships-bulk.js#hasTags`
+- Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#sync`
+
+## `entry`
+
+- Id: `careers-industry-core/assets/relationships-bulk.js#entry`
+- Page: `/codebase/careers-industry-core/assets/relationships-bulk/#fn-entry` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-bulk.mdx`)
+
+The open list's menu item for a value of the Bulk actions select.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-bulk.js#relBulkKind`
+- Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#apply`
+  - `careers-industry-core/assets/relationships-bulk.js#field`
+
 ## `bar`
 
 - Id: `careers-industry-core/assets/relationships-bulk.js#bar`
@@ -183,11 +241,34 @@ Builds the Bulk actions bar for a list.
 
 - Calls:
   - `careers-industry-core/assets/relationships-bulk.js#relBulkKind`
+  - `careers-industry-core/assets/relationships-bulk.js#hasTags`
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
   - `careers-industry-core/assets/relationships-bulk.js#sync`
 - Reads:
   - global `window.cicRel.full`
+
+## `field`
+
+- Id: `careers-industry-core/assets/relationships-bulk.js#field`
+- Page: `/codebase/careers-industry-core/assets/relationships-bulk/#fn-field` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-bulk.mdx`)
+
+Shows the second select for the chosen action's field, labelled and filled, or hides it.
+
+- Runs when:
+  - js-event `change on #cic-rel-bulk-action`
+- Calls:
+  - `careers-industry-core/assets/relationships-bulk.js#$`
+  - `careers-industry-core/assets/relationships-bulk.js#entry`
+  - `careers-industry-core/assets/relationships-bulk.js#relBulkOptions`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+- Called by:
+  - `careers-industry-core/assets/relationships-bulk.js#sync`
+- Reads:
+  - dom `#cic-rel-bulk-action, #cic-rel-bulk-value`
+  - global `window.cicRel.data`
+- Writes:
+  - dom `.cic-rel__bulk-val`: shown or hidden, its label and `#cic-rel-bulk-value`'s options, value and `data-field`
 
 ## `say`
 
@@ -250,13 +331,19 @@ Takes what `relationships.js` drew: the open list's kind, the rows drawn and the
   - `careers-industry-core/assets/relationships-bulk.js#relBulkKind`
   - `careers-industry-core/assets/relationships-bulk.js#pick`
   - `careers-industry-core/assets/relationships-bulk.js#picked`
+  - `careers-industry-core/assets/relationships-bulk.js#$`
+  - `careers-industry-core/assets/relationships-bulk.js#$$`
+  - `careers-industry-core/assets/relationships-bulk.js#drawKey`
   - `careers-industry-core/assets/relationships-bulk.js#bar`
+  - `careers-industry-core/assets/relationships-bulk.js#field`
   - `careers-industry-core/assets/relationships-bulk.js#update`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.load`
   - `careers-industry-core/assets/relationships.js#render`
+- Reads:
+  - dom `#cic-rel-bulk-action, #cic-rel-bulk-value`: the action and value chosen, before a redraw
 - Writes:
-  - dom `#cic-rel-bulk`: the bar, built once per kind
+  - dom `#cic-rel-bulk`: the bar, drawn again when `drawKey` changes
 
 ## `notice`
 
@@ -381,11 +468,14 @@ Apply: the chosen Bulk action on the selected records, or why not.
 - Calls:
   - `careers-industry-core/assets/relationships-bulk.js#$`
   - `careers-industry-core/assets/relationships-bulk.js#picked`
+  - `careers-industry-core/assets/relationships-bulk.js#entry`
   - `careers-industry-core/assets/relationships-bulk.js#say`
   - `careers-industry-core/assets/relationships-bulk.js#nameOf`
   - `careers-industry-core/assets/relationships-bulk.js#trash`
   - `careers-industry-core/assets/relationships-bulk.js#run`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#cic-rel-bulk-action, #cic-rel-bulk-value`
 
 ## `undo`
 

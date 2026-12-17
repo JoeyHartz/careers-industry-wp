@@ -23,7 +23,7 @@ Delete permanently is left as WordPress does it: an Organization with Members ca
 ## Where it fits
 
 - The plugin's main file loads it among the Relationships files, right after `contacts.php`. Its rules run whether the Relationships module is on or off.
-- [`bulk.php`](/codebase/careers-industry-core/inc/relationships/bulk/) moves Organizations to the Trash with `wp_trash_post`, which this file's guard can refuse, and names the reason with [`cic_org_members_reason`](#fn-cic_org_members_reason). Its Undo route restores them with `wp_untrash_post`, which [`cic_rel_untrash_status`](#fn-cic_rel_untrash_status) answers.
+- [`bulk.php`](/codebase/careers-industry-core/inc/relationships/bulk/) moves Organizations and Contacts to the Trash with `wp_trash_post`, which this file's guard can refuse for an Organization, and names the reason with [`cic_org_members_reason`](#fn-cic_org_members_reason). Its Undo route restores them with `wp_untrash_post`, which [`cic_rel_untrash_status`](#fn-cic_rel_untrash_status) answers.
 - Members are counted with `cic_org_members` in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/): the accounts whose user meta `cic_org` is the Organization.
 - The guard is written like the one in [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) that keeps a Pathway with Role Titles, and the restore rule like the one in [`events/store.php`](/codebase/careers-industry-core/inc/events/store/) for Events.
 

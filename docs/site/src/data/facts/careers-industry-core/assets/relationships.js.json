@@ -170,7 +170,9 @@
   "calls": [
    "relEsc",
    "relClassLine",
-   "relSince"
+   "relSince",
+   "pickCell",
+   "rowActs"
   ]
  },
  "rows": {

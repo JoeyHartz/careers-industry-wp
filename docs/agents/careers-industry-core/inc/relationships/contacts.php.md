@@ -175,6 +175,7 @@ Reads everything stored about a Contact, in one place.
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper route `contact`
 - Called by:
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_add_maybe`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`

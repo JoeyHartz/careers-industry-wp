@@ -444,11 +444,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-help.php
 
-- `cic_help_tabs`, **question, open** (`help-orgs-tab-on-every-partners-tab`, found bulk actions phase 1, docs close-out (2026-12-17)): The Partners Help tab "Organizations", about the Organizations list's Bulk actions and Trash, also shows on Partners › Contacts, Tasks, Proposals, Import and export and Settings.
+- `cic_help_tabs`, **question, open** (`help-orgs-tab-on-every-partners-tab`, found bulk actions phase 1, docs close-out (2026-12-17)): The Partners Help tabs "Organizations" and "Contacts", about each list's Bulk actions and Trash, both show on every Partners tab: Organizations, Contacts, Tasks, Proposals, Import and export and Settings, also to an Administrator without Manage relationships, who can't open the Contacts list.
 
-  The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on the Contacts tab read about Organizations' checkboxes, which the Contacts list doesn't have yet. Keying the part by `page` and `tab`, or wording the tab for all of Partners, would avoid it.
+  The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on Tasks or Proposals read about the lists' checkboxes, and an Administrator without Manage relationships reads the Contacts tab about a list they can't open (the plan's builder ruled this acceptable in bulk actions phase 2, since the text names no record). Keying the part by `page` and `tab`, or by capability, would avoid it.
 
-  Evidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']`), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).
+  Bulk actions phase 2 (2026-12-17) added the Contacts tab and gave the Contacts list its checkboxes, so the Contacts tab no longer reads only about a list it doesn't have; the rest still holds.
+
+  Evidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']` with 'Organizations' and 'Contacts'), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).
 
 ### careers-industry-core/inc/admin-menu.php
 

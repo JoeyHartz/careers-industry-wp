@@ -154,7 +154,9 @@ Makes one lowercase line of words to search, from a list of parts.
 Says whether an ID is a record of the given post type that the page shows: not in the Trash and not an unsaved draft.
 
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_org`
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
@@ -389,6 +391,7 @@ Saves a Contact edited from a panel, or makes a new one, in the Contact box's or
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/people.php#cic_people_create_contact`
   - `careers-industry-core/inc/relationships/people.php#cic_people_fill`

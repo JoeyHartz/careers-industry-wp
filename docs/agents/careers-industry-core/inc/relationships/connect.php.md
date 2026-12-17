@@ -183,6 +183,7 @@ The fields staff can't change on a Contact: the ones its account supplies.
 - Calls:
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 - Called by:
+  - `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`

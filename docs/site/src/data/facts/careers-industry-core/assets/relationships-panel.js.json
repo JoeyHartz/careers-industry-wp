@@ -405,7 +405,9 @@
    "inp",
    "link",
    "formEnd",
-   "submit"
+   "submit",
+   "attr",
+   "trashBtn"
   ],
   "reads": [
    {
