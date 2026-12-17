@@ -109,7 +109,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_read" hash="22455671fb">
 <Summary>Decides whether the person asking may read the lists or an Organization's panel: signed out is a 401, signed in without being an Administrator a 403.</Summary>
 
-**When it runs.** WordPress runs it before `GET /ci/v1/rel/index` and `GET /ci/v1/rel/org/{id}`, as their permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes). It has been their check since the admin redesign's step 3 (December 2026), when the Organizations list became every Administrator's.
+**When it runs.** WordPress runs it before `GET /ci/v1/rel/index` and `GET /ci/v1/rel/org/{id}`, as their permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes), and before Bulk actions' `POST /ci/v1/rel/bulk` and `POST /ci/v1/rel/untrash`, set by [`cic_rel_bulk_routes`](/codebase/careers-industry-core/inc/relationships/bulk/#fn-cic_rel_bulk_routes), which check each record's capability themselves. It has been their check since the admin redesign's step 3 (December 2026), when the Organizations list became every Administrator's.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true`, or a `WP_Error` that WordPress sends as the answer.
 
@@ -143,7 +143,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_private" hash="45c1e72d07">
 <Summary>Turns an answer, or an error, into the route's response, and tells every browser and cache not to keep it.</Summary>
 
-**When it runs.** Every route function in this file hands back what it made through it.
+**When it runs.** Every route function in this file hands back what it made through it, and so do the two Bulk actions routes in [`bulk.php`](/codebase/careers-industry-core/inc/relationships/bulk/).
 
 **What goes in / what comes out.** `$data`, the answer or a `WP_Error`, and `$status`, the status code for an answer (200 unless given). It hands back a `WP_REST_Response`.
 

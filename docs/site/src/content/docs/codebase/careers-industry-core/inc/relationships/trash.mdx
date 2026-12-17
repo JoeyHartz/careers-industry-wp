@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 Staff move [Organizations](/domain-words/#organization) and [Contacts](/domain-words/#contact) to WordPress's Trash, one at a time or with Bulk actions, and bring them back from it. This <Term k="file">file</Term> holds the three rules that make the Trash safe for them:
 
-- **An Organization with [Members](/domain-words/#member) is never moved to the Trash**, from any screen or <Term k="route">route</Term>. Its Members would be left pointing at a record nobody can see. In wp-admin the refusal is said on a page of its own, "Not moved to the Trash: “Acme” has 2 Members: move or remove them first."; anywhere else the move just doesn't happen, and the caller says why.
+- **An Organization with [Members](/domain-words/#member) is never moved to the Trash**, from any screen or <Term k="route">route</Term>. Its Members would be left pointing at a record nobody can see. In wp-admin the refusal is said on a page of its own, "Not moved to the Trash: “Acme” has 2 Members: move or remove them first."; anywhere else the move doesn't happen, and the caller says why.
 - **Nothing deletes on its own.** WordPress empties its Trash once a day, deleting what has been there more than 30 days. A trashed Organization stays until staff delete it permanently, as a trashed Contact already did ([`cic_contact_keep_trash`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_keep_trash)).
 - **A restored record comes back as it was.** WordPress restores any post as a [Draft](/domain-words/#draft); a restored Organization or Contact gets back the state it had when it was trashed, so a [Published](/domain-words/#published) one is published again.
 

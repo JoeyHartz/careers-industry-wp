@@ -2472,7 +2472,7 @@
  {
   "id": "help-settings-tab-misses-tabs",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "6931dd44d6",
+  "hash": "a7907c054d",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -2482,7 +2482,7 @@
  {
   "id": "help-dashboard-tab-names-health",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "6931dd44d6",
+  "hash": "a7907c054d",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -5402,7 +5402,7 @@
  {
   "id": "help-one-person-says-all-accounts",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "6931dd44d6",
+  "hash": "a7907c054d",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -5467,6 +5467,16 @@
   "status": "open",
   "summary": "`cicRel.trashUrl` and `cicRel.bulkMax` are sent to the page but no script reads them.",
   "detail": "The plan put them in the config for the Bulk actions script. `relationships-bulk.js` never reads either: the Trash link staff use is the header's \"Trash ({n})\" from `cic_orgs_tabs`, and \"Select all {N} matching\" can select more than `bulkMax`, which the route then refuses with \"Too many at once: choose 5000 or fewer.\" in the notice. Either use them (link the notice to the Trash, warn before Apply) or drop them.\n\nEvidence: careers-industry-core/inc/relationships/page.php#cic_rel_page_config (`'trashUrl'`, `'bulkMax'`); no `trashUrl` or `bulkMax` in careers-industry-core/assets/ or tests/.",
+  "found": "bulk actions phase 1, docs close-out (2026-12-17)"
+ },
+ {
+  "id": "help-orgs-tab-on-every-partners-tab",
+  "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
+  "hash": "a7907c054d",
+  "kind": "question",
+  "status": "open",
+  "summary": "The Partners Help tab \"Organizations\", about the Organizations list's Bulk actions and Trash, also shows on Partners › Contacts, Tasks, Proposals, Import and export and Settings.",
+  "detail": "The `current_screen` code picks the help by the address's `page` alone, and every Partners tab is `page=cic-orgs`. Staff on the Contacts tab read about Organizations' checkboxes, which the Contacts list doesn't have yet. Keying the part by `page` and `tab`, or wording the tab for all of Partners, would avoid it.\n\nEvidence: careers-industry-core/inc/admin-help.php (the `current_screen` closure reads only `$_GET['page']`; `cic_help_tabs()['cic-orgs']`), careers-industry-core/inc/admin-menu.php#cic_orgs_tabs (every tab under `cic-orgs`).",
   "found": "bulk actions phase 1, docs close-out (2026-12-17)"
  }
 ]

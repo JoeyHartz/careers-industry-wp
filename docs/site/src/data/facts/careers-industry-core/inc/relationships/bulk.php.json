@@ -1,0 +1,214 @@
+{
+ "cic_rel_bulk_max": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk` checks, lifted and run"
+   }
+  ]
+ },
+ "cic_rel_bulk_kinds": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk` checks, lifted and run"
+   }
+  ]
+ },
+ "cic_rel_bulk_reasons": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk` checks, lifted and run"
+   }
+  ]
+ },
+ "cic_rel_bulk_judge": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk judge:` table of cases"
+   }
+  ],
+  "calls": [
+   "cic_rel_bulk_reasons",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+   "careers-industry-core/inc/relationships/trash.php#cic_org_members_reason"
+  ]
+ },
+ "cic_rel_bulk_input": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `bulk input:` checks"
+   }
+  ],
+  "calls": [
+   "cic_rel_bulk_kinds",
+   "cic_rel_bulk_max"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "kind, action, value, ids"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "400 cic_rel_bulk_bad",
+    "note": "\"Choose a bulk action first.\", \"Select at least one row first.\" or \"Too many at once: choose 5000 or fewer.\""
+   }
+  ]
+ },
+ "cic_rel_bulk_name": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its type and title"
+   }
+  ]
+ },
+ "cic_rel_bulk_org": {
+  "calls": [
+   "cic_rel_bulk_reasons",
+   "cic_rel_bulk_judge",
+   "cic_rel_bulk_name",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
+   "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice",
+   "careers-industry-core/inc/relationships/trash.php#cic_org_members_reason",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_set_listed",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_set_strip",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed, cic_org_level"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "its Members, through `cic_org_members`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_relationship",
+    "note": "through `cic_rel_set`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed, cic_org_list_req, cic_org_strip",
+    "note": "through `cic_org_set_listed` and `cic_org_set_strip`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "moved to the Trash with `wp_trash_post`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`org_public_saved` for a changed Listed or Strip; `org_relationship` through `cic_rel_set`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "org_listing_approved",
+    "note": "through `cic_org_set_listed`, when Turn Listed on approves a waiting request"
+   }
+  ],
+  "assumes": [
+   "The route has checked the person is a signed-in Administrator; this checks the capability for the one record."
+  ]
+ },
+ "cic_rel_bulk_route": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/bulk"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_rel_bulk_input",
+   "cic_rel_bulk_kinds",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+   "cic_rel_bulk_org",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "{ kind, action, changed: [ { id, name } ], same, skipped: [ { id, name, reason } ] }",
+    "note": "through `cic_rel_private` (no-store); or a 400"
+   }
+  ]
+ },
+ "cic_rel_untrash_route": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/untrash"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/57-bulk-actions.spec.js"
+   }
+  ],
+  "calls": [
+   "cic_rel_bulk_input",
+   "cic_rel_bulk_kinds",
+   "cic_rel_bulk_name",
+   "cic_rel_bulk_judge",
+   "cic_rel_bulk_reasons",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "restored with `wp_untrash_post`, to the state `cic_rel_untrash_status` gives"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "{ kind, changed: [ { id, name } ], skipped: [ { id, name, reason } ] }",
+    "note": "through `cic_rel_private`; or a 400"
+   }
+  ]
+ },
+ "cic_rel_bulk_routes": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "rest_api_init"
+   }
+  ],
+  "assumes": [
+   "Both routes take `cic_rel_rest_read` (any signed-in Administrator); each record is checked for its own capability in the callbacks."
+  ]
+ }
+}
