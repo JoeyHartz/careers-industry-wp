@@ -5794,6 +5794,20 @@ $rsJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relatio
 check( 'rel panel: assets/relationships-panel.js exists', '' !== $rsJs );
 check( 'rel panel: the script is enqueued as cic-relationships-panel after cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true )" ) );
 check( 'rel panel: without Manage relationships an Organization\'s page has only Members, Jobs and proposals, Events and Details as text, and no relationship header', false !== strpos( $rsJs, "var PLAIN = ['members', 'subs', 'events', 'details'];" ) && false !== strpos( $rsJs, "function plain(d) { return !!d && d.kind === 'org' && d.full === false; }" ) && false !== strpos( $rsJs, "if (plain(d)) return '<div class=\"cic-rel-p__head\">' + h + '</div>';" ) && false !== strpos( $rsJs, '(plain(d) ? orgFacts(d) : orgDetails(d))' ) );
+check( 'rel panel: an Organization\'s Move to Trash is a type=button data-p="trash" button after the full edit screen link (full panel) and after Edit details (plain panel), not on a Contact', ( function () use ( $rsJs ) {
+	$od = (string) substr( $rsJs, (int) strpos( $rsJs, 'function orgDetails(' ), 900 );
+	$of = (string) substr( $rsJs, (int) strpos( $rsJs, 'function orgFacts(' ), 600 );
+	$cd = (string) substr( $rsJs, (int) strpos( $rsJs, 'function contactDetails(' ), 4000 );
+	$btn = 'type="button" class="button button-delete" data-p="trash">Move to Trash</button>';
+	return false !== strpos( $rsJs, 'function trashBtn()' ) && false !== strpos( $rsJs, $btn )
+		&& false !== strpos( $od, 'Open the full edit screen</a>\' + trashBtn()' ) && strpos( $od, 'Save details' ) < strpos( $od, 'trashBtn()' )
+		&& false !== strpos( $of, 'Edit details</a> \' + trashBtn()' ) && false === strpos( $cd, 'trashBtn()' );
+} )() );
+check( 'rel panel: the trash click calls R.bulk.trash( \'orgs\', [ P.id ], name, after ), closes the panel when moved and says "Not moved to the Trash: " with sorry() when skipped, an error through sorry()', ( function () use ( $rsJs ) {
+	$h = (string) substr( $rsJs, (int) strpos( $rsJs, "if (p === 'trash')" ), 1200 );
+	return false !== strpos( $h, "R.bulk.trash('orgs', [P.id], d.name" ) && false !== strpos( $h, 'close()' )
+		&& false !== strpos( $h, "sorry('Not moved to the Trash: ' +" ) && false !== strpos( $h, 'sorry(e.message' );
+} )() );
 check( 'rel panel: the panel is a modal dialog labelled by its name heading', false !== strpos( $rpP, 'id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name"' ) && false !== strpos( $rsJs, 'id="cic-rel-p-name"' ) );
 check( 'rel panel: the panel has its own status line', false !== strpos( $rsJs, 'class="cic-rel-p__status" role="status"' ) );
 $rsFns = '';
