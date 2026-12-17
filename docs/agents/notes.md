@@ -929,6 +929,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).
 
+### careers-industry-core/inc/relationships/rest.php
+
+- `cic_rel_contact_save`, **bug, open** (`contact-tags-saved-by-name-slug-first`, found bulk actions phase 2, branch review (2026-12-17)): A Contact's Tags are saved by name, and WordPress finds a Tag by its slug first, so where two Tags share a slug ("A B" and "A & B", "Cafe" and "Café", "RD" and "R&D") saving can give the Contact the other one.
+
+  `cic_rel_contact_save` passes the Tags' names to `wp_set_object_terms`, which looks each one up with `term_exists`: by `sanitize_title( $name )` first, and by name only when no slug matches. "A & B" and "A B" both give the slug `a-b`, so the first Tag made wins. Every save sends the Contact's whole Tag list, so a panel Save details, and a bulk Add tag or Remove tag (`cic_rel_bulk_contact`, which goes through the same function on purpose: Global constraint 1 of the bulk actions brief), can swap an untouched Tag for its slug-twin. The bulk route's exact-name check (`cic_rel_bulk_route`) only picks the Tag the person meant; the save can still write the other. Writing Tags by term ID (`wp_set_object_terms` with IDs, or `wp_add_object_terms` / `wp_remove_object_terms`) in both the panel and bulk, or refusing a new Tag whose slug another has, would avoid it. Found in bulk actions phase 2's branch review; left for the owner.
+
+  Evidence: careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save (`wp_set_object_terms( $cid, $tags, 'ci_contact_tag' )` with names), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact (`cic_rel_contact_save( $cid, [ 'tags' => … ], false )`).
+
 ### careers-industry-core/inc/reviews/admin.php
 
 - `cic_rev_admin_reviewers`, **performance, open** (`rev-admin-reviewers-reads-twice`, found batch 1 (Reviews)): It reads the Reviewers a second time only to see whether there are none.
