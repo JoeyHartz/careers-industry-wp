@@ -84,4 +84,5 @@ The decision for every route and method under `ci/v1` (plugin and theme) is the 
 - Pull request: none
 - Task 1: complete (3b2060a..e2a06e7, review clean)
 - Task 2: complete (9666149..9666149, review clean (controller review))
-- Next: Task 3
+- Task 3: complete (15a6f57..15a6f57, review clean (controller review))
+- Next: Task 4
