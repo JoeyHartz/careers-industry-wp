@@ -95,5 +95,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Pull request: none
 - Task 1: complete (644234d..ddc6dcd, review clean)
 - Task 2: complete (2452dcf..c2f8d56, review clean)
-- Checked at c2f8d56: `php dev/checks.php` — 4371 passed
-- Next: Task 3
+- Task 3: complete (727c821..760a7dc, review clean)
+- Checked at 760a7dc: `php dev/checks.php` — 4372 passed; spec 58 10/10; 42, 43, 57, 07 61/61 (from the implementer's run, not re-checked)
+- Next: Task 4
