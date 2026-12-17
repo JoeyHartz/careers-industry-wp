@@ -468,6 +468,33 @@ test.describe('data gate', () => {
     await expect(page.locator('#job-list > *:not(.skel)').first()).toBeVisible();
   });
 
+  test('signed out: feeds, embeds, the sitemap and the Event calendar file answer the coming-soon page, and oEmbed discovery and the sitemap line are gone', async ({ request }) => {
+    await soon(request, true);
+    for (const path of ['/feed/', '/comments/feed/', '/?feed=rss2', '/sign-in/feed/', '/sign-in/embed/', '/wp-sitemap.xml', EV.url + '?ics=1']) {
+      const html = await isSoonResponse(await request.get(path), path);
+      for (const tag of ['<rss', '<feed', '<urlset', '<sitemapindex', 'BEGIN:VCALENDAR']) {
+        expect(html, path).not.toContain(tag);
+      }
+    }
+    const robots = await (await request.get('/robots.txt')).text();
+    expect(robots).not.toMatch(/^Sitemap:/im);
+    const signin = await (await request.get('/sign-in/')).text();
+    expect(signin).not.toContain('application/json+oembed');
+    const cal = await request.get('/site-calendar.ics');
+    expect(cal.status()).toBe(200);
+    expect(await cal.text()).toContain('BEGIN:VCALENDAR');
+  });
+
+  test('mode off: feeds, the sitemap and embeds answer as before', async ({ request }) => {
+    await soon(request, false);
+    expect(await (await request.get('/feed/')).text()).toContain('<rss');
+    const sm = await request.get('/wp-sitemap.xml');
+    expect(sm.status()).toBe(200);
+    expect(await sm.text()).toMatch(/<sitemapindex|<urlset/);
+    const emb = await (await request.get('/sign-in/embed/')).text();
+    expect(emb).not.toContain('<h1>The new Careers &amp; Industry site is coming soon</h1>');
+  });
+
   test('mode off: the site’s data answers everyone again', async ({ request }) => {
     await soon(request, false);
     const r = await request.get('/wp-json/ci/v1/events');

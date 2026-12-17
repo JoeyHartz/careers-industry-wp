@@ -349,8 +349,8 @@ function cic_soon_link_ok(): bool {
 /**
  * The page gate: while Coming Soon mode is on, anyone not let in (cic_soon_lets_in()) gets the coming-soon page, except
  * for robots.txt and the favicon, a snapshot capture, the Sign In, Create an Account, Privacy and Terms pages, their
- * own account page when signed in (none of them drawing a Review Event or asked for with a query that selects other
- * content, cic_soon_other_query()), and a private link that checks out
+ * own account page when signed in (none of them drawing a Review Event, a feed or an embed, or asked for with a query
+ * that selects other content, cic_soon_other_query()), and a private link that checks out
  * (cic_soon_link_ok(), never stored). A link the emails build on the home page (cic_soon_handler_link()) goes on to its
  * own handler, which checks its token and stops; one that falls through gets the coming-soon page last. The home page
  * is its path, queried as the home page or a search (a link signed in s reads to WordPress as a search), never a post
@@ -382,7 +382,7 @@ function cic_soon_gate(): void {
 	}
 	$id    = (int) get_queried_object_id();
 	$obj   = get_queried_object();
-	$page  = ! cic_soon_other_query( $_GET ) && $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status && '' === (string) get_query_var( 'ci_rev' );  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only which names are present
+	$page  = ! cic_soon_other_query( $_GET ) && $id > 0 && $obj instanceof WP_Post && 'page' === $obj->post_type && 'publish' === $obj->post_status && '' === (string) get_query_var( 'ci_rev' ) && ! is_feed() && ! is_embed();  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only which names are present
 	$pages = (array) get_option( 'ci_pages', [] );
 	$pol   = (array) get_option( 'cic_policy_pages', [] );
 	$open  = array_map( 'intval', [ $pages['signin'] ?? 0, $pages['join'] ?? 0, $pol['privacy'] ?? 0, $pol['terms'] ?? 0 ] );
@@ -399,6 +399,21 @@ function cic_soon_gate(): void {
 	cic_soon_render();
 }
 add_action( 'template_redirect', 'cic_soon_gate', 0 );
+
+// WordPress's sitemaps list every public page and Event, so they are off for everyone while the mode is on (also drops
+// the Sitemap line from robots.txt)
+add_filter( 'wp_sitemaps_enabled', fn( $on ) => cic_soon_on() ? false : $on );
+
+/**
+ * While the mode is on, a viewer not let in gets no oEmbed discovery links in the head: they point at the oEmbed REST
+ * route, which the data gate refuses.
+ */
+function cic_soon_no_oembed_discovery(): void {
+	if ( cic_soon_on() && ! cic_soon_lets_in( get_current_user_id() ) ) {
+		remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
+	}
+}
+add_action( 'wp', 'cic_soon_no_oembed_discovery' );
 
 /**
  * PURE. Who may use each REST route under ci/ while Coming Soon mode is on, keyed '<METHOD> <route pattern>' with the
