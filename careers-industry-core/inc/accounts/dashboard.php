@@ -1,7 +1,7 @@
 <?php
 /**
  * The Administrator's account dashboard (Your account, signed in as Industry Relations): what needs a decision,
- * advising requests waiting for confirmation, recent inquiries, upcoming event sign-ups, the measures of success,
+ * advising requests waiting for confirmation, recent inquiries (New ones first), upcoming event sign-ups, the measures of success,
  * recent activity and shortcuts to the WordPress screens, and WordPress Home's Needs attention, Coming up and My tasks
  * (cic_home_attention_cards(), cic_home_coming_rows(), cic_home_task_rows()). REST: GET ci/v1/me/admin (Administrators only).
  */
@@ -13,8 +13,8 @@ function cic_dash_role_label( $r ) {
 	return [
 		'student'   => 'Student',
 		'faculty'   => 'Faculty',
-		'employer'  => 'Employer partner',
-		'community' => 'Community partner',
+		'employer'  => 'Employer Partner',
+		'community' => 'Community Partner',
 		'alumni'    => 'Alumni',
 	][ $r ] ?? 'Account';
 }
@@ -131,43 +131,30 @@ function cic_dash_advising() {
 	return $out;
 }
 
-/** Recent inquiries (newest first) and how many came in over the last 30 days. */
+/**
+ * Recent inquiries for the Advising & inquiries tab: up to 8, every New one first, oldest first (the longest waiting gets
+ * a reply first), then the newest answered ones (Replied or Closed) to fill 8, and how many are New. New is decided as
+ * cic_inq_new_count() decides it (Home's New Inquiries), so the number and the New rows agree.
+ */
 function cic_dash_inquiries() {
-	$ids = get_posts(
-		[
-			'post_type'   => 'ci_inquiry',
-			'post_status' => 'any',
-			'numberposts' => 8,
-			'fields'      => 'ids',
-			'orderby'     => 'date',
-			'order'       => 'DESC',
-		]
-	);
-	$n   = count(
-		get_posts(
-			[
-				'post_type'   => 'ci_inquiry',
-				'post_status' => 'any',
-				'numberposts' => -1,
-				'fields'      => 'ids',
-				'date_query'  => [ [ 'after' => '30 days ago' ] ],
-			]
-		)
-	);
+	global $wpdb;
+	$from  = "FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'ci_inq_status' WHERE p.post_type = 'ci_inquiry' AND p.post_status IN ('private','publish')";
+	$max   = 8;
+	$new   = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT p.ID $from AND ( m.meta_value IS NULL OR m.meta_value = 'new' ) ORDER BY p.post_date ASC, p.ID ASC LIMIT %d", $max ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- $from is built from $wpdb's own table names; read live, so a reply shows at once
+	$older = count( $new ) < $max ? array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT p.ID $from AND m.meta_value IS NOT NULL AND m.meta_value <> 'new' ORDER BY p.post_date DESC, p.ID DESC LIMIT %d", $max - count( $new ) ) ) ) : []; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- as above
+	$row   = fn( $id, $is_new ) => [
+		'title' => cic_dash_decode( cic_ptitle( $id ) ),
+		'at'    => (int) get_post_time( 'U', true, $id ),
+		'url'   => (string) get_edit_post_link( $id, 'raw' ),
+		'new'   => $is_new,
+	];
 	return [
-		'recent' => array_map(
-			fn( $id ) => [
-				'title' => cic_ptitle( $id ),
-				'at'    => (int) get_post_time( 'U', true, $id ),
-				'url'   => get_edit_post_link( $id, 'raw' ),
-			],
-			$ids
-		),
-		'month'  => $n,
+		'recent' => array_merge( array_map( fn( $id ) => $row( $id, true ), $new ), array_map( fn( $id ) => $row( $id, false ), $older ) ),
+		'new'    => cic_inq_new_count(),
 	];
 }
 
-/** Upcoming events that have sign-ups, with counts. */
+/** Upcoming events with at least one confirmed or waiting sign-up, with counts (an Event whose sign-ups were all cancelled is left out). */
 function cic_dash_events() {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
@@ -175,7 +162,7 @@ function cic_dash_events() {
 	// left out in the query, so it doesn't take one of the 12.
 	$o    = cic_acct_opts();
 	$test = ! empty( $o['test'] ) && empty( $o['test_off'] ) ? 1 : 0;
-	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, MAX(event_title) title, MAX(event_loc) loc, SUM(status='confirmed') c, SUM(status='waitlist') w FROM $t WHERE event_ts >= %d AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12", time() - 6 * HOUR_IN_SECONDS, $test, cic_test_event_key() ) );
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, MAX(event_title) title, MAX(event_loc) loc, SUM(status='confirmed') c, SUM(status='waitlist') w FROM $t WHERE event_ts >= %d AND status IN ('confirmed','waitlist') AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12", time() - 6 * HOUR_IN_SECONDS, $test, cic_test_event_key() ) );
 	return array_values(
 		array_map(
 			function ( $r ) {
@@ -298,6 +285,11 @@ function cic_dash_links() {
 	];
 }
 
+/** A post title as typed, for account.js, which escapes it: get_the_title() writes & as &#038; and a title saved without unfiltered_html keeps & as &amp;. */
+function cic_dash_decode( $s ) {
+	return html_entity_decode( (string) $s, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+}
+
 /**
  * WordPress Home's My tasks (cic_home_task_rows()) for the account page: each task's title and what it's about decoded,
  * since they're post titles (a title saved without unfiltered_html keeps & as &amp;) and account.js escapes them again.
@@ -306,8 +298,8 @@ function cic_dash_task_rows_decoded() {
 	$d         = cic_home_task_rows();
 	$d['rows'] = array_map(
 		fn( $t ) => [
-			'title' => html_entity_decode( $t['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-			'about' => html_entity_decode( $t['about'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			'title' => cic_dash_decode( $t['title'] ),
+			'about' => cic_dash_decode( $t['about'] ),
 		] + $t,
 		$d['rows']
 	);
@@ -335,7 +327,7 @@ add_action(
 							// decoded here, not in cic_home_coming_rows(): get_the_title() writes & as &#038;, which Home's esc_html()
 							// leaves alone but account.js's esc() would escape again
 							'rows' => array_map(
-								fn( $r ) => [ 'title' => html_entity_decode( $r['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ] + $r,
+								fn( $r ) => [ 'title' => cic_dash_decode( $r['title'] ) ] + $r,
 								cic_home_coming_rows( 8, $advising )
 							),
 							'all'  => cic_admin_url( 'cic-events' ),
