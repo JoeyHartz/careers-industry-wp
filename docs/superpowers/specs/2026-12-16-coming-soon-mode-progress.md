@@ -53,7 +53,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 2: The data gate
 
 - Date: 2026-12-17
-- Pull request: pending
+- Pull request: #112
 - Status: DONE
 
 ### Shipped
@@ -86,16 +86,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 
 - This was the last phase. Adding a REST route under `ci/` needs a row in `cic_soon_rest_routes()` (careers-industry-core/inc/coming-soon.php) and in the table in docs/developing/coming-soon.md; `soon-routes` in spec 56 fails until then.
 - The local `main` ref in a fresh cloud checkout can be stale; diff against `origin/main`.
-
-### Resume
-
-- Branch: claude/coming-soon-phase-2
-- Plan: docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-2-data-gate.md
-- Base: d450d33
-- Pull request: none
-- Task 1: complete (3b2060a..e2a06e7, review clean)
-- Task 2: complete (9666149..9666149, review clean (controller review))
-- Task 3: complete (15a6f57..15a6f57, review clean (controller review))
-- Task 4: complete (a919087..f674072, docs check pass)
-- Checked at b788414: `npx playwright test 01-public 07-accessibility 08-security 22-portfolio-reviews 35-review-events-on-events 56-coming-soon` — 135 passed
-- Next: ship
