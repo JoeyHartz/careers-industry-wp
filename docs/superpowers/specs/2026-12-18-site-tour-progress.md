@@ -40,4 +40,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Checked at 7d358e0: `php dev/checks.php` — All 4430 checks passed
 - Task 2: complete (8d1b47c..6e1a733, review clean after 1 fix round)
 - Checked at 6e1a733: `npx playwright test --config tests/e2e/playwright.config.js 62-site-tour` — 8 passed
-- Next: Task 3
+- Task 3: complete (ce18ee4..61fe2a4, review clean after 1 fix round)
+- Checked at 61fe2a4: `php dev/checks.php` — All 4432 checks passed
+- Next: Task 4
