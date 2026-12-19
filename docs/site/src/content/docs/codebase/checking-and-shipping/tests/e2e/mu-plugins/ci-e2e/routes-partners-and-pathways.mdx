@@ -263,7 +263,7 @@ Before Organizations, the site had three separate post types: Employers (`ci_emp
 
 ### Career Interests and account states
 
-The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, the choices on offer, and `tour`, their Site tour record (`cic_site_tour`), or `null` when the user meta doesn't exist at all, which [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) reads.
+The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, the choices on offer, and `tour`, their Site tour record (`cic_site_tour`), or `null` when the user meta doesn't exist at all, which [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) and [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) read.
 
 | Path | Methods | What it does |
 |---|---|---|
@@ -282,6 +282,7 @@ The file also registers one route outside `ci-e2e/v1`: `GET /wp-json/ci-e2e-prob
 - `as` changes the kind of account: `student` (approved), `pending-student`, `declined` or `suspended` (the Pending role, asking to be a student, with that status), or `alumni`, which gives the account a confirmed personal address, runs the plugin's real conversion (`cic_convert_to_alumni` in [`accounts/convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)), sets a new random password and hands it back.
 - `picks` saves Career Interests by name, looked up among the choices on offer.
 - `share` saves what the person shares, with the current consent version.
+- `tour` writes the Site tour record (`cic_site_tour`) as it is sent, when it is an object; `null` (or anything else) deletes it. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) uses it to hold its students' tour declined, so their Overview sends no `site_tour_offered` into its event counts, and to put back what they had.
 
 It answers the ID, the login, and a password only when it made one.
 
