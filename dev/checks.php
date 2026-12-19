@@ -496,8 +496,8 @@ unset( $_COOKIE['ph_phc_e2etest_posthog'], $ph_took );
 $stF = "$core/accounts/site-tour.php";
 $stSrc = is_file( $stF ) ? (string) file_get_contents( $stF ) : '';
 check( 'site tour: the plugin loads accounts/site-tour.php, after dashboard', str_contains( (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), "'dashboard', 'site-tour' ]" ) );
-check( 'site tour: CIC_SITE_TOUR_ROLES is the students alone in phase 1', (bool) preg_match( "/^const CIC_SITE_TOUR_ROLES = \[ 'student' \];$/m", $stSrc ) );
 if ( ! defined( 'CIC_SITE_TOUR_ROLES' ) && preg_match( '/^const CIC_SITE_TOUR_ROLES = (\[[^;]*\]);$/m', $stSrc, $stm ) ) define( 'CIC_SITE_TOUR_ROLES', eval( 'return ' . $stm[1] . ';' ) );
+check( 'site tour: CIC_SITE_TOUR_ROLES is students, faculty, employer, community and alumni, in that order', defined( 'CIC_SITE_TOUR_ROLES' ) && [ 'student', 'faculty', 'employer', 'community', 'alumni' ] === CIC_SITE_TOUR_ROLES && (bool) preg_match( "/^const CIC_SITE_TOUR_ROLES = \[ 'student', 'faculty', 'employer', 'community', 'alumni' \];$/m", $stSrc ) );
 foreach ( [ 'cic_site_tour_role_for', 'cic_site_tour_stops', 'cic_site_tour_offer_due', 'cic_site_tour_apply' ] as $stFn ) {
 	try { lift( $stF, $stFn ); } catch ( Throwable $e ) { check( "site tour: $stFn exists in accounts/site-tour.php (" . $e->getMessage() . ')', false ); }
 }
@@ -506,13 +506,37 @@ if ( function_exists( 'cic_site_tour_role_for' ) && defined( 'CIC_SITE_TOUR_ROLE
 	check( 'site tour role: a student waiting for approval is not', '' === cic_site_tour_role_for( 'student', 'pending', false, false ) );
 	check( 'site tour role: an Administrator is not', '' === cic_site_tour_role_for( 'admin', 'approved', true, false ) );
 	check( 'site tour role: an Administrator acting as a student is not', '' === cic_site_tour_role_for( 'student', 'approved', false, true ) );
-	check( 'site tour role: Faculty is not, in phase 1', '' === cic_site_tour_role_for( 'faculty', 'approved', false, false ) );
+	foreach ( [ 'student', 'faculty', 'employer', 'community', 'alumni' ] as $stK ) {
+		check( "site tour role: an Approved $stK has the $stK tour; pending, an Administrator or acting as one has none", $stK === cic_site_tour_role_for( $stK, 'approved', false, false ) && '' === cic_site_tour_role_for( $stK, 'pending', false, false ) && '' === cic_site_tour_role_for( $stK, 'approved', true, false ) && '' === cic_site_tour_role_for( $stK, 'approved', false, true ) );
+	}
+	check( 'site tour role: the admin and pending kinds have none, even Approved and not flagged an Administrator', '' === cic_site_tour_role_for( 'admin', 'approved', false, false ) && '' === cic_site_tour_role_for( 'pending', 'approved', false, false ) );
 	check( 'site tour role: an account waiting to choose a role is not', '' === cic_site_tour_role_for( 'pending', 'pending', false, false ) );
 }
 if ( function_exists( 'cic_site_tour_stops' ) ) {
-	check( 'site tour stops: a student who can track applications has the seven stops, in order', [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === cic_site_tour_stops( 'student', [ 'track' => true ] ) );
-	check( 'site tour stops: without tracking, the six without Applications', [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === cic_site_tour_stops( 'student', [] ) );
-	check( 'site tour stops: any other role has none', [] === cic_site_tour_stops( 'faculty', [ 'track' => true ] ) && [] === cic_site_tour_stops( '', [ 'track' => true ] ) );
+	$stAll = [ '', 'profile', 'org', 'students', 'saved', 'apps', 'jobs', 'proposals', 'events', 'invite', 'reviews', 'advising', 'security' ];
+	$stRun = [];
+	$stGo  = function ( string $role, array $can ) use ( &$stRun ) {
+		$r       = cic_site_tour_stops( $role, $can );
+		$stRun[] = $r;
+		return $r;
+	};
+	check( 'site tour stops: a student with the Applications tab has the seven stops, in order', [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [ 'tabs' => [ '', 'profile', 'saved', 'apps', 'advising' ] ] ) && [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [ 'tabs' => [ 'apps' ] ] ) );
+	check( 'site tour stops: without the Applications tab, the six without Applications', [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [ 'tabs' => [ '', 'profile', 'saved', 'advising' ] ] ) && [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [] ) );
+	check( 'site tour stops: faculty with Submit events, Students and Invite have the seven, in order', [ 'account', 'proposals', 'students', 'invite', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [ 'tabs' => [ '', 'students', 'proposals', 'events', 'invite', 'profile' ] ] ) );
+	check( 'site tour stops: faculty with Overview alone have the four page stops', [ 'account', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [ 'tabs' => [ '' ] ] ) );
+	check( 'site tour stops: an employer partner with every tab and an open Expo has the seven, in order', [ 'account', 'org', 'post', 'students', 'proposals', 'expo', 'meetings' ] === $stGo( 'employer', [ 'tabs' => $stAll, 'expo' => true ] ) );
+	check( 'site tour stops: an employer partner without the Jobs tab has no Post a job stop', [ 'account', 'org', 'students', 'proposals', 'expo', 'meetings' ] === $stGo( 'employer', [ 'tabs' => array_values( array_diff( $stAll, [ 'jobs' ] ) ), 'expo' => true ] ) );
+	check( 'site tour stops: an employer partner with no open Expo has no Expo stop', [ 'account', 'org', 'post', 'students', 'proposals', 'meetings' ] === $stGo( 'employer', [ 'tabs' => $stAll, 'expo' => false ] ) && [ 'account', 'org', 'post', 'students', 'proposals', 'meetings' ] === $stGo( 'employer', [ 'tabs' => $stAll ] ) );
+	check( 'site tour stops: an employer partner\'s tab stops each follow their own tab', [ 'account' ] === $stGo( 'employer', [ 'tabs' => [ '' ] ] ) && [ 'account', 'meetings' ] === $stGo( 'employer', [ 'tabs' => [ '', 'advising' ] ] ) && [ 'account', 'proposals' ] === $stGo( 'employer', [ 'tabs' => [ '', 'proposals' ] ] ) );
+	check( 'site tour stops: a community partner with every tab has the six, in order', [ 'account', 'org', 'community', 'proposals', 'students', 'meetings' ] === $stGo( 'community', [ 'tabs' => $stAll, 'expo' => true ] ) );
+	check( 'site tour stops: a community partner with Overview alone has the account and Ways to work together', [ 'account', 'community' ] === $stGo( 'community', [ 'tabs' => [ '' ] ] ) );
+	check( 'site tour stops: an alum with every tab has the seven, in order', [ 'account', 'profile', 'alumni', 'jobs', 'invite', 'events', 'meetings' ] === $stGo( 'alumni', [ 'tabs' => $stAll, 'expo' => true ] ) );
+	check( 'site tour stops: an alum with Overview and Meetings & inquiries alone has no Profile or Invite stop', [ 'account', 'alumni', 'jobs', 'events', 'meetings' ] === $stGo( 'alumni', [ 'tabs' => [ '', 'advising' ] ] ) );
+	check( 'site tour stops: an Administrator, no role or an unknown one has none, without an error', [] === $stGo( 'admin', [ 'tabs' => $stAll, 'expo' => true ] ) && [] === $stGo( '', [ 'tabs' => $stAll, 'expo' => true ] ) && [] === $stGo( 'pending', [ 'tabs' => [ '' ] ] ) && [] === $stGo( 'Faculty', [ 'tabs' => $stAll ] ) );
+	check( 'site tour stops: missing keys read as no tabs and no Expo', [ 'account', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [] ) && [ 'account', 'community' ] === $stGo( 'community', [] ) && [ 'account', 'alumni', 'jobs', 'events' ] === $stGo( 'alumni', [] ) && [ 'account' ] === $stGo( 'employer', [] ) );
+	check( 'site tour stops: the stops come from tab ids only, not other values in the list', [ 'account', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [ 'tabs' => [ 'Students', 'proposal', 'invites' ] ] ) );
+	check( 'site tour stops: every result is a list of at most 7 distinct ids (the route\'s limit)', count( $stRun ) > 10 && ! in_array( false, array_map( fn( $r ) => array_values( $r ) === $r && count( $r ) <= 7 && count( array_unique( $r ) ) === count( $r ), $stRun ), true ) );
+	unset( $stAll, $stRun, $stGo, $stK );
 }
 if ( function_exists( 'cic_site_tour_offer_due' ) ) {
 	$stZero = [ 'role' => 'student', 'offered' => 0, 'started' => 0, 'finished' => 0, 'declined' => 0 ];
@@ -547,7 +571,9 @@ check( 'site tour route: it writes cic_site_tour and no other user meta, and onl
 check( 'site tour route: it answers { offer } and is never stored', str_contains( $stRoute, "'offer' => cic_site_tour_offer_due( \$r['setting'], \$role )" ) && str_contains( $stRoute, "->header( 'Cache-Control', 'no-store' )" ) );
 check( 'site tour route: an event is sent only when the rules say so', (bool) preg_match( "/if \( \\\$r\['event'\] \) \{\s*cic_analytics_capture\(\s*'site_tour_' \. \\\$action,\s*\\\$uid,/", $stRoute ) );
 check( 'site tour role: acting as someone counts only for the person signed in', str_contains( fn_body( $stF, 'cic_site_tour_role' ), '$uid === get_current_user_id() && cic_acting_admin() > 0' ) );
-check( 'site tour front: it reads the one setting with get_user_meta( $uid, \'cic_site_tour\', true ) and the track permission', str_contains( fn_body( $stF, 'cic_site_tour_front' ), "get_user_meta( \$uid, 'cic_site_tour', true )" ) && str_contains( fn_body( $stF, 'cic_site_tour_front' ), "'track' => cic_can( \$uid, 'track' )" ) );
+check( 'site tour front: it reads the one setting with get_user_meta( $uid, \'cic_site_tour\', true )', str_contains( fn_body( $stF, 'cic_site_tour_front' ), "get_user_meta( \$uid, 'cic_site_tour', true )" ) );
+check( 'site tour front: the stops get the account\'s tab ids from cic_account_tabs() and the Expo from cic_site_tour_expo_open()', str_contains( fn_body( $stF, 'cic_site_tour_front' ), "'stops' => cic_site_tour_stops(\n\t\t\t\$role,\n\t\t\t[\n\t\t\t\t'tabs' => array_map( fn( \$t ) => (string) \$t[0], cic_account_tabs( \$uid ) ),\n\t\t\t\t'expo' => cic_site_tour_expo_open(),\n\t\t\t]\n\t\t)," ) && false === strpos( fn_body( $stF, 'cic_site_tour_front' ), "'track'" ) );
+check( 'site tour expo: open only when the current Expo is published and not over, and the Expo page is published', str_contains( $stSrc, 'function cic_site_tour_expo_open(): bool {' ) && (bool) preg_match( "/function_exists\( 'cic_expo_current' \) && function_exists\( 'cic_expo_page' \)/", fn_body( $stF, 'cic_site_tour_expo_open' ) ) && in_order( strpos( fn_body( $stF, 'cic_site_tour_expo_open' ), 'function_exists' ), strpos( fn_body( $stF, 'cic_site_tour_expo_open' ), 'cic_expo_current()' ) ) && str_contains( fn_body( $stF, 'cic_site_tour_expo_open' ), "'published' === ( \$e['status'] ?? '' )" ) && str_contains( fn_body( $stF, 'cic_site_tour_expo_open' ), "(int) ( \$e['end_ts'] ?? 0 ) >= time()" ) && str_contains( fn_body( $stF, 'cic_site_tour_expo_open' ), 'null !== cic_expo_page()' ) );
 // erasure: the setting is a cic_ meta the eraser deletes (it isn't kept)
 check( 'site tour privacy: cic_site_tour starts cic_ and is not in CIC_PRIV_KEEP_META, so erasing an account deletes it', str_starts_with( 'cic_site_tour', 'cic_' ) && '' !== block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ) && false === strpos( block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ), "'cic_site_tour'" ) );
 unset( $stF, $stSrc, $stm, $stFn, $stRoute );

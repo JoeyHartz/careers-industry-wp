@@ -10,8 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The kinds of account with a Site tour. Phase 1 is students; phase 2 adds faculty, employer, community and alumni. */
-const CIC_SITE_TOUR_ROLES = [ 'student' ];
+/** The kinds of account with a Site tour: every kind a person signs up as. Pending accounts and Administrators have none. */
+const CIC_SITE_TOUR_ROLES = [ 'student', 'faculty', 'employer', 'community', 'alumni' ];
 
 /**
  * The tour for an account of this kind and status: the kind when it is Approved and has a tour, else ''. Never for an
@@ -35,15 +35,74 @@ function cic_site_tour_role( int $uid ): string {
 }
 
 /**
- * The stops of $role's tour, in order, by id (tour.js knows each one's page and target). Applications only for a student
- * who can track applications, as the account page's Applications tab (cic_account_tabs()). Any other role: none. Pure.
+ * The stops of $role's tour, in order, by id (tour.js knows each one's page and target). $can: 'tabs', the ids of the
+ * account page's tabs for the person (cic_account_tabs(), '' for Overview), and 'expo', whether the Expo is open to
+ * register for (cic_site_tour_expo_open()); a missing key reads as no tabs, no Expo. A stop that opens an account tab
+ * is kept only when the person has that tab, so the tour never points at a tab the account page won't draw: Decision 10's
+ * "the same permissions as their account tabs". A stop at a page every account can see has no condition. Any role
+ * without a tour (an Administrator, a pending account, an unknown kind): none. Pure.
  */
 function cic_site_tour_stops( string $role, array $can ): array {
-	if ( 'student' !== $role ) {
-		return [];
-	}
-	$stops = [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ];
-	return empty( $can['track'] ) ? array_values( array_diff( $stops, [ 'apps' ] ) ) : $stops;
+	$t    = is_array( $can['tabs'] ?? null ) ? $can['tabs'] : [];
+	$tab  = fn( string $id ) => in_array( $id, $t, true );
+	$expo = true === ( $can['expo'] ?? false );
+	// Each role's stops in the design's table order (the <n> in tour.js keys): [ id, whether the person gets it ].
+	$table = [
+		'student'   => [
+			[ 'account', true ],
+			[ 'jobs', true ],
+			[ 'apps', $tab( 'apps' ) ], // the Applications tab is there exactly when the student can track applications
+			[ 'events', true ],
+			[ 'advising', true ],
+			[ 'resume', true ],
+			[ 'pathways', true ],
+		],
+		'faculty'   => [
+			[ 'account', true ],
+			[ 'proposals', $tab( 'proposals' ) ],
+			[ 'students', $tab( 'students' ) ],
+			[ 'invite', $tab( 'invite' ) ],
+			[ 'events', true ],
+			[ 'advising', true ],
+			[ 'resume', true ],
+		],
+		'employer'  => [
+			[ 'account', true ],
+			[ 'org', $tab( 'org' ) ],
+			[ 'post', $tab( 'jobs' ) ], // post opens the account's Jobs tab; jobs is the Jobs & Internships page
+			[ 'students', $tab( 'students' ) ],
+			[ 'proposals', $tab( 'proposals' ) ],
+			[ 'expo', $expo ],
+			[ 'meetings', $tab( 'advising' ) ],
+		],
+		'community' => [
+			[ 'account', true ],
+			[ 'org', $tab( 'org' ) ],
+			[ 'community', true ],
+			[ 'proposals', $tab( 'proposals' ) ],
+			[ 'students', $tab( 'students' ) ],
+			[ 'meetings', $tab( 'advising' ) ],
+		],
+		'alumni'    => [
+			[ 'account', true ],
+			[ 'profile', $tab( 'profile' ) ],
+			[ 'alumni', true ],
+			[ 'jobs', true ],
+			[ 'invite', $tab( 'invite' ) ],
+			[ 'events', true ],
+			[ 'meetings', $tab( 'advising' ) ],
+		],
+	];
+	return array_values( array_map( fn( $s ) => $s[0], array_filter( $table[ $role ] ?? [], fn( $s ) => $s[1] ) ) );
+}
+
+/**
+ * Whether the employer partner tour has its Expo stop: the Expo the pages show now (cic_expo_current()) is published and
+ * not yet over, and the Expo page is published (cic_expo_page()). False when the Expo part of the plugin isn't loaded.
+ */
+function cic_site_tour_expo_open(): bool {
+	$e = function_exists( 'cic_expo_current' ) && function_exists( 'cic_expo_page' ) ? cic_expo_current() : null;
+	return null !== $e && 'published' === ( $e['status'] ?? '' ) && (int) ( $e['end_ts'] ?? 0 ) >= time() && null !== cic_expo_page();
 }
 
 /**
@@ -102,7 +161,13 @@ function cic_site_tour_front( int $uid ): ?array {
 	}
 	return [
 		'role'  => $role,
-		'stops' => cic_site_tour_stops( $role, [ 'track' => cic_can( $uid, 'track' ) ] ),
+		'stops' => cic_site_tour_stops(
+			$role,
+			[
+				'tabs' => array_map( fn( $t ) => (string) $t[0], cic_account_tabs( $uid ) ),
+				'expo' => cic_site_tour_expo_open(),
+			]
+		),
 		'offer' => cic_site_tour_offer_due( get_user_meta( $uid, 'cic_site_tour', true ), $role ),
 	];
 }
