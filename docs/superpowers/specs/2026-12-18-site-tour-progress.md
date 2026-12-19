@@ -86,5 +86,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Base: aa50598b0d3ae048ca4e62d31b70e4ff5d976eea
 - Pull request: none
 - Task 1: complete (8978b99..771861d, review clean)
-- Checked at 771861d: `php dev/checks.php` — All 4452 checks passed
-- Next: Task 2
+- Task 2: complete (28522ec..28522ec, review clean)
+- Checked at 28522ec: `php dev/checks.php` — All 4452 checks passed; `npx playwright test … 62-site-tour` — 24 passed
+- Next: Task 3
