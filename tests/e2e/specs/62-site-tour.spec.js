@@ -405,6 +405,37 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     }
   });
 
+  test('focus stays on Overview’s Take the tour when Overview is drawn again (the roles arriving late), after Not now and after Exit', async ({ page, request }) => {
+    const p = await newStudent(request);
+    const landed = stepDone(page, 'offered'); // signing in lands on the account page, which offers the tour
+    await signInAs(page, p);
+    await landed;
+    // the roles feed answers late, so Overview is drawn again (renderTab()) after focus has moved to Take the tour
+    await page.route(/\/wp-json\/ci\/v1\/jobs(\?|$)/, async (route) => { await new Promise((r) => setTimeout(r, 2500)); await route.continue(); });
+    const roles = () => page.waitForResponse((r) => /\/wp-json\/ci\/v1\/jobs(\?|$)/.test(r.url()));
+    const take = page.locator('[data-ci-tour="overview"]');
+    const newRoles = page.locator('.ac-sec', { hasText: 'New roles' });
+
+    let late = roles();
+    await page.goto('/account/');
+    await page.locator('.ci-tour-offer button[data-ci-tour="decline"]').click();
+    await expect(take).toBeFocused();
+    await expect(newRoles).toContainText('Loading roles…'); // not drawn again yet
+    await late;
+    await expect(newRoles).not.toContainText('Loading roles…');
+    await expect(take).toBeFocused();
+
+    late = roles();
+    await page.goto('/account/?tour=menu');
+    await expect(page.locator('#ci-tour-h')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(take).toBeFocused();
+    await expect(newRoles).toContainText('Loading roles…');
+    await late;
+    await expect(newRoles).not.toContainText('Loading roles…');
+    await expect(take).toBeFocused();
+  });
+
   test('the account menu has Take the tour after the tab links and before Sign out, and it starts the tour from the menu', async ({ page, request }) => {
     const p = await newStudent(request);
     const landed = stepDone(page, 'offered'); // signing in lands on the account page, which offers the tour

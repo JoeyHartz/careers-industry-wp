@@ -179,7 +179,10 @@
     else if (TAB === 'reviews') html += reviewsTab();
     else if (TAB === 'advising') html += advisingTab();
     else html += std ? overviewTab() : overview2();
+    // the Site tour's buttons (Take the tour) keep focus when the tab is drawn again, as when the roles arrive late
+    var had = document.activeElement, keep = had && body.contains(had) && had.getAttribute('data-ci-tour');
     body.innerHTML = html;
+    if (keep) { var again = body.querySelector('[data-ci-tour="' + keep + '"]'); if (again) again.focus({ preventScroll: true }); }
     refreshTabs();
     if (TAB === 'apps' && FOCUS_APP) { var it = document.getElementById('app-' + FOCUS_APP); FOCUS_APP = ''; if (it) { it.classList.add('ac-flash'); it.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); var sel = $('select', it); if (sel) sel.focus({ preventScroll: true }); } }
     if ((TAB === 'saved' || TAB === 'apps' || TAB === 'overview') && JOBS === null) loadJobs();
