@@ -6,7 +6,7 @@ The account page is one page that changes without reloading. When you open it, o
 
 Page: `/codebase/careers-industry-core/inc/accounts/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/rest.mdx`)
 
-Documented: 7. With facts: 7.
+Documented: 8. With facts: 8.
 
 ## `cic_account_tabs`
 
@@ -26,15 +26,32 @@ Works out which tabs of the account page a person sees, in order, each with the 
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
   - `careers-industry-core/inc/accounts/external.php#cic_is_external`
 - Called by:
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
-  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
-  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - other `the WordPress account`: through `get_userdata`: its roles, through `cic_user_kind`
   - other `capability `cic_directory``: through `user_can`, for the Students tab
 - Assumes:
   - Each tab is `[ hash, label ]`, and the first is always `''` (Overview, or "Your account" for a Pending account). An account that doesn't exist gets `[]`.
   - Functions from files other than `core.php` are each asked for only when `function_exists` finds them (`cic_user_kind` and `cic_user_status` are called without that check), except `cic_rev_account_ok`, which is asked only after `cic_rev_reviewing` was found.
+
+## `cic_account_tabs_page`
+
+- Id: `careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page`
+- Page: `/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/rest.mdx`)
+
+The person's account tabs from `cic_account_tabs`, worked out once per account while a page is drawn, so the header's account menu and the Site tour don't each pay for it.
+
+- Runs when:
+  - test `dev/checks.php`: the `account tabs page:` checks, with a stand-in `cic_account_tabs` that counts its calls
+- Calls:
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
+- Called by:
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
+  - `careers-industry/inc/chrome.php#ci_account_button`
+- Assumes:
+  - The tabs don't change while a page is drawn; REST answers (`cic_me_data`) call `cic_account_tabs` fresh instead.
+  - The memo is a `static` kept per account for the rest of the request.
 
 ## `cic_me_data`
 

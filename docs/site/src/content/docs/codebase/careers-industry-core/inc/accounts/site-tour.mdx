@@ -30,8 +30,8 @@ Choose Next to follow a new student from their first Overview to the end of the 
   <Stage label="End" who="plugin">Finish sends `finished`, which the route records. Exit tour sends `exited`, which it only counts. Either way PostHog gets the step's event, through [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture).</Stage>
 </Flow>
 
-- It asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who the account is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)), [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/) whether an Administrator is acting as them ([`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin)), and [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) which account tabs they have ([`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the tour points only at tabs the account page draws for them.
-- For the Employer Partner's Expo stop it asks the Expo files whether the Expo is on: [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) and [`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page).
+- It asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who the account is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)), [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/) whether an Administrator is acting as them ([`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin)), and [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) which account tabs they have ([`cic_account_tabs_page`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs_page), the per-page copy of [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the tour points only at tabs the account page draws for them.
+- For the Employer Partner's Expo stop it asks the Expo files whether the Expo is taking Table registrations: [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_close_ts`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_close_ts), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) and [`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page).
 - Its route uses `cic_rest_user` and `cic_bad` from [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), and [`analytics.php`](/codebase/careers-industry-core/inc/analytics/) for the events, whose allowed details are listed in [`cic_analytics_events`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_events).
 - In the theme, [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) asks [`cic_site_tour_role`](#fn-cic_site_tour_role) whether to add Take the tour to the account menu.
 - [`coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/) lists the route as `self` in [`cic_soon_rest_routes`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes), so a signed-in account may use it while Coming Soon mode is on.
@@ -143,30 +143,31 @@ A stop with no condition is at a page every account can see. Any other role (an 
 **Related.** Called by [`cic_site_tour_front`](#fn-cic_site_tour_front).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_expo_open" hash="4dfe2eda21">
-<Summary>Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published and not over, and the Expo page is published.</Summary>
+<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_expo_open" hash="3e1b10dbcb">
+<Summary>Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published, not over and still taking Table registrations, and the Expo page is published.</Summary>
 
-**When it runs.** From [`cic_site_tour_front`](#fn-cic_site_tour_front), on every page for someone with a tour, whatever their role (only the `employer` row uses it).
+**When it runs.** From [`cic_site_tour_front`](#fn-cic_site_tour_front), on every page for an Employer Partner with a tour. No other role asks, since only the `employer` row has an Expo stop.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` when all of these hold, and `false` otherwise:
 
-- the Expo part of the plugin is loaded (`cic_expo_current`, `cic_expo_page` and `cic_expo_is_over` exist);
+- the Expo part of the plugin is loaded (`cic_expo_current`, `cic_expo_page`, `cic_expo_is_over` and `cic_expo_close_ts` exist);
 - there is a current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)), with the status `published`;
 - it isn't over ([`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over): not marked past, and its end not yet gone by);
+- Table registration hasn't closed: its close time ([`cic_expo_close_ts`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_close_ts), the Expo's own `reg_close` or 21 days before the Expo by default) is now or later;
 - the Expo page is published ([`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page) finds it).
 
-It doesn't look at whether Table Registration is still open.
+So the stop, whose words ask the partner to register a table, goes once Table registration closes, in the weeks before the Expo.
 
 <Walkthrough file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_expo_open">
   <Step lines="1">The function's name and `: bool`.</Step>
-  <Step lines="2">`$e`, the current Expo, read only when all three Expo functions exist; otherwise `null`.</Step>
-  <Step lines="3">There is one, it is `published`, it isn't over, and the Expo page is there.</Step>
+  <Step lines="2">`$e`, the current Expo, read only when all four Expo functions exist; otherwise `null`.</Step>
+  <Step lines="3">There is one, it is `published`, it isn't over, Table registration closes now or later, and the Expo page is there.</Step>
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The Employer Partner's tour gains or loses its Expo stop, so the count ("Stop 6 of 7") changes, and a tour under way when the Expo ends is dropped on the next page by [`load`](/codebase/careers-industry/assets/js/tour/#fn-load), because its list of stops changed. `cic_expo_current` remembers its answer for the rest of the request. `dev/checks.php` reads the function's code: the three `function_exists` checks before `cic_expo_current()`, `'published'`, `! cic_expo_is_over( $e )` and `cic_expo_page()`, with no `end_ts` or `time()` of its own. The last test in `62-site-tour.spec.js` checks the stop is missing with only a draft Expo, there with a published one 40 days out, and gone again once it is a draft. See the Known quirk.
+**If you changed this.** The Employer Partner's tour gains or loses its Expo stop, so the count ("Stop 6 of 7") changes, and a tour under way when Table registration closes or the Expo ends is dropped on the next page by [`load`](/codebase/careers-industry/assets/js/tour/#fn-load), because its list of stops changed. `cic_expo_current` remembers its answer for the rest of the request. `dev/checks.php` reads the function's code: the four `function_exists` checks before `cic_expo_current()`, `'published'`, `! cic_expo_is_over( $e )`, `cic_expo_close_ts( $e ) >= time()` (its one `time()`) and `cic_expo_page()`, with no `end_ts` or `reg_close` of its own. The last test in `62-site-tour.spec.js` checks the stop is missing with only a draft Expo, there with a published one 40 days out (Table registration open for about 19 more days), and gone again once it is a draft. No end-to-end test closes Table registration, since the test site's `expo-seed` can't set `reg_close`; the source check covers that condition.
 
-**Related.** Uses [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) and [`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page). Called by [`cic_site_tour_front`](#fn-cic_site_tour_front).
+**Related.** Uses [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_close_ts`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_close_ts), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) and [`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page). Called by [`cic_site_tour_front`](#fn-cic_site_tour_front).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_offer_due" hash="590e449ff1">
@@ -217,7 +218,7 @@ It doesn't look at whether Table Registration is still open.
 **Related.** Called by the route.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_front" hash="ded5bdc64d">
+<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_front" hash="9fb7112ff9">
 <Summary>What the theme puts on the page as `CI.tour` for one account: the role, the stop ids and whether the offer is due, or `null` when there is no tour.</Summary>
 
 **When it runs.** From the theme's [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front), once per page for someone signed in.
@@ -229,12 +230,14 @@ It doesn't look at whether Table Registration is still open.
   <Step lines="2-4">No one signed in: `null`.</Step>
   <Step lines="5-8">The account's tour from [`cic_site_tour_role`](#fn-cic_site_tour_role); none: `null`.</Step>
   <Step lines="9-10">The answer starts with the role.</Step>
-  <Step lines="11-17">The stops, from [`cic_site_tour_stops`](#fn-cic_site_tour_stops), given the ids of the person's account tabs (the first of each `[ id, label ]` pair from [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), as text) and whether the Expo stop is on ([`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open)).</Step>
-  <Step lines="18">Whether the offer is due, from [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due) of the stored `cic_site_tour`.</Step>
-  <Step lines="19-20">The end of the array and of the function.</Step>
+  <Step lines="11-14">The stops, from [`cic_site_tour_stops`](#fn-cic_site_tour_stops), given the ids of the person's account tabs: the first of each `[ id, label ]` pair from [`cic_account_tabs_page`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs_page), as text. That is the list the header's account menu already worked out for this page, so the tabs aren't worked out twice.</Step>
+  <Step lines="15-16">Whether the Expo stop is on: only for an Employer Partner, and only then is [`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open) asked, so no other account's page reads the Expos. A comment says why.</Step>
+  <Step lines="17-18">The end of `$can` and of the call.</Step>
+  <Step lines="19">Whether the offer is due, from [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due) of the stored `cic_site_tour`.</Step>
+  <Step lines="20-21">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The answer is printed into the page's source, so it must hold nothing more personal than the person's own tour. `null` keeps the tour's script off the page entirely. `dev/checks.php` checks it reads the record with `get_user_meta( $uid, 'cic_site_tour', true )`, builds `tabs` from `cic_account_tabs( $uid )` and `expo` from `cic_site_tour_expo_open()`, and no longer passes `track`.
+**If you changed this.** The answer is printed into the page's source, so it must hold nothing more personal than the person's own tour. `null` keeps the tour's script off the page entirely. `dev/checks.php` checks it reads the record with `get_user_meta( $uid, 'cic_site_tour', true )`, builds `tabs` from `cic_account_tabs_page( $uid )` (never `cic_account_tabs()` itself) and `expo` from `'employer' === $role && cic_site_tour_expo_open()`, and no longer passes `track`.
 
-**Related.** Uses [`cic_site_tour_role`](#fn-cic_site_tour_role), [`cic_site_tour_stops`](#fn-cic_site_tour_stops), [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due), [`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open) and [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs). Called by [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front).
+**Related.** Uses [`cic_site_tour_role`](#fn-cic_site_tour_role), [`cic_site_tour_stops`](#fn-cic_site_tour_stops), [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due), [`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open) and [`cic_account_tabs_page`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs_page). Called by [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front).
 </Function>

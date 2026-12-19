@@ -2268,6 +2268,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `dev/wp_shim.php#get_queried_object`, `dev/wp_shim.php#get_the_excerpt`, `dev/wp_shim.php#get_the_title`, `dev/wp_shim.php#has_excerpt`, `dev/wp_shim.php#is_front_page`
 
+### `$GLOBALS['atN']`
+
+- Written by: `dev/checks.php#cic_account_tabs`
+
 ### `$GLOBALS['blk7']`
 
 - Read by: `dev/checks.php#cic_adv_opts`

@@ -425,14 +425,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
 
-### careers-industry-core/inc/accounts/site-tour.php
-
-- `cic_site_tour_expo_open`, **question, open** (`site-tour-expo-stop-ignores-registration-close`, found Site tour phase 2 (docs close-out)): The Employer Partner's Expo stop stays until the Expo is over, even after Table Registration has closed, while its words say "register your organization's table here" and the comment on `cic_site_tour_stops` calls it "whether the Expo is open to register for".
-
-  `cic_site_tour_expo_open()` checks only that the current Expo is `published`, not over (`cic_expo_is_over()`), and that the Expo page is published; it never reads the registration deadline (`cic_expo_close_ts()`). Between the deadline and the Expo's end, an Employer Partner's tour still sends them to Table registration. The phase 2 plan's Ruling 3 defines the stop's condition as published and not ended, so the code follows the plan; the comment and the stop's sentence say more than that. A comment in `62-site-tour.spec.js` also says "only while an Expo is open to register for".
-
-  Evidence: site-tour.php `cic_site_tour_expo_open` and the docblock of `cic_site_tour_stops`; tour.js `STOPS.employer.expo` (`Site tour|Employer partner › 6 › Text`); expos.php `cic_expo_close_ts`; docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md, Ruling 3.
-
 ### careers-industry-core/inc/accounts/submissions.php
 
 - `cic_job_status`, **question, open** (`expired-pending-job-can-be-approved`, found batch 3 (Accounts)): A pending job whose apply-by date passes while it waits can still be approved: it is saved as `live` and its sender is told "Your job is live", but `cic_job_status` reports it `closed` at once, so it never appears on the job board.
@@ -1825,14 +1817,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list: 01-public, 02-snapshots, then 09-editing, 18-layout, 24-expo-registrations, 40-copy-migration, 44-relationships-import, 47-people-known, 48-saved-jobs, 49-knowledge-pages
 
-### tests/e2e/specs/07-accessibility.spec.js
-
-- `axe`, **comment-mismatch, open** (`a11y-spec-header-last-test`, found Site tour phase 2 (docs close-out)): The comment at the top of `07-accessibility.spec.js` says "The last test is the Site tour's card and panel", but the last test is now the one for the tours of faculty, partners and alumni (axe and the outline's contrast).
-
-  The header has no named unit, so the note sits on `axe`, the first function the Site tour tests name.
-
-  Evidence: the file's first comment; the test "the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background" comes after "the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both themes".
-
 ### tests/e2e/specs/08-security.spec.js
 
 - `nonceFor`, **text-mismatch, open** (`e2e-readme-spec08-resume-admins`, found batch 8b (Checking & shipping: the end-to-end test specs)): tests/e2e/README.md says spec 08 checks that a resume opens for "its owner and Administrators". The spec never opens one as an Administrator.
@@ -2152,14 +2136,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: tests/e2e/specs/39-pathway-pages.spec.js:414-430 (no visit to `/account/#students`); :402-411 check that the directory card and `#ac-modal` link Brand & identity while its page is on.
 
-### tests/e2e/specs/62-site-tour.spec.js
-
-- `signInAs`, **comment-mismatch, open** (`site-tour-spec-header-phase-1`, found Site tour phase 2 (docs close-out)): The comment at the top of `62-site-tour.spec.js` still describes phase 1: a student's tour, offered on the student Overview, with "no one else gets any of it", while the file now also tests the tours for faculty, Employer and Community Partners and alumni.
-
-  The header has no named unit, so the note sits on `signInAs`, the file's first function.
-
-  Evidence: the file's first comment ("The Site tour (… phase 1): a student walks …", "It is offered once on the student Overview … no one else gets any of it"); the tests "faculty: two Overview loads send one site_tour_offered" and the group "the tours for faculty, partners and alumni".
-
 ### tools/fonts/brotli.py
 
 - `compress`, **comment-mismatch, open** (`brotli-stand-in-always-used`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): `tools/fonts/build.py` says `brotli.py` stands in for the real brotli module only if brotli isn't installed. In fact the stand-in is used even when `brotli` is installed (only an installed `brotlicffi` takes its place), so Node.js is usually needed.
@@ -2420,6 +2396,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The unique key `one_per_user` forces reuse of the row, but the code resets `created` and keeps `id`. Example: A signs up (id 5) and cancels; B and C join the waitlist (ids 9, 10); A signs up again while full. A is told "number 3", but the account page says 1 and `cic_signup_promote` moves A up first. Ordering by `created` (or giving the row a new id) would match the email.
 
   Evidence: careers-industry-core/inc/accounts/signups.php:348-356 (update of the existing row by its id), 364 (position = waitlist count + 1), 451 (promote: ORDER BY id ASC), 232 (account page place: waitlisted rows with smaller id), 720 (staff list: ORDER BY status, id); core.php:74 (one_per_user).
+
+### careers-industry-core/inc/accounts/site-tour.php
+
+- `cic_site_tour_expo_open`, **question, fixed** (`site-tour-expo-stop-ignores-registration-close`, found Site tour phase 2 (docs close-out)): The Employer Partner's Expo stop stays until the Expo is over, even after Table Registration has closed, while its words say "register your organization's table here" and the comment on `cic_site_tour_stops` calls it "whether the Expo is open to register for".
+
+  `cic_site_tour_expo_open()` checks only that the current Expo is `published`, not over (`cic_expo_is_over()`), and that the Expo page is published; it never reads the registration deadline (`cic_expo_close_ts()`). Between the deadline and the Expo's end, an Employer Partner's tour still sends them to Table registration. The phase 2 plan's Ruling 3 defines the stop's condition as published and not ended, so the code follows the plan; the comment and the stop's sentence say more than that. A comment in `62-site-tour.spec.js` also says "only while an Expo is open to register for".
+
+  Evidence: site-tour.php `cic_site_tour_expo_open` and the docblock of `cic_site_tour_stops`; tour.js `STOPS.employer.expo` (`Site tour|Employer partner › 6 › Text`); expos.php `cic_expo_close_ts`; docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md, Ruling 3.
 
 ### careers-industry-core/inc/accounts/submissions.php
 
@@ -3155,6 +3139,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: tests/e2e/mu-plugins/ci-e2e.php: the guard reads get_option('home') and wp_get_environment_type(); `$open = '__return_true'` at the start of the rest_api_init closure; /debug-log; /limits; /privacy/run (what=delete runs wp_delete_user on any email); /event calls kses_remove_filters(); event-rev-seed returns cic_rev_manage_link; expo-surveys returns cic_sign('expo-survey|…'); /ci-person (as=alumni calls wp_set_password and returns the password); /expo-kind; expo-invite returns cic_sign(cic_expo_invite_data(…)); /pending-account; /expo-seed deletes from every cic_expo_tables() table.
 
+### tests/e2e/specs/07-accessibility.spec.js
+
+- `axe`, **comment-mismatch, fixed** (`a11y-spec-header-last-test`, found Site tour phase 2 (docs close-out)): The comment at the top of `07-accessibility.spec.js` says "The last test is the Site tour's card and panel", but the last test is now the one for the tours of faculty, partners and alumni (axe and the outline's contrast).
+
+  The header has no named unit, so the note sits on `axe`, the first function the Site tour tests name.
+
+  Evidence: the file's first comment; the test "the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background" comes after "the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both themes".
+
 ### tests/e2e/specs/22-portfolio-reviews.spec.js
 
 - `subLinks`, **bug, fixed** (`spec22-ci-snapshot-text-check-cannot-fail`, found batch 8b (Checking & shipping: the end-to-end test specs)): "A Review Event page shows its details" checks that the page's HTML doesn't contain `ci-snapshot`, but nothing the theme prints on a front-end page contains that text, so the check can't fail.
@@ -3186,6 +3178,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The test reads its address with `row`, the nearest named function. Only one check sits between the two posts, so the window is small. Spec 39 is the last file in a run, so the leftover reaches only a CI retry of this file (its check at :351 then fails as well) and any later run on the same site.
 
   Evidence: tests/e2e/specs/39-pathway-pages.spec.js:352 posts `ci-live?on=1`, :354 checks the sign-in link, :355 posts `ci-live?on=0`; the afterAll at :25-28 runs `pp-reset` and `ci-reset`, and neither touches `cic_acct` (tests/e2e/mu-plugins/ci-e2e.php:2804-2830, :3044-3090).
+
+### tests/e2e/specs/62-site-tour.spec.js
+
+- `signInAs`, **comment-mismatch, fixed** (`site-tour-spec-header-phase-1`, found Site tour phase 2 (docs close-out)): The comment at the top of `62-site-tour.spec.js` still describes phase 1: a student's tour, offered on the student Overview, with "no one else gets any of it", while the file now also tests the tours for faculty, Employer and Community Partners and alumni.
+
+  The header has no named unit, so the note sits on `signInAs`, the file's first function.
+
+  Evidence: the file's first comment ("The Site tour (… phase 1): a student walks …", "It is offered once on the student Overview … no one else gets any of it"); the tests "faculty: two Overview loads send one site_tour_offered" and the group "the tours for faculty, partners and alumni".
 
 ### tools/patterns.py
 

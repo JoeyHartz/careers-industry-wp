@@ -19309,7 +19309,32 @@
     "Functions from files other than `core.php` are each asked for only when `function_exists` finds them (`cic_user_kind` and `cic_user_status` are called without that check), except `cic_rev_account_ok`, which is asked only after `cic_rev_reviewing` was found."
    ],
    "calledBy": [
-    "careers-industry-core/inc/accounts/rest.php#cic_me_data",
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page",
+    "careers-industry-core/inc/accounts/rest.php#cic_me_data"
+   ]
+  },
+  "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page": {
+   "file": "careers-industry-core/inc/accounts/rest.php",
+   "name": "cic_account_tabs_page",
+   "page": "/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs_page",
+   "pageHash": "1bf078f268",
+   "summary": "The person's account tabs from `cic_account_tabs`, worked out once per account while a page is drawn, so the header's account menu and the Site tour don't each pay for it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `account tabs page:` checks, with a stand-in `cic_account_tabs` that counts its calls"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+   ],
+   "assumes": [
+    "The tabs don't change while a page is drawn; REST answers (`cic_me_data`) call `cic_account_tabs` fresh instead.",
+    "The memo is a `static` kept per account for the rest of the request."
+   ],
+   "calledBy": [
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front",
     "careers-industry/inc/chrome.php#ci_account_button"
    ]
@@ -21213,14 +21238,14 @@
    "file": "careers-industry-core/inc/accounts/site-tour.php",
    "name": "cic_site_tour_expo_open",
    "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_expo_open",
-   "pageHash": "4dfe2eda21",
-   "summary": "Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published and not over, and the Expo page is published.",
+   "pageHash": "3e1b10dbcb",
+   "summary": "Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published, not over and still taking Table registrations, and the Expo page is published.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "reads its code: the `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )` and `cic_expo_page()`"
+     "note": "reads its code: the four `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )`, `cic_expo_close_ts( $e ) >= time()` and `cic_expo_page()`"
     },
     {
      "kind": "test",
@@ -21231,6 +21256,7 @@
    "calls": [
     "careers-industry-core/inc/expo/expos.php#cic_expo_current",
     "careers-industry-core/inc/expo/admin.php#cic_expo_is_over",
+    "careers-industry-core/inc/expo/expos.php#cic_expo_close_ts",
     "careers-industry-core/inc/expo/notify.php#cic_expo_page"
    ],
    "reads": [
@@ -21247,7 +21273,7 @@
    ],
    "assumes": [
     "`false` when the Expo part of the plugin isn't loaded.",
-    "Doesn't look at whether Table Registration is still open."
+    "`false` once Table registration has closed (`cic_expo_close_ts()`), though the Expo isn't over yet."
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
@@ -21257,7 +21283,7 @@
    "file": "careers-industry-core/inc/accounts/site-tour.php",
    "name": "cic_site_tour_front",
    "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front",
-   "pageHash": "ded5bdc64d",
+   "pageHash": "9fb7112ff9",
    "summary": "What the theme puts on the page as `CI.tour` for one account: the role, the stop ids and whether the offer is due, or `null` when there is no tour.",
    "hasFacts": true,
    "calls": [
@@ -21265,7 +21291,7 @@
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops",
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due",
-    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page"
    ],
    "reads": [
     {
@@ -21282,7 +21308,8 @@
     }
    ],
    "assumes": [
-    "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour."
+    "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour.",
+    "`expo` is worked out only for an Employer Partner (`'employer' === $role && cic_site_tour_expo_open()`); every other role passes `false` without reading the Expos."
    ],
    "calledBy": [
     "careers-industry/inc/setup.php#ci_tour_front"
@@ -36196,6 +36223,7 @@
     "`settings.reg_close` is a timestamp staff set; 0 or missing means the default, 23:59 Chicago 21 days before the Expo starts. A new Expo stores the default when `cic_expo_save` makes it."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo",
     "careers-industry-core/inc/expo/admin.php#cic_expo_details_rows",
     "careers-industry-core/inc/expo/admin.php#cic_expo_do_save",
@@ -104388,7 +104416,7 @@
    "file": "careers-industry/inc/chrome.php",
    "name": "ci_account_button",
    "page": "/codebase/careers-industry/inc/chrome/#fn-ci_account_button",
-   "pageHash": "619f5cd768",
+   "pageHash": "a3872088df",
    "summary": "Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts, Take the tour when their account has a Site tour, and Sign out.",
    "hasFacts": true,
    "calls": [
@@ -104397,7 +104425,7 @@
     "careers-industry/inc/pages.php#ci_current_view",
     "careers-industry/inc/pages.php#ci_page_url",
     "careers-industry-core/inc/accounts/core.php#cic_user_kind",
-    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page",
     "careers-industry-core/inc/accounts/alumni.php#cic_photo_url",
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
     "careers-industry/inc/site-text.php#ci_t"
@@ -106029,7 +106057,7 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_sec_attr",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_sec_attr",
-   "pageHash": "3652649cf1",
+   "pageHash": "d695e217f7",
    "summary": "Marks a converted section with the id of the section it came from, so the page still has the section's `data-sec` once it is ordinary blocks and the Site tour can find it.",
    "hasFacts": true,
    "triggers": [
@@ -111662,6 +111690,31 @@
    "assumes": [
     "A heading matches a default only when its text, with entities decoded and spaces trimmed, is exactly a string in that page's defaults.",
     "Only `<h2>` headings are compared; eyebrows and paragraphs aren't."
+   ]
+  },
+  "dev/checks.php#cic_account_tabs": {
+   "file": "dev/checks.php",
+   "name": "cic_account_tabs",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-cic_account_tabs",
+   "pageHash": "c402d1edf7",
+   "summary": "A stand-in for the plugin's `cic_account_tabs`: it counts how often each account is asked for and hands back two tabs that show which call made them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for the plugin's `cic_account_tabs` (in `inc/accounts/rest.php`), called by `cic_account_tabs_page` lifted for the `account tabs page:` checks"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['atN']",
+     "note": "how many times each account was asked for"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `cic_account_tabs` exists; the checks never load `rest.php` whole."
    ]
   },
   "dev/checks.php#cic_acct_tables": {
@@ -133274,7 +133327,7 @@
    "unit": "tests/e2e/specs/07-accessibility.spec.js#axe",
    "hash": "d60c9f0f59",
    "kind": "comment-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The comment at the top of `07-accessibility.spec.js` says \"The last test is the Site tour's card and panel\", but the last test is now the one for the tours of faculty, partners and alumni (axe and the outline's contrast).",
    "detail": "The header has no named unit, so the note sits on `axe`, the first function the Site tour tests name.\n\nEvidence: the file's first comment; the test \"the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background\" comes after \"the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both themes\".",
    "found": "Site tour phase 2 (docs close-out)"
@@ -133322,7 +133375,7 @@
   {
    "id": "account-button-dead-fallback",
    "unit": "careers-industry/inc/chrome.php#ci_account_button",
-   "hash": "619f5cd768",
+   "hash": "a3872088df",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",
@@ -137922,9 +137975,9 @@
   {
    "id": "site-tour-expo-stop-ignores-registration-close",
    "unit": "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
-   "hash": "4dfe2eda21",
+   "hash": "3e1b10dbcb",
    "kind": "question",
-   "status": "open",
+   "status": "fixed",
    "summary": "The Employer Partner's Expo stop stays until the Expo is over, even after Table Registration has closed, while its words say \"register your organization's table here\" and the comment on `cic_site_tour_stops` calls it \"whether the Expo is open to register for\".",
    "detail": "`cic_site_tour_expo_open()` checks only that the current Expo is `published`, not over (`cic_expo_is_over()`), and that the Expo page is published; it never reads the registration deadline (`cic_expo_close_ts()`). Between the deadline and the Expo's end, an Employer Partner's tour still sends them to Table registration. The phase 2 plan's Ruling 3 defines the stop's condition as published and not ended, so the code follows the plan; the comment and the stop's sentence say more than that. A comment in `62-site-tour.spec.js` also says \"only while an Expo is open to register for\".\n\nEvidence: site-tour.php `cic_site_tour_expo_open` and the docblock of `cic_site_tour_stops`; tour.js `STOPS.employer.expo` (`Site tour|Employer partner › 6 › Text`); expos.php `cic_expo_close_ts`; docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md, Ruling 3.",
    "found": "Site tour phase 2 (docs close-out)"
@@ -137944,7 +137997,7 @@
    "unit": "tests/e2e/specs/62-site-tour.spec.js#signInAs",
    "hash": "48b1878f84",
    "kind": "comment-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The comment at the top of `62-site-tour.spec.js` still describes phase 1: a student's tour, offered on the student Overview, with \"no one else gets any of it\", while the file now also tests the tours for faculty, Employer and Community Partners and alumni.",
    "detail": "The header has no named unit, so the note sits on `signInAs`, the file's first function.\n\nEvidence: the file's first comment (\"The Site tour (… phase 1): a student walks …\", \"It is offered once on the student Overview … no one else gets any of it\"); the tests \"faculty: two Overview loads send one site_tour_offered\" and the group \"the tours for faculty, partners and alumni\".",
    "found": "Site tour phase 2 (docs close-out)"

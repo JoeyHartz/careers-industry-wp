@@ -23,14 +23,6 @@ Runs axe-core on the page as it is now, once it has stopped scrolling and fading
 - Writes:
   - global `problems`: the test's list, each problem after the label
 
-Known quirks:
-
-- **comment-mismatch, open** (`a11y-spec-header-last-test`, found Site tour phase 2 (docs close-out)): The comment at the top of `07-accessibility.spec.js` says "The last test is the Site tour's card and panel", but the last test is now the one for the tours of faculty, partners and alumni (axe and the outline's contrast).
-
-  The header has no named unit, so the note sits on `axe`, the first function the Site tour tests name.
-
-  Evidence: the file's first comment; the test "the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background" comes after "the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both themes".
-
 ## `stop`
 
 - Id: `tests/e2e/specs/07-accessibility.spec.js#stop`

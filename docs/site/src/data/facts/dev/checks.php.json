@@ -356,6 +356,17 @@
    "Declared only when no `wp_generate_uuid4` exists; hands back `u-1`, `u-2`… from a `static` count."
   ]
  },
+ "cic_account_tabs": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for the plugin's `cic_account_tabs` (in `inc/accounts/rest.php`), called by `cic_account_tabs_page` lifted for the `account tabs page:` checks" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['atN']", "note": "how many times each account was asked for" }
+  ],
+  "assumes": [
+   "Declared only when no `cic_account_tabs` exists; the checks never load `rest.php` whole."
+  ]
+ },
  "maybe_unserialize": {
   "triggers": [
    { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks" }

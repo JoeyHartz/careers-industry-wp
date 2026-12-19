@@ -81,14 +81,14 @@ Everything else is a function, run when other code calls it.
 **Related.** Called by the functions named under "When it runs".
 </Function>
 
-<Function file="careers-industry/inc/convert.php" name="ci_conv_sec_attr" hash="3652649cf1">
+<Function file="careers-industry/inc/convert.php" name="ci_conv_sec_attr" hash="d695e217f7">
 <Summary>Marks a converted section with the id of the section it came from, so the page still has the section's `data-sec` once it is ordinary blocks and the Site tour can find it.</Summary>
 
 **When it runs.** From [`ci_conv_page`](#fn-ci_conv_page), on every generator's output. `dev/checks.php` calls it directly.
 
 **What goes in / what comes out.** `$html`, the markup a generator wrote, and `$sec`, the section's id, like `community.ways`. When the markup starts with a group block, it hands it back with `"ciSec":"community.ways"` added to that group's attributes, and everything after the opening comment byte for byte the same. It hands the markup back unchanged when:
 
-- `$sec` isn't a section id (two parts of lowercase letters, digits and dashes, with a dot between);
+- `$sec` isn't a section id: the whole of it must be two parts of lowercase letters, digits and dashes, with a dot between, nothing after (not even a line break). The pattern is `CI_SEC_ID` in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/), which the theme loads before this file;
 - the markup doesn't start, after any blank space, with a group block (`<!-- wp:group -->` or `<!-- wp:group {…} -->`);
 - the markup holds that same section's own live part, a feature (`<!-- wp:ci/section {"s":"…","c":true} … -->`), which draws the `data-sec` itself, so each section has only one;
 - the group's attributes aren't a JSON object.
@@ -97,14 +97,14 @@ The theme draws `ciSec` as `data-sec` when the page is shown: see `CI_BLOCK_OPTI
 
 <Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_sec_attr">
   <Step lines="1">The name, its two arguments and `: string`.</Step>
-  <Step lines="2-4">Two <Term k="regular-expression">patterns</Term>: the id must look like `page.part`, and the markup must start with a group's opening comment. `$m` keeps the blank space before it and the attributes' JSON, if any. Otherwise the markup goes back as it was.</Step>
+  <Step lines="2-4">Two <Term k="regular-expression">patterns</Term>: the id must match `CI_SEC_ID`, the theme's one pattern for a section id (`page.part`), and the markup must start with a group's opening comment. `$m` keeps the blank space before it and the attributes' JSON, if any. Otherwise the markup goes back as it was.</Step>
   <Step lines="5-13">As the comment says, every feature block in the markup is read. One whose `s` is this section and whose `c` is `true` means the feature will draw this section's `data-sec`, so the markup goes back as it was.</Step>
   <Step lines="14-17">The group's attributes, or none. Anything that doesn't read as an array goes back as it was.</Step>
   <Step lines="18-19">`ciSec` is added, and the opening comment written again with [`ci_b_attrs`](#fn-ci_b_attrs), then the rest of the markup after it.</Step>
   <Step lines="20">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without it, the Community page's Ways to work together and the Alumni page's Ways to help would lose their `data-sec` once converted, and the Site tour's stops there would show their fallback with nothing outlined. Only the first group gets the mark, so a group inside it keeps its own attributes. `dev/checks.php` checks a group with and without attributes, kept blank space, markup that isn't a group, a bad id, nested groups, JSON that isn't an object, and the feature rule both ways (inner blocks included). `15-convert.spec.js` checks the converted Community and Alumni pages carry `ciSec`, each tour target is on its page exactly once after converting, the Community page's is still there after the block editor saves the page, and each is back once the pages are restored.
+**If you changed this.** Without it, the Community page's Ways to work together and the Alumni page's Ways to help would lose their `data-sec` once converted, and the Site tour's stops there would show their fallback with nothing outlined. Only the first group gets the mark, so a group inside it keeps its own attributes. `dev/checks.php` checks a group with and without attributes, kept blank space, markup that isn't a group, a bad id (an id with a line break after it among them), nested groups, JSON that isn't an object, and the feature rule both ways (inner blocks included). `15-convert.spec.js` checks the converted Community and Alumni pages carry `ciSec`, each tour target is on its page exactly once after converting, the Community page's is still there after the block editor saves the page, and each is back once the pages are restored.
 
 **Related.** Uses [`ci_b_attrs`](#fn-ci_b_attrs). Called by [`ci_conv_page`](#fn-ci_conv_page).
 </Function>

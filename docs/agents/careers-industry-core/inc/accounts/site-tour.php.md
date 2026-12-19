@@ -68,14 +68,15 @@ The stops of a role's tour, in order, by id. `tour.js` knows each stop's page, w
 - Id: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
 - Page: `/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_expo_open` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/site-tour.mdx`)
 
-Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published and not over, and the Expo page is published.
+Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published, not over and still taking Table registrations, and the Expo page is published.
 
 - Runs when:
-  - test `dev/checks.php`: reads its code: the `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )` and `cic_expo_page()`
+  - test `dev/checks.php`: reads its code: the four `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )`, `cic_expo_close_ts( $e ) >= time()` and `cic_expo_page()`
   - test `tests/e2e/specs/62-site-tour.spec.js`: the employer's Expo stop with a draft Expo, a published one, and a draft again
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_current`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_is_over`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page`
 - Called by:
   - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
@@ -84,15 +85,7 @@ Whether the Employer Partner's tour has its Expo stop: the Expo the pages show n
   - option `ci_pages`: through `cic_expo_page()`, for the Expo page
 - Assumes:
   - `false` when the Expo part of the plugin isn't loaded.
-  - Doesn't look at whether Table Registration is still open.
-
-Known quirks:
-
-- **question, open** (`site-tour-expo-stop-ignores-registration-close`, found Site tour phase 2 (docs close-out)): The Employer Partner's Expo stop stays until the Expo is over, even after Table Registration has closed, while its words say "register your organization's table here" and the comment on `cic_site_tour_stops` calls it "whether the Expo is open to register for".
-
-  `cic_site_tour_expo_open()` checks only that the current Expo is `published`, not over (`cic_expo_is_over()`), and that the Expo page is published; it never reads the registration deadline (`cic_expo_close_ts()`). Between the deadline and the Expo's end, an Employer Partner's tour still sends them to Table registration. The phase 2 plan's Ruling 3 defines the stop's condition as published and not ended, so the code follows the plan; the comment and the stop's sentence say more than that. A comment in `62-site-tour.spec.js` also says "only while an Expo is open to register for".
-
-  Evidence: site-tour.php `cic_site_tour_expo_open` and the docblock of `cic_site_tour_stops`; tour.js `STOPS.employer.expo` (`Site tour|Employer partner › 6 › Text`); expos.php `cic_expo_close_ts`; docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md, Ruling 3.
+  - `false` once Table registration has closed (`cic_expo_close_ts()`), though the Expo isn't over yet.
 
 ## `cic_site_tour_offer_due`
 
@@ -136,7 +129,7 @@ What the theme puts on the page as `CI.tour` for one account: the role, the stop
   - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops`
   - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
   - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due`
-  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page`
 - Called by:
   - `careers-industry/inc/setup.php#ci_tour_front`
 - Reads:
@@ -145,3 +138,4 @@ What the theme puts on the page as `CI.tour` for one account: the role, the stop
   - other `CI.tour`: returned: `role`, `stops` and `offer`, or `null`; the theme's `ci_tour_front` adds `css`
 - Assumes:
   - `null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour.
+  - `expo` is worked out only for an Employer Partner (`'employer' === $role && cic_site_tour_expo_open()`); every other role passes `false` without reading the Expos.

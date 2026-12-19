@@ -2776,7 +2776,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
 
+- `careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+
+## `careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page`
+
 - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 - `careers-industry/inc/chrome.php#ci_account_button`
 
@@ -5069,6 +5073,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
 
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`

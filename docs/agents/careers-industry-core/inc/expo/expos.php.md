@@ -275,6 +275,7 @@ When Table Registration closes for an Expo: the time staff set, or the default.
   - `careers-industry-core/inc/expo/rules.php#cic_expo_reg_close_default`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by:
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`

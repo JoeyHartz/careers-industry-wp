@@ -21,14 +21,6 @@ Signs a throwaway account in through WordPress's sign-in form.
 - Sends:
   - http `POST /wp-login.php`: the sign-in form
 
-Known quirks:
-
-- **comment-mismatch, open** (`site-tour-spec-header-phase-1`, found Site tour phase 2 (docs close-out)): The comment at the top of `62-site-tour.spec.js` still describes phase 1: a student's tour, offered on the student Overview, with "no one else gets any of it", while the file now also tests the tours for faculty, Employer and Community Partners and alumni.
-
-  The header has no named unit, so the note sits on `signInAs`, the file's first function.
-
-  Evidence: the file's first comment ("The Site tour (… phase 1): a student walks …", "It is offered once on the student Overview … no one else gets any of it"); the tests "faculty: two Overview loads send one site_tour_offered" and the group "the tours for faculty, partners and alumni".
-
 ## `atStop`
 
 - Id: `tests/e2e/specs/62-site-tour.spec.js#atStop`

@@ -65,13 +65,14 @@
   "calls": [
    "careers-industry-core/inc/expo/expos.php#cic_expo_current",
    "careers-industry-core/inc/expo/admin.php#cic_expo_is_over",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_close_ts",
    "careers-industry-core/inc/expo/notify.php#cic_expo_page"
   ],
   "triggers": [
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "reads its code: the `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )` and `cic_expo_page()`"
+    "note": "reads its code: the four `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )`, `cic_expo_close_ts( $e ) >= time()` and `cic_expo_page()`"
    },
    {
     "kind": "test",
@@ -93,7 +94,7 @@
   ],
   "assumes": [
    "`false` when the Expo part of the plugin isn't loaded.",
-   "Doesn't look at whether Table Registration is still open."
+   "`false` once Table registration has closed (`cic_expo_close_ts()`), though the Expo isn't over yet."
   ]
  },
  "cic_site_tour_offer_due": {
@@ -137,7 +138,7 @@
    "cic_site_tour_stops",
    "cic_site_tour_expo_open",
    "cic_site_tour_offer_due",
-   "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+   "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page"
   ],
   "reads": [
    {
@@ -154,7 +155,8 @@
    }
   ],
   "assumes": [
-   "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour."
+   "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour.",
+   "`expo` is worked out only for an Employer Partner (`'employer' === $role && cic_site_tour_expo_open()`); every other role passes `false` without reading the Expos."
   ]
  }
 }

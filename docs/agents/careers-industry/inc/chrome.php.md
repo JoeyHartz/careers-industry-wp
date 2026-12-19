@@ -108,7 +108,7 @@ Builds the header's account button. A signed-out visitor sees Sign in. A signed-
   - `careers-industry/inc/pages.php#ci_current_view`
   - `careers-industry/inc/pages.php#ci_page_url`
   - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
-  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
+  - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page`
   - `careers-industry-core/inc/accounts/alumni.php#cic_photo_url`
   - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
   - `careers-industry/inc/site-text.php#ci_t`
