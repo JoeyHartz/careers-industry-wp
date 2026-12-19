@@ -5,6 +5,7 @@
  *
  * The defaults live in the code, next to where they're used:
  *   site.js:  T('Group|Label', 'Default text')   and   TD('Group|Label', [ ...list or object... ], meta)
+ *   tour.js:  T('Site tour|Label', 'Default text') (the Site tour's own T(), read the same way)
  *   PHP:      ci_t( 'Group|Label', 'Default text' )
  *   assets/data/pg-examples.json: the portfolio guide's other design types' examples (listed after the Product Design one)
  * The key is also the label people see in the side panel.
@@ -17,7 +18,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'careers-industry/inc/site-text.json');
-const JS = ['careers-industry/assets/js/site.js', 'careers-industry/assets/js/guides.js'];
+const JS = ['careers-industry/assets/js/site.js', 'careers-industry/assets/js/guides.js', 'careers-industry/assets/js/tour.js'];
 const PHP = ['careers-industry/inc/chrome.php', 'careers-industry/inc/pages.php', 'careers-industry/inc/blocks.php'];
 
 /* Read one JS expression starting at i; returns end index (exclusive) at the next top-level ',' or ')'. */
@@ -63,6 +64,7 @@ const SOURCES = [];
   SOURCES.push([JS[0], site.slice(0, sat), 0]);
   files.forEach((f) => { JS.push(f); SOURCES.push([f, fs.readFileSync(path.join(ROOT, f), 'utf8'), 0]); });
   SOURCES.push([JS[0], site.slice(sat, at), lines(site.slice(0, sat))], [JS[1], guides, 0], [JS[0], site.slice(at), lines(site.slice(0, at))]);
+  SOURCES.push([JS[2], fs.readFileSync(path.join(ROOT, JS[2]), 'utf8'), 0]); // the Site tour's wording, after the pages' and the guides'
 }
 for (const [rel, s, off] of SOURCES) {
   const re = /(^|[^\w$.])(T[DR]?)\(\s*['"]/g; let m; // a key in single or double quotes

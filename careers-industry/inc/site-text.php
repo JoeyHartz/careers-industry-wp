@@ -291,6 +291,7 @@ add_action(
 const CI_SITEWIDE_TEXT = [
 	'Not found' => 'Page not found',
 	'Messages'  => 'Messages (pop-ups and status lines)',
+	'Site tour' => 'Site tour',
 ];
 function ci_text_sitewide( $key ) {
 	return isset( CI_SITEWIDE_TEXT[ strstr( (string) $key, '|', true ) ] );

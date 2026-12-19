@@ -8295,6 +8295,114 @@
    "d": "Listings can close without notice. Confirm dates, pay and eligibility on the employer’s site."
   },
   {
+   "k": "Site tour|Student › 1 › Heading",
+   "d": "Your account"
+  },
+  {
+   "k": "Site tour|Student › 1 › Text",
+   "d": "Your profile, saved jobs, applications, events and advising are all here. Use these tabs to move between them. Next steps, below, shows what to do first."
+  },
+  {
+   "k": "Site tour|Student › 2 › Heading",
+   "d": "Jobs and internships"
+  },
+  {
+   "k": "Site tour|Student › 2 › Text",
+   "d": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students. The list is updated every weekday morning."
+  },
+  {
+   "k": "Site tour|Student › 3 › Heading",
+   "d": "Track your applications"
+  },
+  {
+   "k": "Site tour|Student › 3 › Text",
+   "d": "Add each role you apply to, and update it as you hear back. Industry Relations can see your list, but not your notes."
+  },
+  {
+   "k": "Site tour|Student › 4 › Heading",
+   "d": "Fairs and events"
+  },
+  {
+   "k": "Site tour|Student › 4 › Text",
+   "d": "Workshops, guest speakers, portfolio reviews and field trips. Sign up here, and your sign-ups show in your account."
+  },
+  {
+   "k": "Site tour|Student › 5 › Heading",
+   "d": "Career advising"
+  },
+  {
+   "k": "Site tour|Student › 5 › Text",
+   "d": "Book a one-on-one with Joey Hartz to talk about your resume, portfolio, internship credit, job search or an offer. Start by picking an open time."
+  },
+  {
+   "k": "Site tour|Student › 6 › Heading",
+   "d": "Resume and portfolio guides"
+  },
+  {
+   "k": "Site tour|Student › 6 › Text",
+   "d": "Build your resume one section at a time, with examples for your program. The Portfolio page has a guide like this one."
+  },
+  {
+   "k": "Site tour|Student › 7 › Heading",
+   "d": "Pathways"
+  },
+  {
+   "k": "Site tour|Student › 7 › Text",
+   "d": "See the roles and industries graduates of your program work in. Check the ones you’re interested in right here, and change them any time."
+  },
+  {
+   "k": "Site tour|Panel › Stop count",
+   "d": "Stop {n} of {total}"
+  },
+  {
+   "k": "Site tour|Panel › Back",
+   "d": "Back"
+  },
+  {
+   "k": "Site tour|Panel › Next",
+   "d": "Next"
+  },
+  {
+   "k": "Site tour|Panel › Finish",
+   "d": "Finish"
+  },
+  {
+   "k": "Site tour|Panel › Exit",
+   "d": "Exit tour"
+  },
+  {
+   "k": "Site tour|Panel › Resume",
+   "d": "Resume tour"
+  },
+  {
+   "k": "Site tour|Offer › Heading",
+   "d": "Take a short tour of the site"
+  },
+  {
+   "k": "Site tour|Offer › Text",
+   "d": "See where to find what you need on the site, and what each part of your account is for. It takes about two minutes."
+  },
+  {
+   "k": "Site tour|Offer › Start",
+   "d": "Start the tour"
+  },
+  {
+   "k": "Site tour|Offer › Not now",
+   "d": "Not now"
+  },
+  {
+   "k": "Site tour|Link › Take the tour",
+   "d": "Take the tour"
+  },
+  {
+   "k": "Site tour|Offer › Toast heading",
+   "d": "No problem."
+  },
+  {
+   "k": "Site tour|Offer › Toast text",
+   "d": "You can take the tour any time from your Overview or the account menu."
+  },
+  {
    "k": "Not found|Eyebrow",
    "d": "Not found"
   },
