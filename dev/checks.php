@@ -8241,6 +8241,26 @@ check( 'bulk: Partners › Organizations has a help tab, Organizations, that exp
 check( 'bulk: Partners has a help tab, Contacts, after Organizations, that explains Bulk actions, the account rule and the Trash', false !== strpos( $bkHelp, "The Trash isn’t emptied on its own.</p>',\n\t\t\t'Contacts'      => '<p>Every Contact, with a search box and filters." ) && false !== strpos( $bkHelp, 'a Contact connected to an account keeps the Organization its account gives it' ) && false !== strpos( $bkHelp, 'add or remove a tag, set their Organization, or move them to the Trash.' ) );
 check( 'bulk: the Help says select, never tick (docs/voice.md)', false !== strpos( $bkHelp, 'To change many at once, select their checkboxes (or <b>Select all</b>)' ) && false !== strpos( $bkHelp, 'NetID students can be approved together: select them and use <b>Approve selected</b>.' ) && ! preg_match( '/\btick/i', $bkHelp ) );
 
+// Convert pages keeps each section's data-sec (Site tour, Decision 19; phase 2 Rulings 6-7): a registered block attribute, drawn at render time
+lift( "$theme/convert.php", 'ci_b_attrs' );
+lift( "$theme/convert.php", 'ci_conv_sec_attr' );
+$gS = "<!-- wp:group {\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide\">x</div>\n<!-- /wp:group -->";
+check( 'ci_conv_sec_attr: a group with attributes gains ciSec after them, the rest byte for byte', ci_conv_sec_attr( $gS, 'community.ways' ) === "<!-- wp:group {\"align\":\"wide\",\"ciSec\":\"community.ways\"} -->\n<div class=\"wp-block-group alignwide\">x</div>\n<!-- /wp:group -->" );
+$gN = "<!-- wp:group -->\n<div class=\"wp-block-group\">x</div>\n<!-- /wp:group -->";
+check( 'ci_conv_sec_attr: a group comment with no JSON gains {"ciSec":…}', ci_conv_sec_attr( $gN, 'community.ways' ) === "<!-- wp:group {\"ciSec\":\"community.ways\"} -->\n<div class=\"wp-block-group\">x</div>\n<!-- /wp:group -->" );
+check( 'ci_conv_sec_attr: leading whitespace is kept', ci_conv_sec_attr( "\n  " . $gN, 'a.b' ) === "\n  <!-- wp:group {\"ciSec\":\"a.b\"} -->" . substr( $gN, strlen( '<!-- wp:group -->' ) ) );
+$pS = "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->";
+check( 'ci_conv_sec_attr: output that is not a group, an id that is not a section id, or a lookalike block is returned unchanged', ci_conv_sec_attr( $pS, 'a.b' ) === $pS && ci_conv_sec_attr( $gS, 'Bad id"' ) === $gS && ci_conv_sec_attr( $gS, 'nodot' ) === $gS && ci_conv_sec_attr( $gS, '' ) === $gS && ci_conv_sec_attr( '<!-- wp:group-x /-->', 'a.b' ) === '<!-- wp:group-x /-->' );
+$gNest = "<!-- wp:group {\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide\"><!-- wp:group {\"className\":\"in\"} -->\n<div class=\"wp-block-group in\">y</div>\n<!-- /wp:group --></div>\n<!-- /wp:group -->";
+$rN = ci_conv_sec_attr( $gNest, 'alumni.help' );
+check( 'ci_conv_sec_attr: only the first group changes when groups nest', 1 === substr_count( $rN, 'ciSec' ) && 0 === strpos( $rN, '<!-- wp:group {"align":"wide","ciSec":"alumni.help"} -->' ) && false !== strpos( $rN, '<!-- wp:group {"className":"in"} -->' ) );
+check( 'ci_conv_sec_attr: JSON that is not an object is left alone', ci_conv_sec_attr( "<!-- wp:group [1] -->\n<div></div>\n<!-- /wp:group -->", 'a.b' ) === "<!-- wp:group [1] -->\n<div></div>\n<!-- /wp:group -->" );
+$bsS = (string) file_get_contents( "$theme/block-styles.php" );
+$cvS = fn_body( "$theme/convert.php", 'ci_conv_page' );
+check( 'ciSec is a string attribute of every block, default empty (CI_BLOCK_OPTIONS)', (bool) preg_match( "/const CI_BLOCK_OPTIONS = \[.*?'ciSec'\s*=> \[ 'string', '' \],.*?\n\];/s", $bsS ) );
+check( 'the render_block filter draws data-sec only for a core/group whose ciSec is a section id, and returns early without one', (bool) preg_match( "/\\\$sec\s*=\s*\( \\\$block\['blockName'\] \?\? ''\ ?\) === 'core\/group' && is_string\( \\\$a\['ciSec'\] \?\? null \) && 1 === preg_match\( '\/\^\[a-z0-9-\]\+\\\\\.\[a-z0-9-\]\+\\\$\/', \\\$a\['ciSec'\] \) \? \\\$a\['ciSec'\] : '';/", $bsS ) && false !== strpos( $bsS, "'' === \$show && '' === \$sec" ) && false !== strpos( $bsS, "\$p->set_attribute( 'data-sec', \$sec );" ) && 1 === substr_count( $bsS, "'data-sec'" ) );
+check( 'ci_conv_page marks each generator\'s output with its section id', false !== strpos( $cvS, '$out[]  = ci_conv_sec_attr( $html, $s );' ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
