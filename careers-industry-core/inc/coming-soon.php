@@ -477,6 +477,7 @@ function cic_soon_rest_routes(): array {
 		'POST /ci/v1/me/public'                           => 'closed',
 		'GET /ci/v1/me'                                   => 'self', // The account page reads its own account
 		'POST /ci/v1/me/onboard'                          => 'self', // A new NetID account sets up on its account page
+		'POST /ci/v1/me/site-tour'                        => 'self', // The account page and the Site tour record the tour
 		'POST /ci/v1/me/agree'                            => 'self', // The account page asks to agree to the privacy notice and terms
 		'POST /ci/v1/me/profile'                          => 'closed',
 		'POST /ci/v1/me/file'                             => 'closed',

@@ -480,17 +480,77 @@ check( 'analytics payload: a student\'s has the role and no $process_person_prof
 unset( $ph_v, $ph_s );
 
 /* Analytics, phase 2: one list of events, and the flush (bounded, locked, one DELETE per batch) against a stand-in $wpdb. */
-$ph_seven = [ 'account_created', 'event_signed_up', 'review_session_booked', 'advising_request_sent', 'inquiry_sent', 'expo_registered', 'job_saved' ];
-check( 'analytics events: one list, the seven events, each with its rules', function_exists( 'cic_analytics_events' ) && array_keys( cic_analytics_events() ) === $ph_seven && ! in_array( false, array_map( 'is_array', cic_analytics_events() ), true ) );
-check( 'analytics events: capture and props both read cic_analytics_events(), and no event name is written in either', str_contains( fn_body( "$core/analytics.php", 'cic_analytics_capture' ), 'cic_analytics_events()' ) && str_contains( fn_body( "$core/analytics.php", 'cic_analytics_props' ), 'cic_analytics_events()' ) && ! preg_match( "/'(" . implode( '|', $ph_seven ) . ")'/", fn_body( "$core/analytics.php", 'cic_analytics_capture' ) . fn_body( "$core/analytics.php", 'cic_analytics_props' ) ) );
+$ph_twelve = [ 'account_created', 'event_signed_up', 'review_session_booked', 'advising_request_sent', 'inquiry_sent', 'expo_registered', 'job_saved', 'site_tour_offered', 'site_tour_declined', 'site_tour_started', 'site_tour_finished', 'site_tour_exited' ];
+check( 'analytics events: one list, the twelve events, each with its rules', function_exists( 'cic_analytics_events' ) && array_keys( cic_analytics_events() ) === $ph_twelve && ! in_array( false, array_map( 'is_array', cic_analytics_events() ), true ) );
+check( 'analytics events: capture and props both read cic_analytics_events(), and no event name is written in either', str_contains( fn_body( "$core/analytics.php", 'cic_analytics_capture' ), 'cic_analytics_events()' ) && str_contains( fn_body( "$core/analytics.php", 'cic_analytics_props' ), 'cic_analytics_events()' ) && ! preg_match( "/'(" . implode( '|', $ph_twelve ) . ")'/", fn_body( "$core/analytics.php", 'cic_analytics_capture' ) . fn_body( "$core/analytics.php", 'cic_analytics_props' ) ) );
 if ( ! function_exists( 'wp_generate_uuid4' ) ) { function wp_generate_uuid4() { static $n = 0; return 'u-' . ++$n; } }
 $GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 0 ];
 $_COOKIE['ph_phc_e2etest_posthog'] = '{"distinct_id":"anon-9"}';
-$ph_took = array_filter( $ph_seven, fn( $e ) => cic_analytics_capture( $e, 0 ) );
-check( 'analytics events: every event capture accepts has a rules entry, and every rules entry is accepted; an unknown one is not', $ph_took === $ph_seven && array_keys( cic_analytics_events() ) === array_values( $ph_took ) && ! cic_analytics_capture( 'nope', 0 ) );
+$ph_took = array_filter( $ph_twelve, fn( $e ) => cic_analytics_capture( $e, 0 ) );
+check( 'analytics events: every event capture accepts has a rules entry, and every rules entry is accepted; an unknown one is not', $ph_took === $ph_twelve && array_keys( cic_analytics_events() ) === array_values( $ph_took ) && ! cic_analytics_capture( 'nope', 0 ) );
 check( 'analytics who: a visitor is its cookie ID and the role visitor, with no anon key', [ 'id' => 'anon-9', 'role' => 'visitor' ] === cic_analytics_who( 0 ) );
 foreach ( array_keys( $GLOBALS['__opt'] ) as $k ) if ( str_starts_with( $k, 'cic_analytics_q_' ) ) unset( $GLOBALS['__opt'][ $k ] );
 unset( $_COOKIE['ph_phc_e2etest_posthog'], $ph_took );
+
+/* Site tour (phase 1): who is offered it, its stops, the setting it keeps, the route that records it, and its five events. */
+$stF = "$core/accounts/site-tour.php";
+$stSrc = is_file( $stF ) ? (string) file_get_contents( $stF ) : '';
+check( 'site tour: the plugin loads accounts/site-tour.php, after dashboard', str_contains( (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), "'dashboard', 'site-tour' ]" ) );
+check( 'site tour: CIC_SITE_TOUR_ROLES is the students alone in phase 1', (bool) preg_match( "/^const CIC_SITE_TOUR_ROLES = \[ 'student' \];$/m", $stSrc ) );
+if ( ! defined( 'CIC_SITE_TOUR_ROLES' ) && preg_match( '/^const CIC_SITE_TOUR_ROLES = (\[[^;]*\]);$/m', $stSrc, $stm ) ) define( 'CIC_SITE_TOUR_ROLES', eval( 'return ' . $stm[1] . ';' ) );
+foreach ( [ 'cic_site_tour_role_for', 'cic_site_tour_stops', 'cic_site_tour_offer_due', 'cic_site_tour_apply' ] as $stFn ) {
+	try { lift( $stF, $stFn ); } catch ( Throwable $e ) { check( "site tour: $stFn exists in accounts/site-tour.php (" . $e->getMessage() . ')', false ); }
+}
+if ( function_exists( 'cic_site_tour_role_for' ) && defined( 'CIC_SITE_TOUR_ROLES' ) ) {
+	check( 'site tour role: an Approved student, not an Administrator or acting, is offered the student tour', 'student' === cic_site_tour_role_for( 'student', 'approved', false, false ) );
+	check( 'site tour role: a student waiting for approval is not', '' === cic_site_tour_role_for( 'student', 'pending', false, false ) );
+	check( 'site tour role: an Administrator is not', '' === cic_site_tour_role_for( 'admin', 'approved', true, false ) );
+	check( 'site tour role: an Administrator acting as a student is not', '' === cic_site_tour_role_for( 'student', 'approved', false, true ) );
+	check( 'site tour role: Faculty is not, in phase 1', '' === cic_site_tour_role_for( 'faculty', 'approved', false, false ) );
+	check( 'site tour role: an account waiting to choose a role is not', '' === cic_site_tour_role_for( 'pending', 'pending', false, false ) );
+}
+if ( function_exists( 'cic_site_tour_stops' ) ) {
+	check( 'site tour stops: a student who can track applications has the seven stops, in order', [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === cic_site_tour_stops( 'student', [ 'track' => true ] ) );
+	check( 'site tour stops: without tracking, the six without Applications', [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === cic_site_tour_stops( 'student', [] ) );
+	check( 'site tour stops: any other role has none', [] === cic_site_tour_stops( 'faculty', [ 'track' => true ] ) && [] === cic_site_tour_stops( '', [ 'track' => true ] ) );
+}
+if ( function_exists( 'cic_site_tour_offer_due' ) ) {
+	$stZero = [ 'role' => 'student', 'offered' => 0, 'started' => 0, 'finished' => 0, 'declined' => 0 ];
+	check( 'site tour offer: no setting, one that isn\'t a setting, or one for another role is offered', cic_site_tour_offer_due( null, 'student' ) && cic_site_tour_offer_due( 'junk', 'student' ) && cic_site_tour_offer_due( [ 'role' => 7 ], 'student' ) && cic_site_tour_offer_due( [ 'role' => 'alumni', 'offered' => 1, 'started' => 1, 'finished' => 0, 'declined' => 0 ], 'student' ) );
+	check( 'site tour offer: a student setting with nothing started, finished or declined is offered', cic_site_tour_offer_due( $stZero, 'student' ) && cic_site_tour_offer_due( [ 'offered' => 5 ] + $stZero, 'student' ) );
+	check( 'site tour offer: started, finished or declined ends the offer', ! cic_site_tour_offer_due( [ 'started' => 1 ] + $stZero, 'student' ) && ! cic_site_tour_offer_due( [ 'finished' => 1 ] + $stZero, 'student' ) && ! cic_site_tour_offer_due( [ 'declined' => 1 ] + $stZero, 'student' ) );
+	unset( $stZero );
+}
+if ( function_exists( 'cic_site_tour_apply' ) && function_exists( 'cic_site_tour_offer_due' ) ) {
+	$st1 = cic_site_tour_apply( null, 'student', 'offered', 100 );
+	check( 'site tour apply: the first offer makes the fresh setting and an event', [ 'setting' => [ 'role' => 'student', 'offered' => 100, 'started' => 0, 'finished' => 0, 'declined' => 0 ], 'event' => true ] === $st1 );
+	$st2 = cic_site_tour_apply( $st1['setting'], 'student', 'offered', 200 );
+	check( 'site tour apply: offered again changes nothing and sends no event', [ 'setting' => $st1['setting'], 'event' => false ] === $st2 );
+	$st3 = cic_site_tour_apply( $st2['setting'], 'student', 'declined', 300 );
+	check( 'site tour apply: declined records the time, with an event, and ends the offer', 300 === $st3['setting']['declined'] && 100 === $st3['setting']['offered'] && true === $st3['event'] && ! cic_site_tour_offer_due( $st3['setting'], 'student' ) );
+	$st4 = cic_site_tour_apply( [ 'role' => 'alumni', 'offered' => 1, 'started' => 2, 'finished' => 3, 'declined' => 0 ], 'student', 'started', 400 );
+	check( 'site tour apply: started on another role\'s setting starts a fresh student one', [ 'setting' => [ 'role' => 'student', 'offered' => 400, 'started' => 400, 'finished' => 0, 'declined' => 0 ], 'event' => true ] === $st4 );
+	$st5 = cic_site_tour_apply( $st4['setting'], 'student', 'finished', 500 );
+	check( 'site tour apply: finished records the time, with an event', 500 === $st5['setting']['finished'] && 400 === $st5['setting']['started'] && true === $st5['event'] );
+	check( 'site tour apply: exited leaves the setting as it was, with an event', [ 'setting' => $st5['setting'], 'event' => true ] === cic_site_tour_apply( $st5['setting'], 'student', 'exited', 600 ) );
+	unset( $st1, $st2, $st3, $st4, $st5 );
+}
+check( 'site tour events: started keeps only from and stops', cic_analytics_props( 'site_tour_started', [ 'from' => 'menu', 'stops' => 7, 'name' => 'x' ] ) === [ 'from' => 'menu', 'stops' => 7 ] );
+check( 'site tour events: a from outside offer, overview and menu is dropped, and stops of 8 or \'7\'', cic_analytics_props( 'site_tour_started', [ 'from' => 'elsewhere', 'stops' => 8 ] ) === [] && cic_analytics_props( 'site_tour_started', [ 'from' => 'offer', 'stops' => '7' ] ) === [ 'from' => 'offer' ] && cic_analytics_props( 'site_tour_started', [ 'from' => 'overview', 'stops' => 0 ] ) === [ 'from' => 'overview' ] );
+check( 'site tour events: finished keeps stops; exited keeps stop and stops; offered and declined carry nothing', cic_analytics_props( 'site_tour_finished', [ 'stops' => 6, 'stop' => 2 ] ) === [ 'stops' => 6 ] && cic_analytics_props( 'site_tour_exited', [ 'stop' => 3, 'stops' => 6, 'from' => 'menu' ] ) === [ 'stop' => 3, 'stops' => 6 ] && cic_analytics_props( 'site_tour_offered', [ 'stops' => 6 ] ) === [] && cic_analytics_props( 'site_tour_declined', [ 'stops' => 6 ] ) === [] );
+// the route: refused for anyone the tour isn't for before the body is read; it writes the one setting and nothing else
+$stRoute = block( $stSrc, "'/me/site-tour'", '[' );
+check( 'site tour route: POST ci/v1/me/site-tour, signed in only (cic_rest_user())', str_contains( $stRoute, "'methods'             => 'POST'" ) && str_contains( $stRoute, "'permission_callback' => cic_rest_user()" ) && str_contains( $stSrc, "register_rest_route(\n\t\t\t'ci/v1',\n\t\t\t'/me/site-tour'," ) );
+check( 'site tour route: it asks cic_site_tour_role() and refuses with 403 before it reads the body', in_order( strpos( $stRoute, 'cic_site_tour_role( $uid )' ), strpos( $stRoute, "new WP_Error( 'cic_site_tour', 'The Site tour isn’t available for this account.', [ 'status' => 403 ] )" ), strpos( $stRoute, 'get_json_params()' ) ) && 1 === substr_count( $stRoute, 'get_json_params()' ) && false === strpos( substr( $stRoute, 0, (int) strpos( $stRoute, "'status' => 403" ) ), '$q->get' ) );
+check( 'site tour route: an unknown step is refused with the one message', str_contains( $stRoute, "cic_bad( 'That tour step isn’t one we know.' )" ) );
+check( 'site tour route: it writes cic_site_tour and no other user meta, and only when the setting changed', 1 === substr_count( $stSrc, 'update_user_meta(' ) && str_contains( $stRoute, "update_user_meta( \$uid, 'cic_site_tour'," ) && false === strpos( $stSrc, 'delete_user_meta(' ) && false === strpos( $stSrc, 'add_user_meta(' ) && (bool) preg_match( "/if \( \\\$r\['setting'\] !== \\\$stored \) \{\s*update_user_meta\( \\\$uid, 'cic_site_tour',/", $stRoute ) );
+check( 'site tour route: it answers { offer } and is never stored', str_contains( $stRoute, "'offer' => cic_site_tour_offer_due( \$r['setting'], \$role )" ) && str_contains( $stRoute, "->header( 'Cache-Control', 'no-store' )" ) );
+check( 'site tour route: an event is sent only when the rules say so', (bool) preg_match( "/if \( \\\$r\['event'\] \) \{\s*cic_analytics_capture\(\s*'site_tour_' \. \\\$action,\s*\\\$uid,/", $stRoute ) );
+check( 'site tour role: acting as someone counts only for the person signed in', str_contains( fn_body( $stF, 'cic_site_tour_role' ), '$uid === get_current_user_id() && cic_acting_admin() > 0' ) );
+check( 'site tour front: it reads the one setting with get_user_meta( $uid, \'cic_site_tour\', true ) and the track permission', str_contains( fn_body( $stF, 'cic_site_tour_front' ), "get_user_meta( \$uid, 'cic_site_tour', true )" ) && str_contains( fn_body( $stF, 'cic_site_tour_front' ), "'track' => cic_can( \$uid, 'track' )" ) );
+// erasure: the setting is a cic_ meta the eraser deletes (it isn't kept)
+check( 'site tour privacy: cic_site_tour starts cic_ and is not in CIC_PRIV_KEEP_META, so erasing an account deletes it', str_starts_with( 'cic_site_tour', 'cic_' ) && '' !== block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ) && false === strpos( block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ), "'cic_site_tour'" ) );
+unset( $stF, $stSrc, $stm, $stFn, $stRoute );
 
 // These four WordPress stand-ins stay defined for the rest of the run (PHP can't undefine a function). Each records into, or answers from, its own
 // $GLOBALS entry (__cache_del, __posts, __post_res, __single), which nothing after this block reads, and none of them is defined by wp_shim.php or later.
@@ -766,7 +826,7 @@ $ph_wipe();
 unset( $ph_rows );
 unset( $GLOBALS['__opt']['cic_analytics'], $GLOBALS['__next']['cic_analytics_erase'], $GLOBALS['__log'], $GLOBALS['__cleared'], $ph_has, $ph_call, $ph_q3, $ph_r3, $ph_ok, $ph_d, $ph_del3, $ph_pend, $ph_wipe, $ph_a, $ph_p );
 $GLOBALS['wpdb'] = $ph_db;
-unset( $GLOBALS['__next']['cic_analytics_flush'], $GLOBALS['__post_res'], $GLOBALS['__posts'], $GLOBALS['__single'], $GLOBALS['__cache_del'], $ph_db, $ph_row, $ph_reset, $ph_del, $ph_q, $ph_seven );
+unset( $GLOBALS['__next']['cic_analytics_flush'], $GLOBALS['__post_res'], $GLOBALS['__posts'], $GLOBALS['__single'], $GLOBALS['__cache_del'], $ph_db, $ph_row, $ph_reset, $ph_del, $ph_q, $ph_twelve );
 
 /* Portfolio reviews: the calendar invite and where a session is held */
 foreach ( [ 'cic_ics_param', 'cic_ics_fold' ] as $fn ) lift( "$core/advising.php", $fn );
@@ -7820,7 +7880,7 @@ $csRestKeys = [
 	'POST /ci/v1/me/org/listing', 'POST /ci/v1/me/invite', 'GET /ci/v1/auth/invite', 'POST /ci/v1/me/jobs', 'POST /ci/v1/me/jobs/close',
 	'POST /ci/v1/me/proposals', 'POST /ci/v1/me/proposals/withdraw', 'POST /ci/v1/directory/terms', 'GET /ci/v1/directory',
 	'GET /ci/v1/directory/(?P<id>\d+)', 'POST /ci/v1/me/career-interests', 'POST /ci/v1/me/photo', 'POST /ci/v1/me/public', 'GET /ci/v1/me',
-	'POST /ci/v1/me/onboard', 'POST /ci/v1/me/agree', 'POST /ci/v1/me/profile', 'POST /ci/v1/me/file', 'POST /ci/v1/me/file/remove',
+	'POST /ci/v1/me/onboard', 'POST /ci/v1/me/site-tour', 'POST /ci/v1/me/agree', 'POST /ci/v1/me/profile', 'POST /ci/v1/me/file', 'POST /ci/v1/me/file/remove',
 	'POST /ci/v1/me/share', 'POST /ci/v1/me/saved', 'POST /ci/v1/me/apps', 'POST /ci/v1/signups', 'POST /ci/v1/me/delete',
 	'POST /ci/v1/me/advising/cancel', 'POST /ci/v1/me/advising/move', 'POST /ci/v1/me/inquiry/followup', 'GET /ci/v1/me/admin', 'GET /ci/v1/rel/index',
 	'GET /ci/v1/rel/org/(?P<id>\d+)', 'POST /ci/v1/rel/org/(?P<id>\d+)', 'GET /ci/v1/rel/contact/(?P<id>\d+)', 'POST /ci/v1/rel/contact/(?P<id>\d+)',
@@ -7860,6 +7920,7 @@ $csRestOpen = [
 	'POST /ci/v1/me/career-interests' => 'self',
 	'GET /ci/v1/me' => 'self',
 	'POST /ci/v1/me/onboard' => 'self',
+	'POST /ci/v1/me/site-tour' => 'self',
 	'POST /ci/v1/me/agree' => 'self',
 	'GET /ci/v1/reviews/survey/(?P<sid>\d+)' => 'open',
 	'POST /ci/v1/reviews/survey/(?P<sid>\d+)' => 'open',
@@ -7881,10 +7942,10 @@ $csRestOpen = [
 ];
 if ( function_exists( 'cic_soon_rest_routes' ) ) {
 	$csRows = cic_soon_rest_routes();
-	check( 'coming soon REST: the inventory has 131 rows', 131 === count( $csRestKeys ) && 131 === count( array_unique( $csRestKeys ) ) );
+	check( 'coming soon REST: the inventory has 132 rows', 132 === count( $csRestKeys ) && 132 === count( array_unique( $csRestKeys ) ) );
 	check( 'coming soon REST: cic_soon_rest_routes() holds exactly the inventory\'s 129 rows, in its order', $csRestKeys === array_keys( $csRows ) );
 	check( 'coming soon REST: every decision is open, self or closed', [] === array_diff( array_values( $csRows ), [ 'open', 'self', 'closed' ] ) );
-	check( 'coming soon REST: the open and self rows are exactly the 32 the inventory lists', 32 === count( $csRestOpen ) && $csRestOpen === array_filter( $csRows, fn( $d ) => 'closed' !== $d ) );
+	check( 'coming soon REST: the open and self rows are exactly the 33 the inventory lists', 33 === count( $csRestOpen ) && $csRestOpen === array_filter( $csRows, fn( $d ) => 'closed' !== $d ) );
 	check( 'coming soon REST: every key is a capital method, a space and a /ci/v1 pattern', [] === array_filter( array_keys( $csRows ), fn( $k ) => ! preg_match( '#^(GET|POST|PATCH|DELETE) /ci/v1(/|$)#', $k ) ) );
 }
 if ( function_exists( 'cic_soon_rest_rule' ) && function_exists( 'cic_soon_rest_routes' ) ) {
