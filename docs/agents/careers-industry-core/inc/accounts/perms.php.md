@@ -120,6 +120,7 @@ Says whether one person may use one feature right now. Administrators always may
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 - Reads:
   - user-meta `wp_capabilities`: the account's role, through `cic_user_kind`
   - user-meta `cic_status`: through `cic_user_status`, for an account with the Pending role

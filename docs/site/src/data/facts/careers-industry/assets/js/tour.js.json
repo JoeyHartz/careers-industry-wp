@@ -1,0 +1,719 @@
+{
+ "$": {},
+ "esc": {},
+ "T": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.text",
+    "note": "staff's wording from Site messages, keys starting `Site tour|`"
+   }
+  ],
+  "assumes": [
+   "`tools/site-text.js` reads each `T('Site tour|…', '…')` call in this file for `site-text.json`."
+  ]
+ },
+ "api": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.nonce",
+    "note": "sent as `X-WP-Nonce`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the site's REST API",
+    "note": "`fetch` to `ciRestUrl( CI.rest, path )`, `no-store`, same-origin cookies, `keepalive` when asked"
+   }
+  ],
+  "assumes": [
+   "`window.ciRestUrl` from `site.js` is on the page."
+  ]
+ },
+ "send": {
+  "calls": [
+   "api"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/site-tour",
+    "note": "one step as JSON, with `keepalive`, after the step before it settles"
+   }
+  ],
+  "assumes": [
+   "A failed step is swallowed: the tour runs on without the record."
+  ]
+ },
+ "leave": {
+  "calls": [
+   "leave.now"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "Start the tour then Next at once still records the start"
+   }
+  ],
+  "assumes": [
+   "Steps not yet sent after 1500 ms (`SENT`) are lost with the page."
+  ]
+ },
+ "leave.now": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout",
+    "note": "`SENT`, 1500 ms"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the url given",
+    "note": "`location.assign`, once"
+   }
+  ]
+ },
+ "view": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view",
+    "note": "its `data-view`"
+   }
+  ]
+ },
+ "tab": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "location.hash",
+    "note": "`app-…` is `apps`, none is `overview`"
+   }
+  ]
+ },
+ "stop": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TABLE / IDS",
+    "note": "this role's stop table and the server's stop ids"
+   }
+  ]
+ },
+ "here": {
+  "calls": [
+   "view"
+  ]
+ },
+ "pageOf": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   }
+  ]
+ },
+ "load": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pageshow",
+    "note": "the listener in this file, for a page brought back from the history cache"
+   }
+  ],
+  "calls": [
+   "clear"
+  ],
+  "reads": [
+   {
+    "kind": "storage",
+    "name": "ci-tour",
+    "note": "sessionStorage"
+   },
+   {
+    "kind": "global",
+    "name": "MEM",
+    "note": "the copy in memory, used when storage is refused"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.id",
+    "note": "`ME`, compared with the place's `id`"
+   }
+  ],
+  "assumes": [
+   "A place counts only for the signed-in account (`id`), this role, with exactly `IDS` in order and a whole `i` inside it."
+  ]
+ },
+ "save": {
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ci-tour",
+    "note": "sessionStorage"
+   },
+   {
+    "kind": "global",
+    "name": "MEM"
+   }
+  ]
+ },
+ "clear": {
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ci-tour",
+    "note": "sessionStorage"
+   },
+   {
+    "kind": "global",
+    "name": "MEM"
+   }
+  ]
+ },
+ "css": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.tour.css"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "link#ci-tour-css",
+    "note": "added to `head` once"
+   }
+  ],
+  "assumes": [
+   "Ready after load, error or 3 seconds, whichever comes first."
+  ]
+ },
+ "css.l.onerror": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "load / error on link#ci-tour-css"
+   }
+  ]
+ },
+ "el": {},
+ "busy": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour",
+    "note": "whether it has `is-moving`"
+   }
+  ]
+ },
+ "drawPanel": {
+  "calls": [
+   "el",
+   "busy",
+   "exit"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour",
+    "note": "a `role=\"dialog\"` panel at the end of `body`, labelled by `#ci-tour-n` and `#ci-tour-h`, described by `#ci-tour-t`, no `aria-modal`"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the walk checks the dialog's attributes"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "the Site tour test: no `aria-modal`, the dialog's name"
+   }
+  ]
+ },
+ "button": {
+  "calls": [
+   "el"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "aria-disabled",
+    "note": "on the button: a click does nothing while it is `true`"
+   }
+  ]
+ },
+ "fill": {
+  "calls": [
+   "stop",
+   "button",
+   "go",
+   "finish",
+   "exit"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour-n, #ci-tour-h, #ci-tour-t, .ci-tour-acts",
+    "note": "as text"
+   }
+  ]
+ },
+ "unhighlight": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ci-tour-on",
+    "note": "removed with `is-inset`"
+   }
+  ]
+ },
+ "inset": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "is-inset",
+    "note": "on the target, when it is within 8px of the window's sides"
+   }
+  ]
+ },
+ "removePanel": {
+  "calls": [
+   "unhighlight",
+   "pad"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour",
+    "note": "removed"
+   }
+  ]
+ },
+ "pad": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the keyboard-and-sheet test and the pause test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour and .ci-tour-resume",
+    "note": "the sheet's height, or how far Resume tour reaches up the window"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "document.documentElement.style.scrollPaddingBottom",
+    "note": "that height plus `GAP`, or removed"
+   }
+  ]
+ },
+ "waitFor": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the selector given",
+    "note": "watched with a MutationObserver on `body` for up to `WAIT`, 4000 ms"
+   }
+  ]
+ },
+ "headerBottom": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".hdr"
+   }
+  ]
+ },
+ "scrollTo": {
+  "assumes": [
+   "`behavior: 'auto'` under `prefers-reduced-motion: reduce`."
+  ]
+ },
+ "place": {
+  "calls": [
+   "inset",
+   "$",
+   "pad"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour",
+    "note": "`is-right`, `is-left`, `is-above` or `is-sheet`, its position and the arrow's"
+   }
+  ],
+  "assumes": [
+   "Never below the target; a sheet at 600px wide or less, without a target, or when no side fits."
+  ]
+ },
+ "reveal": {
+  "calls": [
+   "headerBottom",
+   "scrollTo"
+  ]
+ },
+ "replace": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "resize",
+    "note": "the listener in this file"
+   },
+   {
+    "kind": "js-event",
+    "name": "MutationObserver on body",
+    "note": "started by `show`, for changes outside the panel"
+   }
+  ],
+  "calls": [
+   "pad",
+   "stop",
+   "$",
+   "place"
+  ]
+ },
+ "show": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange",
+    "note": "the listener in this file, once the account page has drawn the tab the tour asked for"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "every stop of the walk"
+   }
+  ],
+  "calls": [
+   "stop",
+   "pad",
+   "tab",
+   "unhighlight",
+   "css",
+   "waitFor",
+   "drawPanel",
+   "fill",
+   "place",
+   "reveal",
+   "replace"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ci-tour-on / is-fallback",
+    "note": "the outline on the target, or `is-fallback` on the panel"
+   },
+   {
+    "kind": "other",
+    "name": "location.hash",
+    "note": "for a stop on an account tab that isn't open"
+   }
+  ]
+ },
+ "go": {
+  "calls": [
+   "stop",
+   "save",
+   "here",
+   "show",
+   "moving",
+   "leave",
+   "pageOf"
+  ]
+ },
+ "moving": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "is-moving",
+    "note": "and `aria-disabled=\"true\"` on the panel's buttons, which keep focus"
+   }
+  ]
+ },
+ "start": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ci-tour=\"offer\"] / [data-ci-tour=\"overview\"]",
+    "note": "the click listener in this file: `from` `offer` or `overview`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "each way to start, and its `site_tour_started` event"
+   }
+  ],
+  "calls": [
+   "dropCard",
+   "save",
+   "send",
+   "removePanel",
+   "go"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CI.tour.offer",
+    "note": "set to false"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-tour",
+    "note": "sessionStorage, through `save`: `{ id, role, stops, i: 0, paused: false }`"
+   }
+  ]
+ },
+ "exit": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Exit tour / Escape in #ci-tour"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "Escape, and Exit tour on stop 2"
+   }
+  ],
+  "calls": [
+   "busy",
+   "send",
+   "clear",
+   "removePanel"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "focus",
+    "note": "`[data-ci-tour=\"overview\"]`, else `#view`"
+   }
+  ]
+ },
+ "finish": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Finish"
+   }
+  ],
+  "calls": [
+   "send",
+   "clear",
+   "moving",
+   "view",
+   "removePanel",
+   "tab",
+   "landed",
+   "leave"
+  ],
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ci-tour-done",
+    "note": "sessionStorage, read once by `landed`"
+   }
+  ]
+ },
+ "landed": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange",
+    "note": "the listener in this file, after Finish opens Overview"
+   }
+  ],
+  "calls": [
+   "waitFor"
+  ],
+  "reads": [
+   {
+    "kind": "storage",
+    "name": "ci-tour-done",
+    "note": "sessionStorage, removed as it is read"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "focus",
+    "note": "Take the tour, else `#view`, with `#ac-next` scrolled into view"
+   }
+  ]
+ },
+ "pause": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange",
+    "note": "the listener in this file, for a tab change the tour didn't make"
+   }
+  ],
+  "calls": [
+   "save",
+   "removePanel",
+   "drawResume"
+  ]
+ },
+ "drawResume": {
+  "calls": [
+   "button",
+   "go",
+   "css",
+   "pad"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ci-tour-resume",
+    "note": "Resume tour, at the end of `body`; `aria-disabled=\"true\"` once pressed"
+   }
+  ]
+ },
+ "dropCard": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ci-tour-offer",
+    "note": "removed"
+   }
+  ]
+ },
+ "offerCard": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "`overviewTab`, through `window.CI_TOUR.offerCard`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the offer's place, words and one `site_tour_offered`"
+   }
+  ],
+  "calls": [
+   "css",
+   "send",
+   "esc",
+   "T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.tour.offer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "section.ac-sec.ci-tour-offer",
+    "note": "returned HTML, or ''"
+   }
+  ]
+ },
+ "link": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "`overviewTab`, through `window.CI_TOUR.link`"
+   }
+  ],
+  "calls": [
+   "esc",
+   "T"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "button[data-ci-tour=\"overview\"]",
+    "note": "returned HTML, or '' with no stops"
+   }
+  ]
+ },
+ "decline": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-ci-tour=\"decline\"]",
+    "note": "the click listener in this file"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "Not now, its toast and `site_tour_declined`"
+   }
+  ],
+  "calls": [
+   "dropCard",
+   "send",
+   "esc",
+   "T"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#toast",
+    "note": "shown for 3200 ms"
+   },
+   {
+    "kind": "global",
+    "name": "CI.tour.offer",
+    "note": "set to false"
+   }
+  ]
+ },
+ "boot": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/tour.js"
+   }
+  ],
+  "calls": [
+   "view",
+   "load",
+   "start",
+   "landed",
+   "pickUp"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "tour=menu",
+    "note": "in the address; removed with `history.replaceState`"
+   }
+  ]
+ },
+ "pickUp": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pageshow",
+    "note": "the listener in this file, for a page brought back from the history cache"
+   }
+  ],
+  "calls": [
+   "stop",
+   "here",
+   "tab",
+   "show",
+   "save",
+   "drawResume"
+  ]
+ }
+}

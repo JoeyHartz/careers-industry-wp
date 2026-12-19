@@ -1,0 +1,57 @@
+{
+ "axe": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "the Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the whole page",
+    "note": "axe-core's `TOUR_AXE` rules, once scrolling and animations with an end have settled"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "problems",
+    "note": "the test's list, each problem after the label"
+   }
+  ]
+ },
+ "stop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "the Site tour test, stops 1 and 2"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour-n, #ci-tour-h, .ci-tour-on, #ci-tour",
+    "note": "the count, the heading with focus, one outline, not `is-moving`"
+   }
+  ]
+ },
+ "dur": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "the Site tour test's reduced motion check"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour .ci-tour-acts",
+    "note": "its computed `transition-duration`"
+   }
+  ]
+ }
+}

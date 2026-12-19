@@ -8570,6 +8570,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_who",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions"
@@ -11699,7 +11700,8 @@
     "careers-industry-core/inc/accounts/orgs.php#cic_org_remove_member",
     "careers-industry-core/inc/accounts/perms.php#cic_can",
     "careers-industry-core/inc/accounts/perms.php#cic_perms_actions",
-    "careers-industry-core/inc/accounts/signups.php#cic_test_event_visible"
+    "careers-industry-core/inc/accounts/signups.php#cic_test_event_visible",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role"
    ]
   },
   "careers-industry-core/inc/accounts/core.php#cic_is_senior": {
@@ -12212,6 +12214,7 @@
     "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
     "careers-industry-core/inc/advising.php#cic_adv_can_book",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_who",
@@ -12332,6 +12335,7 @@
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
     "careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok",
     "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
     "careers-industry-core/inc/expo/attendees.php#cic_expo_attend",
@@ -18376,7 +18380,8 @@
     "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
-    "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked"
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
    ]
   },
   "careers-industry-core/inc/accounts/perms.php#cic_perm_defaults": {
@@ -21178,6 +21183,179 @@
    ],
    "assumes": [
     "Any signed-in account that is not a NetID account (no `shibboleth_account`) and not external counts as a site test account, whatever its role."
+   ]
+  },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_apply": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_apply",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_apply",
+   "pageHash": "4e591a848b",
+   "summary": "Applies one step of the tour to an account's record: hands back the new record, and whether the step should be sent to PostHog as an event.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/me/site-tour",
+     "note": "the route's closure, once per accepted step, at `time()`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `site tour apply:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. An empty record or another role's is replaced by a fresh one offered at `$now`; `offered` is an event only then; `declined`, `started` and `finished` set their time and are events; `exited` changes nothing and is an event; any other action changes nothing and is not.",
+    "The caller has already refused any action outside the five."
+   ]
+  },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_front",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front",
+   "pageHash": "7e3abf78e9",
+   "summary": "What the theme puts on the page as `CI.tour` for one account: the role, the stop ids and whether the offer is due, or `null` when there is no tour.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due",
+    "careers-industry-core/inc/accounts/perms.php#cic_can"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_site_tour",
+     "note": "the tour's record, for `offer`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "CI.tour",
+     "note": "returned: `role`, `stops` and `offer`, or `null`; the theme's `ci_tour_front` adds `css`"
+    }
+   ],
+   "assumes": [
+    "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour."
+   ],
+   "calledBy": [
+    "careers-industry/inc/setup.php#ci_tour_front"
+   ]
+  },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_offer_due",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_offer_due",
+   "pageHash": "590e449ff1",
+   "summary": "Whether Overview still offers a role's tour: yes until the tour was started, finished or turned down for that role.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/me/site-tour",
+     "note": "the route's `{ offer }` answer, from the new record"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `site tour offer:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. A record that isn't an array with a string `role`, or is for another role, is due; otherwise due only while `started`, `finished` and `declined` are all 0."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
+   ]
+  },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_role",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_role",
+   "pageHash": "617d12efa2",
+   "summary": "The Site tour for one account, by user ID: its kind when it has a tour, or `''`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/me/site-tour",
+     "note": "the route's closure in this file, for the person signed in, before it reads the body"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads its code: acting counts only when `$uid === get_current_user_id()`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "no tour for Faculty, the Administrator, an Administrator acting as a student or a pending student"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role_for",
+    "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+    "careers-industry-core/inc/accounts/core.php#cic_user_status",
+    "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+    "careers-industry-core/inc/accounts/actas.php#cic_acting_admin"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the account",
+     "note": "`get_userdata( $uid )`"
+    }
+   ],
+   "assumes": [
+    "`cic_acting_admin()` reads this browser's sign-in session, so acting is counted only for the person signed in."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front",
+    "careers-industry/inc/chrome.php#ci_account_button"
+   ]
+  },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role_for": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_role_for",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_role_for",
+   "pageHash": "fe304cd2f6",
+   "summary": "The rule for who gets a Site tour, with no WordPress in it: an Approved account of a kind that has a tour, when it isn't an Administrator and nobody is acting as it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `site tour role:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. Hands back `$kind` only when the account isn't an Administrator, nobody is acting as it, its status is `approved` and its kind is in `CIC_SITE_TOUR_ROLES` (`student` in phase 1); else `''`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role"
+   ]
+  },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_stops",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_stops",
+   "pageHash": "cfb42d0a3b",
+   "summary": "The stops of a role's tour, in order, by id. `tour.js` knows each stop's page, what to highlight and its words; this decides which stops a person gets.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `site tour stops:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. Only `student` has stops: `account`, `jobs`, `apps`, `events`, `advising`, `resume`, `pathways`, without `apps` unless `$can['track']` is set.",
+    "The ids match the stop table in the theme's `assets/js/tour.js`, which drops any id it doesn't know."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
    ]
   },
   "careers-industry-core/inc/accounts/submissions.php#cic_day_end": {
@@ -25116,8 +25294,8 @@
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_events",
    "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_events",
-   "pageHash": "adc30ae976",
-   "summary": "The one list of server events: the seven event names, each with the details it may carry and the test each detail's value must pass.",
+   "pageHash": "31c948cbb2",
+   "summary": "The one list of server events: the twelve event names, each with the details it may carry and the test each detail's value must pass.",
    "hasFacts": true,
    "triggers": [
     {
@@ -26533,7 +26711,7 @@
    "file": "careers-industry-core/inc/coming-soon.php",
    "name": "cic_soon_rest_routes",
    "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes",
-   "pageHash": "a23a01e047",
+   "pageHash": "a3fd931004",
    "summary": "The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.",
    "hasFacts": true,
    "triggers": [
@@ -76547,8 +76725,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "overviewTab",
    "page": "/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab",
-   "pageHash": "282042a8ea",
-   "summary": "Draws a student's Overview: four numbers, the My Expo and Return Invitations cards, Next steps, and New roles they haven't saved.",
+   "pageHash": "f1a07621f8",
+   "summary": "Draws a student's Overview: the Site tour's offer card when it is due, four numbers, the My Expo and Return Invitations cards, Next steps with Take the tour, and New roles they haven't saved.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/account.js#stat",
@@ -77205,7 +77383,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "renderInterestsAsk",
    "page": "/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderInterestsAsk",
-   "pageHash": "20fa313a6f",
+   "pageHash": "a3e1094828",
    "summary": "Draws the one-time question \"What are you interested in?\": the student's own major's Pathways and Industries, and the other major's one click away.",
    "hasFacts": true,
    "calls": [
@@ -77472,7 +77650,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "renderTab",
    "page": "/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab",
-   "pageHash": "7030d1dee1",
+   "pageHash": "697a2a42a1",
    "summary": "Draws the open tab into `#ac-body`, choosing the function that draws it from `TAB` and the kind of account.",
    "hasFacts": true,
    "triggers": [
@@ -77974,7 +78152,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "sec",
    "page": "/codebase/careers-industry/assets/js/account/overview/#fn-sec",
-   "pageHash": "5f98ecd1fc",
+   "pageHash": "3a5f7c524b",
    "summary": "Wraps part of a tab in a section with a heading and an optional line of introduction.",
    "hasFacts": true,
    "sends": [
@@ -102792,6 +102970,1178 @@
     }
    ]
   },
+  "careers-industry/assets/js/tour.js#$": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "$",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-$",
+   "pageHash": "2c8e68cb93",
+   "summary": "Finds the first element that matches a selector, in the page or inside another element.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#place",
+    "careers-industry/assets/js/tour.js#replace"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#T": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "T",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-T",
+   "pageHash": "3936b973f4",
+   "summary": "The tour's wording: staff's text for a key when Site messages has one, or else the default written here.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.text",
+     "note": "staff's wording from Site messages, keys starting `Site tour|`"
+    }
+   ],
+   "assumes": [
+    "`tools/site-text.js` reads each `T('Site tour|…', '…')` call in this file for `site-text.json`."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#decline",
+    "careers-industry/assets/js/tour.js#link",
+    "careers-industry/assets/js/tour.js#offerCard"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#api": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "api",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-api",
+   "pageHash": "a6c565bfce",
+   "summary": "Sends one request to the site's REST API and hands back the answer, or fails with the server's message.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.nonce",
+     "note": "sent as `X-WP-Nonce`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "the site's REST API",
+     "note": "`fetch` to `ciRestUrl( CI.rest, path )`, `no-store`, same-origin cookies, `keepalive` when asked"
+    }
+   ],
+   "assumes": [
+    "`window.ciRestUrl` from `site.js` is on the page."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#send"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#boot": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "boot",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-boot",
+   "pageHash": "2e29afe3a0",
+   "summary": "Starts the tour's part of each page: a start from the account menu, the landing after Finish, or picking up a tour already under way.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "file-load",
+     "name": "careers-industry/assets/js/tour.js"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#view",
+    "careers-industry/assets/js/tour.js#load",
+    "careers-industry/assets/js/tour.js#start",
+    "careers-industry/assets/js/tour.js#landed",
+    "careers-industry/assets/js/tour.js#pickUp"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "tour=menu",
+     "note": "in the address; removed with `history.replaceState`"
+    }
+   ]
+  },
+  "careers-industry/assets/js/tour.js#busy": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "busy",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-busy",
+   "pageHash": "8add5f53f2",
+   "summary": "Whether the panel is waiting for the next stop's page to open.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour",
+     "note": "whether it has `is-moving`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#drawPanel",
+    "careers-industry/assets/js/tour.js#exit"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#button": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "button",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-button",
+   "pageHash": "73688018b0",
+   "summary": "Makes a button with a class, words and what to do when it is pressed, which does nothing once it is marked `aria-disabled=\"true\"`.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#el"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "aria-disabled",
+     "note": "on the button: a click does nothing while it is `true`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#drawResume",
+    "careers-industry/assets/js/tour.js#fill"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#clear": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "clear",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-clear",
+   "pageHash": "d4152569b9",
+   "summary": "Forgets where they are in the tour.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "storage",
+     "name": "ci-tour",
+     "note": "sessionStorage"
+    },
+    {
+     "kind": "global",
+     "name": "MEM"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#exit",
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#load"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#css": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "css",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-css",
+   "pageHash": "8ae9b03402",
+   "summary": "Adds the tour's stylesheet to the page the first time anything of the tour is drawn, and says when it has loaded.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.tour.css"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "link#ci-tour-css",
+     "note": "added to `head` once"
+    }
+   ],
+   "assumes": [
+    "Ready after load, error or 3 seconds, whichever comes first."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#drawResume",
+    "careers-industry/assets/js/tour.js#offerCard",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#css.l.onerror": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "css.l.onerror",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-css-l-onerror",
+   "pageHash": "6f8325edad",
+   "summary": "The small function the stylesheet's link calls when it has loaded, or failed to: it makes the stylesheet's promise ready.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "load / error on link#ci-tour-css"
+    }
+   ]
+  },
+  "careers-industry/assets/js/tour.js#decline": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "decline",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-decline",
+   "pageHash": "304d2a79b8",
+   "summary": "Not now: ends the offer, tells the server, shows a short message, and puts focus on Take the tour.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on [data-ci-tour=\"decline\"]",
+     "note": "the click listener in this file"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "Not now, its toast and `site_tour_declined`"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#dropCard",
+    "careers-industry/assets/js/tour.js#send",
+    "careers-industry/assets/js/tour.js#esc",
+    "careers-industry/assets/js/tour.js#T"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#toast",
+     "note": "shown for 3200 ms"
+    },
+    {
+     "kind": "global",
+     "name": "CI.tour.offer",
+     "note": "set to false"
+    }
+   ]
+  },
+  "careers-industry/assets/js/tour.js#drawPanel": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "drawPanel",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-drawPanel",
+   "pageHash": "32aa053103",
+   "summary": "Builds the panel the first time a stop is shown: a labelled dialog with the arrow, the count, the heading, the sentence and a row for the buttons, and Escape to leave.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the walk checks the dialog's attributes"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-accessibility.spec.js",
+     "note": "the Site tour test: no `aria-modal`, the dialog's name"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#el",
+    "careers-industry/assets/js/tour.js#busy",
+    "careers-industry/assets/js/tour.js#exit"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour",
+     "note": "a `role=\"dialog\"` panel at the end of `body`, labelled by `#ci-tour-n` and `#ci-tour-h`, described by `#ci-tour-t`, no `aria-modal`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#drawResume": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "drawResume",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-drawResume",
+   "pageHash": "0d79f71ae9",
+   "summary": "Draws the Resume tour button in the bottom corner of the screen, which goes back to the stop they left.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#button",
+    "careers-industry/assets/js/tour.js#go",
+    "careers-industry/assets/js/tour.js#css",
+    "careers-industry/assets/js/tour.js#pad"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".ci-tour-resume",
+     "note": "Resume tour, at the end of `body`; `aria-disabled=\"true\"` once pressed"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#pause",
+    "careers-industry/assets/js/tour.js#pickUp"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#dropCard": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "dropCard",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-dropCard",
+   "pageHash": "20df19ccc4",
+   "summary": "Removes the offer card from the page.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".ci-tour-offer",
+     "note": "removed"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#decline",
+    "careers-industry/assets/js/tour.js#start"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#el": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "el",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-el",
+   "pageHash": "2f8e6a418d",
+   "summary": "Makes an element with the attributes and text given.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#button",
+    "careers-industry/assets/js/tour.js#drawPanel"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#esc": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "esc",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-esc",
+   "pageHash": "3fb1cd924a",
+   "summary": "Makes text safe to put into HTML: the five characters that mean something in HTML become their codes.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#decline",
+    "careers-industry/assets/js/tour.js#link",
+    "careers-industry/assets/js/tour.js#offerCard"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#exit": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "exit",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-exit",
+   "pageHash": "d2c9a2d436",
+   "summary": "Ends the tour where the student is: tells the server which stop they left on, clears the panel, and puts focus where they can start again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Exit tour / Escape in #ci-tour"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "Escape, and Exit tour on stop 2"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#busy",
+    "careers-industry/assets/js/tour.js#send",
+    "careers-industry/assets/js/tour.js#clear",
+    "careers-industry/assets/js/tour.js#removePanel"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "focus",
+     "note": "`[data-ci-tour=\"overview\"]`, else `#view`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#drawPanel",
+    "careers-industry/assets/js/tour.js#fill"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#fill": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "fill",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-fill",
+   "pageHash": "17d3b6e3bf",
+   "summary": "Writes one stop into the panel: the count, the heading, the sentence and its buttons.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#stop",
+    "careers-industry/assets/js/tour.js#button",
+    "careers-industry/assets/js/tour.js#go",
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#exit"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour-n, #ci-tour-h, #ci-tour-t, .ci-tour-acts",
+     "note": "as text"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#finish": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "finish",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-finish",
+   "pageHash": "ceb64efed9",
+   "summary": "Ends the tour after the last stop: tells the server, and goes back to Overview, where `landed` brings Next steps into view.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Finish"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#send",
+    "careers-industry/assets/js/tour.js#clear",
+    "careers-industry/assets/js/tour.js#moving",
+    "careers-industry/assets/js/tour.js#view",
+    "careers-industry/assets/js/tour.js#removePanel",
+    "careers-industry/assets/js/tour.js#tab",
+    "careers-industry/assets/js/tour.js#landed",
+    "careers-industry/assets/js/tour.js#leave"
+   ],
+   "writes": [
+    {
+     "kind": "storage",
+     "name": "ci-tour-done",
+     "note": "sessionStorage, read once by `landed`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#fill"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#go": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "go",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-go",
+   "pageHash": "9203e44527",
+   "summary": "Goes to another stop: shows it when it is on this page, or saves it and opens its page.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#stop",
+    "careers-industry/assets/js/tour.js#save",
+    "careers-industry/assets/js/tour.js#here",
+    "careers-industry/assets/js/tour.js#show",
+    "careers-industry/assets/js/tour.js#moving",
+    "careers-industry/assets/js/tour.js#leave",
+    "careers-industry/assets/js/tour.js#pageOf"
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#drawResume",
+    "careers-industry/assets/js/tour.js#fill",
+    "careers-industry/assets/js/tour.js#start"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#headerBottom": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "headerBottom",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-headerBottom",
+   "pageHash": "bde2dd29c3",
+   "summary": "Where the sticky header ends, in pixels from the top of the window.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".hdr"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#reveal"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#here": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "here",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-here",
+   "pageHash": "97d2aba05b",
+   "summary": "Whether a stop is on the page the browser is on. An account tab counts as the same page.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#view"
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#go",
+    "careers-industry/assets/js/tour.js#pickUp"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#inset": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "inset",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-inset",
+   "pageHash": "b702aa1b03",
+   "summary": "Draws the outline inside a target that reaches the window's sides, so all four sides show.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "is-inset",
+     "note": "on the target, when it is within 8px of the window's sides"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#place"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#landed": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "landed",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-landed",
+   "pageHash": "c8f96e27ba",
+   "summary": "Back on Overview after Finish: scrolls Next steps into view and puts focus on Take the tour, once.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "the listener in this file, after Finish opens Overview"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#waitFor"
+   ],
+   "reads": [
+    {
+     "kind": "storage",
+     "name": "ci-tour-done",
+     "note": "sessionStorage, removed as it is read"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "focus",
+     "note": "Take the tour, else `#view`, with `#ac-next` scrolled into view"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#boot",
+    "careers-industry/assets/js/tour.js#finish"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#leave": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "leave",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-leave",
+   "pageHash": "2f6c83857a",
+   "summary": "Opens another page once the steps waiting to be sent have gone, or after 1500 milliseconds at most.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "Start the tour then Next at once still records the start"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#leave.now"
+   ],
+   "assumes": [
+    "Steps not yet sent after 1500 ms (`SENT`) are lost with the page."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#go"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#leave.now": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "leave.now",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-leave-now",
+   "pageHash": "b32098533b",
+   "summary": "Opens the page `leave` was given, the first time it is called, and never again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "timer",
+     "name": "setTimeout",
+     "note": "`SENT`, 1500 ms"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "redirect",
+     "name": "the url given",
+     "note": "`location.assign`, once"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#leave"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#link": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "link",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-link",
+   "pageHash": "ef635d9c1c",
+   "summary": "Overview's Take the tour button, which starts the tour again at any time.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry/assets/js/account.js",
+     "note": "`overviewTab`, through `window.CI_TOUR.link`"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#esc",
+    "careers-industry/assets/js/tour.js#T"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "button[data-ci-tour=\"overview\"]",
+     "note": "returned HTML, or '' with no stops"
+    }
+   ]
+  },
+  "careers-industry/assets/js/tour.js#load": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "load",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-load",
+   "pageHash": "4c96ea4bc6",
+   "summary": "Reads where this browser tab is in the tour, and throws away a saved place that doesn't fit this person's tour.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "pageshow",
+     "note": "the listener in this file, for a page brought back from the history cache"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#clear"
+   ],
+   "reads": [
+    {
+     "kind": "storage",
+     "name": "ci-tour",
+     "note": "sessionStorage"
+    },
+    {
+     "kind": "global",
+     "name": "MEM",
+     "note": "the copy in memory, used when storage is refused"
+    },
+    {
+     "kind": "global",
+     "name": "CI.me.id",
+     "note": "`ME`, compared with the place's `id`"
+    }
+   ],
+   "assumes": [
+    "A place counts only for the signed-in account (`id`), this role, with exactly `IDS` in order and a whole `i` inside it."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#boot"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#moving": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "moving",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-moving",
+   "pageHash": "4d5c7324bf",
+   "summary": "Marks the panel as waiting for the next page, and turns its buttons off without taking focus off the one pressed.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "is-moving",
+     "note": "and `aria-disabled=\"true\"` on the panel's buttons, which keep focus"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#go"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#offerCard": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "offerCard",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-offerCard",
+   "pageHash": "6205053d97",
+   "summary": "The offer card's HTML for Overview, \"Take a short tour of the site\", with Start the tour and Not now, while the offer is due; and the first time on a page, tells the server it was offered.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry/assets/js/account.js",
+     "note": "`overviewTab`, through `window.CI_TOUR.offerCard`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the offer's place, words and one `site_tour_offered`"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#css",
+    "careers-industry/assets/js/tour.js#send",
+    "careers-industry/assets/js/tour.js#esc",
+    "careers-industry/assets/js/tour.js#T"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.tour.offer"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "section.ac-sec.ci-tour-offer",
+     "note": "returned HTML, or ''"
+    }
+   ]
+  },
+  "careers-industry/assets/js/tour.js#pad": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "pad",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-pad",
+   "pageHash": "f09f801204",
+   "summary": "Keeps the bottom of the window clear of the sheet or Resume tour, so the browser scrolls a control a keyboard user moves to above them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the keyboard-and-sheet test and the pause test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour and .ci-tour-resume",
+     "note": "the sheet's height, or how far Resume tour reaches up the window"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "document.documentElement.style.scrollPaddingBottom",
+     "note": "that height plus `GAP`, or removed"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#drawResume",
+    "careers-industry/assets/js/tour.js#place",
+    "careers-industry/assets/js/tour.js#removePanel",
+    "careers-industry/assets/js/tour.js#replace",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#pageOf": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "pageOf",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-pageOf",
+   "pageHash": "f08cdd02f6",
+   "summary": "The address of a stop's page, with its account tab after `#` when it has one.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.routes"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#go"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#pause": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "pause",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-pause",
+   "pageHash": "45ff17771a",
+   "summary": "Pauses the tour when the student opens another account tab by a link of their own: the panel goes and Resume tour appears.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "the listener in this file, for a tab change the tour didn't make"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#save",
+    "careers-industry/assets/js/tour.js#removePanel",
+    "careers-industry/assets/js/tour.js#drawResume"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#pickUp": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "pickUp",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-pickUp",
+   "pageHash": "547e2e37b2",
+   "summary": "Picks up a tour under way in this tab: shows its stop when this page is where it is, or else pauses it to Resume tour.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "pageshow",
+     "note": "the listener in this file, for a page brought back from the history cache"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#stop",
+    "careers-industry/assets/js/tour.js#here",
+    "careers-industry/assets/js/tour.js#tab",
+    "careers-industry/assets/js/tour.js#show",
+    "careers-industry/assets/js/tour.js#save",
+    "careers-industry/assets/js/tour.js#drawResume"
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#boot"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#place": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "place",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-place",
+   "pageHash": "505dad08bb",
+   "summary": "Puts the panel beside its target, to the right, the left or above it, with the arrow pointing at it; or, on a phone, when nothing fits or without a target, makes it a sheet at the bottom of the screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#inset",
+    "careers-industry/assets/js/tour.js#$",
+    "careers-industry/assets/js/tour.js#pad"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour",
+     "note": "`is-right`, `is-left`, `is-above` or `is-sheet`, its position and the arrow's"
+    }
+   ],
+   "assumes": [
+    "Never below the target; a sheet at 600px wide or less, without a target, or when no side fits."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#replace",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#removePanel": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "removePanel",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-removePanel",
+   "pageHash": "2bb1fb9050",
+   "summary": "Takes the panel and the outline off the page and stops watching it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#unhighlight",
+    "careers-industry/assets/js/tour.js#pad"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour",
+     "note": "removed"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#exit",
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#pause",
+    "careers-industry/assets/js/tour.js#start"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#replace": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "replace",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-replace",
+   "pageHash": "8d26de862d",
+   "summary": "Places the panel again after the page redraws or the window changes size, at most once per frame, and outlines the new copy of a target the page drew again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "resize",
+     "note": "the listener in this file"
+    },
+    {
+     "kind": "js-event",
+     "name": "MutationObserver on body",
+     "note": "started by `show`, for changes outside the panel"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#pad",
+    "careers-industry/assets/js/tour.js#stop",
+    "careers-industry/assets/js/tour.js#$",
+    "careers-industry/assets/js/tour.js#place"
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#reveal": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "reveal",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-reveal",
+   "pageHash": "3148af9857",
+   "summary": "Scrolls so the stop is in view: the panel and the target's top beside it, or the target's top right under the header, above the sheet.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#headerBottom",
+    "careers-industry/assets/js/tour.js#scrollTo"
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#save": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "save",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-save",
+   "pageHash": "f895b4cc4d",
+   "summary": "Keeps where they are in the tour, in memory and in session storage.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "storage",
+     "name": "ci-tour",
+     "note": "sessionStorage"
+    },
+    {
+     "kind": "global",
+     "name": "MEM"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#go",
+    "careers-industry/assets/js/tour.js#pause",
+    "careers-industry/assets/js/tour.js#pickUp",
+    "careers-industry/assets/js/tour.js#start"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#scrollTo": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "scrollTo",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-scrollTo",
+   "pageHash": "146a38a9f7",
+   "summary": "Scrolls the page to a height, smoothly unless the person asked for less motion.",
+   "hasFacts": true,
+   "assumes": [
+    "`behavior: 'auto'` under `prefers-reduced-motion: reduce`."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#reveal"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#send": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "send",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-send",
+   "pageHash": "42fa2903e8",
+   "summary": "Sends one step of the tour to the server, after the step before it has been answered, with `keepalive`, and never lets a failure stop the tour.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/tour.js#api"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /ci/v1/me/site-tour",
+     "note": "one step as JSON, with `keepalive`, after the step before it settles"
+    }
+   ],
+   "assumes": [
+    "A failed step is swallowed: the tour runs on without the record."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#decline",
+    "careers-industry/assets/js/tour.js#exit",
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#offerCard",
+    "careers-industry/assets/js/tour.js#start"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#show": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "show",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-show",
+   "pageHash": "ca46a9d6b8",
+   "summary": "Shows one stop on this page: opens its account tab first if needed, waits for its target, outlines it, fills and places the panel, and moves focus to the heading.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange",
+     "note": "the listener in this file, once the account page has drawn the tab the tour asked for"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "every stop of the walk"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#stop",
+    "careers-industry/assets/js/tour.js#pad",
+    "careers-industry/assets/js/tour.js#tab",
+    "careers-industry/assets/js/tour.js#unhighlight",
+    "careers-industry/assets/js/tour.js#css",
+    "careers-industry/assets/js/tour.js#waitFor",
+    "careers-industry/assets/js/tour.js#drawPanel",
+    "careers-industry/assets/js/tour.js#fill",
+    "careers-industry/assets/js/tour.js#place",
+    "careers-industry/assets/js/tour.js#reveal",
+    "careers-industry/assets/js/tour.js#replace"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".ci-tour-on / is-fallback",
+     "note": "the outline on the target, or `is-fallback` on the panel"
+    },
+    {
+     "kind": "other",
+     "name": "location.hash",
+     "note": "for a stop on an account tab that isn't open"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#go",
+    "careers-industry/assets/js/tour.js#pickUp"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#start": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "start",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-start",
+   "pageHash": "5849be5ebb",
+   "summary": "Starts the tour from stop 1, from the offer card, Overview's Take the tour or the account menu, and tells the server.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on [data-ci-tour=\"offer\"] / [data-ci-tour=\"overview\"]",
+     "note": "the click listener in this file: `from` `offer` or `overview`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "each way to start, and its `site_tour_started` event"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/tour.js#dropCard",
+    "careers-industry/assets/js/tour.js#save",
+    "careers-industry/assets/js/tour.js#send",
+    "careers-industry/assets/js/tour.js#removePanel",
+    "careers-industry/assets/js/tour.js#go"
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "CI.tour.offer",
+     "note": "set to false"
+    },
+    {
+     "kind": "storage",
+     "name": "ci-tour",
+     "note": "sessionStorage, through `save`: `{ id, role, stops, i: 0, paused: false }`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#boot"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#stop": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "stop",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-stop",
+   "pageHash": "58994cf374",
+   "summary": "The stop at a place in this person's tour, from the stop table.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "TABLE / IDS",
+     "note": "this role's stop table and the server's stop ids"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#fill",
+    "careers-industry/assets/js/tour.js#go",
+    "careers-industry/assets/js/tour.js#pickUp",
+    "careers-industry/assets/js/tour.js#replace",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#tab": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "tab",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-tab",
+   "pageHash": "d672e2b4b9",
+   "summary": "The account tab the address points at, read as the account page reads it.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "location.hash",
+     "note": "`app-…` is `apps`, none is `overview`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#pickUp",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#unhighlight": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "unhighlight",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-unhighlight",
+   "pageHash": "57fe1969c9",
+   "summary": "Takes the outline off the stop's target.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": ".ci-tour-on",
+     "note": "removed with `is-inset`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#removePanel",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#view": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "view",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-view",
+   "pageHash": "9a1fc5573c",
+   "summary": "The name of the page the browser is on, such as `account` or `jobs`.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#view",
+     "note": "its `data-view`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#boot",
+    "careers-industry/assets/js/tour.js#finish",
+    "careers-industry/assets/js/tour.js#here"
+   ]
+  },
+  "careers-industry/assets/js/tour.js#waitFor": {
+   "file": "careers-industry/assets/js/tour.js",
+   "name": "waitFor",
+   "page": "/codebase/careers-industry/assets/js/tour/#fn-waitFor",
+   "pageHash": "85df390fbb",
+   "summary": "Waits for an element to appear on the page, up to 4 seconds, and hands it back, or `null` when it never comes.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the selector given",
+     "note": "watched with a MutationObserver on `body` for up to `WAIT`, 4000 ms"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/tour.js#landed",
+    "careers-industry/assets/js/tour.js#show"
+   ]
+  },
   "careers-industry/inc/blocks.php#ci_has_h1_block": {
    "file": "careers-industry/inc/blocks.php",
    "name": "ci_has_h1_block",
@@ -102976,8 +104326,8 @@
    "file": "careers-industry/inc/chrome.php",
    "name": "ci_account_button",
    "page": "/codebase/careers-industry/inc/chrome/#fn-ci_account_button",
-   "pageHash": "2a25b06499",
-   "summary": "Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts and Sign out.",
+   "pageHash": "619f5cd768",
+   "summary": "Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts, Take the tour when their account has a Site tour, and Sign out.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/parts.php#ci_part_text",
@@ -102986,7 +104336,9 @@
     "careers-industry/inc/pages.php#ci_page_url",
     "careers-industry-core/inc/accounts/core.php#cic_user_kind",
     "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
-    "careers-industry-core/inc/accounts/alumni.php#cic_photo_url"
+    "careers-industry-core/inc/accounts/alumni.php#cic_photo_url",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
+    "careers-industry/inc/site-text.php#ci_t"
    ],
    "reads": [
     {
@@ -103004,7 +104356,7 @@
     {
      "kind": "output",
      "name": "a.acct-btn / div.acct-menu / a.nav-acct",
-     "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with their photo (or initials) and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)"
+     "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with their photo (or initials) and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu the links Your account and Sign out; for an account with a Site tour, a Take the tour link (`data-ci-tour-link`, to the account page with `?tour=menu`) before Sign out in both"
     }
    ],
    "assumes": [
@@ -107719,7 +109071,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_render",
-    "careers-industry/inc/setup.php#ci_tokens_css"
+    "careers-industry/inc/setup.php#ci_tokens_css",
+    "careers-industry/inc/setup.php#ci_tour_front"
    ]
   },
   "careers-industry/inc/setup.php#ci_flag": {
@@ -107770,7 +109123,7 @@
    "file": "careers-industry/inc/setup.php",
    "name": "ci_front_data",
    "page": "/codebase/careers-industry/inc/setup/#fn-ci_front_data",
-   "pageHash": "7527615f21",
+   "pageHash": "f986b6f9f9",
    "summary": "Gathers everything the site's script needs to draw a page: every page's address, the REST API's address, the Quick find list, and the live facts from the plugin that this page shows. The theme prints it as `window.CI`.",
    "hasFacts": true,
    "triggers": [
@@ -107801,6 +109154,7 @@
     "careers-industry-core/inc/advising.php#cic_adv_opts",
     "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
+    "careers-industry/inc/setup.php#ci_tour_front",
     "careers-industry/inc/pages.php#ci_current_view",
     "careers-industry/inc/sections.php#ci_is_section_page",
     "careers-industry-core/inc/events.php#cic_events_for_lists",
@@ -107832,7 +109186,8 @@
     "`routes` has every view in `ci_page_defs()`, plus `outcomes` as another name for `pathways`.",
     "`palPages`, Quick find's list, is set only when a menu is assigned to the header's location; each address appears once, Home first.",
     "Without the Core plugin (`cic_site_data` missing) there is no `site`, `events` or account data, and `rest` is removed.",
-    "`events`, `calendar` and `revs` are added only on the views that list Events (home, events, the five Event Type pages, expo, alumni), or on a page built from blocks that holds a section block."
+    "`events`, `calendar` and `revs` are added only on the views that list Events (home, events, the five Event Type pages, expo, alumni), or on a page built from blocks that holds a section block.",
+    "`tour` is set only when `ci_tour_front()` gives an array: signed in, with the plugin, and an account the plugin gives a Site tour (an Approved student, never an Administrator or while one acts as them). `cic_soon_front_keys()` doesn't list `tour`, so Coming Soon mode would take it off for someone not let in; an Approved account is always let in, so today that never happens to a student."
    ]
   },
   "careers-industry/inc/setup.php#ci_has_local_inter": {
@@ -108100,6 +109455,32 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/coming-soon.php#cic_soon_render"
+   ]
+  },
+  "careers-industry/inc/setup.php#ci_tour_front": {
+   "file": "careers-industry/inc/setup.php",
+   "name": "ci_tour_front",
+   "page": "/codebase/careers-industry/inc/setup/#fn-ci_tour_front",
+   "pageHash": "c19f9ac431",
+   "summary": "The Site tour's data for the person signed in, which the page gets as `CI.tour`: the plugin's role, stops and offer, plus the address of the tour's stylesheet. `null` when there is no tour.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front",
+    "careers-industry/inc/setup.php#ci_asset"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "CI.tour",
+     "note": "returned to `ci_front_data`: `role`, `stops`, `offer` and `css`, or `null`"
+    }
+   ],
+   "assumes": [
+    "It is worked out once per request (a `static` variable), so the enqueue and `ci_front_data` see the same answer.",
+    "`null` when signed out, without the plugin, or for an account with no tour."
+   ],
+   "calledBy": [
+    "careers-industry/inc/setup.php#ci_front_data"
    ]
   },
   "careers-industry/inc/shared-text.php#ci_section_reads": {
@@ -108484,6 +109865,7 @@
    ],
    "calledBy": [
     "careers-industry/inc/blocks.php#ci_render_page_area",
+    "careers-industry/inc/chrome.php#ci_account_button",
     "careers-industry/inc/parts.php#ci_part_text"
    ]
   },
@@ -108707,7 +110089,7 @@
    "name": "ci_text_sitewide",
    "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_sitewide",
    "pageHash": "0d2494ebcd",
-   "summary": "Says whether a piece of wording belongs to the Site messages screen: its group is `Not found` or `Messages`.",
+   "summary": "Says whether a piece of wording belongs to the Site messages screen: its group is `Not found`, `Messages` or `Site tour`.",
    "hasFacts": true,
    "triggers": [
     {
@@ -114176,6 +115558,79 @@
      "kind": "dom",
      "name": "#<id> .wp-submenu a",
      "note": "the menu items' text, a badge number at the end taken off"
+    }
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#axe": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "axe",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-axe",
+   "pageHash": "d60c9f0f59",
+   "summary": "Runs axe-core on the page as it is now, once it has stopped scrolling and fading, and adds each problem it finds to `problems` under a label.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-accessibility.spec.js",
+     "note": "the Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the whole page",
+     "note": "axe-core's `TOUR_AXE` rules, once scrolling and animations with an end have settled"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "problems",
+     "note": "the test's list, each problem after the label"
+    }
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#dur": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "dur",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-dur",
+   "pageHash": "376dcc68f4",
+   "summary": "Reads how long the panel's buttons row takes to fade, in seconds.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-accessibility.spec.js",
+     "note": "the Site tour test's reduced motion check"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour .ci-tour-acts",
+     "note": "its computed `transition-duration`"
+    }
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#stop": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "stop",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-stop",
+   "pageHash": "244b34d308",
+   "summary": "Checks the panel is showing stop n with its heading, focus on the heading, one outline and the panel settled.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-accessibility.spec.js",
+     "note": "the Site tour test, stops 1 and 2"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour-n, #ci-tour-h, .ci-tour-on, #ci-tour",
+     "note": "the count, the heading with focus, one outline, not `is-moving`"
     }
    ]
   },
@@ -129634,6 +131089,349 @@
     }
    ]
   },
+  "tests/e2e/specs/62-site-tour.spec.js#aboveSheet": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "aboveSheet",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-aboveSheet",
+   "pageHash": "d800b2ad55",
+   "summary": "Whether a stop's target has its top in the window and above the sheet, or the stop is the fallback, which has no target.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the phone walk and the keyboard-and-sheet test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour and the target",
+     "note": "the panel's `is-fallback` and top, and the target's top"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#atStop": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "atStop",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-atStop",
+   "pageHash": "7dd03dd8b7",
+   "summary": "Puts this browser tab's tour at a stop, the way `tour.js` keeps it, then opens a page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the missing-target, phone, keyboard-and-sheet and wording tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.me.id",
+     "note": "the signed-in account's id, in the page"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "storage",
+     "name": "ci-tour",
+     "note": "sessionStorage: `{ id: CI.me.id, role: 'student', stops, i, paused: false }`"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#btn": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "btn",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-btn",
+   "pageHash": "05edbbb5b0",
+   "summary": "Finds one of the panel's buttons by its exact words.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the walk"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#btn~2": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "btn~2",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-btn~2",
+   "pageHash": "0adc825ac3",
+   "summary": "Finds one of the panel's buttons by its exact words, on a page given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the offer tests"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#newStudent": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "newStudent",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-newStudent",
+   "pageHash": "b9dfd96125",
+   "summary": "Makes a new throwaway Approved student and hands back their `{ id, login, password }`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "each offer test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/ci-person",
+     "note": "`who: 'new', as: 'student'`"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#noPostHog": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "noPostHog",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-noPostHog",
+   "pageHash": "5ef74d8f17",
+   "summary": "Keeps the browser from reaching PostHog: its script is answered with an empty one, and every other request to PostHog is stopped.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "before each offer test"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#noTour": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "noTour",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-noTour",
+   "pageHash": "4cac9902d2",
+   "summary": "Checks nothing of the tour is on the account page or Jobs for whoever is signed in, and that the route refuses them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the last test: Faculty, the Administrator, and acting as a student"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/62-site-tour.spec.js#postStep"
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#onStop": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "onStop",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-onStop",
+   "pageHash": "ca71311312",
+   "summary": "Checks the panel is on stop n of the walk: the right page, count and heading, focus on the heading, its target alone outlined, in view and not covered, with the outline inside the window.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "every stop the walk, Escape, pausing and offer tests reach"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/62-site-tour.spec.js#overlaps"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour-n, #ci-tour-h, .ci-tour-on, #ci-tour",
+     "note": "against `WALK`"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#overlaps": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "overlaps",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-overlaps",
+   "pageHash": "c463a922c0",
+   "summary": "Whether the panel covers any of its target's part that is inside the window.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour and the target",
+     "note": "their boxes, the target's cut to the window"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/62-site-tour.spec.js#onStop"
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#padding": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "padding",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-padding",
+   "pageHash": "b1887e4814",
+   "summary": "How much of the bottom of the window the page keeps clear: the root's `scroll-padding-bottom`, in pixels.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the pause test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "document.documentElement.style.scrollPaddingBottom"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#postStep": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "postStep",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-postStep",
+   "pageHash": "081c93d693",
+   "summary": "Sends one step to the tour's route as the page's signed-in person, and hands back the answer.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the last test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/me/site-tour",
+     "note": "with a fresh REST nonce"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/62-site-tour.spec.js#noTour"
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#roles": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "roles",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-roles",
+   "pageHash": "1653133283",
+   "summary": "Waits for the job board's roles to arrive.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the focus test"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#setKey": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "setKey",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-setKey",
+   "pageHash": "18166212bc",
+   "summary": "Sets the analytics Project API key on Settings › Analytics, as the Administrator, in a browser of its own.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the offer tests' `beforeAll` (`phc_e2etest`) and `afterAll` (`''`)"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "the analytics Project API key",
+     "note": "through Settings › Analytics, as `admin`"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#setting": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "setting",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-setting",
+   "pageHash": "3aa30b281d",
+   "summary": "The stored Site tour record of an account, or `null` when it has none.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the offer tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_site_tour",
+     "note": "through `GET ci-person`'s `tour`, `null` when there is none"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#signInAs": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "signInAs",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-signInAs",
+   "pageHash": "48b1878f84",
+   "summary": "Signs a throwaway account in through WordPress's sign-in form.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "most tests, for a throwaway account"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-login.php",
+     "note": "the sign-in form"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#stepDone": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "stepDone",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-stepDone",
+   "pageHash": "e5786f432e",
+   "summary": "Waits for the answer to one of the page's tour steps.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the offer tests"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#tourEvents": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "tourEvents",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-tourEvents",
+   "pageHash": "c2eb3aece1",
+   "summary": "The `site_tour_` events PostHog would have got since the last clear.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the offer tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "ci_e2e_ph_<i>",
+     "note": "through `phEvents`, only `site_tour_` events"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -131208,7 +133006,7 @@
   {
    "id": "account-button-dead-fallback",
    "unit": "careers-industry/inc/chrome.php#ci_account_button",
-   "hash": "2a25b06499",
+   "hash": "619f5cd768",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",
@@ -131218,7 +133016,7 @@
   {
    "id": "account-career-interests-ask-drops-earlier-ticks",
    "unit": "careers-industry/assets/js/account.js#renderInterestsAsk",
-   "hash": "20fa313a6f",
+   "hash": "a3e1094828",
    "kind": "bug",
    "status": "fixed",
    "summary": "Every box in the one-time Career Interests question starts unticked, and Save sends whole lists that the server stores as a replacement. A pending student who ticked Pathways or Industries on the Pathways page after setting up, but before answering, loses those ticks.",
@@ -131248,7 +133046,7 @@
   {
    "id": "account-hash-opens-tab-person-lacks",
    "unit": "careers-industry/assets/js/account.js#renderTab",
-   "hash": "7030d1dee1",
+   "hash": "697a2a42a1",
    "kind": "bug",
    "status": "fixed",
    "summary": "The hashchange listener sets TAB from the address and draws it without checking the person's tabs, so typing a hash opens a tab they don't have. #proposals for someone without any proposal kind throws a TypeError in propsTab.",
@@ -131268,11 +133066,11 @@
   {
    "id": "account-overview-tab-faculty-admin-branches-unused",
    "unit": "careers-industry/assets/js/account.js#overviewTab",
-   "hash": "282042a8ea",
+   "hash": "f1a07621f8",
    "kind": "dead-code",
    "status": "open",
-   "summary": "overviewTab's faculty branch and its Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first.",
-   "detail": "For the same reason, expoInvitesCard's Administrator check (356) never matches from either caller (overviewTab is student-only, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.\n\nEvidence: careers-industry/assets/js/account.js:161-162 and 175 (`std` is student or admin; admin returns adminTab unless TAB is students), 373-376 (faculty branch), 379 (`k === 'admin' ? []`), 392 (the Administrator tools when there are no steps).",
+   "summary": "overviewTab's Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first. (Its faculty branch, which never ran either, was removed in Site tour phase 1, Decision 16.)",
+   "detail": "Two Administrator cases are left in overviewTab: the empty list of Next steps (`steps = k === 'admin' ? [] : [...]`) and the Administrator tools section drawn when there are no steps. For the same reason, expoInvitesCard's Administrator check never matches from either caller (overviewTab is student-only in practice, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.\n\nEvidence: renderTab in careers-industry/assets/js/account.js (`std` is student or admin; an Administrator returns adminTab unless TAB is students), overviewTab's `k === 'admin' ? []` and its `sec('Administrator <i>tools</i>', …)` when `steps` is empty. The faculty branch (`if (k === 'faculty') { … 'Coming next' … }`) is gone, and `dev/checks.php` checks it stays gone.",
    "found": "batch 6 (theme JavaScript)"
   },
   {
@@ -135806,6 +137604,16 @@
    "found": "batch 5 (theme PHP)"
   },
   {
+   "id": "site-tour-no-storage-ends-on-next-page",
+   "unit": "careers-industry/assets/js/tour.js#load",
+   "hash": "4c96ea4bc6",
+   "kind": "question",
+   "status": "intended",
+   "summary": "When the browser refuses session storage, a tour that moves to another page shows nothing there: no panel and no Resume tour. The phase 1 plan's data shapes say it \"pauses on the next\" page.",
+   "detail": "`save()` keeps the place in `MEM` as well as `sessionStorage`, but `MEM` is gone once `go()` opens the next page, so `load()` there finds nothing and `pickUp()` draws nothing. The server has the `started` step but never a `finished` or `exited` one for that tour. The tour's progress log records this as a Ruling (\"nothing can be remembered without storage\"), rewording the plan's \"pauses on the next\"; the comment on `MEM` in tour.js says the tour runs on this page only.\n\nEvidence: tour.js `load`, `save`, `go` and `pickUp`; docs/superpowers/plans/2026-12-19-site-tour-phase-1-the-site-tour-for-students.md (Data shapes, Session state); docs/superpowers/specs/2026-12-18-site-tour-progress.md (the session storage Ruling).",
+   "found": "Site tour phase 1 (docs close-out)"
+  },
+  {
    "id": "site-track-job-already-there-leaves-button-off",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.trackJob",
    "hash": "bf8ff4f0fb",
@@ -136554,6 +138362,16 @@
    "summary": "`release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead. This is the theme's copy of the plugin's note `updater-release-force-unused`, so it shows on the theme's page.",
    "detail": "Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').\n\nEvidence: careers-industry/inc/updater.php:68-69; calls are self::release() at :123, :241, :263, :284 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:955; grep finds no release( true.",
    "found": "batch 5 (theme PHP)"
+  },
+  {
+   "id": "tour-front-comment-says-enqueue-asks",
+   "unit": "careers-industry/inc/setup.php#ci_tour_front",
+   "hash": "c19f9ac431",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "The docblock says ci_tour_front() is \"worked out once per request: the enqueue and ci_front_data() both ask\", but only ci_front_data() calls it; the enqueue reads the `tour` key of ci_front_data()'s answer instead.",
+   "detail": "The `static` cache is harmless, but it is not shared by two callers as the comment says. The enqueue's own comment gives the real design: the script is decided from the data the page gets, so a filter that takes `CI.tour` off takes the script too.\n\nEvidence: `grep -rn ci_tour_front careers-industry careers-industry-core` finds only its definition and the call in ci_front_data(); the `wp_enqueue_scripts` closure in setup.php tests `! empty( $front['tour'] )`.",
+   "found": "Site tour phase 1 (docs close-out)"
   },
   {
    "id": "updater-release-force-unused",

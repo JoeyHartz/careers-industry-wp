@@ -6,7 +6,7 @@ Before a page reaches a visitor, its `<head>` must say which styles, fonts and s
 
 Page: `/codebase/careers-industry/inc/setup/` (`docs/site/src/content/docs/codebase/careers-industry/inc/setup.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 10. With facts: 10.
 
 ## `ci_local_inter_css`
 
@@ -93,6 +93,7 @@ Gives a theme file's address and a version for it. It picks the smaller, minifie
 - Called by:
   - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
   - `careers-industry/inc/setup.php#ci_tokens_css`
+  - `careers-industry/inc/setup.php#ci_tour_front`
 - Reads:
   - file `careers-industry/<rel>`: whether the `.min.js` or `.min.css` copy exists, and the chosen file's last-modified time
   - global `SCRIPT_DEBUG`: a constant in wp-config.php: when on, the original file is always used
@@ -114,6 +115,32 @@ Known quirks:
   CSS files have no units, and the file is loaded by an anonymous callback in `sections.php`, so this note sits on `ci_asset`, which gives it its address.
 
   Evidence: editor-canvas.css:1-2 (the comment); 21-31 and 34-36 (guide layout, .ci-step-proc, .ci-ed-card, .ci-rg-bar); 33 (hides .editor-visual-editor__post-title-wrapper); 38-39 (.ci-show-to and ::before).
+
+## `ci_tour_front`
+
+- Id: `careers-industry/inc/setup.php#ci_tour_front`
+- Page: `/codebase/careers-industry/inc/setup/#fn-ci_tour_front` (`docs/site/src/content/docs/codebase/careers-industry/inc/setup.mdx`)
+
+The Site tour's data for the person signed in, which the page gets as `CI.tour`: the plugin's role, stops and offer, plus the address of the tour's stylesheet. `null` when there is no tour.
+
+- Calls:
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
+  - `careers-industry/inc/setup.php#ci_asset`
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
+- Sends:
+  - other `CI.tour`: returned to `ci_front_data`: `role`, `stops`, `offer` and `css`, or `null`
+- Assumes:
+  - It is worked out once per request (a `static` variable), so the enqueue and `ci_front_data` see the same answer.
+  - `null` when signed out, without the plugin, or for an account with no tour.
+
+Known quirks:
+
+- **comment-mismatch, open** (`tour-front-comment-says-enqueue-asks`, found Site tour phase 1 (docs close-out)): The docblock says ci_tour_front() is "worked out once per request: the enqueue and ci_front_data() both ask", but only ci_front_data() calls it; the enqueue reads the `tour` key of ci_front_data()'s answer instead.
+
+  The `static` cache is harmless, but it is not shared by two callers as the comment says. The enqueue's own comment gives the real design: the script is decided from the data the page gets, so a filter that takes `CI.tour` off takes the script too.
+
+  Evidence: `grep -rn ci_tour_front careers-industry careers-industry-core` finds only its definition and the call in ci_front_data(); the `wp_enqueue_scripts` closure in setup.php tests `! empty( $front['tour'] )`.
 
 ## `ci_front_data`
 
@@ -141,6 +168,7 @@ Gathers everything the site's script needs to draw a page: every page's address,
   - `careers-industry-core/inc/advising.php#cic_adv_opts`
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+  - `careers-industry/inc/setup.php#ci_tour_front`
   - `careers-industry/inc/pages.php#ci_current_view`
   - `careers-industry/inc/sections.php#ci_is_section_page`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
@@ -159,6 +187,7 @@ Gathers everything the site's script needs to draw a page: every page's address,
   - `palPages`, Quick find's list, is set only when a menu is assigned to the header's location; each address appears once, Home first.
   - Without the Core plugin (`cic_site_data` missing) there is no `site`, `events` or account data, and `rest` is removed.
   - `events`, `calendar` and `revs` are added only on the views that list Events (home, events, the five Event Type pages, expo, alumni), or on a page built from blocks that holds a section block.
+  - `tour` is set only when `ci_tour_front()` gives an array: signed in, with the plugin, and an account the plugin gives a Site tour (an Approved student, never an Administrator or while one acts as them). `cic_soon_front_keys()` doesn't list `tour`, so Coming Soon mode would take it off for someone not let in; an Approved account is always let in, so today that never happens to a student.
 
 ## `ci_meta_description`
 

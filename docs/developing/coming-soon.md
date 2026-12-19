@@ -38,7 +38,7 @@
 
 ## Route inventory
 
-Every route and method under `ci/v1` on the test site (plugin and theme), as `cic_soon_rest_routes()` holds it, in its order (`dev/checks.php` checks the order, the 131 rows and the 32 open or self ones). `open`: anyone (the route's own permission callback still applies). `self`: a signed-in account that isn't let in, besides everyone let in. `closed`: only people let in.
+Every route and method under `ci/v1` on the test site (plugin and theme), as `cic_soon_rest_routes()` holds it, in its order (`dev/checks.php` checks the order, the 132 rows and the 33 open or self ones). `open`: anyone (the route's own permission callback still applies). `self`: a signed-in account that isn't let in, besides everyone let in. `closed`: only people let in.
 
 | Method | Route | Decision | Why |
 | --- | --- | --- | --- |
@@ -78,6 +78,7 @@ Every route and method under `ci/v1` on the test site (plugin and theme), as `ci
 | POST | `/ci/v1/me/public` | closed | An Approved account's own tools |
 | GET | `/ci/v1/me` | self | The account page reads its own account (Decision 3) |
 | POST | `/ci/v1/me/onboard` | self | A new NetID account sets up on its account page (Decision 1) |
+| POST | `/ci/v1/me/site-tour` | self | The account page and the Site tour record the tour |
 | POST | `/ci/v1/me/agree` | self | The account page asks to agree to the privacy notice and terms |
 | POST | `/ci/v1/me/profile` | closed | An Approved account's own tools |
 | POST | `/ci/v1/me/file` | closed | An Approved account's own tools |

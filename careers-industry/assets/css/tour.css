@@ -1,0 +1,34 @@
+/*! Careers & Industry theme: the Site tour's panel, highlight and Resume tour button. assets/js/tour.js adds this file
+    the first time it draws, so pages without a tour running load nothing of it. Colours and spaces come from tokens.css. */
+
+/* Under the header (z-index 50) and its menus, so the sticky header and its dropdowns stay usable over a panel */
+.ci-tour { position: absolute; z-index: 45; box-sizing: border-box; width: min(360px, calc(100vw - 2 * var(--space-4))); padding: var(--space-4) var(--space-5) var(--space-5); background: var(--card); color: var(--ink); border: var(--rule-strong) solid var(--ink); border-radius: var(--radius-md); box-shadow: var(--shadow-offset); }
+.ci-tour-n { margin: 0 0 var(--space-2); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--slate); }
+.ci-tour #ci-tour-h { margin: 0 0 var(--space-2); font: 800 26px/1.05 var(--serif); letter-spacing: -.02em; color: var(--ink); }
+.ci-tour #ci-tour-h:focus { outline: none; } /* focused by the tour only (tabindex -1), like #view; a ring would read as a second highlight */
+.ci-tour #ci-tour-t { margin: 0 0 var(--space-4); font-size: 16px; line-height: 1.5; }
+.ci-tour-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ci-tour-acts .link { margin-left: auto; min-height: var(--touch); }
+.ci-tour.is-moving { cursor: progress; }
+.ci-tour.is-moving .ci-tour-acts { opacity: .6; }
+
+/* The arrow: a corner of the panel's border, toward the target */
+.ci-tour-arrow { position: absolute; width: 14px; height: 14px; box-sizing: border-box; background: var(--card); border: 0 solid var(--ink); border-width: 0 0 var(--rule-strong) var(--rule-strong); display: none; }
+.ci-tour.is-right .ci-tour-arrow { display: block; left: -9px; transform: rotate(45deg); }
+.ci-tour.is-left .ci-tour-arrow { display: block; right: -9px; transform: rotate(-135deg); }
+.ci-tour.is-above .ci-tour-arrow { display: block; bottom: -9px; transform: rotate(-45deg); }
+
+/* A phone, a window too narrow to set it beside the target, or a missing target: a sheet at the bottom of the screen */
+.ci-tour.is-sheet { position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: 40vh; overflow: auto; border-width: var(--rule-strong) 0 0; border-radius: var(--radius-md) var(--radius-md) 0 0; box-shadow: var(--shadow-stack); padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+.ci-tour.is-sheet #ci-tour-h { font-size: 22px; }
+
+/* The stop's target: an outline in the focus colour, nothing else about it or the page changes */
+.ci-tour-on { outline: var(--focus-width) solid var(--focus); outline-offset: 4px; }
+/* a target as wide as the window: the outline inside it, so its sides aren't off screen */
+.ci-tour-on.is-inset { outline-offset: calc(-1 * var(--focus-width) - 4px); }
+
+.ci-tour-resume { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); z-index: 45; box-shadow: var(--shadow-offset); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ci-tour-acts { transition: opacity .2s var(--ease); }
+}

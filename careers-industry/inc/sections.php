@@ -474,9 +474,10 @@ add_filter(
 	function ( $data ) {
 		$data['view']    = ci_current_view();
 		$data['version'] = CI_THEME_VERSION;
-		// edited messages (Site Content › Header & footer): the pop-ups and status lines site.js shows
+		// edited messages (Site Content › Header & footer): the pop-ups and status lines site.js shows, and the Site tour's
+		// wording (tour.js writes it as text)
 		// the saved messages straight from the option (cleaned when saved): no need to load the 150 KB field list on every view
-		$msg = array_filter( (array) get_option( CI_TEXT_OPT, [] ), fn( $v, $k ) => strpos( (string) $k, 'Messages|' ) === 0 && is_string( $v ), ARRAY_FILTER_USE_BOTH );
+		$msg = array_filter( (array) get_option( CI_TEXT_OPT, [] ), fn( $v, $k ) => ( strpos( (string) $k, 'Messages|' ) === 0 || strpos( (string) $k, 'Site tour|' ) === 0 ) && is_string( $v ), ARRAY_FILTER_USE_BOTH );
 		if ( $msg ) {
 			$data['text'] = (object) array_merge( (array) ( $data['text'] ?? [] ), $msg );
 		}

@@ -132,7 +132,24 @@ add_action(
 				'strategy'  => 'defer',
 			]
 		);
-		wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		$front = ci_front_data();
+		wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( $front, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		// the Site tour (CI.tour): only for an account with a tour (Approved students in phase 1), never signed out or for
+		// Administrators; deferred, so it adds nothing to first paint, and its stylesheet is added by the script when it draws.
+		// Decided from the data the page gets, so a filter that takes CI.tour off (Coming Soon) takes the script too.
+		$tour = ! empty( $front['tour'] );
+		if ( $tour ) {
+			wp_enqueue_script(
+				'ci-tour',
+				ci_asset( 'assets/js/tour.js' )[0],
+				[ 'ci-site' ],
+				ci_asset( 'assets/js/tour.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+		}
 		// PostHog analytics (the plugin's Settings › Analytics): only with a Project API key, never for Administrators;
 		// the config is the key, the hosts, the Analytics ID and the role, nothing else about the person
 		$cfg = function_exists( 'cic_analytics_front_config' ) ? cic_analytics_front_config() : null;
@@ -164,7 +181,7 @@ add_action(
 			wp_enqueue_script(
 				'ci-account',
 				ci_asset( 'assets/js/account.js' )[0],
-				[ 'ci-site', 'ci-qr' ],
+				$tour ? [ 'ci-site', 'ci-qr', 'ci-tour' ] : [ 'ci-site', 'ci-qr' ], // CI_TOUR before the account page draws Overview
 				ci_asset( 'assets/js/account.js' )[1],
 				[
 					'in_footer' => true,
@@ -227,6 +244,23 @@ add_action(
 	},
 	2
 );
+
+/**
+ * The Site tour's data for the signed-in person (CI.tour): the plugin's cic_site_tour_front() (role, stops, offer) and
+ * the address of the tour's stylesheet, or null when signed out, without the plugin, or with no tour for the account.
+ * Worked out once per request: the enqueue and ci_front_data() both ask.
+ */
+function ci_tour_front() {
+	static $tour = false;
+	if ( false === $tour ) {
+		$tour = function_exists( 'cic_site_tour_front' ) && is_user_logged_in() ? cic_site_tour_front( get_current_user_id() ) : null;
+		if ( is_array( $tour ) ) {
+			$css         = ci_asset( 'assets/css/tour.css' );
+			$tour['css'] = add_query_arg( 'ver', $css[1], $css[0] );
+		}
+	}
+	return $tour;
+}
 
 /** Everything the site script needs: page URLs, REST base, live data from the Core plugin. */
 function ci_front_data() {
@@ -295,6 +329,10 @@ function ci_front_data() {
 		if ( function_exists( 'cic_acct_front' ) ) {
 			$data['acct'] = cic_acct_front();
 			$data['me']   = cic_me_front(); }
+		$tour = ci_tour_front();
+		if ( $tour ) {
+			$data['tour'] = $tour;
+		}
 		$view = ci_current_view();
 		// Events are only printed on pages that show them.
 		$q = is_singular() ? get_queried_object() : null;

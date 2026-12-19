@@ -14,6 +14,23 @@ async function save(page, key, project = '') {
   await page.getByRole('button', { name: 'Save analytics settings' }).click();
 }
 
+// The Site tour: a student's Overview (where signing in lands) offers it and sends 'offered' in the background, and the
+// first time for an account the server sends site_tour_offered. That request can land after a test has cleared the queue,
+// in its exact counts. So the students these tests sign in have the tour declined while they run (no offer, no request),
+// and get back the setting each had after.
+const TOURED = ['student', 'student2', 'student3'];
+const DECLINED = { role: 'student', offered: 1, started: 0, finished: 0, declined: 1 };
+const tours = {};
+test.beforeAll(async ({ request }) => {
+  for (const who of TOURED) {
+    tours[who] = (await (await request.get('/wp-json/ci-e2e/v1/ci-person?who=' + who)).json()).tour;
+    expect((await request.post('/wp-json/ci-e2e/v1/ci-person', { data: { who, tour: DECLINED } })).ok()).toBe(true);
+  }
+});
+test.afterAll(async ({ request }) => {
+  for (const who of TOURED) await request.post('/wp-json/ci-e2e/v1/ci-person', { data: { who, tour: tours[who] === undefined ? null : tours[who] } });
+});
+
 test.describe('Analytics tab', () => {
   test('saving a project API key turns analytics on, a wrong one is refused, an empty one turns it off', async ({ page }) => {
     await login(page, 'admin');

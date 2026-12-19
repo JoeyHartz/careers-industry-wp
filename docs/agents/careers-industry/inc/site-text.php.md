@@ -108,6 +108,7 @@ Gives the saved wording for a key, or the default it is handed when nothing was 
 
 - Called by:
   - `careers-industry/inc/blocks.php#ci_render_page_area`
+  - `careers-industry/inc/chrome.php#ci_account_button`
   - `careers-industry/inc/parts.php#ci_part_text`
 - Reads:
   - option `ci_site_text`: read once per request, without filtering it to the field list
@@ -247,7 +248,7 @@ Makes the address of one of the theme's staff tools, in whichever menu it sits: 
 - Id: `careers-industry/inc/site-text.php#ci_text_sitewide`
 - Page: `/codebase/careers-industry/inc/site-text-php/#fn-ci_text_sitewide` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 
-Says whether a piece of wording belongs to the Site messages screen: its group is `Not found` or `Messages`.
+Says whether a piece of wording belongs to the Site messages screen: its group is `Not found`, `Messages` or `Site tour`.
 
 - Runs when:
   - hook `admin_init`: this file's anonymous function: which boxes to read

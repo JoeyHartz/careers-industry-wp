@@ -1358,6 +1358,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/actas.php#cic_acting_admin`
 
 - `careers-industry-core/inc/accounts/core.php#cic_log`
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions`
@@ -1746,6 +1747,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/perms.php#cic_can`
 - `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
 - `careers-industry-core/inc/accounts/signups.php#cic_test_event_visible`
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_is_senior`
 
@@ -1972,6 +1974,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
 - `careers-industry-core/inc/advising.php#cic_adv_can_book`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/analytics.php#cic_analytics_who`
@@ -2027,6 +2030,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
 - `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok`
 - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
 - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
@@ -2652,6 +2656,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 
 ## `careers-industry-core/inc/accounts/perms.php#cic_perm_defaults`
 
@@ -2978,6 +2983,27 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
 - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+
+## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
+
+- `careers-industry/inc/setup.php#ci_tour_front`
+
+## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due`
+
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
+
+## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
+
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
+- `careers-industry/inc/chrome.php#ci_account_button`
+
+## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role_for`
+
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
+
+## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops`
+
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 
 ## `careers-industry-core/inc/accounts/submissions.php#cic_day_end`
 
@@ -14979,6 +15005,217 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
 
+## `careers-industry/assets/js/tour.js#$`
+
+- `careers-industry/assets/js/tour.js#place`
+- `careers-industry/assets/js/tour.js#replace`
+
+## `careers-industry/assets/js/tour.js#T`
+
+- `careers-industry/assets/js/tour.js#decline`
+- `careers-industry/assets/js/tour.js#link`
+- `careers-industry/assets/js/tour.js#offerCard`
+
+## `careers-industry/assets/js/tour.js#api`
+
+- `careers-industry/assets/js/tour.js#send`
+
+## `careers-industry/assets/js/tour.js#busy`
+
+- `careers-industry/assets/js/tour.js#drawPanel`
+- `careers-industry/assets/js/tour.js#exit`
+
+## `careers-industry/assets/js/tour.js#button`
+
+- `careers-industry/assets/js/tour.js#drawResume`
+- `careers-industry/assets/js/tour.js#fill`
+
+## `careers-industry/assets/js/tour.js#clear`
+
+- `careers-industry/assets/js/tour.js#exit`
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#load`
+
+## `careers-industry/assets/js/tour.js#css`
+
+- `careers-industry/assets/js/tour.js#drawResume`
+- `careers-industry/assets/js/tour.js#offerCard`
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#drawPanel`
+
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#drawResume`
+
+- `careers-industry/assets/js/tour.js#pause`
+- `careers-industry/assets/js/tour.js#pickUp`
+
+## `careers-industry/assets/js/tour.js#dropCard`
+
+- `careers-industry/assets/js/tour.js#decline`
+- `careers-industry/assets/js/tour.js#start`
+
+## `careers-industry/assets/js/tour.js#el`
+
+- `careers-industry/assets/js/tour.js#button`
+- `careers-industry/assets/js/tour.js#drawPanel`
+
+## `careers-industry/assets/js/tour.js#esc`
+
+- `careers-industry/assets/js/tour.js#decline`
+- `careers-industry/assets/js/tour.js#link`
+- `careers-industry/assets/js/tour.js#offerCard`
+
+## `careers-industry/assets/js/tour.js#exit`
+
+- `careers-industry/assets/js/tour.js#drawPanel`
+- `careers-industry/assets/js/tour.js#fill`
+
+## `careers-industry/assets/js/tour.js#fill`
+
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#finish`
+
+- `careers-industry/assets/js/tour.js#fill`
+
+## `careers-industry/assets/js/tour.js#go`
+
+- `careers-industry/assets/js/tour.js#drawResume`
+- `careers-industry/assets/js/tour.js#fill`
+- `careers-industry/assets/js/tour.js#start`
+
+## `careers-industry/assets/js/tour.js#headerBottom`
+
+- `careers-industry/assets/js/tour.js#reveal`
+
+## `careers-industry/assets/js/tour.js#here`
+
+- `careers-industry/assets/js/tour.js#go`
+- `careers-industry/assets/js/tour.js#pickUp`
+
+## `careers-industry/assets/js/tour.js#inset`
+
+- `careers-industry/assets/js/tour.js#place`
+
+## `careers-industry/assets/js/tour.js#landed`
+
+- `careers-industry/assets/js/tour.js#boot`
+- `careers-industry/assets/js/tour.js#finish`
+
+## `careers-industry/assets/js/tour.js#leave`
+
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#go`
+
+## `careers-industry/assets/js/tour.js#leave.now`
+
+- `careers-industry/assets/js/tour.js#leave`
+
+## `careers-industry/assets/js/tour.js#load`
+
+- `careers-industry/assets/js/tour.js#boot`
+
+## `careers-industry/assets/js/tour.js#moving`
+
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#go`
+
+## `careers-industry/assets/js/tour.js#pad`
+
+- `careers-industry/assets/js/tour.js#drawResume`
+- `careers-industry/assets/js/tour.js#place`
+- `careers-industry/assets/js/tour.js#removePanel`
+- `careers-industry/assets/js/tour.js#replace`
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#pageOf`
+
+- `careers-industry/assets/js/tour.js#go`
+
+## `careers-industry/assets/js/tour.js#pickUp`
+
+- `careers-industry/assets/js/tour.js#boot`
+
+## `careers-industry/assets/js/tour.js#place`
+
+- `careers-industry/assets/js/tour.js#replace`
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#removePanel`
+
+- `careers-industry/assets/js/tour.js#exit`
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#pause`
+- `careers-industry/assets/js/tour.js#start`
+
+## `careers-industry/assets/js/tour.js#replace`
+
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#reveal`
+
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#save`
+
+- `careers-industry/assets/js/tour.js#go`
+- `careers-industry/assets/js/tour.js#pause`
+- `careers-industry/assets/js/tour.js#pickUp`
+- `careers-industry/assets/js/tour.js#start`
+
+## `careers-industry/assets/js/tour.js#scrollTo`
+
+- `careers-industry/assets/js/tour.js#reveal`
+
+## `careers-industry/assets/js/tour.js#send`
+
+- `careers-industry/assets/js/tour.js#decline`
+- `careers-industry/assets/js/tour.js#exit`
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#offerCard`
+- `careers-industry/assets/js/tour.js#start`
+
+## `careers-industry/assets/js/tour.js#show`
+
+- `careers-industry/assets/js/tour.js#go`
+- `careers-industry/assets/js/tour.js#pickUp`
+
+## `careers-industry/assets/js/tour.js#start`
+
+- `careers-industry/assets/js/tour.js#boot`
+
+## `careers-industry/assets/js/tour.js#stop`
+
+- `careers-industry/assets/js/tour.js#fill`
+- `careers-industry/assets/js/tour.js#go`
+- `careers-industry/assets/js/tour.js#pickUp`
+- `careers-industry/assets/js/tour.js#replace`
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#tab`
+
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#pickUp`
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#unhighlight`
+
+- `careers-industry/assets/js/tour.js#removePanel`
+- `careers-industry/assets/js/tour.js#show`
+
+## `careers-industry/assets/js/tour.js#view`
+
+- `careers-industry/assets/js/tour.js#boot`
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#here`
+
+## `careers-industry/assets/js/tour.js#waitFor`
+
+- `careers-industry/assets/js/tour.js#landed`
+- `careers-industry/assets/js/tour.js#show`
+
 ## `careers-industry/inc/blocks.php#ci_has_h1_block`
 
 - `careers-industry/inc/blocks.php#ci_has_h1_block`
@@ -15689,6 +15926,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 - `careers-industry/inc/setup.php#ci_tokens_css`
+- `careers-industry/inc/setup.php#ci_tour_front`
 
 ## `careers-industry/inc/setup.php#ci_flag`
 
@@ -15720,6 +15958,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 
+## `careers-industry/inc/setup.php#ci_tour_front`
+
+- `careers-industry/inc/setup.php#ci_front_data`
+
 ## `careers-industry/inc/shared-text.php#ci_section_reads`
 
 - `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
@@ -15748,6 +15990,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/inc/site-text.php#ci_t`
 
 - `careers-industry/inc/blocks.php#ci_render_page_area`
+- `careers-industry/inc/chrome.php#ci_account_button`
 - `careers-industry/inc/parts.php#ci_part_text`
 
 ## `careers-industry/inc/site-text.php#ci_text_allowed_html`
@@ -16538,6 +16781,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/58-contact-bulk-actions.spec.js#choose`
 
 - `tests/e2e/specs/58-contact-bulk-actions.spec.js#apply`
+
+## `tests/e2e/specs/62-site-tour.spec.js#overlaps`
+
+- `tests/e2e/specs/62-site-tour.spec.js#onStop`
+
+## `tests/e2e/specs/62-site-tour.spec.js#postStep`
+
+- `tests/e2e/specs/62-site-tour.spec.js#noTour`
 
 ## `tools/copy-migration.js#byHeadline`
 

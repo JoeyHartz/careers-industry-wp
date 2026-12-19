@@ -48,7 +48,7 @@ Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at
 **Adding the sections to `window.CI`, at the filter `ci_front_data`.** `ci_front_data` in `setup.php` hands its facts through this filter before printing them into the page. This code adds:
 
 - `view`, the page's view, from `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), and `version`, the theme's version.
-- The site's edited messages, the pop-ups and status lines `site.js` shows. It takes every saved wording from the <Term k="option">option</Term> `ci_site_text` whose key starts `Messages|` and whose value is text, and adds them to `text`. They were cleaned when they were saved, so the field list isn't read here.
+- The site's edited messages, the pop-ups and status lines `site.js` shows, and the Site tour's edited wording, which [`tour.js`](/codebase/careers-industry/assets/js/tour/) writes as text. It takes every saved wording from the <Term k="option">option</Term> `ci_site_text` whose key starts `Messages|` or `Site tour|` and whose value is text, and adds them to `text`. They were cleaned when they were saved, so the field list isn't read here.
 - On a page showing one post or page, `blocks`: the page's sections from [`ci_page_blocks`](#fn-ci_page_blocks), when there are any.
 
 ## Functions

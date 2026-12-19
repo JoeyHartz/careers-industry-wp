@@ -758,7 +758,7 @@ Draws the tick box "Don't invite me to future Illinois Design Expos", ticked whe
 - Id: `careers-industry/assets/js/account.js#overviewTab`
 - Page: `/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/overview.mdx`)
 
-Draws a student's Overview: four numbers, the My Expo and Return Invitations cards, Next steps, and New roles they haven't saved.
+Draws a student's Overview: the Site tour's offer card when it is due, four numbers, the My Expo and Return Invitations cards, Next steps with Take the tour, and New roles they haven't saved.
 
 - Calls:
   - `careers-industry/assets/js/account.js#stat`
@@ -789,11 +789,11 @@ Draws a student's Overview: four numbers, the My Expo and Return Invitations car
 
 Known quirks:
 
-- **dead-code, open** (`account-overview-tab-faculty-admin-branches-unused`, found batch 6 (theme JavaScript)): overviewTab's faculty branch and its Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first.
+- **dead-code, open** (`account-overview-tab-faculty-admin-branches-unused`, found batch 6 (theme JavaScript)): overviewTab's Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first. (Its faculty branch, which never ran either, was removed in Site tour phase 1, Decision 16.)
 
-  For the same reason, expoInvitesCard's Administrator check (356) never matches from either caller (overviewTab is student-only, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.
+  Two Administrator cases are left in overviewTab: the empty list of Next steps (`steps = k === 'admin' ? [] : [...]`) and the Administrator tools section drawn when there are no steps. For the same reason, expoInvitesCard's Administrator check never matches from either caller (overviewTab is student-only in practice, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.
 
-  Evidence: careers-industry/assets/js/account.js:161-162 and 175 (`std` is student or admin; admin returns adminTab unless TAB is students), 373-376 (faculty branch), 379 (`k === 'admin' ? []`), 392 (the Administrator tools when there are no steps).
+  Evidence: renderTab in careers-industry/assets/js/account.js (`std` is student or admin; an Administrator returns adminTab unless TAB is students), overviewTab's `k === 'admin' ? []` and its `sec('Administrator <i>tools</i>', …)` when `steps` is empty. The faculty branch (`if (k === 'faculty') { … 'Coming next' … }`) is gone, and `dev/checks.php` checks it stays gone.
 
 ## `openModal`
 

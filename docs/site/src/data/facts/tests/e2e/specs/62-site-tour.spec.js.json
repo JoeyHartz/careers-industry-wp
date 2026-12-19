@@ -1,0 +1,237 @@
+{
+ "signInAs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "most tests, for a throwaway account"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-login.php",
+    "note": "the sign-in form"
+   }
+  ]
+ },
+ "atStop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the missing-target, phone, keyboard-and-sheet and wording tests"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ci-tour",
+    "note": "sessionStorage: `{ id: CI.me.id, role: 'student', stops, i, paused: false }`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.id",
+    "note": "the signed-in account's id, in the page"
+   }
+  ]
+ },
+ "aboveSheet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the phone walk and the keyboard-and-sheet test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour and the target",
+    "note": "the panel's `is-fallback` and top, and the target's top"
+   }
+  ]
+ },
+ "overlaps": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour and the target",
+    "note": "their boxes, the target's cut to the window"
+   }
+  ]
+ },
+ "onStop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "every stop the walk, Escape, pausing and offer tests reach"
+   }
+  ],
+  "calls": [
+   "overlaps"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour-n, #ci-tour-h, .ci-tour-on, #ci-tour",
+    "note": "against `WALK`"
+   }
+  ]
+ },
+ "btn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the walk"
+   }
+  ]
+ },
+ "setKey": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the offer tests' `beforeAll` (`phc_e2etest`) and `afterAll` (`''`)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "the analytics Project API key",
+    "note": "through Settings › Analytics, as `admin`"
+   }
+  ]
+ },
+ "noPostHog": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "before each offer test"
+   }
+  ]
+ },
+ "newStudent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "each offer test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/ci-person",
+    "note": "`who: 'new', as: 'student'`"
+   }
+  ]
+ },
+ "setting": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the offer tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_site_tour",
+    "note": "through `GET ci-person`'s `tour`, `null` when there is none"
+   }
+  ]
+ },
+ "tourEvents": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the offer tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_e2e_ph_<i>",
+    "note": "through `phEvents`, only `site_tour_` events"
+   }
+  ]
+ },
+ "postStep": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the last test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/site-tour",
+    "note": "with a fresh REST nonce"
+   }
+  ]
+ },
+ "stepDone": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the offer tests"
+   }
+  ]
+ },
+ "btn~2": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the offer tests"
+   }
+  ]
+ },
+ "roles": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the focus test"
+   }
+  ]
+ },
+ "noTour": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the last test: Faculty, the Administrator, and acting as a student"
+   }
+  ],
+  "calls": [
+   "postStep"
+  ]
+ },
+ "padding": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the pause test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.documentElement.style.scrollPaddingBottom"
+   }
+  ]
+ }
+}

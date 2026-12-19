@@ -175,12 +175,13 @@ function cic_analytics_settings_form(): void {
 add_action( 'cic_analytics_flush', 'cic_analytics_flush' );
 
 /**
- * The seven server events, each with the properties it may carry (key => test of the value). The one list of events:
+ * The twelve server events, each with the properties it may carry (key => test of the value). The one list of events:
  * cic_analytics_capture() queues only these, and cic_analytics_props() keeps only these keys. Pure.
  */
 function cic_analytics_events(): array {
 	$one_of = fn( array $list ) => fn( $v ) => is_string( $v ) && in_array( $v, $list, true );
 	$bool   = fn( $v ) => is_bool( $v );
+	$stops  = fn( $v ) => is_int( $v ) && $v >= 1 && $v <= 7; // a Site tour has at most seven stops
 	return [
 		'account_created'       => [
 			'via'            => $one_of( [ 'email', 'netid' ] ),
@@ -199,6 +200,17 @@ function cic_analytics_events(): array {
 		'inquiry_sent'          => [ 'interest' => fn( $v ) => is_string( $v ) && mb_strlen( $v ) <= 80 && false === strpos( $v, '@' ) && ! preg_match( '/\d{5,}/', $v ) ],
 		'expo_registered'       => [],
 		'job_saved'             => [],
+		'site_tour_offered'     => [],
+		'site_tour_declined'    => [],
+		'site_tour_started'     => [
+			'from'  => $one_of( [ 'offer', 'overview', 'menu' ] ),
+			'stops' => $stops,
+		],
+		'site_tour_finished'    => [ 'stops' => $stops ],
+		'site_tour_exited'      => [
+			'stop'  => $stops,
+			'stops' => $stops,
+		],
 	];
 }
 

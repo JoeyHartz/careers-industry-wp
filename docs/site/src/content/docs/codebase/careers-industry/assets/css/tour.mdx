@@ -1,0 +1,71 @@
+---
+title: tour.css
+description: The Site tour's look - the panel beside each stop with its arrow, the bottom sheet it becomes on a phone, the outline on the part of the page each stop is about, and the Resume tour button.
+source: careers-industry/assets/css/tour.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+The Site tour walks a new student through the site, one part of a page at a time. This <Term k="file">file</Term> styles what it draws: the panel with its count, heading, sentence and buttons, the small arrow that points from the panel at the part of the page, the sheet at the bottom of the screen that the panel becomes on a phone, the outline around that part of the page, and the Resume tour button.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section. Every rule starts with `.ci-tour` or `#ci-tour`, so it can't change the rest of the site. Every color and space is a <Term k="design-token">design token</Term> from [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), so dark mode needs no rules of its own.
+
+## Where it fits
+
+Unlike the theme's other stylesheets, nothing in PHP adds this file to a page. [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front) in `inc/setup.php` puts its address, with its version, in `CI.tour.css`, and [`tour.js`](/codebase/careers-industry/assets/js/tour/) adds it as `<link id="ci-tour-css">` the first time it draws anything ([`css`](/codebase/careers-industry/assets/js/tour/#fn-css)). A student's page with no tour running loads nothing of it, and nobody else's page ever does. [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address: a release ships a shortened copy, `tour.min.css`, made by [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/), and the site serves that copy whenever it exists.
+
+The elements these rules style are all made by `tour.js`: the panel in [`drawPanel`](/codebase/careers-industry/assets/js/tour/#fn-drawPanel), its placing classes in [`place`](/codebase/careers-industry/assets/js/tour/#fn-place), the outline in [`show`](/codebase/careers-industry/assets/js/tour/#fn-show) and [`inset`](/codebase/careers-industry/assets/js/tour/#fn-inset), and the button in [`drawResume`](/codebase/careers-industry/assets/js/tour/#fn-drawResume). The offer card on Overview uses the account page's own section style from [`account.css`](/codebase/careers-industry/assets/css/account/), and the buttons the site's own `btn` and `link` styles.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) explains design tokens. [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) and [Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/), in Part 1, cover selectors and layout. Two ideas come up here:
+
+- `position: absolute` places an element at a set spot in the page, so it scrolls with the page. `position: fixed` places it on the window, so it stays put as the page scrolls.
+- `z-index` says which of two overlapping elements is drawn on top: the higher number wins.
+
+## The file, part by part
+
+<Code file="careers-industry/assets/css/tour.css" />
+
+### The panel
+
+- **`.ci-tour`** is the panel: placed in the page (`position: absolute`), at most 360 pixels wide and never wider than the window less its margins, on the card color with a strong ink border, rounded corners and the site's offset shadow. Its `z-index`, 45, is below the header's 50, as the comment says, so the sticky header and its menus stay usable over a panel.
+- **`.ci-tour-n`** is the count, "Stop 2 of 7": small, bold, spaced capitals in slate.
+- **`#ci-tour-h`** is the heading, in the serif heading font at 26 pixels. It is given focus by the tour, but shows no focus ring: the comment explains a ring would read as a second highlight.
+- **`#ci-tour-t`** is the sentence, at 16 pixels with room between lines.
+- **`.ci-tour-acts`** is the row of buttons, wrapping on a narrow panel. Exit tour, a `link`, is pushed to the right (`margin-left: auto`) and made as tall as a finger needs (`--touch`).
+- **`.is-moving`**, while the next page opens, shows the waiting cursor and fades the buttons to 60%.
+
+### The arrow
+
+**`.ci-tour-arrow`** is a small square with two sides of the panel's border, hidden at first. Turned 45 degrees, it becomes a corner pointing out of the panel: out of its left side when the panel is to the right of its target (`.is-right`), out of its right when to the left (`.is-left`), and down out of its bottom when above (`.is-above`). `tour.js` sets how far along the side it sits.
+
+### The sheet
+
+**`.ci-tour.is-sheet`** is used on a phone, in a window too narrow to set the panel beside its target, or when the target is missing. The panel is fixed to the bottom of the window, full width, at most 40% of the window's height, scrolling inside when its words need more. It has a border only on top, rounded top corners and a shadow above it, and extra space at the bottom for phones whose screen has a rounded edge (`env(safe-area-inset-bottom)`). Its heading is a little smaller, 22 pixels. Because it is fixed over the page, [`pad`](/codebase/careers-industry/assets/js/tour/#fn-pad) in `tour.js` keeps its height clear at the bottom of the window while it shows, so a control reached by keyboard is scrolled above it.
+
+### The outline
+
+- **`.ci-tour-on`** outlines the stop's target in the site's focus color, 4 pixels away from it. The comment says nothing else about the target or the page changes: an outline takes up no room, so the page doesn't move.
+- **`.ci-tour-on.is-inset`** draws that outline inside the target instead, for a target as wide as the window, whose sides would otherwise be off screen.
+
+### Resume tour
+
+**`.ci-tour-resume`** is fixed to the bottom right corner, 16 pixels in (more on a phone with a rounded edge), above the page like the panel, with the offset shadow. `pad` keeps its height clear too.
+
+### Motion
+
+The buttons' row fades (`transition: opacity`) only inside `@media (prefers-reduced-motion: no-preference)`, so it never moves for someone who asked their device for less motion. The site's own reduced motion rule in [`site.css`](/codebase/careers-industry/assets/css/site/) would stop it anyway.
+
+## If you changed this
+
+Everything here is checked through the page, in [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) and the Site tour test in [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/):
+
+- The outline must stay an outline (`07-accessibility` checks `outline-style` is `solid`), so the highlight is never color alone.
+- The sheet's 40% cap is checked on a 390 by 844 phone, and the panel must fit inside a 640 by 450 window.
+- Every stop's outline must be inside the window's sides, which `.is-inset` makes true for the job board.
+- `07-accessibility` checks the buttons' row has a transition of at least 0.2 seconds with no motion preference and none under reduced motion, and runs axe (WCAG 2.2 AA, contrast included) on the card, stops 1 and 2 and the phone's sheet, in light and dark.
+- A `z-index` above the header's would cover the header's menus while a panel sits near the top of the page.
