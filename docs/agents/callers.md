@@ -2656,7 +2656,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
-- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 
 ## `careers-industry-core/inc/accounts/perms.php#cic_perm_defaults`
 
@@ -2778,6 +2777,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
 
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 - `careers-industry/inc/chrome.php#ci_account_button`
 
 ## `careers-industry-core/inc/accounts/rest.php#cic_bad`
@@ -2983,6 +2983,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
 - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+
+## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
+
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 
 ## `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`
 
@@ -4861,6 +4865,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_is_over`
 
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_is_closed`
 - `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
 - `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
@@ -5076,6 +5081,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_current`
 
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
 - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
@@ -5479,6 +5485,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/notify.php#cic_expo_page`
 
+- `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
 - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
 
@@ -15113,6 +15120,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/tour.js#leave`
 
+## `careers-industry/assets/js/tour.js#link`
+
+- `careers-industry/assets/js/account.js#overview2`
+
 ## `careers-industry/assets/js/tour.js#load`
 
 - `careers-industry/assets/js/tour.js#boot`
@@ -15121,6 +15132,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/tour.js#finish`
 - `careers-industry/assets/js/tour.js#go`
+
+## `careers-industry/assets/js/tour.js#offerCard`
+
+- `careers-industry/assets/js/account.js#overview2`
 
 ## `careers-industry/assets/js/tour.js#pad`
 
@@ -15376,6 +15391,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/convert.php#ci_b_list`
 - `careers-industry/inc/convert.php#ci_b_p`
 - `careers-industry/inc/convert.php#ci_b_pc`
+- `careers-industry/inc/convert.php#ci_conv_sec_attr`
 
 ## `careers-industry/inc/convert.php#ci_b_btn`
 
@@ -15525,6 +15541,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/convert-admin.php#ci_conv_apply`
 - `careers-industry/inc/convert-admin.php#ci_conv_can`
 - `careers-industry/inc/convert-admin.php#ci_conv_screen`
+
+## `careers-industry/inc/convert.php#ci_conv_sec_attr`
+
+- `careers-industry/inc/convert.php#ci_conv_page`
 
 ## `careers-industry/inc/convert.php#ci_conv_url`
 
@@ -16364,6 +16384,18 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `.github/workflows/e2e-suite.yml#jobs.shards`
 - `tests/e2e/sites.sh#each`
 
+## `tests/e2e/specs/07-accessibility.spec.js#outlineRatio.lum`
+
+- `tests/e2e/specs/07-accessibility.spec.js#outlineRatio`
+
+## `tests/e2e/specs/07-accessibility.spec.js#outlineRatio.over`
+
+- `tests/e2e/specs/07-accessibility.spec.js#outlineRatio`
+
+## `tests/e2e/specs/07-accessibility.spec.js#outlineRatio.rgba`
+
+- `tests/e2e/specs/07-accessibility.spec.js#outlineRatio`
+
 ## `tests/e2e/specs/08-security.spec.js#attrs`
 
 - `tests/e2e/specs/08-security.spec.js#sec`
@@ -16781,6 +16813,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/58-contact-bulk-actions.spec.js#choose`
 
 - `tests/e2e/specs/58-contact-bulk-actions.spec.js#apply`
+
+## `tests/e2e/specs/62-site-tour.spec.js#btn~3`
+
+- `tests/e2e/specs/62-site-tour.spec.js#walkAll`
 
 ## `tests/e2e/specs/62-site-tour.spec.js#overlaps`
 

@@ -212,7 +212,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/62-site-tour.spec.js",
-    "note": "the last test: Faculty, the Administrator, and acting as a student"
+    "note": "the no-tour test: the Administrator, and acting as a student"
    }
   ],
   "calls": [
@@ -231,6 +231,75 @@
    {
     "kind": "dom",
     "name": "document.documentElement.style.scrollPaddingBottom"
+   }
+  ]
+ },
+ "tabStop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "`WALKS`, for each account tab stop"
+   }
+  ]
+ },
+ "btn~3": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the tours for faculty, partners and alumni"
+   }
+  ]
+ },
+ "perms": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the `ci-person` and `perms` test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/ci-person",
+    "note": "`perms`, the stored `cic_perm_over` or `null`"
+   }
+  ]
+ },
+ "walkAll": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the Employer Partner who may not post jobs"
+   }
+  ],
+  "calls": [
+   "btn~3"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour-n, #ci-tour-h, #ci-tour-t, #ci-tour",
+    "note": "each stop against the rows given"
+   }
+  ]
+ },
+ "stopsNow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the Expo stop test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.tour.stops",
+    "note": "on a fresh load of `/account/`"
    }
   ]
  }

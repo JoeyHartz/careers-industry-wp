@@ -15,6 +15,15 @@
    }
   ]
  },
+ "declined": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "the file's `beforeAll`, for each account in `TOURED`"
+   }
+  ]
+ },
  "setKey": {
   "triggers": [
    {

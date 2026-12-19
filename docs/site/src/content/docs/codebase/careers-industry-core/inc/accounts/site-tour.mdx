@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-The Site tour is a short guided walk through the site for a new account: a panel beside each part of the site that says what it is for, with Next, Back and Exit tour. In phase 1 only Approved students have one, with up to seven stops: their account, Jobs, Applications, Events, Advising, the resume guide and Pathways.
+The Site tour is a short guided walk through the site for a new account: a panel beside each part of the site that says what it is for, with Next, Back and Exit tour. Every Approved account a person signs up as has one: students, faculty, Employer Partners, Community Partners and alumni, each with their own tour of up to seven stops. A student's goes through their account, Jobs, Applications, Events, Advising, the resume guide and Pathways; the others' are listed under [`cic_site_tour_stops`](#fn-cic_site_tour_stops).
 
 This <Term k="file">file</Term> is the server's half. It decides who gets a tour and which stops, keeps one record per account of whether the tour was offered, started, finished or turned down, and answers the requests the page sends as the person takes each step. The theme's [`tour.js`](/codebase/careers-industry/assets/js/tour/) draws the tour itself.
 
@@ -23,14 +23,15 @@ This <Term k="file">file</Term> is the server's half. It decides who gets a tour
 Choose Next to follow a new student from their first Overview to the end of the tour.
 
 <Flow title="A student is offered the Site tour and takes it">
-  <Stage label="Page data" who="plugin">On every page, the theme's [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front) asks [`cic_site_tour_front`](#fn-cic_site_tour_front) for this person's tour. For an Approved student it hands back the role, the stop ids and whether the offer is due; the page gets it as `CI.tour`, and the theme loads `tour.js`. For anyone else the answer is `null`, and nothing of the tour loads.</Stage>
+  <Stage label="Page data" who="plugin">On every page, the theme's [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front) asks [`cic_site_tour_front`](#fn-cic_site_tour_front) for this person's tour. For an Approved student it hands back the role, the stop ids (only the stops for tabs the student has) and whether the offer is due; the page gets it as `CI.tour`, and the theme loads `tour.js`. For anyone without a tour the answer is `null`, and nothing of the tour loads.</Stage>
   <Stage label="Offer" who="browser">On the account page's Overview, `tour.js` draws the offer card and sends `offered` to `POST ci/v1/me/site-tour`. The first time, the route saves a new record and sends PostHog `site_tour_offered`.</Stage>
   <Stage label="Start" who="browser">The student presses Start the tour. `tour.js` sends `started`, with where it was started from and the number of stops. The route records the time, so the offer card never comes back, and sends `site_tour_started`.</Stage>
   <Stage label="Walk" who="browser">The student walks the stops. Where they are is kept in the browser tab only; the server hears nothing until the tour ends.</Stage>
   <Stage label="End" who="plugin">Finish sends `finished`, which the route records. Exit tour sends `exited`, which it only counts. Either way PostHog gets the step's event, through [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture).</Stage>
 </Flow>
 
-- It asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who the account is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)), [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/) whether an Administrator is acting as them ([`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin)), and [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) whether they may track applications (`cic_can`).
+- It asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who the account is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)), [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/) whether an Administrator is acting as them ([`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin)), and [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) which account tabs they have ([`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the tour points only at tabs the account page draws for them.
+- For the Employer Partner's Expo stop it asks the Expo files whether the Expo is on: [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) and [`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page).
 - Its route uses `cic_rest_user` and `cic_bad` from [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), and [`analytics.php`](/codebase/careers-industry-core/inc/analytics/) for the events, whose allowed details are listed in [`cic_analytics_events`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_events).
 - In the theme, [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) asks [`cic_site_tour_role`](#fn-cic_site_tour_role) whether to add Take the tour to the account menu.
 - [`coming-soon.php`](/codebase/careers-industry-core/inc/coming-soon/) lists the route as `self` in [`cic_soon_rest_routes`](/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_rest_routes), so a signed-in account may use it while Coming Soon mode is on.
@@ -40,11 +41,11 @@ Choose Next to follow a new student from their first Overview to the end of the 
 
 [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others.
 
-Four of the six functions are <Term k="pure-function">pure functions</Term>: they read nothing but their <Term k="argument">arguments</Term>, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can try them with real inputs without WordPress. The record each account keeps is one piece of <Term k="user-meta">user meta</Term>, `cic_site_tour`, an <Term k="array">array</Term> like this:
+Four of the seven functions are <Term k="pure-function">pure functions</Term>: they read nothing but their <Term k="argument">arguments</Term>, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can try them with real inputs without WordPress. The record each account keeps is one piece of <Term k="user-meta">user meta</Term>, `cic_site_tour`, an <Term k="array">array</Term> like this:
 
 | Key | What it holds |
 |---|---|
-| `role` | the tour it belongs to, `student` today |
+| `role` | the tour it belongs to: `student`, `faculty`, `employer`, `community` or `alumni` |
 | `offered` | when the offer card was first drawn, as a Unix <Term k="timestamp">timestamp</Term> |
 | `started`, `finished`, `declined` | when the tour was started, finished or turned down (Not now), or `0` |
 
@@ -52,13 +53,13 @@ An account with no record, or a record that isn't an array with a text `role`, c
 
 ## What runs when the file loads
 
-The file stops if WordPress didn't load it, as every file in the plugin does. It sets one <Term k="constant">constant</Term>, `CIC_SITE_TOUR_ROLES`, the kinds of account with a Site tour: `[ 'student' ]` in phase 1. Its comment says phase 2 adds faculty, employer, community and alumni.
+The file stops if WordPress didn't load it, as every file in the plugin does. It sets one <Term k="constant">constant</Term>, `CIC_SITE_TOUR_ROLES`, the kinds of account with a Site tour: `[ 'student', 'faculty', 'employer', 'community', 'alumni' ]`, every kind a person signs up as. Its comment says pending accounts and Administrators have none.
 
 Then, at the <Term k="action">action</Term> `rest_api_init`, an <Term k="anonymous-function">anonymous function</Term> adds one <Term k="route">route</Term> to the <Term k="rest-api">REST API</Term>: `POST ci/v1/me/site-tour`. It has no entry below because it has no name. Its permission check is `cic_rest_user()`: only someone signed in, which for a request from the page means one that carries the REST <Term k="nonce">nonce</Term>. When a request arrives, its function:
 
-1. Asks [`cic_site_tour_role`](#fn-cic_site_tour_role) for the signed-in person's tour. With none (a student waiting for approval, Faculty, an Administrator, or an Administrator acting as a student), it answers 403 with the code `cic_site_tour` and "The Site tour isn’t available for this account." before it reads anything sent.
+1. Asks [`cic_site_tour_role`](#fn-cic_site_tour_role) for the signed-in person's tour. With none (an account waiting for approval, an Administrator, or an Administrator acting as someone), it answers 403 with the code `cic_site_tour` and "The Site tour isn’t available for this account." before it reads anything sent.
 2. Reads the body as <Term k="json">JSON</Term>. A comment above the route says why it must be JSON: `stop` and `stops` must arrive as JSON numbers. When the body isn't JSON it falls back to the request's ordinary fields, but those always arrive as text, so only the two steps that carry no numbers, `offered` and `declined`, can pass that way.
-3. Checks the step. `action` must be one of `offered`, `declined`, `started`, `finished` and `exited`. `started`, `finished` and `exited` need `stops`, a whole number from 1 to 7; `started` also needs `from`, one of `offer`, `overview` and `menu`; `exited` also needs `stop`, from 1 to `stops`. Anything else answers 400 (`cic_bad`, "That tour step isn’t one we know."). It doesn't check `stops` against the number of stops this person's tour has.
+3. Checks the step. `action` must be one of `offered`, `declined`, `started`, `finished` and `exited`. `started`, `finished` and `exited` need `stops`, a whole number from 1 to 7; `started` also needs `from`, one of `offer`, `overview` and `menu`; `exited` also needs `stop`, from 1 to `stops`. Anything else answers 400 (`cic_bad`, "That tour step isn’t one we know."). It doesn't check `stops` against the number of stops this person's tour has; 7 is the longest any role's tour is.
 4. Reads the stored record and applies the step with [`cic_site_tour_apply`](#fn-cic_site_tour_apply) at the current time. It saves `cic_site_tour` only when the record changed. It writes no other user meta.
 5. When the rules say the step is an event, it sends PostHog `site_tour_` and the action through [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture), with `from` and `stops` for `started`, `stops` for `finished`, `stop` and `stops` for `exited`, and nothing for the other two.
 6. Answers 200 with `{ offer }`, whether the offer is still due ([`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due) of the new record), and `Cache-Control: no-store`, so no cache keeps the answer.
@@ -72,7 +73,7 @@ Then, at the <Term k="action">action</Term> `rest_api_init`, an <Term k="anonymo
 
 **When it runs.** From [`cic_site_tour_role`](#fn-cic_site_tour_role), which looks up the four facts for a real account. `dev/checks.php` calls it directly.
 
-**What goes in / what comes out.** The account's kind (`student`, `faculty`…), its status (`approved`, `pending`…), whether it is an Administrator, and whether an Administrator is acting as it. It hands back the kind when the account gets a tour, and `''` when it doesn't. `dev/checks.php` checks `( 'student', 'approved', false, false )` gives `student`, and that a pending student, an Administrator, an Administrator acting as a student, Faculty and an account still waiting to choose its kind all give `''`.
+**What goes in / what comes out.** The account's kind (`student`, `faculty`…), its status (`approved`, `pending`…), whether it is an Administrator, and whether an Administrator is acting as it. It hands back the kind when the account gets a tour, and `''` when it doesn't. `dev/checks.php` checks each of the five kinds, Approved, gives itself, and that the same kind pending, as an Administrator or acted as gives `''`; so do the `admin` and `pending` kinds even when Approved, and an account still waiting to choose its kind.
 
 <Walkthrough file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_role_for">
   <Step lines="1">The function's name, its four arguments and `: string`.</Step>
@@ -90,7 +91,7 @@ Then, at the <Term k="action">action</Term> `rest_api_init`, an <Term k="anonymo
 
 **When it runs.** In the route above, for the person signed in; from [`cic_site_tour_front`](#fn-cic_site_tour_front), on every page for someone signed in; and from the theme's [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button), to decide on Take the tour in the account menu.
 
-**What goes in / what comes out.** A user ID. It hands back `student` for an Approved student who has a tour, and `''` for no one, an unknown ID, or any account [`cic_site_tour_role_for`](#fn-cic_site_tour_role_for) turns away.
+**What goes in / what comes out.** A user ID. It hands back the account's kind (`student`, `faculty`, `employer`, `community` or `alumni`) for an Approved account, and `''` for no one, an unknown ID, or any account [`cic_site_tour_role_for`](#fn-cic_site_tour_role_for) turns away.
 
 <Walkthrough file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_role">
   <Step lines="1">The function's name, the user ID, and `: string`.</Step>
@@ -99,29 +100,73 @@ Then, at the <Term k="action">action</Term> `rest_api_init`, an <Term k="anonymo
   <Step lines="7-8">It hands the account's kind, status and whether it is an Administrator, with that answer, to [`cic_site_tour_role_for`](#fn-cic_site_tour_role_for), and hands back what it says.</Step>
 </Walkthrough>
 
-**If you changed this.** The route, the page's data and the menu link all follow this answer, so they change together. `dev/checks.php` checks the acting test is written `$uid === get_current_user_id() && cic_acting_admin() > 0`. The last test in `62-site-tour.spec.js` acts as a new student and checks the route answers 403 and nothing of the tour is on the page.
+**If you changed this.** The route, the page's data and the menu link all follow this answer, so they change together. `dev/checks.php` checks the acting test is written `$uid === get_current_user_id() && cic_acting_admin() > 0`. The no-tour test in `62-site-tour.spec.js` acts as a new student and checks the route answers 403 and nothing of the tour is on the page.
 
 **Related.** Uses [`cic_site_tour_role_for`](#fn-cic_site_tour_role_for), [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user) and [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin). Called by [`cic_site_tour_front`](#fn-cic_site_tour_front), the route and [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_stops" hash="cfb42d0a3b">
+<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_stops" hash="6b3ea1b82f">
 <Summary>The stops of a role's tour, in order, by id. `tour.js` knows each stop's page, what to highlight and its words; this decides which stops a person gets.</Summary>
 
 **When it runs.** From [`cic_site_tour_front`](#fn-cic_site_tour_front), on every page for someone with a tour. `dev/checks.php` calls it directly.
 
-**What goes in / what comes out.** The role, and `$can`, what the person may do (only `track`, whether they can track applications, is read). For `student` it hands back `account`, `jobs`, `apps`, `events`, `advising`, `resume` and `pathways`, leaving out `apps` (Applications) when they can't track applications. Any other role gets `[]`.
+**What goes in / what comes out.** The role, and `$can`, what the person has: `tabs`, the ids of their account page's tabs (`''` for Overview), and `expo`, whether the Expo stop is on ([`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open)). A missing key counts as no tabs and no Expo. It hands back the role's stops in the design's table order, leaving out each stop whose condition doesn't hold:
+
+| Role | Stops (a stop's condition in brackets) |
+|---|---|
+| `student` | `account`, `jobs`, `apps` (the `apps` tab), `events`, `advising`, `resume`, `pathways` |
+| `faculty` | `account`, `proposals` (the `proposals` tab), `students` (the `students` tab), `invite` (the `invite` tab), `events`, `advising`, `resume` |
+| `employer` | `account`, `org` (the `org` tab), `post` (the `jobs` tab), `students` (tab), `proposals` (tab), `expo` (`expo` true), `meetings` (the `advising` tab) |
+| `community` | `account`, `org` (tab), `community`, `proposals` (tab), `students` (tab), `meetings` (the `advising` tab) |
+| `alumni` | `account`, `profile` (the `profile` tab), `alumni`, `jobs`, `invite` (tab), `events`, `meetings` (the `advising` tab) |
+
+A stop with no condition is at a page every account can see. Any other role (an Administrator, `''`, `pending`, or an unknown kind) gets `[]`.
 
 <Walkthrough file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_stops">
   <Step lines="1">The function's name, its two arguments and `: array`.</Step>
-  <Step lines="2-4">Any role but `student` has no stops yet.</Step>
-  <Step lines="5">The seven student stops, in the order the tour walks them.</Step>
-  <Step lines="6">Without `track`, `apps` is taken out (`array_diff`) and the rest renumbered from 0 (`array_values`), so the list stays a plain list.</Step>
-  <Step lines="7">The end of the function.</Step>
+  <Step lines="2">`$t`, the tab ids, or an empty list when `tabs` is missing or isn't an array.</Step>
+  <Step lines="3">`$tab`, a short <Term k="anonymous-function">anonymous function</Term> that says whether a tab id is in the list, compared exactly (`in_array` with `true`), so `Students` or `proposal` don't count.</Step>
+  <Step lines="4">`$expo` is true only when `expo` is exactly `true`.</Step>
+  <Step lines="5-6">A comment, and the start of `$table`: for each role, its stops as pairs of the id and whether the person gets it.</Step>
+  <Step lines="7-15">The student's seven. Applications needs the `apps` tab, which the account page draws exactly when the student can track applications.</Step>
+  <Step lines="16-24">Faculty's seven. Submit events, Student profiles and Invite people each need their tab.</Step>
+  <Step lines="25-33">The Employer Partner's seven. `post` (Post a job) needs the `jobs` tab, the account's own Jobs tab, as the comment says; the id `jobs` is already the Jobs & Internships page's. The Expo stop needs `$expo`, and `meetings` the `advising` tab, which the account page calls Meetings & inquiries for partners.</Step>
+  <Step lines="34-41">The Community Partner's six. Ways to work together, on the Community page, has no condition.</Step>
+  <Step lines="42-50">The alum's seven. Ways to help (the Alumni page), Jobs and Events have no condition.</Step>
+  <Step lines="51">The end of the table.</Step>
+  <Step lines="52">The role's row (none for a role not in the table), with the stops whose condition is false taken out (`array_filter`), only the ids kept (`array_map`), and renumbered from 0 (`array_values`), so the list stays a plain list.</Step>
+  <Step lines="53">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The stop count the panel shows ("Stop 2 of 7") and the `stops` sent with each event follow the length of this list. The ids must match the stop table in `tour.js`, which drops any id it doesn't know. The rule for Applications is the same permission the account page uses for its Applications tab ([`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the tour never points at a tab the student hasn't got. A role added in phase 2 gets its own list here.
+**If you changed this.** The stop count the panel shows ("Stop 2 of 7") and the `stops` sent with each event follow the length of this list, and the route accepts at most 7. The ids must match the stop table in `tour.js`, which drops any id it doesn't know. Tying each tab stop to its tab is the brief's "the same permissions as their account tabs": the rules for who has which tab live in [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), so a change there (or to a person's permissions) changes their tour too. `dev/checks.php` tries every role with every tab, with Overview alone, with no keys, with lookalike ids and with the Expo on and off, and checks no result is longer than 7 or repeats an id. The employer tests in `62-site-tour.spec.js` check one who may not post jobs has one stop fewer, and the Expo stop with and without a published Expo.
 
 **Related.** Called by [`cic_site_tour_front`](#fn-cic_site_tour_front).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_expo_open" hash="4dfe2eda21">
+<Summary>Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published and not over, and the Expo page is published.</Summary>
+
+**When it runs.** From [`cic_site_tour_front`](#fn-cic_site_tour_front), on every page for someone with a tour, whatever their role (only the `employer` row uses it).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when all of these hold, and `false` otherwise:
+
+- the Expo part of the plugin is loaded (`cic_expo_current`, `cic_expo_page` and `cic_expo_is_over` exist);
+- there is a current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)), with the status `published`;
+- it isn't over ([`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over): not marked past, and its end not yet gone by);
+- the Expo page is published ([`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page) finds it).
+
+It doesn't look at whether Table Registration is still open.
+
+<Walkthrough file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_expo_open">
+  <Step lines="1">The function's name and `: bool`.</Step>
+  <Step lines="2">`$e`, the current Expo, read only when all three Expo functions exist; otherwise `null`.</Step>
+  <Step lines="3">There is one, it is `published`, it isn't over, and the Expo page is there.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Employer Partner's tour gains or loses its Expo stop, so the count ("Stop 6 of 7") changes, and a tour under way when the Expo ends is dropped on the next page by [`load`](/codebase/careers-industry/assets/js/tour/#fn-load), because its list of stops changed. `cic_expo_current` remembers its answer for the rest of the request. `dev/checks.php` reads the function's code: the three `function_exists` checks before `cic_expo_current()`, `'published'`, `! cic_expo_is_over( $e )` and `cic_expo_page()`, with no `end_ts` or `time()` of its own. The last test in `62-site-tour.spec.js` checks the stop is missing with only a draft Expo, there with a published one 40 days out, and gone again once it is a draft. See the Known quirk.
+
+**Related.** Uses [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) and [`cic_expo_page`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page). Called by [`cic_site_tour_front`](#fn-cic_site_tour_front).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_offer_due" hash="590e449ff1">
@@ -167,29 +212,29 @@ Then, at the <Term k="action">action</Term> `rest_api_init`, an <Term k="anonymo
   <Step lines="24">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** What the account page offers and what PostHog counts both follow these rules. Exit tour leaves the record alone on purpose: an exit always comes after a start, which already ended the offer. `dev/checks.php` walks a record through offered, offered again, declined, a start on another role's record, finished and exited, and checks each result. The first end-to-end test of the offer in `62-site-tour.spec.js` reloads Overview twice and checks PostHog got one `site_tour_offered`.
+**If you changed this.** What the account page offers and what PostHog counts both follow these rules. Exit tour leaves the record alone on purpose: an exit always comes after a start, which already ended the offer. `dev/checks.php` walks a record through offered, offered again, declined, a start on another role's record, finished and exited, and checks each result. The first end-to-end test of the offer in `62-site-tour.spec.js` reloads Overview twice and checks PostHog got one `site_tour_offered`; the phase 2 tests check the same for each other kind, and that a student who turned the tour down and then became an alum is offered the alumni tour once, afresh.
 
 **Related.** Called by the route.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_front" hash="7e3abf78e9">
+<Function file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_front" hash="ded5bdc64d">
 <Summary>What the theme puts on the page as `CI.tour` for one account: the role, the stop ids and whether the offer is due, or `null` when there is no tour.</Summary>
 
 **When it runs.** From the theme's [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front), once per page for someone signed in.
 
-**What goes in / what comes out.** A user ID. It hands back `null` for no one or for an account with no tour. Otherwise `[ 'role' => 'student', 'stops' => [ … ], 'offer' => true or false ]`. The theme adds the stylesheet's address before the page gets it.
+**What goes in / what comes out.** A user ID. It hands back `null` for no one or for an account with no tour. Otherwise `[ 'role' => 'student', 'stops' => [ … ], 'offer' => true or false ]`, with the account's own role. The theme adds the stylesheet's address before the page gets it.
 
 <Walkthrough file="careers-industry-core/inc/accounts/site-tour.php" name="cic_site_tour_front">
   <Step lines="1">The function's name, the user ID, and `: ?array` (an array, or `null`).</Step>
   <Step lines="2-4">No one signed in: `null`.</Step>
   <Step lines="5-8">The account's tour from [`cic_site_tour_role`](#fn-cic_site_tour_role); none: `null`.</Step>
   <Step lines="9-10">The answer starts with the role.</Step>
-  <Step lines="11">The stops, from [`cic_site_tour_stops`](#fn-cic_site_tour_stops), with whether they may track applications (`cic_can( $uid, 'track' )`).</Step>
-  <Step lines="12">Whether the offer is due, from [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due) of the stored `cic_site_tour`.</Step>
-  <Step lines="13-14">The end of the array and of the function.</Step>
+  <Step lines="11-17">The stops, from [`cic_site_tour_stops`](#fn-cic_site_tour_stops), given the ids of the person's account tabs (the first of each `[ id, label ]` pair from [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), as text) and whether the Expo stop is on ([`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open)).</Step>
+  <Step lines="18">Whether the offer is due, from [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due) of the stored `cic_site_tour`.</Step>
+  <Step lines="19-20">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The answer is printed into the page's source, so it must hold nothing more personal than the person's own tour. `null` keeps the tour's script off the page entirely. `dev/checks.php` checks it reads the record with `get_user_meta( $uid, 'cic_site_tour', true )` and the `track` permission.
+**If you changed this.** The answer is printed into the page's source, so it must hold nothing more personal than the person's own tour. `null` keeps the tour's script off the page entirely. `dev/checks.php` checks it reads the record with `get_user_meta( $uid, 'cic_site_tour', true )`, builds `tabs` from `cic_account_tabs( $uid )` and `expo` from `cic_site_tour_expo_open()`, and no longer passes `track`.
 
-**Related.** Uses [`cic_site_tour_role`](#fn-cic_site_tour_role), [`cic_site_tour_stops`](#fn-cic_site_tour_stops), [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due) and `cic_can` from [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/). Called by [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front).
+**Related.** Uses [`cic_site_tour_role`](#fn-cic_site_tour_role), [`cic_site_tour_stops`](#fn-cic_site_tour_stops), [`cic_site_tour_offer_due`](#fn-cic_site_tour_offer_due), [`cic_site_tour_expo_open`](#fn-cic_site_tour_expo_open) and [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs). Called by [`ci_tour_front`](/codebase/careers-industry/inc/setup/#fn-ci_tour_front).
 </Function>

@@ -1,6 +1,6 @@
 ---
 title: 62-site-tour.spec.js
-description: The end-to-end tests of the Site tour for students. Nothing of it loads for anyone else; the panel walks all seven stops, pauses when a student wanders off and picks up again; the offer card, Not now, Overview's Take the tour and the account menu each start or end it; and each step reaches PostHog as its event.
+description: The end-to-end tests of the Site tour. For students, the panel walks all seven stops, pauses when a student wanders off and picks up again; the offer card, Not now, Overview's Take the tour and the account menu each start or end it; and each step reaches PostHog as its event. Faculty, Employer Partners, Community Partners and alumni each walk their own tour, with stops that follow their permissions and the Expo; nothing loads for an Administrator or an account waiting for approval.
 source: tests/e2e/specs/62-site-tour.spec.js
 ---
 
@@ -13,16 +13,16 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-The Site tour shows a new student around the site, one stop at a time, in a panel beside the part of the page each stop is about. This <Term k="file">file</Term>'s <Term k="end-to-end-test">end-to-end tests</Term> check it in a real <Term k="wordpress">WordPress</Term> site: that only an Approved student gets it, that the panel walks every stop and puts each one in view, that it pauses and resumes, that it works on a phone and with staff's own wording, and that the offer on Overview, Not now and the two Take the tour links do what they say and are counted in PostHog.
+The Site tour shows a new student around the site, one stop at a time, in a panel beside the part of the page each stop is about. This <Term k="file">file</Term>'s <Term k="end-to-end-test">end-to-end tests</Term> check it in a real <Term k="wordpress">WordPress</Term> site: that an Approved account gets its own kind's tour and an Administrator or an account waiting for approval none, that the panel walks every stop and puts each one in view, that it pauses and resumes, that it works on a phone and with staff's own wording, and that the offer on Overview, Not now and the two Take the tour links do what they say and are counted in PostHog. The last group walks the tours of faculty, Employer Partners, Community Partners and alumni, and checks a stop goes when the person lacks its permission, and the Expo stop comes and goes with the Expo.
 
 <Code file="tests/e2e/specs/62-site-tour.spec.js" />
 
 ## Where it fits
 
-- What it tests is in three places: the theme's [`tour.js`](/codebase/careers-industry/assets/js/tour/) (the panel, the card and the steps), the plugin's [`site-tour.php`](/codebase/careers-industry-core/inc/accounts/site-tour/) (who gets it, the record and the route) and the Take the tour links from [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button). The account page's [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) draw the card and keep focus on it.
+- What it tests is in three places: the theme's [`tour.js`](/codebase/careers-industry/assets/js/tour/) (the panel, the card and the steps), the plugin's [`site-tour.php`](/codebase/careers-industry-core/inc/accounts/site-tour/) (who gets it, the record and the route) and the Take the tour links from [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button). The account page's [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab), [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) (everyone but students) and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) draw the card and keep focus on it.
 - It loads `watchErrors`, `login`, `formLogin`, `restNonce`, `phEvents` and `phClear` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). `phEvents` runs the analytics queue and hands back the events that would have gone to PostHog, which the test site keeps instead of sending.
-- The test site's helper routes make what it needs ([routes for accounts](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)): `ci-person` makes a throwaway student (or one waiting for approval) and, asked with `GET`, gives back their `tour`, the stored `cic_site_tour` record or `null`; `ci-reset` removes them; `parts-migrate` saves wording straight into the site's text, so a test can save markup unclean.
-- The Site tour test in [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) checks the card and the panel against WCAG 2.2 AA.
+- The test site's helper routes make what it needs ([routes for accounts](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)): `ci-person` makes a throwaway student (or one waiting for approval, a faculty member, Employer or Community Partner, or alum, or turns a student into an alum through the real conversion), sets their own permissions with `perms`, and, asked with `GET`, gives back their `tour`, the stored `cic_site_tour` record or `null`, and `perms`; `expo-seed` makes a published Expo and `expo-status` turns it into a draft; `ci-reset` removes them; `parts-migrate` saves wording straight into the site's text, so a test can save markup unclean.
+- The Site tour tests in [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) check the card and the panel against WCAG 2.2 AA, and every stop's outline in the other four tours for contrast.
 - [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists no shard for it, so it runs in shard 6, with every spec not listed.
 
 ## Before reading this
@@ -31,7 +31,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-The tests run one after another (`serial`). `R` is the start of the helper routes. `STOPS` is the seven stop ids, and `WALK` each stop's heading, the address it must be on and its target, from the design's table. Before the first test it runs `ci-reset` and makes one throwaway student, `student`, which the first twelve tests share. After the last it clears the wording test's edit, in case that test failed before its own clean-up, and runs `ci-reset`.
+The tests run one after another (`serial`). The comment at the top of the file still describes phase 1 alone; see the Known quirk on [`signInAs`](#fn-signInAs). `R` is the start of the helper routes. `STOPS` is the seven stop ids, and `WALK` each stop's heading, the address it must be on and its target, from the design's table. Before the first test it runs `ci-reset` and makes one throwaway student, `student`, which the first twelve tests share. After the last it clears the wording test's edit, in case that test failed before its own clean-up, and runs `ci-reset`.
 
 ## The tests
 
@@ -93,14 +93,25 @@ These tests send real steps, so they need PostHog's events. Before them, [`setKe
 4. **Focus stays on Take the tour when Overview is drawn again.** The job board's roles are held back 2.5 seconds, so Overview is drawn again after focus has moved ([`roles`](#fn-roles)). After Not now, and again after Escape ends a tour started from `?tour=menu`, focus is on Take the tour while "Loading roles…" shows and is still there once the roles have arrived.
 5. **The account menu.** On Jobs, the header's menu ends with Take the tour and then Sign out, every link before them going to the account page. Take the tour has `data-ci-tour-link` and goes to `/account/?tour=menu`. It opens stop 1 on the account page with no card, and PostHog gets only `site_tour_started` with `from: 'menu'`: no offer while a tour starts. Escape, with focus on the heading, ends it.
 6. **The phone's navigation.** At 390 by 844, the menu's account links read Your account, Take the tour and Sign out. Take the tour has `data-ci-tour-link` and the same address, and it opens stop 1 as a sheet.
-7. **No tour for anyone else.** [`noTour`](#fn-noTour) checks Faculty (`faculty2`), the Administrator, and the Administrator acting as a new student (with the acting banner showing; Switch back is pressed afterwards, whatever happened). A new student waiting for approval sees the Career Interests question, whose first line now reads "Select the Pathways and Industries you’d like to work in. You can skip this, and change it at any time." (the brief's Decision 15); there is no tour button or link and no `CI.tour`, and the route answers 403. None of the four has a record, and PostHog got no tour events.
+7. **No tour for the Administrator, an Administrator acting as a student, or a student waiting for approval.** [`noTour`](#fn-noTour) checks the Administrator, and the Administrator acting as a new student (with the acting banner showing; Switch back is pressed afterwards, whatever happened). A new student waiting for approval sees the Career Interests question, whose first line now reads "Select the Pathways and Industries you’d like to work in. You can skip this, and change it at any time." (the brief's Decision 15); there is no tour button or link and no `CI.tour`, and the route answers 403. None of the three has a record, and PostHog got no tour events.
+8. **A student who turned the tour down and became an alum is offered the alumni tour, once.** A new student presses Not now, and the record is the student's, declined. `ci-person` converts them with `as: 'alumni'` (the real conversion, which gives a new password). Signed in again, Overview's first child is the offer card and `CI.tour` is `alumni` with the offer due; a reload still offers it. Not now ends it, and after a reload there is no card and `offer` is false. PostHog got `site_tour_offered` (with the role `alumni`) and `site_tour_declined`, and the record is now the alumni tour's, declined.
+9. **Each other kind is offered once.** For faculty, an Employer Partner, a Community Partner and an alum, each a new account: two Overview loads show the card, PostHog gets one `site_tour_offered` carrying the analytics role (`faculty`, `partner`, `partner`, `alumni`), and the record is that kind's, offered and nothing else.
+
+### The tours for faculty, partners and alumni
+
+Each test makes its own new account of the kind with `ci-person`. `OVERVIEW` is the Overview's address, [`tabStop`](#fn-tabStop) an account tab's, and `WALKS` each kind's stops in table order: id, heading, sentence, address and target (`#ac-body` for a tab stop), from the brief's tables. [`btn~3`](#fn-btn~3) finds a panel button.
+
+1. **Each kind walks its whole tour.** For `faculty`, `employer`, `community` and `alumni`, at 1280 by 900: Overview's first child is the offer card, headed "Take a short tour of the site", and Next steps' line reads "… of … done. Take the tour", with the Take the tour button last. `CI.tour` has this role and exactly `WALKS`' ids, the Expo's only when the server gave it. Start the tour, then Next through every stop: the address, "Stop n of N", the heading, the sentence, focus on the heading, the panel settled and never paused, and on a tab stop that tab current. The target is outlined, alone; on the Expo stop, when the test site's Expo page doesn't draw Table registration, the panel shows the fallback instead. The last stop has no Next, and Finish lands on `#overview` with focus on Take the tour, Next steps in view and no panel. No error happened in the page.
+2. **`ci-person` makes a throwaway Employer Partner, and `perms` turns a feature off and back.** The answer is `{ id, login, password }` with a `ci-tmp-` login and a password; the account is an `employer`, signs in, and has the Jobs tab. `perms: { job: false }` takes the Jobs tab away and `perms: null` gives it back. An unknown feature, a value that isn't `true` or `false`, and a `perms` that is neither an object nor `null` are each refused with 400, and a refused call changes nothing else it asked for (the kind stays `employer`). With `{ job: false }` the `GET` answer's `perms` reads `{ job: 0 }`; `perms: {}` removes it (`null`, not an empty record), and the Jobs tab is back.
+3. **An Employer Partner who may not post jobs has no Post a job stop.** A full Employer Partner's stops include `post`; one made with `perms: { job: false }` has no Jobs tab, and exactly the same stops without `post`. [`walkAll`](#fn-walkAll) walks them, and no address the page went through is the Jobs tab.
+4. **The Expo stop comes and goes with a published Expo.** `expo-seed` makes an Expo (deleting every earlier one), and `expo-status` makes it a draft: [`stopsNow`](#fn-stopsNow) has every Employer Partner stop but `expo`. A second `expo-seed`, a published Expo 40 days out with its page published, gives every stop. From the account menu's start, Next to stop 6 of 7 opens the Expo page with the stop's heading and sentence and focus on the heading; the target is outlined, or, when it isn't drawn, the panel shows the fallback (the test records which as an annotation). Next opens Meetings & inquiries as stop 7 of 7, and Escape ends the tour. Whatever happened, the Expo is made a draft again, and the stops are without `expo` once more.
 
 ## Functions
 
 <Function file="tests/e2e/specs/62-site-tour.spec.js" name="signInAs" hash="48b1878f84">
 <Summary>Signs a throwaway account in through WordPress's sign-in form.</Summary>
 
-**When it runs.** At the start of most tests, for `student`, a new student, or one waiting for approval.
+**When it runs.** At the start of most tests, for `student`, a new student, one waiting for approval, or a new account of another kind.
 
 **What goes in / what comes out.** The Playwright page and the account's `{ login, password }`. It hands back nothing, and fails when WordPress shows a sign-in error.
 
@@ -207,7 +218,7 @@ These tests send real steps, so they need PostHog's events. Before them, [`setKe
 
 **If you changed this.** It matches the whole text, so "Next" never matches another button that only contains it.
 
-**Related.** [`btn~2`](#fn-btn~2) is the same for the offer tests, with the page as an argument.
+**Related.** [`btn~2`](#fn-btn~2) and [`btn~3`](#fn-btn~3) are the same for the offer tests and the other kinds' tours, with the page as an argument.
 </Function>
 
 <Function file="tests/e2e/specs/62-site-tour.spec.js" name="setKey" hash="18166212bc">
@@ -267,7 +278,7 @@ These tests send real steps, so they need PostHog's events. Before them, [`setKe
 <Function file="tests/e2e/specs/62-site-tour.spec.js" name="setting" hash="3aa30b281d">
 <Summary>The stored Site tour record of an account, or `null` when it has none.</Summary>
 
-**When it runs.** After each step the offer tests take, and for each account in the last test.
+**When it runs.** After each step the offer tests take, and for each account in the no-tour test.
 
 **What goes in / what comes out.** The request context and a login. It hands back the `tour` from `GET ci-person`.
 
@@ -309,7 +320,7 @@ These tests send real steps, so they need PostHog's events. Before them, [`setKe
 
 **If you changed this.** Without the nonce WordPress would treat it as signed out, and the answer would be 401 instead of the 403 the tests expect.
 
-**Related.** Used by [`noTour`](#fn-noTour) and the last test.
+**Related.** Used by [`noTour`](#fn-noTour) and the no-tour test.
 </Function>
 
 <Function file="tests/e2e/specs/62-site-tour.spec.js" name="stepDone" hash="e5786f432e">
@@ -379,7 +390,7 @@ These tests send real steps, so they need PostHog's events. Before them, [`setKe
 <Function file="tests/e2e/specs/62-site-tour.spec.js" name="noTour" hash="4cac9902d2">
 <Summary>Checks nothing of the tour is on the account page or Jobs for whoever is signed in, and that the route refuses them.</Summary>
 
-**When it runs.** In the last test, for Faculty, the Administrator, and the Administrator acting as a student.
+**When it runs.** In the no-tour test, for the Administrator, and the Administrator acting as a student.
 
 **What goes in / what comes out.** The page and a label for the messages. It hands back nothing.
 
@@ -395,4 +406,88 @@ These tests send real steps, so they need PostHog's events. Before them, [`setKe
 **If you changed this.** This is the brief's promise that the tour's record and events are the student's own: an Administrator acting as one must see none of it.
 
 **Related.** Uses [`postStep`](#fn-postStep).
+</Function>
+
+<Function file="tests/e2e/specs/62-site-tour.spec.js" name="tabStop" hash="0481e7b796">
+<Summary>The address of an account tab, as a pattern a test can match the page's address against.</Summary>
+
+**When it runs.** When `WALKS` is built, for each stop on an account tab.
+
+**What goes in / what comes out.** The tab's id, such as `proposals`. It hands back a regular expression for an address ending `/account/#` and the id.
+
+<Walkthrough file="tests/e2e/specs/62-site-tour.spec.js" name="tabStop">
+  <Step lines="1">`/account/#` and the tab, at the end of the address.</Step>
+</Walkthrough>
+
+**If you changed this.** The walk tests also read the tab back out of this pattern, to check that tab is the current one, so it must keep the form `#` and the id at the end.
+
+**Related.** Used by `WALKS`.
+</Function>
+
+<Function file="tests/e2e/specs/62-site-tour.spec.js" name="btn~3" hash="0adc825ac3">
+<Summary>Finds one of the panel's buttons by its exact words, on a page given, for the other kinds' tours.</Summary>
+
+**When it runs.** In the tours for faculty, partners and alumni, for Next and Finish.
+
+**What goes in / what comes out.** The page and the button's words. It hands back a Playwright locator.
+
+<Walkthrough file="tests/e2e/specs/62-site-tour.spec.js" name="btn~3">
+  <Step lines="1">As [`btn~2`](#fn-btn~2), for this group of tests.</Step>
+</Walkthrough>
+
+**If you changed this.** See [`btn`](#fn-btn).
+
+**Related.** The same as [`btn~2`](#fn-btn~2). Used by [`walkAll`](#fn-walkAll) and the group's tests.
+</Function>
+
+<Function file="tests/e2e/specs/62-site-tour.spec.js" name="perms" hash="70497c3794">
+<Summary>The throwaway Employer Partner's own permissions as the site stores them, or `null` when it has none.</Summary>
+
+**When it runs.** In the `ci-person` and `perms` test, after setting `{ job: false }` and after `{}`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the `perms` from `GET ci-person`: the stored `cic_perm_over`, or `null`.
+
+<Walkthrough file="tests/e2e/specs/62-site-tour.spec.js" name="perms">
+  <Step lines="1">`GET ci-person?who=` the account's login, and its `perms`.</Step>
+</Walkthrough>
+
+**If you changed this.** The test site gives back `null` only when the user meta doesn't exist at all, so it tells "no record" apart from an empty one.
+
+**Related.** Used by that test only.
+</Function>
+
+<Function file="tests/e2e/specs/62-site-tour.spec.js" name="walkAll" hash="24e7812209">
+<Summary>Walks an account's tour from the account menu's start to Finish, checking each stop, and hands back every address the page went through.</Summary>
+
+**When it runs.** In the test of an Employer Partner who may not post jobs.
+
+**What goes in / what comes out.** The page and the stops to expect, rows of `WALKS`. It hands back the list of addresses, address changes after `#` included.
+
+<Walkthrough file="tests/e2e/specs/62-site-tour.spec.js" name="walkAll">
+  <Step lines="1-3">The function's name. `N`, the number of stops, and `seen`, the addresses; every time the main frame moves, its address is added.</Step>
+  <Step lines="4">It opens `/account/?tour=menu`, which starts the tour at stop 1.</Step>
+  <Step lines="5-13">For each stop, after Next from the second on: the address, "Stop n of N", the heading and the sentence, and the panel settled.</Step>
+  <Step lines="14-16">On the last stop there is no Next; Finish lands on `#overview`.</Step>
+  <Step lines="17-18">It hands back `seen`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list lets a test check where the tour never went, which the stop checks alone can't show.
+
+**Related.** Uses [`btn~3`](#fn-btn~3).
+</Function>
+
+<Function file="tests/e2e/specs/62-site-tour.spec.js" name="stopsNow" hash="45827e5aa6">
+<Summary>Opens the account page and hands back the stop ids the server gives this account now.</Summary>
+
+**When it runs.** In the Expo stop test: with a draft Expo, with a published one, and after it is a draft again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `CI.tour.stops`.
+
+<Walkthrough file="tests/e2e/specs/62-site-tour.spec.js" name="stopsNow">
+  <Step lines="1">It opens `/account/` and reads `window.CI.tour.stops`.</Step>
+</Walkthrough>
+
+**If you changed this.** It opens the page each time, because the stops are worked out when the page is made ([`cic_site_tour_front`](/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front)).
+
+**Related.** Used by that test only.
 </Function>

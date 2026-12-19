@@ -6,7 +6,7 @@ This file holds the end-to-end tests of analytics: the Settings › Analytics ta
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 25. With facts: 23.
+Documented: 26. With facts: 24.
 
 ## `save`
 
@@ -21,6 +21,17 @@ Fills the Analytics tab's two fields and presses Save analytics settings.
   - `tests/e2e/specs/50-analytics.spec.js#setKey`
 - Sends:
   - http `POST /wp-admin/options.php`: the Analytics tab's form
+
+## `declined`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#declined`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-declined` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+A Site tour record for a role's tour that was offered and turned down, so Overview draws no offer card and sends nothing.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: the file's `beforeAll`, for each account in `TOURED`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `setKey`
 

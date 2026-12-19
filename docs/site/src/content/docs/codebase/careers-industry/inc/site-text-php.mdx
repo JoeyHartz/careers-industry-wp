@@ -54,7 +54,7 @@ Then three pieces of code wait at hooks. They are <Term k="anonymous-function">a
 3. For each field [`ci_text_sitewide`](#fn-ci_text_sitewide) says belongs here, it decides the change. An empty box, or the field whose "Back to the original" button was pressed (`ci_reset`), becomes `null`, which means "use the default". For an HTML field, it first turns every `&amp;` back into `&` and then every `&` into `&amp;`, so `&` is always written one way.
 4. It hands the changes to [`ci_text_save`](#fn-ci_text_save), then <Term k="redirect">redirects</Term> back to the screen with `saved` set to the number of fields changed.
 
-Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names the three groups of wording the screen edits, each with its heading: `Not found` ("Page not found"), `Messages` ("Messages (pop-ups and status lines)") and `Site tour` ("Site tour", the words of the Site tour for students).
+Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names the three groups of wording the screen edits, each with its heading: `Not found` ("Page not found"), `Messages` ("Messages (pop-ups and status lines)") and `Site tour` ("Site tour", the words of the Site tour, for every role's stops).
 
 ## Functions
 

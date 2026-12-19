@@ -263,7 +263,7 @@ Before Organizations, the site had three separate post types: Employers (`ci_emp
 
 ### Career Interests and account states
 
-The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, the choices on offer, and `tour`, their Site tour record (`cic_site_tour`), or `null` when the user meta doesn't exist at all, which [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) and [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) read.
+The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, the choices on offer, `tour`, their Site tour record (`cic_site_tour`), or `null` when the user meta doesn't exist at all, and `perms`, their own permissions (`cic_perm_over`) as stored, or `null` the same way, which [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) and [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) read (`perms` only spec 62).
 
 | Path | Methods | What it does |
 |---|---|---|
@@ -276,15 +276,16 @@ The inner function `$ci_state` describes one person: their ID, login and kind of
 
 The file also registers one route outside `ci-e2e/v1`: `GET /wp-json/ci-e2e-probe/v1/new`, open to everyone and answering `{ ok: true }`. It stands for a route added later with no decision in the data gate's table: its namespace isn't opened by the test site's filter, so with Coming Soon mode on it is refused (401 `cic_coming_soon`), and with the mode off it answers.
 
-**`POST /ci-person` in detail.** The JSON body names the person with `who`: a login, or `new` for a throwaway account. A throwaway gets a random `ci-tmp-` login, an `illinois.edu` address like a NetID account's, a random password, the Student role, the current terms agreed, and the mark `ci_e2e_tmp`, which is how `ci-reset` finds it. Then, each only if sent:
+**`POST /ci-person` in detail.** The JSON body names the person with `who`: a login, or `new` for a throwaway account. Before anything is made or written, `perms` is checked when sent: it must be `null` or an object whose every key is a feature the plugin knows (`cic_perm_features`) with the value `true` or `false`. Anything else answers 400 (`e2e_bad_perm`) and changes nothing, not even the rest of the call. A throwaway gets a random `ci-tmp-` login, an `illinois.edu` address like a NetID account's, a random password, the Student role, the current terms agreed, and the mark `ci_e2e_tmp`, which is how `ci-reset` finds it. Then, each only if sent:
 
 - `major` and `year` are saved to the account.
-- `as` changes the kind of account: `student` (approved), `pending-student`, `declined` or `suspended` (the Pending role, asking to be a student, with that status), or `alumni`, which gives the account a confirmed personal address, runs the plugin's real conversion (`cic_convert_to_alumni` in [`accounts/convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)), sets a new random password and hands it back.
+- `as` changes the kind of account: `student` (approved), `pending-student`, `declined` or `suspended` (the Pending role, asking to be a student, with that status), or `alumni`, which gives the account a confirmed personal address, runs the plugin's real conversion (`cic_convert_to_alumni` in [`accounts/convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)), sets a new random password and hands it back; or `faculty`, `employer` or `community`, which gives the account that role (`ci_` and the kind), Approved, set up, with a confirmed email, no `cic_ext` (so WordPress's sign-in form lets it in) and the current terms agreed. With no organization linked, its Organization tab says it isn't linked yet.
+- `perms` sets the person's own permissions, as Accounts › Permissions keeps them: each feature `1` (allowed) or `0` (not), saved as `cic_perm_over`. `null` or `{}` (no overrides) deletes `cic_perm_over`, so the person has their group's permissions again. [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) uses it to make an Employer Partner who may not post jobs.
 - `picks` saves Career Interests by name, looked up among the choices on offer.
 - `share` saves what the person shares, with the current consent version.
-- `tour` writes the Site tour record (`cic_site_tour`) as it is sent, when it is an object; `null` (or anything else) deletes it. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) uses it to hold its students' tour declined, so their Overview sends no `site_tour_offered` into its event counts, and to put back what they had.
+- `tour` writes the Site tour record (`cic_site_tour`) as it is sent, when it is an object; `null` (or anything else) deletes it. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) uses it to hold the tour declined for the accounts it signs in, each with its own kind's tour, so their Overview sends no `site_tour_offered` into its event counts, and to put back what they had.
 
-It answers the ID, the login, and a password only when it made one.
+It answers the ID, the login, and a password only when it made one (a throwaway, or `alumni`). The comment above the route says the password comes back only for a throwaway; see the Known quirk on [`ci_e2e_ics_time`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ics_time).
 
 ### Pathway and Industry pages
 
@@ -305,4 +306,4 @@ The theme's pages are drawn by its scripts in the <Term k="browser">browser</Ter
 ## Things to notice
 
 - **Nothing cleans up by itself.** These routes change things every test shares: organizations, Role Titles, the public data. What `legacy-seed`, `pp-set`, `pp-orgs` and `ci-person` with `new` make stays until `legacy-clean`, `pp-reset` or `ci-reset` runs, so a spec that skips the clean-up leaves the next spec a changed site.
-- **`ci-person` reaches any account.** It can change the role of any login and, with `alumni`, set a password and hand it back. On the test site that is what the tests need. [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/#what-would-be-dangerous-on-a-real-site) says why it must never be anywhere else.
+- **`ci-person` reaches any account.** It can change the role and the permissions of any login and, with `alumni`, set a password and hand it back. On the test site that is what the tests need. [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/#what-would-be-dangerous-on-a-real-site) says why it must never be anywhere else.

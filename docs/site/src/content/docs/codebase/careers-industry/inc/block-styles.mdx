@@ -16,7 +16,7 @@ It also adds the two "Careers & Industry" groups of ready-made patterns, and one
 
 - The styles' looks are in [`assets/css/blocks.css`](/codebase/careers-industry/assets/css/blocks/), which this file loads on the site and in the editor. A style named `card` on a Group block gives it the <Term k="css">CSS</Term> class `is-style-card`, and `blocks.css` draws that class.
 - [`assets/js/block-options.js`](/codebase/careers-industry/assets/js/block-options/) is the editor's side: it adds the option switches to each block's settings panel and removes some of WordPress's own styles this site doesn't use (for buttons, separators, quotes, images, tables and social links). This file loads it in the editor.
-- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) brings the options to life on the page: it finds `data-reveal`, `.magnetic`, `.ci-shapes` and `data-ci-show`, which this file adds as the page is drawn.
+- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) brings the options to life on the page: it finds `data-reveal`, `.magnetic`, `.ci-shapes` and `data-ci-show`, which this file adds as the page is drawn. The Site tour's [`tour.js`](/codebase/careers-industry/assets/js/tour/) finds the `data-sec` it adds to a converted section.
 - The patterns in these two groups are the files in the theme's [`patterns/`](/codebase/careers-industry/patterns/) folder, which name a group in their `Categories:` line. [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) registers groups of its own for the section patterns. [`blocks.php`](/codebase/careers-industry/inc/blocks/) checks for a Breadcrumbs block to decide whether a page has its own heading.
 - [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) builds Groups with "Show to" set, using the same values.
 
@@ -57,21 +57,22 @@ Each address and version comes from [`ci_asset`](/codebase/careers-industry/inc/
 
 ### The options on every block
 
-The constant `CI_BLOCK_OPTIONS` lists five extra attributes, each with its kind and its default:
+The constant `CI_BLOCK_OPTIONS` lists six extra attributes, each with its kind and its default:
 
 - `ciReveal`, `ciMagnetic`, `ciNoArrow` and `ciShapes`: on/off, off by default.
 - `ciShowTo`: text, empty by default.
+- `ciSec`: text, empty by default. It has no control in the editor: the page converter ([`ci_conv_sec_attr`](/codebase/careers-industry/inc/convert/#fn-ci_conv_sec_attr)) writes it on a converted section's outer group, with the id of the section it came from, and its comment says the Site tour finds that section by it.
 
 The constant `CI_SHOW_TO` lists the values "Show to" can take, with their labels: Everyone (empty), Signed out, Students, Faculty, Alumni, Partners, Exhibitors, Expo Attendees and Presenters. Its comment says what it is for: tailoring a page, not keeping anything secret. A hidden Group is still in the page's <Term k="html">HTML</Term>.
 
-**At the <Term k="filter">filter</Term> `register_block_type_args`**, which WordPress runs for every block type as it is registered, it adds the five attributes to that block's list, so every block accepts them. That includes blocks drawn on the <Term k="server">server</Term>: the editor previews those through WordPress's <Term k="rest-api">REST API</Term>, which refuses an attribute the block doesn't list.
+**At the <Term k="filter">filter</Term> `register_block_type_args`**, which WordPress runs for every block type as it is registered, it adds the six attributes to that block's list, so every block accepts them. That includes blocks drawn on the <Term k="server">server</Term>: the editor previews those through WordPress's <Term k="rest-api">REST API</Term>, which refuses an attribute the block doesn't list.
 
 **At the filter `render_block`**, which WordPress runs after it draws each block, it turns the options into marks on the block's first HTML tag. The saved block never changes; only the page that is sent does.
 
-1. It reads the block's attributes. "Show to" counts only on a Group block, and only with one of the values in `CI_SHOW_TO`.
+1. It reads the block's attributes. "Show to" counts only on a Group block, and only with one of the values in `CI_SHOW_TO`. `ciSec` counts only on a Group block, and only when it looks like a section id (`page.part`, lowercase letters, digits and dashes).
 2. If no option is on, it hands back the HTML untouched.
 3. Otherwise it reads the HTML with WordPress's `WP_HTML_Tag_Processor`, which changes a tag's <Term k="attribute">attributes</Term> without rewriting anything else, and moves to the first tag. With no tag, it hands back the HTML untouched.
-4. **Reveal on scroll** adds `data-reveal`. **No arrow** adds the class `ci-no-arrow`, which stops `blocks.css` drawing the arrow after a button's text. **Shapes** adds the class `ci-shapes`. **Show to** adds `data-ci-show` with the value. `blocks.css` hides such a Group until `site.js` decides who the visitor is; only "Signed out" shows meanwhile, and not to someone signed in to WordPress.
+4. **Reveal on scroll** adds `data-reveal`. **No arrow** adds the class `ci-no-arrow`, which stops `blocks.css` drawing the arrow after a button's text. **Shapes** adds the class `ci-shapes`. **Show to** adds `data-ci-show` with the value. `blocks.css` hides such a Group until `site.js` decides who the visitor is; only "Signed out" shows meanwhile, and not to someone signed in to WordPress. `ciSec` adds `data-sec` with the section's id, the mark the Site tour's stops look for ([`tour.js`](/codebase/careers-industry/assets/js/tour/)).
 5. **Magnetic** works only on a Button block: it moves on to the link inside (`wp-block-button__link`) and adds the class `magnetic`, which `site.js` looks for.
 6. It hands back the changed HTML.
 

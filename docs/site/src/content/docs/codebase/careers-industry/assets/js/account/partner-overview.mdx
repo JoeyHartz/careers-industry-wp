@@ -106,12 +106,12 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="overview2" hash="47d05bd753">
-<Summary>Draws the Overview tab for faculty, partners and alumni: their numbers, the My Expo cards, Next steps, and Hiring at your company? for an alum or What's new for the rest.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="overview2" hash="4142e68257">
+<Summary>Draws the Overview tab for faculty, partners and alumni: the Site tour's offer card while it is due, their numbers, the My Expo cards, Next steps with Take the tour, and Hiring at your company? for an alum or What's new for the rest.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Overview tab, for anyone but a student or Administrator.
 
-**What goes in / what comes out.** Nothing goes in. It reads `D.user`, `D.can`, `D.signups`, `D.jobs`, `D.proposals`, `D.saved`, `D.advising`, `D.profile`, `D.alumni`, `D.studentTerms`, `D.invites` and `D.empReq` (an alum's request to be an Employer Partner). It hands back the tab's HTML.
+**What goes in / what comes out.** Nothing goes in. It reads `D.user`, `D.can`, `D.signups`, `D.jobs`, `D.proposals`, `D.saved`, `D.advising`, `D.profile`, `D.alumni`, `D.studentTerms`, `D.invites` and `D.empReq` (an alum's request to be an Employer Partner), and `window.CI_TOUR`, the two drawing functions [`tour.js`](/codebase/careers-industry/assets/js/tour/) leaves when the account has a Site tour. It hands back the tab's HTML.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="overview2">
   <Step lines="1-2">The function's name. The person, their kind, and what they may do.</Step>
@@ -143,12 +143,13 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="32">The `#ax-emp` form: Company and Your job title (filled in), Work email, and Ask to be an Employer Partner.</Step>
   <Step lines="33">The end of the alum's part.</Step>
   <Step lines="34">Asks [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) to fill in Students sharing, once this HTML is on the page.</Step>
-  <Step lines="35">The numbers, the [My Expo](/domain-words/#my-expo) card and the [Return Invitations](/domain-words/#return-invitation) card, then Next steps ("2 of 5 done.") with a ✓ or a number on each, and the button on those not done.</Step>
-  <Step lines="36">Beside it, the alum's part, or What's new with Events and Job board.</Step>
-  <Step lines="37">The end of the function.</Step>
+  <Step lines="35-36">`tour` is `window.CI_TOUR` when the page loaded [`tour.js`](/codebase/careers-industry/assets/js/tour/), and `null` otherwise. `tour.js` is loaded only for an account with a Site tour, so for anyone else nothing of the tour is drawn. Unlike the student Overview, it doesn't check the kind: every kind that reaches this tab has a tour once Approved.</Step>
+  <Step lines="37">First the Site tour's offer card ([`offerCard`](/codebase/careers-industry/assets/js/tour/#fn-offerCard), which draws nothing once the offer is over). Then the numbers, the [My Expo](/domain-words/#my-expo) card and the [Return Invitations](/domain-words/#return-invitation) card, then Next steps, with the `id` `ac-next`: "2 of 5 done." followed, with a tour, by the Take the tour button ([`link`](/codebase/careers-industry/assets/js/tour/#fn-link)), then a ✓ or a number on each step, and the button on those not done.</Step>
+  <Step lines="38">Beside it, the alum's part, or What's new with Events and Job board.</Step>
+  <Step lines="39">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The Employer Partner request is sent by the `ax-emp` `submit` listener to `POST /me/emp-request` ([`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)), and confirmed by a link to the work email, which brings the person to Your Account with `?m=emp-confirmed`. Faculty see this tab; the student Overview's faculty branch never runs (see [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab)).
+**If you changed this.** The Employer Partner request is sent by the `ax-emp` `submit` listener to `POST /me/emp-request` ([`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)), and confirmed by a link to the work email, which brings the person to Your Account with `?m=emp-confirmed`. Faculty see this tab; the student Overview's faculty branch never runs (see [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab)). The offer card comes before everything else on the tab, and the Site tour's [`landed`](/codebase/careers-industry/assets/js/tour/#fn-landed) scrolls `#ac-next` into view after Finish. [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) walks each of these accounts' tours from this offer card.
 
-**Related.** Uses [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`myExpoCard`](/codebase/careers-industry/assets/js/account/overview/#fn-myExpoCard), [`expoInvitesCard`](/codebase/careers-industry/assets/js/account/overview/#fn-expoInvitesCard), [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+**Related.** Uses [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`myExpoCard`](/codebase/careers-industry/assets/js/account/overview/#fn-myExpoCard), [`expoInvitesCard`](/codebase/careers-industry/assets/js/account/overview/#fn-expoInvitesCard), [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc), and the Site tour's [`offerCard`](/codebase/careers-industry/assets/js/tour/#fn-offerCard) and [`link`](/codebase/careers-industry/assets/js/tour/#fn-link).
 </Function>

@@ -425,6 +425,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label "Event reminders"); careers-industry-core/inc/admin-menu.php:289 ("Accounts"); dev/checks.php:1473 expects "Tuesday, March 16 · 6–8 pm".
 
+### careers-industry-core/inc/accounts/site-tour.php
+
+- `cic_site_tour_expo_open`, **question, open** (`site-tour-expo-stop-ignores-registration-close`, found Site tour phase 2 (docs close-out)): The Employer Partner's Expo stop stays until the Expo is over, even after Table Registration has closed, while its words say "register your organization's table here" and the comment on `cic_site_tour_stops` calls it "whether the Expo is open to register for".
+
+  `cic_site_tour_expo_open()` checks only that the current Expo is `published`, not over (`cic_expo_is_over()`), and that the Expo page is published; it never reads the registration deadline (`cic_expo_close_ts()`). Between the deadline and the Expo's end, an Employer Partner's tour still sends them to Table registration. The phase 2 plan's Ruling 3 defines the stop's condition as published and not ended, so the code follows the plan; the comment and the stop's sentence say more than that. A comment in `62-site-tour.spec.js` also says "only while an Expo is open to register for".
+
+  Evidence: site-tour.php `cic_site_tour_expo_open` and the docblock of `cic_site_tour_stops`; tour.js `STOPS.employer.expo` (`Site tour|Employer partner › 6 › Text`); expos.php `cic_expo_close_ts`; docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md, Ruling 3.
+
 ### careers-industry-core/inc/accounts/submissions.php
 
 - `cic_job_status`, **question, open** (`expired-pending-job-can-be-approved`, found batch 3 (Accounts)): A pending job whose apply-by date passes while it waits can still be approved: it is saved as `live` and its sender is told "Your job is live", but `cic_job_status` reports it `closed` at once, so it never appears on the job board.
@@ -1817,6 +1825,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list: 01-public, 02-snapshots, then 09-editing, 18-layout, 24-expo-registrations, 40-copy-migration, 44-relationships-import, 47-people-known, 48-saved-jobs, 49-knowledge-pages
 
+### tests/e2e/specs/07-accessibility.spec.js
+
+- `axe`, **comment-mismatch, open** (`a11y-spec-header-last-test`, found Site tour phase 2 (docs close-out)): The comment at the top of `07-accessibility.spec.js` says "The last test is the Site tour's card and panel", but the last test is now the one for the tours of faculty, partners and alumni (axe and the outline's contrast).
+
+  The header has no named unit, so the note sits on `axe`, the first function the Site tour tests name.
+
+  Evidence: the file's first comment; the test "the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background" comes after "the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both themes".
+
 ### tests/e2e/specs/08-security.spec.js
 
 - `nonceFor`, **text-mismatch, open** (`e2e-readme-spec08-resume-admins`, found batch 8b (Checking & shipping: the end-to-end test specs)): tests/e2e/README.md says spec 08 checks that a resume opens for "its owner and Administrators". The spec never opens one as an Administrator.
@@ -2135,6 +2151,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The directory's links come from the same `url` in `cic_ci_options` (via `cic_pp_url`), so they very likely go too. The test's name promises more than the test checks.
 
   Evidence: tests/e2e/specs/39-pathway-pages.spec.js:414-430 (no visit to `/account/#students`); :402-411 check that the directory card and `#ac-modal` link Brand & identity while its page is on.
+
+### tests/e2e/specs/62-site-tour.spec.js
+
+- `signInAs`, **comment-mismatch, open** (`site-tour-spec-header-phase-1`, found Site tour phase 2 (docs close-out)): The comment at the top of `62-site-tour.spec.js` still describes phase 1: a student's tour, offered on the student Overview, with "no one else gets any of it", while the file now also tests the tours for faculty, Employer and Community Partners and alumni.
+
+  The header has no named unit, so the note sits on `signInAs`, the file's first function.
+
+  Evidence: the file's first comment ("The Site tour (… phase 1): a student walks …", "It is offered once on the student Overview … no one else gets any of it"); the tests "faculty: two Overview loads send one site_tour_offered" and the group "the tours for faculty, partners and alumni".
 
 ### tools/fonts/brotli.py
 

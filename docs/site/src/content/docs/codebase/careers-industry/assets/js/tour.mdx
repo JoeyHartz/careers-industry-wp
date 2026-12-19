@@ -1,6 +1,6 @@
 ---
 title: tour.js
-description: The Site tour in the browser - the offer card and Take the tour button on a student's Overview, the panel that walks them through the site stop by stop, Resume tour when they wander off, and the steps it sends to the server.
+description: The Site tour in the browser - the offer card and Take the tour button on an account's Overview, the panel that walks them through the site stop by stop, Resume tour when they wander off, and the steps it sends to the server.
 source: careers-industry/assets/js/tour.js
 ---
 
@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-The Site tour shows a new student around the site. A small panel sits beside one part of a page at a time, with that part outlined, and says what it is for: "Stop 2 of 7", a heading, a sentence, and Back, Next (Finish on the last stop) and Exit tour. Next opens the next stop's page when it is on another page, and the panel picks up there.
+The Site tour shows a new account around the site: a student, faculty member, Employer or Community Partner, or alum, each with a tour of their own. A small panel sits beside one part of a page at a time, with that part outlined, and says what it is for: "Stop 2 of 7", a heading, a sentence, and Back, Next (Finish on the last stop) and Exit tour. Next opens the next stop's page when it is on another page, and the panel picks up there.
 
 This <Term k="file">file</Term> is the whole tour in the <Term k="browser">browser</Term>: the offer card and the Take the tour button on the account page's Overview, the panel, the outline, the Resume tour button, and the steps it reports to the <Term k="server">server</Term>. The <Term k="plugin">plugin</Term>'s [`site-tour.php`](/codebase/careers-industry-core/inc/accounts/site-tour/) decides who gets a tour and which stops; this file knows where each stop is and what it says.
 
@@ -23,14 +23,14 @@ This <Term k="file">file</Term> is the whole tour in the <Term k="browser">brows
 Choose Next to follow a student through two stops.
 
 <Flow title="A student takes the Site tour">
-  <Stage label="Loaded" who="theme">The theme's [`setup.php`](/codebase/careers-industry/inc/setup/) loads this file only when the page's `window.CI` has `tour`: the student's role, their stop ids, whether the offer is due, and the stylesheet's address. Signed out, for an Administrator, or for anyone else, it isn't loaded at all.</Stage>
+  <Stage label="Loaded" who="theme">The theme's [`setup.php`](/codebase/careers-industry/inc/setup/) loads this file only when the page's `window.CI` has `tour`: the student's role, their stop ids, whether the offer is due, and the stylesheet's address. Signed out, for an Administrator, or for an account still waiting for approval, it isn't loaded at all.</Stage>
   <Stage label="Offer" who="browser">On Overview, [`account.js`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) asks `window.CI_TOUR` for the offer card and Take the tour. Drawing the card adds the stylesheet and tells the server `offered`.</Stage>
   <Stage label="Stop 1" who="browser">The student presses Start the tour. [`start`](#fn-start) tells the server `started`, keeps where they are in this browser tab's session storage, and [`show`](#fn-show) waits for the account tabs, outlines them, places the panel beside them and moves focus to its heading.</Stage>
   <Stage label="Stop 2" who="browser">Next: Jobs is another page, so [`go`](#fn-go) saves stop 2 and opens the Jobs page. There this file starts again, finds stop 2 in session storage, and shows it.</Stage>
   <Stage label="End" who="browser">Finish tells the server `finished` and goes back to Overview, with Next steps in view and focus on Take the tour. Exit tour, or Escape, tells it `exited` and closes the panel where they are.</Stage>
 </Flow>
 
-- [`account.js`](/codebase/careers-industry/assets/js/account/) draws Overview. Its [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) puts the offer card first and Take the tour after the Next steps count, and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) keeps focus on either button when it draws the tab again. `setup.php` loads this file before `account.js`, so `CI_TOUR` is there in time.
+- [`account.js`](/codebase/careers-industry/assets/js/account/) draws Overview. Its [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) (for a student) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) (for everyone else) put the offer card first and Take the tour after the Next steps count, and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) keeps focus on either button when it draws the tab again. `setup.php` loads this file before `account.js`, so `CI_TOUR` is there in time.
 - The header's account menu and the phone's navigation have a Take the tour link from [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button). It opens the account page with `?tour=menu`, which [`boot`](#fn-boot) reads.
 - It sends each step to `POST ci/v1/me/site-tour` in the plugin, through [`api`](#fn-api), which uses `window.ciRestUrl` from [`site.js`](/codebase/careers-industry/assets/js/site/).
 - Its look is [`tour.css`](/codebase/careers-industry/assets/css/tour/), which it adds itself the first time it draws anything.
@@ -53,7 +53,7 @@ The file is wrapped in a function that runs as soon as it is read, so its names 
 - `REST`, `ROUTES`, `TOUR` and `ME`: the REST API's address, every page's address, `CI.tour`, and the signed-in account's id (`CI.me.id`, or 0).
 - `KEY` (`ci-tour`) and `DONE` (`ci-tour-done`), its two session storage keys; `WAIT`, 4000 milliseconds, the longest it waits for a stop's part of the page; `SENT`, 1500 milliseconds, the longest it waits for steps still to be sent before it opens another page ([`leave`](#fn-leave)); `GAP`, 16 pixels between the panel and what it points at; and `PHONE`, the <Term k="media-query">media query</Term> for a window 600 pixels wide or less. `RM` is whether the person asked their device for less motion.
 - `chain`, the steps sent so far, one after another ([`send`](#fn-send)). Every step goes with `keepalive`, so one already sent still arrives when the page is left straight after.
-- `STOPS`, the stop table. For each role (only `student` today) and each stop id: `view`, the page it is on, by the name in `CI.routes`; `tab`, the account tab, for the two stops on the account page; `target`, the <Term k="selector">selector</Term> of the part to outline; and `h` and `t`, its heading and sentence, each read through [`T`](#fn-T) with a key like `Site tour|Student › 2 › Heading`. A comment explains the number in the key: it is the stop's row in the design's table, so Applications stays 3 even when a student without it gets six stops.
+- `STOPS`, the stop table. For each role (`student`, `faculty`, `employer`, `community` and `alumni`) and each stop id: `view`, the page it is on, by the name in `CI.routes`; `tab`, the account tab, for a stop on the account page; `target`, the <Term k="selector">selector</Term> of the part to outline; and `h` and `t`, its heading and sentence, each read through [`T`](#fn-T) with a key like `Site tour|Student › 2 › Heading` (or `Faculty`, `Employer partner`, `Community partner`, `Alumni`). A comment explains the number in the key: it is the stop's row in the design's table, so Applications stays 3 even when a student without it gets six stops. It also says an account tab stop outlines the tab's content, `#ac-body`, and names the two stops whose id isn't their tab's: an Employer Partner's `post` opens their Jobs tab, and `meetings` opens Meetings & inquiries (`#advising`).
 
   | Id | Page | Outlined |
   |---|---|---|
@@ -64,6 +64,17 @@ The file is wrapped in a function that runs as soon as it is read, so its names 
   | `advising` | Advising | the open times |
   | `resume` | Resume | the resume guide |
   | `pathways` | Pathways | the programs' Pathways |
+
+  The other four roles, in the same way (an account tab's stop outlines `#ac-body`):
+
+  | Role | Stops, in order (the tab or page each opens) |
+  |---|---|
+  | `faculty` | `account`, `proposals` (Submit events tab), `students` (Students tab), `invite` (Invite tab), `events` (Fairs & Events), `advising` (Advising), `resume` (Resume) |
+  | `employer` | `account`, `org` (Organization tab), `post` (Jobs tab), `students`, `proposals`, `expo` (the Expo page, outlining `[data-sec="expo.register"]`), `meetings` (Meetings & inquiries tab) |
+  | `community` | `account`, `org`, `community` (Community, outlining `[data-sec="community.ways"]`), `proposals`, `students`, `meetings` |
+  | `alumni` | `account`, `profile` (Profile tab), `alumni` (Alumni, outlining `[data-sec="alumni.help"]`), `jobs` (Jobs), `invite`, `events`, `meetings` |
+
+  Which of these a person gets is decided by [`cic_site_tour_stops`](/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_stops): a tab stop only when they have that tab, and the Expo stop only while the Expo is on.
 
 - `W`, the panel's own words: the count (`Stop {n} of {total}`), Back, Next, Finish, Exit tour and Resume tour.
 - `TABLE`, this role's stops, and `IDS`, the stop ids from `CI.tour.stops` that `TABLE` knows, in the server's order. Everything else counts stops in `IDS`.
@@ -799,7 +810,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 <Walkthrough file="careers-industry/assets/js/tour.js" name="landed">
   <Step lines="1-3">The function's name. It reads `ci-tour-done` and removes it, so this happens once.</Step>
   <Step lines="4">Not straight after a Finish: nothing to do.</Step>
-  <Step lines="5-6">It waits for Next steps (`#ac-next`, which [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) gives that id) and scrolls it to the top.</Step>
+  <Step lines="5-6">It waits for Next steps (`#ac-next`, which [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) give that id) and scrolls it to the top.</Step>
   <Step lines="7-10">Focus goes to Take the tour, else `#view`, without scrolling again when Next steps was found. The end of the function.</Step>
 </Walkthrough>
 
@@ -863,7 +874,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 <Function file="careers-industry/assets/js/tour.js" name="offerCard" hash="6205053d97">
 <Summary>The offer card's HTML for Overview, "Take a short tour of the site", with Start the tour and Not now, while the offer is due; and the first time on a page, tells the server it was offered.</Summary>
 
-**When it runs.** From [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab), through `window.CI_TOUR`, each time Overview is drawn.
+**When it runs.** From [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2), through `window.CI_TOUR`, each time Overview is drawn.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the card's HTML, or `''` when the offer isn't due or there are no stops.
 
@@ -877,13 +888,13 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 
 **If you changed this.** It is called each time the tab is drawn, which can be several times a page, so the `offered` flag keeps it to one step per page load. `62-site-tour.spec.js` checks the card's place, words and buttons, and that two reloads still give PostHog one `site_tour_offered`.
 
-**Related.** Uses [`css`](#fn-css), [`send`](#fn-send), [`esc`](#fn-esc) and [`T`](#fn-T). Called by [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab).
+**Related.** Uses [`css`](#fn-css), [`send`](#fn-send), [`esc`](#fn-esc) and [`T`](#fn-T). Called by [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="link" hash="ef635d9c1c">
 <Summary>Overview's Take the tour button, which starts the tour again at any time.</Summary>
 
-**When it runs.** From [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab), through `window.CI_TOUR`, after the Next steps count.
+**When it runs.** From [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2), through `window.CI_TOUR`, after the Next steps count.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a `button.link` with `data-ci-tour="overview"`, or `''` with no stops.
 

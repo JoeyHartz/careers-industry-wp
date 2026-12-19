@@ -6,7 +6,7 @@ Many of the site's pages started as a list of the theme's own sections, which th
 
 Page: `/codebase/careers-industry/inc/convert/` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert.mdx`)
 
-Documented: 21. With facts: 21.
+Documented: 22. With facts: 22.
 
 ## `ci_b_attrs`
 
@@ -28,6 +28,7 @@ Writes a block's settings as the JSON that goes in its opening comment, or nothi
   - `careers-industry/inc/convert.php#ci_b_list`
   - `careers-industry/inc/convert.php#ci_b_p`
   - `careers-industry/inc/convert.php#ci_b_pc`
+  - `careers-industry/inc/convert.php#ci_conv_sec_attr`
 - Assumes:
   - PURE. Only `--` is written as `\u002d\u002d`; `<`, `>`, `&` and `\"` are left as `wp_json_encode` writes them, unlike WordPress's own `serialize_block_attributes`.
   - An empty array (or any empty value) gives `''`, so the opening comment has no settings.
@@ -59,6 +60,24 @@ Joins class names with spaces, leaving out the empty ones.
   - `careers-industry/inc/convert.php#ci_b_p`
 - Assumes:
   - PURE. Empty strings (and anything else `array_filter` takes as empty, like `'0'`) are dropped.
+
+## `ci_conv_sec_attr`
+
+- Id: `careers-industry/inc/convert.php#ci_conv_sec_attr`
+- Page: `/codebase/careers-industry/inc/convert/#fn-ci_conv_sec_attr` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert.mdx`)
+
+Marks a converted section with the id of the section it came from, so the page still has the section's `data-sec` once it is ordinary blocks and the Site tour can find it.
+
+- Runs when:
+  - test `dev/checks.php`: the `ci_conv_sec_attr:` checks
+  - test `tests/e2e/specs/15-convert.spec.js`: through `ci_conv_page`: `ciSec` on the converted Community and Alumni pages, and each tour target's `data-sec` once
+- Calls:
+  - `careers-industry/inc/convert.php#ci_b_attrs`
+- Called by:
+  - `careers-industry/inc/convert.php#ci_conv_page`
+- Assumes:
+  - `$html` is block markup a generator wrote; only its first block's opening comment is read and changed.
+  - A feature for the same section (`s` equal to `$sec`, `c` exactly `true`) draws the section's `data-sec` itself, so the group is left unmarked.
 
 ## `ci_b_p`
 
@@ -396,6 +415,7 @@ Writes a whole page as blocks: each section with a generator becomes ordinary bl
   - `careers-industry/inc/sections.php#ci_clean_t`
   - `careers-industry/inc/convert.php#ci_conv_kses`
   - `careers-industry/inc/convert.php#ci_conv_e`
+  - `careers-industry/inc/convert.php#ci_conv_sec_attr`
   - `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
 - Called by:
   - `careers-industry/inc/convert-admin.php#ci_conv_apply`
