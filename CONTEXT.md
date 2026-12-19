@@ -298,6 +298,12 @@ _Avoid_: timed out, lapsed, declined
 A message a visitor sends staff from Start an Inquiry, with the topic they picked. It is not a Meeting, though the same page offers both.
 _Avoid_: contact, lead, ticket
 
+## Accounts
+
+**Site tour**:
+A short walk through the site written for one role (students, faculty, employer partners, community partners or alumni; never Administrators), stop by stop across the pages and account tabs that person can use, each stop explaining one part of a page. It is offered on the account page's Overview the first time an Approved account opens it, and once more when the account's role changes, as when a student becomes an alum; the person can start it again at any time.
+_Avoid_: walkthrough, onboarding, tutorial, product tour, welcome tour
+
 ## Personal data
 
 **Personal Data**:
@@ -345,6 +351,8 @@ _Avoid_: tracking ID, user ID, distinct ID
 - A **Review Session** is not an **Advising Appointment**. Advising is a one-on-one with the Adviser, booked from the Adviser's own hours. Review Sessions happen only within a Review Event.
 
 - An **Open Time** is the Adviser's; a **Slot** is a Review Event's; **Availability** is a Reviewer's.
+
+- The **Site tour** shows a person where things are; Next steps, the checklist on their Overview, tracks what they have done.
 
 - **Erasure** keeps the account; **Account Deletion** removes it. Both remove the person's Personal Data.
 
