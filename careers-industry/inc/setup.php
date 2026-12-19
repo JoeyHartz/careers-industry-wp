@@ -132,10 +132,12 @@ add_action(
 				'strategy'  => 'defer',
 			]
 		);
-		wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		$front = ci_front_data();
+		wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( $front, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 		// the Site tour (CI.tour): only for an account with a tour (Approved students in phase 1), never signed out or for
-		// Administrators; deferred, so it adds nothing to first paint, and its stylesheet is added by the script when it draws
-		$tour = ci_tour_front();
+		// Administrators; deferred, so it adds nothing to first paint, and its stylesheet is added by the script when it draws.
+		// Decided from the data the page gets, so a filter that takes CI.tour off (Coming Soon) takes the script too.
+		$tour = ! empty( $front['tour'] );
 		if ( $tour ) {
 			wp_enqueue_script(
 				'ci-tour',

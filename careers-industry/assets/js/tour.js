@@ -105,7 +105,7 @@
     panel.appendChild(el('h2', { id: 'ci-tour-h', tabindex: '-1' }));
     panel.appendChild(el('p', { id: 'ci-tour-t' }));
     panel.appendChild(el('div', { 'class': 'ci-tour-acts' }));
-    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); exit(); } });
+    panel.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && !panel.classList.contains('is-moving')) { e.preventDefault(); exit(); } }); // not while the next page opens
     document.body.appendChild(panel);
     return panel;
   }
@@ -120,7 +120,13 @@
     acts.appendChild(button('btn hot', last ? W.finish : W.next, function () { if (last) finish(); else go(i + 1); }));
     acts.appendChild(button('link', W.exit, exit));
   }
-  function unhighlight() { if (target) target.classList.remove('ci-tour-on'); target = null; }
+  function unhighlight() { if (target) target.classList.remove('ci-tour-on', 'is-inset'); target = null; }
+  /* A target that reaches the window's sides (a full-width section) has its outline drawn inside it, so every side shows. */
+  function inset() {
+    if (!target) return;
+    var r = target.getBoundingClientRect();
+    target.classList.toggle('is-inset', r.left < 8 || r.right > document.documentElement.clientWidth - 8);
+  }
   function removePanel() {
     token++;
     unhighlight();
@@ -146,6 +152,7 @@
   /* Beside the target above 600px wide (right, left, then above it), else a bottom sheet. Returns whether it is a sheet. */
   function place() {
     if (!panel) return true;
+    inset();
     var sheet = !target || matchMedia(PHONE).matches, side = '';
     panel.classList.remove('is-right', 'is-left', 'is-above', 'is-sheet');
     panel.style.left = panel.style.top = '';
@@ -243,7 +250,7 @@
     go(0);
   }
   function exit() {
-    if (shown < 0) return;
+    if (shown < 0 || (panel && panel.classList.contains('is-moving'))) return;
     send({ action: 'exited', stop: shown + 1, stops: IDS.length });
     clear(); S = null;
     removePanel();

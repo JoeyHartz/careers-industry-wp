@@ -55,6 +55,14 @@ async function onStop(page, n) {
   await expect(page.locator(sel)).toBeInViewport();
   await expect(page.locator('#ci-tour')).not.toHaveClass(/is-moving/);
   await expect.poll(() => overlaps(page, sel), 'stop ' + n + ': the panel covers its target').toBe(false);
+  // the outline's left and right sides are inside the window (a full-width target has it drawn inside, is-inset)
+  const o = await page.locator(sel).evaluate((e) => {
+    const r = e.getBoundingClientRect(), c = getComputedStyle(e), out = parseFloat(c.outlineOffset) + parseFloat(c.outlineWidth);
+    return { left: r.left - out, right: r.right + out, vw: document.documentElement.clientWidth, inset: e.classList.contains('is-inset') };
+  });
+  expect(o.left, 'stop ' + n + ': outline left edge').toBeGreaterThanOrEqual(0);
+  expect(o.right, 'stop ' + n + ': outline right edge').toBeLessThanOrEqual(o.vw);
+  if (n === 2) expect(o.inset, 'stop 2: the full-width board is outlined inside').toBe(true);
 }
 
 test.beforeAll(async ({ request }) => {
@@ -149,6 +157,31 @@ test('leaving the stop’s page by a link of their own pauses the tour; Resume t
   await resume.click();
   await onStop(page, 2);
   await expect(resume).toHaveCount(0);
+});
+
+test('another account tab by their own link pauses the tour; the tour’s own tab change does not', async ({ page }) => {
+  await signInAs(page, student);
+  // the tour moves #profile to #overview itself, and doesn't pause for it
+  await page.goto('/account/?tour=menu#profile');
+  await expect(page).toHaveURL(/\/account\/#overview$/);
+  await onStop(page, 1);
+  await expect(page.locator('.ci-tour-resume')).toHaveCount(0);
+  await expect(page.locator('.ac-tabs a[href="#overview"]')).toHaveAttribute('aria-current', 'true');
+  // the Profile tab, by their own click: paused
+  await page.locator('.ac-tabs a[href="#profile"]').click();
+  await expect(page).toHaveURL(/#profile$/);
+  const resume = page.locator('.ci-tour-resume');
+  await expect(resume).toHaveText('Resume tour');
+  await expect(page.locator('#ci-tour')).toHaveCount(0);
+  await expect(page.locator('.ci-tour-on')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('ci-tour')).paused)).toBe(true);
+  // Resume: back to Overview on this page, stop 1, not paused
+  await resume.click();
+  await onStop(page, 1);
+  await expect(resume).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('ci-tour')).paused)).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ci-tour')).toHaveCount(0);
 });
 
 test('a stop whose target is missing still shows its words, as a sheet without a highlight', async ({ page }) => {
