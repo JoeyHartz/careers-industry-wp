@@ -27,11 +27,21 @@ function ci_b_cls( ...$c ) {
 /**
  * A section's id kept on the group a generator wrote, as the block attribute ciSec (1.43.0, Site tour): the theme draws
  * it as data-sec when the page is shown, so the tour finds the section as it did before Convert pages. Only output that
- * starts with a group block takes it; anything else is returned as it was.
+ * starts with a group block takes it, and not one that holds that section's own live feature (which draws it);
+ * anything else is returned as it was.
  */
 function ci_conv_sec_attr( string $html, string $sec ): string {
 	if ( ! preg_match( '/^[a-z0-9-]+\.[a-z0-9-]+$/', $sec ) || ! preg_match( '/^(\s*)<!-- wp:group(?: (\{.*?\}))? -->/s', $html, $m ) ) {
 		return $html;
+	}
+	// the section's own live feature inside it draws the data-sec: one per section
+	if ( preg_match_all( '/<!-- wp:ci\/section (\{.*?\}) (?:\/)?-->/s', $html, $f ) ) {
+		foreach ( $f[1] as $j ) {
+			$b = json_decode( $j, true );
+			if ( is_array( $b ) && ( $b['s'] ?? null ) === $sec && true === ( $b['c'] ?? null ) ) {
+				return $html;
+			}
+		}
 	}
 	$a = '' === ( $m[2] ?? '' ) ? [] : json_decode( $m[2], true );
 	if ( ! is_array( $a ) ) {

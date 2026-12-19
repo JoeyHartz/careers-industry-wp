@@ -209,20 +209,27 @@ test('converting every page: each looks like it did, without errors; Restore all
         expect(Math.abs(now.end - before[view].end), view + ' length').toBeLessThanOrEqual(16);
       }
       expect(await axe(v), view + ' (light)').toEqual([]);
-      // the Site tour's target is still there (Decision 19): a group block carrying its id (once, and not the section's own mount), or the live part
+      // the Site tour's target is still there once (Decision 19): a group block carrying its id, or the section's own live part
       if (TOUR_SECS[view]) {
         const t = v.locator('[data-sec="' + TOUR_SECS[view] + '"]');
+        await expect(t, view + ': ' + TOUR_SECS[view]).toHaveCount(1);
         if (['community', 'alumni'].includes(view)) {
-          await expect(t, view + ': ' + TOUR_SECS[view]).toHaveCount(1);
           await expect(t, view).toHaveClass(/wp-block-group/);
           await expect(v.locator('[data-ci-sec="' + TOUR_SECS[view] + '"]'), view).toHaveCount(0);
-        } else {
-          // a section with a live part keeps it, and the group around its heading carries the id too: the first is the group
-          expect(await t.count(), view + ': ' + TOUR_SECS[view]).toBeGreaterThanOrEqual(1);
         }
       }
     }
     expect(errors).toEqual([]);
+    // the block editor keeps it: open the converted Community page, write its blocks back as the editor holds them, save
+    await page.goto('/wp-admin/post.php?post=' + (await pageId(request, 'community')) + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId() && wp.blocks.getBlockType('core/group'));
+    await page.evaluate(async () => {
+      wp.data.dispatch('core/editor').editPost({ content: wp.blocks.serialize(wp.data.select('core/block-editor').getBlocks()) });
+      await wp.data.dispatch('core/editor').savePost();
+    });
+    await v.goto(paths.community);
+    await v.waitForTimeout(500);
+    await expect(v.locator('[data-sec="community.ways"]'), 'community.ways after an editor save').toHaveCount(1);
     // and in dark mode
     const dark = await browser.newContext({ baseURL, reducedMotion: 'reduce', colorScheme: 'dark' });
     const d = await dark.newPage();
