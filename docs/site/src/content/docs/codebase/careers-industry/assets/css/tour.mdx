@@ -45,7 +45,7 @@ The elements these rules style are all made by `tour.js`: the panel in [`drawPan
 
 ### The sheet
 
-**`.ci-tour.is-sheet`** is used on a phone, in a window too narrow to set the panel beside its target, or when the target is missing. The panel is fixed to the bottom of the window, full width, at most 40% of the window's height, scrolling inside when its words need more. It has a border only on top, rounded top corners and a shadow above it, and extra space at the bottom for phones whose screen has a rounded edge (`env(safe-area-inset-bottom)`). Its heading is a little smaller, 22 pixels.
+**`.ci-tour.is-sheet`** is used on a phone, in a window too narrow to set the panel beside its target, or when the target is missing. The panel is fixed to the bottom of the window, full width, at most 40% of the window's height, scrolling inside when its words need more. It has a border only on top, rounded top corners and a shadow above it, and extra space at the bottom for phones whose screen has a rounded edge (`env(safe-area-inset-bottom)`). Its heading is a little smaller, 22 pixels. Because it is fixed over the page, [`pad`](/codebase/careers-industry/assets/js/tour/#fn-pad) in `tour.js` keeps its height clear at the bottom of the window while it shows, so a control reached by keyboard is scrolled above it.
 
 ### The outline
 
@@ -54,7 +54,7 @@ The elements these rules style are all made by `tour.js`: the panel in [`drawPan
 
 ### Resume tour
 
-**`.ci-tour-resume`** is fixed to the bottom right corner, 16 pixels in (more on a phone with a rounded edge), above the page like the panel, with the offset shadow.
+**`.ci-tour-resume`** is fixed to the bottom right corner, 16 pixels in (more on a phone with a rounded edge), above the page like the panel, with the offset shadow. `pad` keeps its height clear too.
 
 ### Motion
 

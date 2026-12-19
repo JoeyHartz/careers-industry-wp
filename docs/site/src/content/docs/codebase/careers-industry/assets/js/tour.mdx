@@ -50,9 +50,9 @@ Three browser ideas come up often here:
 
 The file is wrapped in a function that runs as soon as it is read, so its names stay private. Its first line stops it at once when `window.CI` has no `tour`. Then it sets up:
 
-- `REST`, `ROUTES` and `TOUR`: the REST API's address, every page's address, and `CI.tour`.
-- `KEY` (`ci-tour`) and `DONE` (`ci-tour-done`), its two session storage keys; `WAIT`, 4000 milliseconds, the longest it waits for a stop's part of the page; `GAP`, 16 pixels between the panel and what it points at; and `PHONE`, the <Term k="media-query">media query</Term> for a window 600 pixels wide or less. `RM` is whether the person asked their device for less motion.
-- `chain`, the steps sent so far, one after another ([`send`](#fn-send)).
+- `REST`, `ROUTES`, `TOUR` and `ME`: the REST API's address, every page's address, `CI.tour`, and the signed-in account's id (`CI.me.id`, or 0).
+- `KEY` (`ci-tour`) and `DONE` (`ci-tour-done`), its two session storage keys; `WAIT`, 4000 milliseconds, the longest it waits for a stop's part of the page; `SENT`, 1500 milliseconds, the longest it waits for steps still to be sent before it opens another page ([`leave`](#fn-leave)); `GAP`, 16 pixels between the panel and what it points at; and `PHONE`, the <Term k="media-query">media query</Term> for a window 600 pixels wide or less. `RM` is whether the person asked their device for less motion.
+- `chain`, the steps sent so far, one after another ([`send`](#fn-send)). Every step goes with `keepalive`, so one already sent still arrives when the page is left straight after.
 - `STOPS`, the stop table. For each role (only `student` today) and each stop id: `view`, the page it is on, by the name in `CI.routes`; `tab`, the account tab, for the two stops on the account page; `target`, the <Term k="selector">selector</Term> of the part to outline; and `h` and `t`, its heading and sentence, each read through [`T`](#fn-T) with a key like `Site tour|Student › 2 › Heading`. A comment explains the number in the key: it is the stop's row in the design's table, so Applications stays 3 even when a student without it gets six stops.
 
   | Id | Page | Outlined |
@@ -68,13 +68,13 @@ The file is wrapped in a function that runs as soon as it is read, so its names 
 - `W`, the panel's own words: the count (`Stop {n} of {total}`), Back, Next, Finish, Exit tour and Resume tour.
 - `TABLE`, this role's stops, and `IDS`, the stop ids from `CI.tour.stops` that `TABLE` knows, in the server's order. Everything else counts stops in `IDS`.
 - `MEM`, the place in the tour kept in memory too, for when session storage is refused (a private window can do this). Then the tour works on the page it started on only: the next page has nothing to read, so it shows no panel and no Resume tour. This is a choice recorded in the tour's progress log; see the Known quirk on [`load`](#fn-load).
-- The state the drawing functions share: `S`, where they are; `panel`, `target` (the outlined element) and `shown` (the stop on screen, or -1); `ownHash`, an account tab the tour itself is opening; `watch`, the observer that keeps the panel in place; `resumeBtn`; and `token`, a counter that tells a stop still waiting that it is no longer wanted.
+- The state the drawing functions share: `S`, where they are (`{ id, role, stops, i, paused }`; the `id` is the account's, so the next person to sign in in the same tab on a shared computer doesn't get the last one's tour); `panel`, `target` (the outlined element) and `shown` (the stop on screen, or -1); `ownHash`, an account tab the tour itself is opening; `watch`, the observer that keeps the panel in place; `resumeBtn`; and `token`, a counter that tells a stop still waiting that it is no longer wanted. [`busy`](#fn-busy) says whether the panel is waiting for the next page.
 
 It then puts `window.CI_TOUR = { offerCard, link }` for `account.js`, and adds four <Term k="event-listener">event listeners</Term>:
 
 - **A click anywhere** on an element with `data-ci-tour`: `offer` (Start the tour) calls [`start`](#fn-start) with `offer`, `overview` (Take the tour) with `overview`, and `decline` (Not now) calls [`decline`](#fn-decline). Nothing happens when the tour has no stops.
 - **`hashchange`**, when the account page changes tab. When the change is the tour's own (`ownHash`) and the tab it wanted is open, it waits one turn for the account page to draw the tab, then shows the stop, or, with no tour running, calls [`landed`](#fn-landed) for the Finish that came before it. Any other tab change while a stop on an account tab is showing is the student's own click, and [`pause`](#fn-pause) pauses the tour.
-- **`resize`** calls [`replace`](#fn-replace), to place the panel again.
+- **`resize`** calls [`replace`](#fn-replace), to place the panel again, or, with only Resume tour on screen, to keep its height clear ([`pad`](#fn-pad)).
 - **`pageshow`**, when the browser brings a page back from its history cache (the Back button). It clears whatever was on screen, reads the place again and picks the tour up with [`pickUp`](#fn-pickUp), so the page shows what this tab holds now.
 
 Between them it calls [`boot`](#fn-boot), which starts everything for this page.
@@ -152,23 +152,58 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Called by [`send`](#fn-send). Uses `window.ciRestUrl` from [`site.js`](/codebase/careers-industry/assets/js/site/).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="send" hash="d6927b3ccd">
-<Summary>Sends one step of the tour to the server, after the step before it has been answered, and never lets a failure stop the tour.</Summary>
+<Function file="careers-industry/assets/js/tour.js" name="send" hash="42fa2903e8">
+<Summary>Sends one step of the tour to the server, after the step before it has been answered, with `keepalive`, and never lets a failure stop the tour.</Summary>
 
 **When it runs.** From [`offerCard`](#fn-offerCard) (`offered`), [`decline`](#fn-decline) (`declined`), [`start`](#fn-start) (`started`), [`exit`](#fn-exit) (`exited`) and [`finish`](#fn-finish) (`finished`).
 
-**What goes in / what comes out.** The step, such as `{ action: 'started', from: 'offer', stops: 7 }`, and whether to send it with `keepalive` (when the page is about to be left). It hands back a promise that always succeeds.
+**What goes in / what comes out.** The step, such as `{ action: 'started', from: 'offer', stops: 7 }`. It hands back a promise that always succeeds.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="send">
-  <Step lines="1-2">The function's name. The step is sent only once `chain`, every step before it, has finished. The comment above says why: the route reads the record and writes it back with no <Term k="lock">lock</Term>, so an `offered` and the `started` straight after it could otherwise overwrite each other.</Step>
+  <Step lines="1-2">The function's name. The step is sent only once `chain`, every step before it, has finished. The comment above says why: the route reads the record and writes it back with no <Term k="lock">lock</Term>, so an `offered` and the `started` straight after it could otherwise overwrite each other. Every step goes with `keepalive`: the comment's reason is that a step already sent must still arrive when the tour opens another page straight after.</Step>
   <Step lines="3">`chain` becomes this step, settled whether it worked or not, so the next step goes either way.</Step>
   <Step lines="4">A failure is swallowed: the tour runs on without the record.</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The student sees nothing when a step fails, by design: the brief gives no error wording, and a network error must not break the tour. The cost is that a failed Not now shows the card again on the next visit. The tests that count PostHog's events in `62-site-tour.spec.js` wait for each step's answer.
+**If you changed this.** The student sees nothing when a step fails, by design: the brief gives no error wording, and a network error must not break the tour. The cost is that a failed Not now shows the card again on the next visit. `keepalive` covers a step already sent, but not one still waiting in `chain`, which is why [`leave`](#fn-leave) waits for the chain before it opens another page. The tests that count PostHog's events in `62-site-tour.spec.js` wait for each step's answer, and "Start the tour then Next at once still records the start" checks a step that was still waiting when Next was pressed.
 
-**Related.** Uses [`api`](#fn-api). Called by the five functions above.
+**Related.** Uses [`api`](#fn-api). Called by the five functions above. [`leave`](#fn-leave) waits for its `chain`.
+</Function>
+
+<Function file="careers-industry/assets/js/tour.js" name="leave" hash="2f6c83857a">
+<Summary>Opens another page once the steps waiting to be sent have gone, or after 1500 milliseconds at most.</Summary>
+
+**When it runs.** From [`go`](#fn-go), for a stop on another page, and from [`finish`](#fn-finish), off the account page.
+
+**What goes in / what comes out.** The address to open. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/tour.js" name="leave">
+  <Step lines="1-2">The function's name. `go` notes whether the page has been opened yet; `t` is the timer.</Step>
+  <Step lines="3">[`now`](#fn-leave-now) opens the address once.</Step>
+  <Step lines="4">A timer calls it after `SENT`, 1500 milliseconds, however the steps are doing.</Step>
+  <Step lines="5-6">It is also called when `chain`, every step sent so far, has settled. Whichever comes first opens the page. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A step still waiting in `chain` when the page is left is never sent. The comment above gives the case: [`offerCard`](#fn-offerCard) sends `offered` as the card is drawn, Start the tour sends `started` behind it, and Next on stop 1 opens Jobs. Opening it at once would lose `started`, so the record would still offer the tour. A network slower than 1500 milliseconds still loses it. "Start the tour then Next at once still records the start" in `62-site-tour.spec.js` holds `offered` back 800 milliseconds and checks the start is recorded.
+
+**Related.** Uses [`now`](#fn-leave-now). Called by [`go`](#fn-go) and [`finish`](#fn-finish). Waits for [`send`](#fn-send)'s `chain`.
+</Function>
+
+<Function file="careers-industry/assets/js/tour.js" name="leave.now" hash="b32098533b">
+<Summary>Opens the page [`leave`](#fn-leave) was given, the first time it is called, and never again.</Summary>
+
+**When it runs.** From [`leave`](#fn-leave)'s timer, or when `chain` settles, whichever comes first; the second call does nothing.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/tour.js" name="leave.now">
+  <Step lines="1">Nothing when the page has been opened already. Otherwise it notes that it has, stops the timer and opens the address with `location.assign`.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `go` check the page would be opened twice, once by each caller.
+
+**Related.** Part of [`leave`](#fn-leave).
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="view" hash="9a1fc5573c">
@@ -251,22 +286,22 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Called by [`go`](#fn-go).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="load" hash="06abf90519">
+<Function file="careers-industry/assets/js/tour.js" name="load" hash="4c96ea4bc6">
 <Summary>Reads where this browser tab is in the tour, and throws away a saved place that doesn't fit this person's tour.</Summary>
 
 **When it runs.** From [`boot`](#fn-boot) as each page starts, and from the `pageshow` listener.
 
-**What goes in / what comes out.** Nothing goes in. It hands back the saved place, `{ role, stops, i, from, paused }`, or `null`.
+**What goes in / what comes out.** Nothing goes in. It hands back the saved place, `{ id, role, stops, i, paused }`, or `null`.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="load">
   <Step lines="1-2">The function's name. It starts from `MEM`, the copy in memory.</Step>
   <Step lines="3">It reads `ci-tour` from session storage instead, when the browser allows it.</Step>
-  <Step lines="4">The place counts only when it is an object for this role, with exactly this person's stop ids in this order, and `i` a whole number inside the list.</Step>
+  <Step lines="4">The place counts only when it is an object for the signed-in account (`id` is `ME`) and this role, with exactly this person's stop ids in this order, and `i` a whole number inside the list.</Step>
   <Step lines="5">A place that doesn't count is cleared with [`clear`](#fn-clear), so it isn't read again.</Step>
   <Step lines="6-7">It hands back the place or `null`. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A changed list of stops (the student gained or lost Applications) ends any tour under way rather than show the wrong stop. On a new page `MEM` is empty, so when session storage is refused there is nothing to read, and the tour ends quietly. The test "a stop whose target is missing" and the phone test in `62-site-tour.spec.js` write a place into session storage themselves and open a page, as this function reads it.
+**If you changed this.** The `id` matters on a shared computer: a student who signs out in the middle of the tour leaves the place in the tab, and the next student to sign in there would otherwise get a Resume tour of it, and no offer card. A changed list of stops (the student gained or lost Applications) ends any tour under way rather than show the wrong stop. On a new page `MEM` is empty, so when session storage is refused there is nothing to read, and the tour ends quietly. "A tour started by one account isn't picked up by the next account" in `62-site-tour.spec.js` checks the first; the tests that use `atStop` write a place, with the account's id, into session storage themselves and open a page, as this function reads it.
 
 **Related.** Uses [`clear`](#fn-clear). Called by [`boot`](#fn-boot).
 </Function>
@@ -360,7 +395,23 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Called by [`drawPanel`](#fn-drawPanel) and [`button`](#fn-button).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="drawPanel" hash="edf7022941">
+<Function file="careers-industry/assets/js/tour.js" name="busy" hash="8add5f53f2">
+<Summary>Whether the panel is waiting for the next stop's page to open.</Summary>
+
+**When it runs.** From Escape in the panel ([`drawPanel`](#fn-drawPanel)) and from [`exit`](#fn-exit).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` while the panel has `is-moving`.
+
+<Walkthrough file="careers-industry/assets/js/tour.js" name="busy">
+  <Step lines="1">There is a panel, and it has `is-moving`, which [`moving`](#fn-moving) adds.</Step>
+</Walkthrough>
+
+**If you changed this.** While it is true Escape and Exit tour do nothing, so a tour already on its way to the next stop can't also be exited.
+
+**Related.** Called by [`drawPanel`](#fn-drawPanel) and [`exit`](#fn-exit).
+</Function>
+
+<Function file="careers-industry/assets/js/tour.js" name="drawPanel" hash="32aa053103">
 <Summary>Builds the panel the first time a stop is shown: a labelled dialog with the arrow, the count, the heading, the sentence and a row for the buttons, and Escape to leave.</Summary>
 
 **When it runs.** From [`show`](#fn-show), once a stop is ready to draw. While the panel is on the page it hands back the same one.
@@ -373,29 +424,29 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
   <Step lines="4">The arrow, hidden from <Term k="screen-reader">screen readers</Term>.</Step>
   <Step lines="5">The count, `#ci-tour-n`, with `aria-live="polite"`, so a screen reader reads out "Stop 2 of 7" when it changes.</Step>
   <Step lines="6-8">The heading, `#ci-tour-h`, which can be given focus by the tour (`tabindex="-1"`) but isn't in the Tab order; the sentence; and the empty row for the buttons.</Step>
-  <Step lines="9">Escape (or `Esc`, in older browsers) pressed with focus inside the panel calls [`exit`](#fn-exit), except while the next page is opening.</Step>
+  <Step lines="9">Escape (or `Esc`, in older browsers) pressed with focus inside the panel calls [`exit`](#fn-exit), except while the next page is opening ([`busy`](#fn-busy)).</Step>
   <Step lines="10-12">It adds the panel to the page and hands it back. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The ids and the dialog's attributes are what both test files check: `62-site-tour.spec.js` reads the role, `aria-labelledby`, `aria-describedby` and `aria-live`, and `07-accessibility.spec.js` checks there is no `aria-modal` and that the dialog's name holds "Stop 1 of 7" and the heading. Escape works only from inside the panel, so it never takes Escape away from the rest of the page.
 
-**Related.** Uses [`el`](#fn-el) and [`exit`](#fn-exit). Called by [`show`](#fn-show).
+**Related.** Uses [`el`](#fn-el), [`busy`](#fn-busy) and [`exit`](#fn-exit). Called by [`show`](#fn-show).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="button" hash="46ac8ae849">
-<Summary>Makes a button with a class, words and what to do when it is pressed.</Summary>
+<Function file="careers-industry/assets/js/tour.js" name="button" hash="73688018b0">
+<Summary>Makes a button with a class, words and what to do when it is pressed, which does nothing once it is marked `aria-disabled="true"`.</Summary>
 
 **When it runs.** In [`fill`](#fn-fill) for Back, Next or Finish, and Exit tour, and in [`drawResume`](#fn-drawResume).
 
 **What goes in / what comes out.** The class, the words and a function. It hands back a `button` with `type="button"`.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="button">
-  <Step lines="1">Makes it with [`el`](#fn-el), adds the click listener and hands it back.</Step>
+  <Step lines="1">Makes it with [`el`](#fn-el), adds a click listener that calls the function unless the button has `aria-disabled="true"`, and hands it back.</Step>
 </Walkthrough>
 
-**If you changed this.** The classes are the site's own button styles (`btn`, `btn hot`, `link`), so the panel's buttons look like the rest of the site.
+**If you changed this.** The classes are the site's own button styles (`btn`, `btn hot`, `link`), so the panel's buttons look like the rest of the site. The comment above says why the buttons are turned off with `aria-disabled` and not `disabled`: a `disabled` button loses focus to the page, and a <Term k="screen-reader">screen reader</Term> says nothing. With `aria-disabled` focus stays on the button pressed, and a screen reader reads it as unavailable. "Focus stays on Next while the next stop's page opens" in `62-site-tour.spec.js` checks both.
 
-**Related.** Uses [`el`](#fn-el).
+**Related.** Uses [`el`](#fn-el). [`moving`](#fn-moving) and [`drawResume`](#fn-drawResume) set `aria-disabled`.
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="fill" hash="17d3b6e3bf">
@@ -454,7 +505,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Called by [`place`](#fn-place).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="removePanel" hash="a5351434ba">
+<Function file="careers-industry/assets/js/tour.js" name="removePanel" hash="2bb1fb9050">
 <Summary>Takes the panel and the outline off the page and stops watching it.</Summary>
 
 **When it runs.** From [`start`](#fn-start), [`exit`](#fn-exit), [`finish`](#fn-finish), [`pause`](#fn-pause) and the `pageshow` listener.
@@ -466,12 +517,33 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
   <Step lines="3">Takes the outline off ([`unhighlight`](#fn-unhighlight)).</Step>
   <Step lines="4">Stops the observer that keeps the panel in place.</Step>
   <Step lines="5">Removes the panel.</Step>
-  <Step lines="6-7">No stop is shown now. The end of the function.</Step>
+  <Step lines="6">No stop is shown now.</Step>
+  <Step lines="7-8">The sheet's space at the bottom of the window is given back, or kept for Resume tour when it is there ([`pad`](#fn-pad)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the `token` step, Exit pressed while a slow target was loading would leave a panel appearing a moment later.
+**If you changed this.** Without the `token` step, Exit pressed while a slow target was loading would leave a panel appearing a moment later. Without the `pad` step, the page would keep a sheet's height of empty scroll space after the tour ended.
 
-**Related.** Uses [`unhighlight`](#fn-unhighlight).
+**Related.** Uses [`unhighlight`](#fn-unhighlight) and [`pad`](#fn-pad).
+</Function>
+
+<Function file="careers-industry/assets/js/tour.js" name="pad" hash="f09f801204">
+<Summary>Keeps the bottom of the window clear of the sheet or Resume tour, so the browser scrolls a control a keyboard user moves to above them.</Summary>
+
+**When it runs.** From [`place`](#fn-place), [`removePanel`](#fn-removePanel) and [`show`](#fn-show), from [`replace`](#fn-replace) when only Resume tour is on screen (the window changed size), and from [`drawResume`](#fn-drawResume) once the stylesheet has loaded.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/tour.js" name="pad">
+  <Step lines="1-2">The function's name. No space to keep, to begin with.</Step>
+  <Step lines="3">With the panel as a sheet: its height.</Step>
+  <Step lines="4">Else, with Resume tour on the page: how far it reaches up from the bottom of the window.</Step>
+  <Step lines="5">The root element's `scroll-padding-bottom` becomes that, plus `GAP` (16 pixels), or is taken off when there is nothing to keep clear.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The sheet and Resume tour are fixed over the bottom of the window, up to 40% of a phone's screen for the sheet. WCAG 2.2's Focus Not Obscured (2.4.11), as the comment above says, asks that a control a keyboard user moves to isn't wholly hidden. `scroll-padding-bottom` tells the browser that much of the window is covered, so when Tab reaches a control behind the sheet the browser scrolls it up above it. The panel beside its target on a wider window is part of the page, not fixed, and gets none. It sets the style on the element itself, so `site.css`'s own scroll padding at the top is left as it is. "On a phone, a link a keyboard user moves to near the bottom is scrolled clear of the sheet" in `62-site-tour.spec.js` tabs to such a control, and the pause test checks the padding for Resume tour.
+
+**Related.** Called by [`place`](#fn-place), [`removePanel`](#fn-removePanel), [`replace`](#fn-replace), [`show`](#fn-show) and [`drawResume`](#fn-drawResume).
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="waitFor" hash="85df390fbb">
@@ -526,7 +598,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Called by [`reveal`](#fn-reveal).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="place" hash="1dc5449c7c">
+<Function file="careers-industry/assets/js/tour.js" name="place" hash="505dad08bb">
 <Summary>Puts the panel beside its target, to the right, the left or above it, with the arrow pointing at it; or, on a phone, when nothing fits or without a target, makes it a sheet at the bottom of the screen.</Summary>
 
 **When it runs.** From [`show`](#fn-show) and [`replace`](#fn-replace).
@@ -546,12 +618,14 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
   <Step lines="17-20">With a side, it adds `is-right`, `is-left` or `is-above` and sets the panel's position.</Step>
   <Step lines="21-22">The arrow: along the panel's bottom edge, near the target's left, when above; else down its side, level with the target's top part. Both stay inside the panel's corners.</Step>
   <Step lines="23-24">No side fits (a narrow window, or a page zoomed to 200%): a sheet after all.</Step>
-  <Step lines="25-27">A sheet gets `is-sheet`. It hands back whether it is a sheet. The end of the function.</Step>
+  <Step lines="25">A sheet gets `is-sheet`.</Step>
+  <Step lines="26">The sheet's height is kept clear at the bottom of the window, or the space given back when it is beside the target ([`pad`](#fn-pad)).</Step>
+  <Step lines="27-28">It hands back whether it is a sheet. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The panel is never put below a target: the brief's reason is that a section taller than the screen would push it out of sight. `62-site-tour.spec.js` checks on every stop that the panel doesn't cover its target, and that on a 390 by 844 phone it is a sheet at most 40% of the screen high. `07-accessibility.spec.js` checks it fits inside a 640 by 450 window, a 1280 by 900 window at 200% zoom.
 
-**Related.** Uses [`inset`](#fn-inset) and [`$`](#fn-$). Called by [`show`](#fn-show) and [`replace`](#fn-replace).
+**Related.** Uses [`inset`](#fn-inset), [`$`](#fn-$) and [`pad`](#fn-pad). Called by [`show`](#fn-show) and [`replace`](#fn-replace).
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="reveal" hash="3148af9857">
@@ -573,7 +647,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Uses [`headerBottom`](#fn-headerBottom) and [`scrollTo`](#fn-scrollTo).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="replace" hash="603e7be9cf">
+<Function file="careers-industry/assets/js/tour.js" name="replace" hash="8d26de862d">
 <Summary>Places the panel again after the page redraws or the window changes size, at most once per frame, and outlines the new copy of a target the page drew again.</Summary>
 
 **When it runs.** From the `resize` listener, and from the observer [`show`](#fn-show) starts, whenever something outside the panel changes.
@@ -582,18 +656,18 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="replace">
   <Step lines="1-2">The function's name. When a placing is already waiting for the next frame, nothing more is needed.</Step>
-  <Step lines="3-4">It asks the browser to run the rest right before it next draws the screen (`requestAnimationFrame`), so many changes at once lead to one placing.</Step>
-  <Step lines="5">Nothing to do when no stop is shown.</Step>
+  <Step lines="3">It asks the browser to run the rest right before it next draws the screen (`requestAnimationFrame`), so many changes at once lead to one placing.</Step>
+  <Step lines="4-5">The waiting placing is marked done. With no stop shown, the only thing to do is keep Resume tour's height clear at the window's new size ([`pad`](#fn-pad)), as the comment says.</Step>
   <Step lines="6-9">When the page drew the target again (the old one is no longer on the page, `isConnected`), it finds the new one and outlines it.</Step>
   <Step lines="10-12">Places the panel ([`place`](#fn-place)). The end of the frame's function and of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The account page draws its whole tab again when the job board's roles arrive, and the site's sections can be drawn again too; a target drawn again is a new element without the outline, so without this the outline would vanish. When the new target can't be found, the panel becomes a sheet without adding `is-fallback`.
 
-**Related.** Uses [`stop`](#fn-stop), [`$`](#fn-$) and [`place`](#fn-place).
+**Related.** Uses [`pad`](#fn-pad), [`stop`](#fn-stop), [`$`](#fn-$) and [`place`](#fn-place).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="show" hash="9ffa9b6ce5">
+<Function file="careers-industry/assets/js/tour.js" name="show" hash="ca46a9d6b8">
 <Summary>Shows one stop on this page: opens its account tab first if needed, waits for its target, outlines it, fills and places the panel, and moves focus to the heading.</Summary>
 
 **When it runs.** From [`go`](#fn-go) for a stop on this page, from [`pickUp`](#fn-pickUp) when a page opens on the stop, and from the `hashchange` listener once the account page has drawn the tab the tour asked for.
@@ -602,7 +676,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="show">
   <Step lines="1-2">The function's name. The stop, and `my`, this call's number: `token` goes up by one.</Step>
-  <Step lines="3">Resume tour goes, since the tour is running again.</Step>
+  <Step lines="3">Resume tour goes, since the tour is running again, and the space kept for it is given back ([`pad`](#fn-pad)).</Step>
   <Step lines="4-8">A stop on an account tab that isn't open: it notes the tab as its own (`ownHash`) and changes the address. The account page draws the tab on its own `hashchange`, and the tour's listener calls this function again after it. The comment says so.</Step>
   <Step lines="9-10">Takes the last stop's outline off, and notes this stop as shown.</Step>
   <Step lines="11">Waits for both the stylesheet ([`css`](#fn-css)) and the target ([`waitFor`](#fn-waitFor)).</Step>
@@ -617,10 +691,10 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 
 **If you changed this.** Every stop goes through here, so the tests' check of each stop (the count, the heading, focus on it, one outline, in view, not covered) tests this function. The test "a stop whose target is missing still shows its words" takes the resume guide's marker away and checks for `is-fallback`, a sheet and no outline.
 
-**Related.** Uses [`stop`](#fn-stop), [`tab`](#fn-tab), [`unhighlight`](#fn-unhighlight), [`css`](#fn-css), [`waitFor`](#fn-waitFor), [`drawPanel`](#fn-drawPanel), [`fill`](#fn-fill), [`place`](#fn-place), [`reveal`](#fn-reveal) and [`replace`](#fn-replace).
+**Related.** Uses [`stop`](#fn-stop), [`pad`](#fn-pad), [`tab`](#fn-tab), [`unhighlight`](#fn-unhighlight), [`css`](#fn-css), [`waitFor`](#fn-waitFor), [`drawPanel`](#fn-drawPanel), [`fill`](#fn-fill), [`place`](#fn-place), [`reveal`](#fn-reveal) and [`replace`](#fn-replace).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="go" hash="1a7b1fc923">
+<Function file="careers-industry/assets/js/tour.js" name="go" hash="9203e44527">
 <Summary>Goes to another stop: shows it when it is on this page, or saves it and opens its page.</Summary>
 
 **When it runs.** From Back and Next in the panel, from Resume tour, and from [`start`](#fn-start).
@@ -631,33 +705,33 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
   <Step lines="1-2">The function's name, and the stop.</Step>
   <Step lines="3">Saves the new place, not paused ([`save`](#fn-save)), before anything else, so the next page finds it.</Step>
   <Step lines="4">On this page (an account tab counts): shown here.</Step>
-  <Step lines="5-7">Otherwise the panel is marked as moving ([`moving`](#fn-moving)) and the stop's page opens ([`pageOf`](#fn-pageOf)). The end of the function.</Step>
+  <Step lines="5-7">Otherwise the panel is marked as moving ([`moving`](#fn-moving)) and the stop's page ([`pageOf`](#fn-pageOf)) opens through [`leave`](#fn-leave), once the steps waiting to be sent have gone. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The tour's own move to another page must never count as leaving it, which is why the place is saved, not paused, first. The walk in `62-site-tour.spec.js` goes through all seven stops with Next and back one with Back.
+**If you changed this.** The tour's own move to another page must never count as leaving it, which is why the place is saved, not paused, first. The walk in `62-site-tour.spec.js` goes through all seven stops with Next and back one with Back, on a desktop window and on a phone.
 
-**Related.** Uses [`stop`](#fn-stop), [`save`](#fn-save), [`here`](#fn-here), [`show`](#fn-show), [`moving`](#fn-moving) and [`pageOf`](#fn-pageOf).
+**Related.** Uses [`stop`](#fn-stop), [`save`](#fn-save), [`here`](#fn-here), [`show`](#fn-show), [`moving`](#fn-moving), [`leave`](#fn-leave) and [`pageOf`](#fn-pageOf).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="moving" hash="9684100cfb">
-<Summary>Marks the panel as waiting for the next page, and turns its buttons off.</Summary>
+<Function file="careers-industry/assets/js/tour.js" name="moving" hash="4d5c7324bf">
+<Summary>Marks the panel as waiting for the next page, and turns its buttons off without taking focus off the one pressed.</Summary>
 
 **When it runs.** From [`go`](#fn-go) and [`finish`](#fn-finish), right before another page opens.
 
 **What goes in / what comes out.** Nothing goes in or comes out.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="moving">
-  <Step lines="1-2">The function's name. Nothing to do without a panel.</Step>
+  <Step lines="1-2">The function's name. Its comment says focus stays on the button they used. Nothing to do without a panel.</Step>
   <Step lines="3">Adds `is-moving`, which `tour.css` shows with a waiting cursor and faded buttons.</Step>
-  <Step lines="4-5">Turns every button in the panel off. The end of the function.</Step>
+  <Step lines="4-5">Marks every button in the panel `aria-disabled="true"`, so [`button`](#fn-button)'s listener ignores a second press. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** While `is-moving` is on, Escape and [`exit`](#fn-exit) do nothing, so a second press can't record an exit for a tour that is already on its way to the next stop.
+**If you changed this.** While `is-moving` is on, Escape and [`exit`](#fn-exit) do nothing ([`busy`](#fn-busy)), so a second press can't record an exit for a tour that is already on its way to the next stop. The `disabled` attribute would turn the buttons off too, but it takes focus off the one pressed and puts it on the page, and a screen reader says nothing; [`leave`](#fn-leave) can keep the page up for a second or more, so that would be noticed. "Focus stays on Next while the next stop's page opens" in `62-site-tour.spec.js` checks focus, the attribute and that a second press does nothing.
 
-**Related.** Called by [`go`](#fn-go) and [`finish`](#fn-finish).
+**Related.** Called by [`go`](#fn-go) and [`finish`](#fn-finish). Read by [`button`](#fn-button) and [`busy`](#fn-busy).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="start" hash="98b69e14f4">
+<Function file="careers-industry/assets/js/tour.js" name="start" hash="5849be5ebb">
 <Summary>Starts the tour from stop 1, from the offer card, Overview's Take the tour or the account menu, and tells the server.</Summary>
 
 **When it runs.** From the click listener for Start the tour (`offer`) and Take the tour (`overview`), and from [`boot`](#fn-boot) for `?tour=menu` (`menu`).
@@ -666,17 +740,17 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="start">
   <Step lines="1-3">The function's name. The offer is over, so the card goes ([`dropCard`](#fn-dropCard)).</Step>
-  <Step lines="4-5">A new place: this role, these stops, stop 0, where it started, not paused. It replaces any tour under way.</Step>
-  <Step lines="6-7">Sends `started` with `from` and the number of stops. When stop 1 is on another page, it is sent with `keepalive`, since the page is about to be left.</Step>
-  <Step lines="8-10">Clears any panel on screen and goes to stop 1 ([`go`](#fn-go)). The end of the function.</Step>
+  <Step lines="4-5">A new place: this account's id, this role, these stops, stop 0, not paused. It replaces any tour under way.</Step>
+  <Step lines="6">Sends `started` with `from` and the number of stops. `from` goes only to the server; the place doesn't keep it.</Step>
+  <Step lines="7-9">Clears any panel on screen and goes to stop 1 ([`go`](#fn-go)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every way in begins at stop 1. `62-site-tour.spec.js` checks each `from` reaches PostHog as `site_tour_started` with `stops: 7`, that the card goes, and that after a start the card never comes back.
+**If you changed this.** Every way in begins at stop 1. `62-site-tour.spec.js` checks each `from` reaches PostHog as `site_tour_started` with `stops: 7`, that the card goes, that after a start the card never comes back, and that Next pressed straight after Start the tour still lets `started` reach the server.
 
-**Related.** Uses [`dropCard`](#fn-dropCard), [`save`](#fn-save), [`here`](#fn-here), [`stop`](#fn-stop), [`send`](#fn-send), [`removePanel`](#fn-removePanel) and [`go`](#fn-go).
+**Related.** Uses [`dropCard`](#fn-dropCard), [`save`](#fn-save), [`send`](#fn-send), [`removePanel`](#fn-removePanel) and [`go`](#fn-go).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="exit" hash="f9e7912073">
+<Function file="careers-industry/assets/js/tour.js" name="exit" hash="d2c9a2d436">
 <Summary>Ends the tour where the student is: tells the server which stop they left on, clears the panel, and puts focus where they can start again.</Summary>
 
 **When it runs.** From Exit tour, and Escape inside the panel ([`drawPanel`](#fn-drawPanel)).
@@ -684,7 +758,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **What goes in / what comes out.** Nothing goes in or comes out.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="exit">
-  <Step lines="1-2">The function's name. Nothing happens when no stop is shown or the next page is opening.</Step>
+  <Step lines="1-2">The function's name. Nothing happens when no stop is shown or the next page is opening ([`busy`](#fn-busy)).</Step>
   <Step lines="3">Sends `exited` with the stop shown, counted from 1, and the number of stops.</Step>
   <Step lines="4-5">Forgets the place ([`clear`](#fn-clear)) and removes the panel.</Step>
   <Step lines="6-8">Focus goes to Overview's Take the tour when it is on the page, else to `#view`, the page's main area. The end of the function.</Step>
@@ -692,10 +766,10 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 
 **If you changed this.** An exit changes nothing in the account's record, only PostHog's count: the start already ended the offer. `62-site-tour.spec.js` checks Exit tour on stop 2 sends `stop: 2, stops: 7` and leaves focus on `#view` on Jobs, and that Escape on Overview leaves it on Take the tour.
 
-**Related.** Uses [`send`](#fn-send), [`clear`](#fn-clear) and [`removePanel`](#fn-removePanel).
+**Related.** Uses [`busy`](#fn-busy), [`send`](#fn-send), [`clear`](#fn-clear) and [`removePanel`](#fn-removePanel).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="finish" hash="16f613e1b5">
+<Function file="careers-industry/assets/js/tour.js" name="finish" hash="ceb64efed9">
 <Summary>Ends the tour after the last stop: tells the server, and goes back to Overview, where [`landed`](#fn-landed) brings Next steps into view.</Summary>
 
 **When it runs.** From Finish, the last stop's Next.
@@ -703,16 +777,16 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **What goes in / what comes out.** Nothing goes in or comes out.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="finish">
-  <Step lines="1-2">The function's name. Sends `finished` with the number of stops, with `keepalive`, since the page is often left straight after.</Step>
+  <Step lines="1-2">The function's name. Sends `finished` with the number of stops ([`send`](#fn-send) sends every step with `keepalive`).</Step>
   <Step lines="3-4">Forgets the place and sets `ci-tour-done` in session storage, for Overview to read once.</Step>
   <Step lines="5">The panel is marked as moving.</Step>
   <Step lines="6">On the account page: the panel goes and the tour notes Overview as its own tab change. When Overview is open already it calls [`landed`](#fn-landed) at once; otherwise it opens Overview and the `hashchange` listener calls it.</Step>
-  <Step lines="7-8">On any other page: it opens the account page's Overview. The end of the function.</Step>
+  <Step lines="7-8">On any other page: it opens the account page's Overview through [`leave`](#fn-leave), so `finished` is sent before the page goes. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The last stop, Pathways, is on its own page, so Finish usually loads the account page. `62-site-tour.spec.js` checks Finish lands on `#overview` with Next steps in view, focus on Take the tour, no panel, no outline and no `ci-tour` left.
 
-**Related.** Uses [`send`](#fn-send), [`clear`](#fn-clear), [`moving`](#fn-moving), [`view`](#fn-view), [`removePanel`](#fn-removePanel), [`tab`](#fn-tab) and [`landed`](#fn-landed).
+**Related.** Uses [`send`](#fn-send), [`clear`](#fn-clear), [`moving`](#fn-moving), [`view`](#fn-view), [`removePanel`](#fn-removePanel), [`tab`](#fn-tab), [`landed`](#fn-landed) and [`leave`](#fn-leave).
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="landed" hash="c8f96e27ba">
@@ -751,7 +825,7 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **Related.** Uses [`save`](#fn-save), [`removePanel`](#fn-removePanel) and [`drawResume`](#fn-drawResume).
 </Function>
 
-<Function file="careers-industry/assets/js/tour.js" name="drawResume" hash="574f7ef9e2">
+<Function file="careers-industry/assets/js/tour.js" name="drawResume" hash="0d79f71ae9">
 <Summary>Draws the Resume tour button in the bottom corner of the screen, which goes back to the stop they left.</Summary>
 
 **When it runs.** From [`pause`](#fn-pause) and [`pickUp`](#fn-pickUp).
@@ -759,15 +833,15 @@ The end-to-end tests in [`62-site-tour.spec.js`](/codebase/checking-and-shipping
 **What goes in / what comes out.** Nothing goes in or comes out.
 
 <Walkthrough file="careers-industry/assets/js/tour.js" name="drawResume">
-  <Step lines="1-2">The function's name. The stylesheet is added if it isn't yet.</Step>
-  <Step lines="3">Only one button.</Step>
-  <Step lines="4-7">The button, `.ci-tour-resume`. Pressed, it turns itself off and goes to the saved stop ([`go`](#fn-go)), which may open another page.</Step>
-  <Step lines="8-9">It is added at the end of the page. The end of the function.</Step>
+  <Step lines="1-2">The function's name. Only one button.</Step>
+  <Step lines="3-6">The button, `.ci-tour-resume`. Pressed, it marks itself `aria-disabled="true"`, which keeps focus on it while the stop's page opens, and goes to the saved stop ([`go`](#fn-go)), which may open another page.</Step>
+  <Step lines="7">It is added at the end of the page.</Step>
+  <Step lines="8-9">The stylesheet is added if it isn't yet ([`css`](#fn-css)). Once it has loaded, the button is in its place at the bottom of the window, and its height is kept clear there ([`pad`](#fn-pad)), as the comment says. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A paused tour stays paused for the rest of the browser tab's session, page after page, until Resume tour is pressed. `62-site-tour.spec.js` checks it is still there after a reload and that it goes back to Jobs on stop 2.
+**If you changed this.** A paused tour stays paused for the rest of the browser tab's session, page after page, until Resume tour is pressed. `62-site-tour.spec.js` checks it is still there after a reload, that the page keeps its height clear while it shows, and that it goes back to Jobs on stop 2.
 
-**Related.** Uses [`css`](#fn-css), [`button`](#fn-button) and [`go`](#fn-go).
+**Related.** Uses [`button`](#fn-button), [`go`](#fn-go), [`css`](#fn-css) and [`pad`](#fn-pad).
 </Function>
 
 <Function file="careers-industry/assets/js/tour.js" name="dropCard" hash="20df19ccc4">

@@ -6,7 +6,7 @@ The Site tour shows a new student around the site. A small panel sits beside one
 
 Page: `/codebase/careers-industry/assets/js/tour/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
 
-Documented: 43. With facts: 43.
+Documented: 47. With facts: 47.
 
 ## `$`
 
@@ -70,7 +70,7 @@ Sends one request to the site's REST API and hands back the answer, or fails wit
 - Id: `careers-industry/assets/js/tour.js#send`
 - Page: `/codebase/careers-industry/assets/js/tour/#fn-send` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
 
-Sends one step of the tour to the server, after the step before it has been answered, and never lets a failure stop the tour.
+Sends one step of the tour to the server, after the step before it has been answered, with `keepalive`, and never lets a failure stop the tour.
 
 - Calls:
   - `careers-industry/assets/js/tour.js#api`
@@ -81,9 +81,40 @@ Sends one step of the tour to the server, after the step before it has been answ
   - `careers-industry/assets/js/tour.js#offerCard`
   - `careers-industry/assets/js/tour.js#start`
 - Sends:
-  - http `POST /ci/v1/me/site-tour`: one step as JSON, after the step before it settles
+  - http `POST /ci/v1/me/site-tour`: one step as JSON, with `keepalive`, after the step before it settles
 - Assumes:
   - A failed step is swallowed: the tour runs on without the record.
+
+## `leave`
+
+- Id: `careers-industry/assets/js/tour.js#leave`
+- Page: `/codebase/careers-industry/assets/js/tour/#fn-leave` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
+
+Opens another page once the steps waiting to be sent have gone, or after 1500 milliseconds at most.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: Start the tour then Next at once still records the start
+- Calls:
+  - `careers-industry/assets/js/tour.js#leave.now`
+- Called by:
+  - `careers-industry/assets/js/tour.js#finish`
+  - `careers-industry/assets/js/tour.js#go`
+- Assumes:
+  - Steps not yet sent after 1500 ms (`SENT`) are lost with the page.
+
+## `leave.now`
+
+- Id: `careers-industry/assets/js/tour.js#leave.now`
+- Page: `/codebase/careers-industry/assets/js/tour/#fn-leave-now` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
+
+Opens the page `leave` was given, the first time it is called, and never again.
+
+- Runs when:
+  - timer `setTimeout`: `SENT`, 1500 ms
+- Called by:
+  - `careers-industry/assets/js/tour.js#leave`
+- Sends:
+  - redirect `the url given`: `location.assign`, once
 
 ## `view`
 
@@ -126,7 +157,6 @@ The stop at a place in this person's tour, from the stop table.
   - `careers-industry/assets/js/tour.js#pickUp`
   - `careers-industry/assets/js/tour.js#replace`
   - `careers-industry/assets/js/tour.js#show`
-  - `careers-industry/assets/js/tour.js#start`
 - Reads:
   - global `TABLE / IDS`: this role's stop table and the server's stop ids
 
@@ -142,7 +172,6 @@ Whether a stop is on the page the browser is on. An account tab counts as the sa
 - Called by:
   - `careers-industry/assets/js/tour.js#go`
   - `careers-industry/assets/js/tour.js#pickUp`
-  - `careers-industry/assets/js/tour.js#start`
 
 ## `pageOf`
 
@@ -172,8 +201,9 @@ Reads where this browser tab is in the tour, and throws away a saved place that 
 - Reads:
   - storage `ci-tour`: sessionStorage
   - global `MEM`: the copy in memory, used when storage is refused
+  - global `CI.me.id`: `ME`, compared with the place's `id`
 - Assumes:
-  - A place counts only for this role, with exactly `IDS` in order and a whole `i` inside it.
+  - A place counts only for the signed-in account (`id`), this role, with exactly `IDS` in order and a whole `i` inside it.
 
 Known quirks:
 
@@ -255,6 +285,19 @@ Makes an element with the attributes and text given.
   - `careers-industry/assets/js/tour.js#drawPanel`
 - Facts: checked, nothing to record.
 
+## `busy`
+
+- Id: `careers-industry/assets/js/tour.js#busy`
+- Page: `/codebase/careers-industry/assets/js/tour/#fn-busy` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
+
+Whether the panel is waiting for the next stop's page to open.
+
+- Called by:
+  - `careers-industry/assets/js/tour.js#drawPanel`
+  - `careers-industry/assets/js/tour.js#exit`
+- Reads:
+  - dom `#ci-tour`: whether it has `is-moving`
+
 ## `drawPanel`
 
 - Id: `careers-industry/assets/js/tour.js#drawPanel`
@@ -267,6 +310,7 @@ Builds the panel the first time a stop is shown: a labelled dialog with the arro
   - test `tests/e2e/specs/07-accessibility.spec.js`: the Site tour test: no `aria-modal`, the dialog's name
 - Calls:
   - `careers-industry/assets/js/tour.js#el`
+  - `careers-industry/assets/js/tour.js#busy`
   - `careers-industry/assets/js/tour.js#exit`
 - Called by:
   - `careers-industry/assets/js/tour.js#show`
@@ -278,13 +322,15 @@ Builds the panel the first time a stop is shown: a labelled dialog with the arro
 - Id: `careers-industry/assets/js/tour.js#button`
 - Page: `/codebase/careers-industry/assets/js/tour/#fn-button` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
 
-Makes a button with a class, words and what to do when it is pressed.
+Makes a button with a class, words and what to do when it is pressed, which does nothing once it is marked `aria-disabled="true"`.
 
 - Calls:
   - `careers-industry/assets/js/tour.js#el`
 - Called by:
   - `careers-industry/assets/js/tour.js#drawResume`
   - `careers-industry/assets/js/tour.js#fill`
+- Reads:
+  - dom `aria-disabled`: on the button: a click does nothing while it is `true`
 
 ## `fill`
 
@@ -338,6 +384,7 @@ Takes the panel and the outline off the page and stops watching it.
 
 - Calls:
   - `careers-industry/assets/js/tour.js#unhighlight`
+  - `careers-industry/assets/js/tour.js#pad`
 - Called by:
   - `careers-industry/assets/js/tour.js#exit`
   - `careers-industry/assets/js/tour.js#finish`
@@ -345,6 +392,26 @@ Takes the panel and the outline off the page and stops watching it.
   - `careers-industry/assets/js/tour.js#start`
 - Writes:
   - dom `#ci-tour`: removed
+
+## `pad`
+
+- Id: `careers-industry/assets/js/tour.js#pad`
+- Page: `/codebase/careers-industry/assets/js/tour/#fn-pad` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
+
+Keeps the bottom of the window clear of the sheet or Resume tour, so the browser scrolls a control a keyboard user moves to above them.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the keyboard-and-sheet test and the pause test
+- Called by:
+  - `careers-industry/assets/js/tour.js#drawResume`
+  - `careers-industry/assets/js/tour.js#place`
+  - `careers-industry/assets/js/tour.js#removePanel`
+  - `careers-industry/assets/js/tour.js#replace`
+  - `careers-industry/assets/js/tour.js#show`
+- Reads:
+  - dom `#ci-tour and .ci-tour-resume`: the sheet's height, or how far Resume tour reaches up the window
+- Writes:
+  - dom `document.documentElement.style.scrollPaddingBottom`: that height plus `GAP`, or removed
 
 ## `waitFor`
 
@@ -393,6 +460,7 @@ Puts the panel beside its target, to the right, the left or above it, with the a
 - Calls:
   - `careers-industry/assets/js/tour.js#inset`
   - `careers-industry/assets/js/tour.js#$`
+  - `careers-industry/assets/js/tour.js#pad`
 - Called by:
   - `careers-industry/assets/js/tour.js#replace`
   - `careers-industry/assets/js/tour.js#show`
@@ -425,6 +493,7 @@ Places the panel again after the page redraws or the window changes size, at mos
   - js-event `resize`: the listener in this file
   - js-event `MutationObserver on body`: started by `show`, for changes outside the panel
 - Calls:
+  - `careers-industry/assets/js/tour.js#pad`
   - `careers-industry/assets/js/tour.js#stop`
   - `careers-industry/assets/js/tour.js#$`
   - `careers-industry/assets/js/tour.js#place`
@@ -443,6 +512,7 @@ Shows one stop on this page: opens its account tab first if needed, waits for it
   - test `tests/e2e/specs/62-site-tour.spec.js`: every stop of the walk
 - Calls:
   - `careers-industry/assets/js/tour.js#stop`
+  - `careers-industry/assets/js/tour.js#pad`
   - `careers-industry/assets/js/tour.js#tab`
   - `careers-industry/assets/js/tour.js#unhighlight`
   - `careers-industry/assets/js/tour.js#css`
@@ -472,26 +542,25 @@ Goes to another stop: shows it when it is on this page, or saves it and opens it
   - `careers-industry/assets/js/tour.js#here`
   - `careers-industry/assets/js/tour.js#show`
   - `careers-industry/assets/js/tour.js#moving`
+  - `careers-industry/assets/js/tour.js#leave`
   - `careers-industry/assets/js/tour.js#pageOf`
 - Called by:
   - `careers-industry/assets/js/tour.js#drawResume`
   - `careers-industry/assets/js/tour.js#fill`
   - `careers-industry/assets/js/tour.js#start`
-- Sends:
-  - redirect `the stop's page`: `location.assign`, when it is on another page
 
 ## `moving`
 
 - Id: `careers-industry/assets/js/tour.js#moving`
 - Page: `/codebase/careers-industry/assets/js/tour/#fn-moving` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
 
-Marks the panel as waiting for the next page, and turns its buttons off.
+Marks the panel as waiting for the next page, and turns its buttons off without taking focus off the one pressed.
 
 - Called by:
   - `careers-industry/assets/js/tour.js#finish`
   - `careers-industry/assets/js/tour.js#go`
 - Writes:
-  - dom `is-moving`: and the panel's buttons `disabled`
+  - dom `is-moving`: and `aria-disabled="true"` on the panel's buttons, which keep focus
 
 ## `start`
 
@@ -506,8 +575,6 @@ Starts the tour from stop 1, from the offer card, Overview's Take the tour or th
 - Calls:
   - `careers-industry/assets/js/tour.js#dropCard`
   - `careers-industry/assets/js/tour.js#save`
-  - `careers-industry/assets/js/tour.js#here`
-  - `careers-industry/assets/js/tour.js#stop`
   - `careers-industry/assets/js/tour.js#send`
   - `careers-industry/assets/js/tour.js#removePanel`
   - `careers-industry/assets/js/tour.js#go`
@@ -515,6 +582,7 @@ Starts the tour from stop 1, from the offer card, Overview's Take the tour or th
   - `careers-industry/assets/js/tour.js#boot`
 - Writes:
   - global `CI.tour.offer`: set to false
+  - storage `ci-tour`: sessionStorage, through `save`: `{ id, role, stops, i: 0, paused: false }`
 
 ## `exit`
 
@@ -527,6 +595,7 @@ Ends the tour where the student is: tells the server which stop they left on, cl
   - js-event `click on Exit tour / Escape in #ci-tour`
   - test `tests/e2e/specs/62-site-tour.spec.js`: Escape, and Exit tour on stop 2
 - Calls:
+  - `careers-industry/assets/js/tour.js#busy`
   - `careers-industry/assets/js/tour.js#send`
   - `careers-industry/assets/js/tour.js#clear`
   - `careers-industry/assets/js/tour.js#removePanel`
@@ -553,12 +622,11 @@ Ends the tour after the last stop: tells the server, and goes back to Overview, 
   - `careers-industry/assets/js/tour.js#removePanel`
   - `careers-industry/assets/js/tour.js#tab`
   - `careers-industry/assets/js/tour.js#landed`
+  - `careers-industry/assets/js/tour.js#leave`
 - Called by:
   - `careers-industry/assets/js/tour.js#fill`
 - Writes:
   - storage `ci-tour-done`: sessionStorage, read once by `landed`
-- Sends:
-  - redirect `the account page's #overview`: from any other page
 
 ## `landed`
 
@@ -602,14 +670,15 @@ Pauses the tour when the student opens another account tab by a link of their ow
 Draws the Resume tour button in the bottom corner of the screen, which goes back to the stop they left.
 
 - Calls:
-  - `careers-industry/assets/js/tour.js#css`
   - `careers-industry/assets/js/tour.js#button`
   - `careers-industry/assets/js/tour.js#go`
+  - `careers-industry/assets/js/tour.js#css`
+  - `careers-industry/assets/js/tour.js#pad`
 - Called by:
   - `careers-industry/assets/js/tour.js#pause`
   - `careers-industry/assets/js/tour.js#pickUp`
 - Writes:
-  - dom `.ci-tour-resume`: Resume tour, at the end of `body`
+  - dom `.ci-tour-resume`: Resume tour, at the end of `body`; `aria-disabled="true"` once pressed
 
 ## `dropCard`
 

@@ -20,14 +20,37 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/62-site-tour.spec.js",
-    "note": "the missing-target, phone and wording tests"
+    "note": "the missing-target, phone, keyboard-and-sheet and wording tests"
    }
   ],
   "writes": [
    {
     "kind": "storage",
     "name": "ci-tour",
-    "note": "sessionStorage: `{ role: 'student', stops, i, from: 'menu', paused: false }`"
+    "note": "sessionStorage: `{ id: CI.me.id, role: 'student', stops, i, paused: false }`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.id",
+    "note": "the signed-in account's id, in the page"
+   }
+  ]
+ },
+ "aboveSheet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the phone walk and the keyboard-and-sheet test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour and the target",
+    "note": "the panel's `is-fallback` and top, and the target's top"
    }
   ]
  },
@@ -194,6 +217,21 @@
   ],
   "calls": [
    "postStep"
+  ]
+ },
+ "padding": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the pause test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.documentElement.style.scrollPaddingBottom"
+   }
   ]
  }
 }

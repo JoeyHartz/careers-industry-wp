@@ -5492,7 +5492,7 @@
  {
   "id": "site-tour-no-storage-ends-on-next-page",
   "unit": "careers-industry/assets/js/tour.js#load",
-  "hash": "06abf90519",
+  "hash": "4c96ea4bc6",
   "kind": "question",
   "status": "intended",
   "summary": "When the browser refuses session storage, a tour that moves to another page shows nothing there: no panel and no Resume tour. The phase 1 plan's data shapes say it \"pauses on the next\" page.",

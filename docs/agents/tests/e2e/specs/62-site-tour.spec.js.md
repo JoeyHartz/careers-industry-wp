@@ -6,7 +6,7 @@ The Site tour shows a new student around the site, one stop at a time, in a pane
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
 
-Documented: 15. With facts: 15.
+Documented: 17. With facts: 17.
 
 ## `signInAs`
 
@@ -29,10 +29,25 @@ Signs a throwaway account in through WordPress's sign-in form.
 Puts this browser tab's tour at a stop, the way `tour.js` keeps it, then opens a page.
 
 - Runs when:
-  - test `tests/e2e/specs/62-site-tour.spec.js`: the missing-target, phone and wording tests
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the missing-target, phone, keyboard-and-sheet and wording tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `CI.me.id`: the signed-in account's id, in the page
 - Writes:
-  - storage `ci-tour`: sessionStorage: `{ role: 'student', stops, i, from: 'menu', paused: false }`
+  - storage `ci-tour`: sessionStorage: `{ id: CI.me.id, role: 'student', stops, i, paused: false }`
+
+## `aboveSheet`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#aboveSheet`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-aboveSheet` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+Whether a stop's target has its top in the window and above the sheet, or the stop is the fallback, which has no target.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the phone walk and the keyboard-and-sheet test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#ci-tour and the target`: the panel's `is-fallback` and top, and the target's top
 
 ## `overlaps`
 
@@ -181,6 +196,19 @@ Waits for the job board's roles to arrive.
 - Runs when:
   - test `tests/e2e/specs/62-site-tour.spec.js`: the focus test
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `padding`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#padding`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-padding` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+How much of the bottom of the window the page keeps clear: the root's `scroll-padding-bottom`, in pixels.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the pause test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `document.documentElement.style.scrollPaddingBottom`
 
 ## `noTour`
 

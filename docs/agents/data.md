@@ -132,15 +132,20 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `#ci-tour`
 
+- Read by: `careers-industry/assets/js/tour.js#busy`
 - Written by: `careers-industry/assets/js/tour.js#drawPanel`, `careers-industry/assets/js/tour.js#place`, `careers-industry/assets/js/tour.js#removePanel`
 
 ### `#ci-tour .ci-tour-acts`
 
 - Read by: `tests/e2e/specs/07-accessibility.spec.js#dur`
 
+### `#ci-tour and .ci-tour-resume`
+
+- Read by: `careers-industry/assets/js/tour.js#pad`
+
 ### `#ci-tour and the target`
 
-- Read by: `tests/e2e/specs/62-site-tour.spec.js#overlaps`
+- Read by: `tests/e2e/specs/62-site-tour.spec.js#aboveSheet`, `tests/e2e/specs/62-site-tour.spec.js#overlaps`
 
 ### `#ci-tour-n, #ci-tour-h, #ci-tour-t, .ci-tour-acts`
 
@@ -1151,6 +1156,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.rewriteLinks`
 
+### `aria-disabled`
+
+- Read by: `careers-industry/assets/js/tour.js#button`
+
 ### `aria-label of [data-cic-sv-up], [data-cic-sv-down], [data-cic-sv-del]`
 
 - Written by: `careers-industry-core/assets/admin.js#names`
@@ -1199,6 +1208,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `document.activeElement`
 
 - Read by: `careers-industry-core/assets/relationships-bulk.js#settle`, `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`, `careers-industry/assets/js/sections/expo-live.js#focusOf`
+
+### `document.documentElement.style.scrollPaddingBottom`
+
+- Read by: `tests/e2e/specs/62-site-tour.spec.js#padding`
+- Written by: `careers-industry/assets/js/tour.js#pad`
 
 ### `document.getAnimations()`
 
@@ -2687,6 +2701,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `CI.me.careerInterests`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+### `CI.me.id`
+
+- Read by: `careers-industry/assets/js/tour.js#load`, `tests/e2e/specs/62-site-tour.spec.js#atStop`
 
 ### `CI.me.kind`
 
@@ -8339,7 +8357,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `ci-tour`
 
 - Read by: `careers-industry/assets/js/tour.js#load`
-- Written by: `careers-industry/assets/js/tour.js#clear`, `careers-industry/assets/js/tour.js#save`, `tests/e2e/specs/62-site-tour.spec.js#atStop`
+- Written by: `careers-industry/assets/js/tour.js#clear`, `careers-industry/assets/js/tour.js#save`, `careers-industry/assets/js/tour.js#start`, `tests/e2e/specs/62-site-tour.spec.js#atStop`
 
 ### `ci-tour-done`
 

@@ -40,11 +40,42 @@
    {
     "kind": "http",
     "name": "POST /ci/v1/me/site-tour",
-    "note": "one step as JSON, after the step before it settles"
+    "note": "one step as JSON, with `keepalive`, after the step before it settles"
    }
   ],
   "assumes": [
    "A failed step is swallowed: the tour runs on without the record."
+  ]
+ },
+ "leave": {
+  "calls": [
+   "leave.now"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "Start the tour then Next at once still records the start"
+   }
+  ],
+  "assumes": [
+   "Steps not yet sent after 1500 ms (`SENT`) are lost with the page."
+  ]
+ },
+ "leave.now": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout",
+    "note": "`SENT`, 1500 ms"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the url given",
+    "note": "`location.assign`, once"
+   }
   ]
  },
  "view": {
@@ -108,10 +139,15 @@
     "kind": "global",
     "name": "MEM",
     "note": "the copy in memory, used when storage is refused"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.id",
+    "note": "`ME`, compared with the place's `id`"
    }
   ],
   "assumes": [
-   "A place counts only for this role, with exactly `IDS` in order and a whole `i` inside it."
+   "A place counts only for the signed-in account (`id`), this role, with exactly `IDS` in order and a whole `i` inside it."
   ]
  },
  "save": {
@@ -167,9 +203,19 @@
   ]
  },
  "el": {},
+ "busy": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour",
+    "note": "whether it has `is-moving`"
+   }
+  ]
+ },
  "drawPanel": {
   "calls": [
    "el",
+   "busy",
    "exit"
   ],
   "writes": [
@@ -195,6 +241,13 @@
  "button": {
   "calls": [
    "el"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "aria-disabled",
+    "note": "on the button: a click does nothing while it is `true`"
+   }
   ]
  },
  "fill": {
@@ -233,13 +286,37 @@
  },
  "removePanel": {
   "calls": [
-   "unhighlight"
+   "unhighlight",
+   "pad"
   ],
   "writes": [
    {
     "kind": "dom",
     "name": "#ci-tour",
     "note": "removed"
+   }
+  ]
+ },
+ "pad": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "the keyboard-and-sheet test and the pause test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ci-tour and .ci-tour-resume",
+    "note": "the sheet's height, or how far Resume tour reaches up the window"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "document.documentElement.style.scrollPaddingBottom",
+    "note": "that height plus `GAP`, or removed"
    }
   ]
  },
@@ -268,7 +345,8 @@
  "place": {
   "calls": [
    "inset",
-   "$"
+   "$",
+   "pad"
   ],
   "writes": [
    {
@@ -301,6 +379,7 @@
    }
   ],
   "calls": [
+   "pad",
    "stop",
    "$",
    "place"
@@ -321,6 +400,7 @@
   ],
   "calls": [
    "stop",
+   "pad",
    "tab",
    "unhighlight",
    "css",
@@ -351,14 +431,8 @@
    "here",
    "show",
    "moving",
+   "leave",
    "pageOf"
-  ],
-  "sends": [
-   {
-    "kind": "redirect",
-    "name": "the stop's page",
-    "note": "`location.assign`, when it is on another page"
-   }
   ]
  },
  "moving": {
@@ -366,7 +440,7 @@
    {
     "kind": "dom",
     "name": "is-moving",
-    "note": "and the panel's buttons `disabled`"
+    "note": "and `aria-disabled=\"true\"` on the panel's buttons, which keep focus"
    }
   ]
  },
@@ -386,8 +460,6 @@
   "calls": [
    "dropCard",
    "save",
-   "here",
-   "stop",
    "send",
    "removePanel",
    "go"
@@ -397,6 +469,11 @@
     "kind": "global",
     "name": "CI.tour.offer",
     "note": "set to false"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-tour",
+    "note": "sessionStorage, through `save`: `{ id, role, stops, i: 0, paused: false }`"
    }
   ]
  },
@@ -413,6 +490,7 @@
    }
   ],
   "calls": [
+   "busy",
    "send",
    "clear",
    "removePanel"
@@ -439,20 +517,14 @@
    "view",
    "removePanel",
    "tab",
-   "landed"
+   "landed",
+   "leave"
   ],
   "writes": [
    {
     "kind": "storage",
     "name": "ci-tour-done",
     "note": "sessionStorage, read once by `landed`"
-   }
-  ],
-  "sends": [
-   {
-    "kind": "redirect",
-    "name": "the account page's #overview",
-    "note": "from any other page"
    }
   ]
  },
@@ -498,15 +570,16 @@
  },
  "drawResume": {
   "calls": [
-   "css",
    "button",
-   "go"
+   "go",
+   "css",
+   "pad"
   ],
   "writes": [
    {
     "kind": "dom",
     "name": ".ci-tour-resume",
-    "note": "Resume tour, at the end of `body`"
+    "note": "Resume tour, at the end of `body`; `aria-disabled=\"true\"` once pressed"
    }
   ]
  },

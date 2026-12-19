@@ -15020,6 +15020,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/tour.js#send`
 
+## `careers-industry/assets/js/tour.js#busy`
+
+- `careers-industry/assets/js/tour.js#drawPanel`
+- `careers-industry/assets/js/tour.js#exit`
+
 ## `careers-industry/assets/js/tour.js#button`
 
 - `careers-industry/assets/js/tour.js#drawResume`
@@ -15089,7 +15094,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/tour.js#go`
 - `careers-industry/assets/js/tour.js#pickUp`
-- `careers-industry/assets/js/tour.js#start`
 
 ## `careers-industry/assets/js/tour.js#inset`
 
@@ -15100,6 +15104,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/tour.js#boot`
 - `careers-industry/assets/js/tour.js#finish`
 
+## `careers-industry/assets/js/tour.js#leave`
+
+- `careers-industry/assets/js/tour.js#finish`
+- `careers-industry/assets/js/tour.js#go`
+
+## `careers-industry/assets/js/tour.js#leave.now`
+
+- `careers-industry/assets/js/tour.js#leave`
+
 ## `careers-industry/assets/js/tour.js#load`
 
 - `careers-industry/assets/js/tour.js#boot`
@@ -15108,6 +15121,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/assets/js/tour.js#finish`
 - `careers-industry/assets/js/tour.js#go`
+
+## `careers-industry/assets/js/tour.js#pad`
+
+- `careers-industry/assets/js/tour.js#drawResume`
+- `careers-industry/assets/js/tour.js#place`
+- `careers-industry/assets/js/tour.js#removePanel`
+- `careers-industry/assets/js/tour.js#replace`
+- `careers-industry/assets/js/tour.js#show`
 
 ## `careers-industry/assets/js/tour.js#pageOf`
 
@@ -15172,7 +15193,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/tour.js#pickUp`
 - `careers-industry/assets/js/tour.js#replace`
 - `careers-industry/assets/js/tour.js#show`
-- `careers-industry/assets/js/tour.js#start`
 
 ## `careers-industry/assets/js/tour.js#tab`
 
