@@ -263,7 +263,7 @@ Before Organizations, the site had three separate post types: Employers (`ci_emp
 
 ### Career Interests and account states
 
-The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, and the choices on offer.
+The inner function `$ci_state` describes one person: their ID, login and kind of account, the Pathways and Industries stored for them, the names the site shows for those, whether they were asked, what they share, the choices on offer, and `tour`, their Site tour record (`cic_site_tour`), or `null` when the user meta doesn't exist at all, which [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) reads.
 
 | Path | Methods | What it does |
 |---|---|---|

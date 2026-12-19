@@ -1,0 +1,123 @@
+{
+ "cic_site_tour_role_for": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `site tour role:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Hands back `$kind` only when the account isn't an Administrator, nobody is acting as it, its status is `approved` and its kind is in `CIC_SITE_TOUR_ROLES` (`student` in phase 1); else `''`."
+  ]
+ },
+ "cic_site_tour_role": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/site-tour",
+    "note": "the route's closure in this file, for the person signed in, before it reads the body"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its code: acting counts only when `$uid === get_current_user_id()`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/62-site-tour.spec.js",
+    "note": "no tour for Faculty, the Administrator, an Administrator acting as a student or a pending student"
+   }
+  ],
+  "calls": [
+   "cic_site_tour_role_for",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+   "careers-industry-core/inc/accounts/actas.php#cic_acting_admin"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the account",
+    "note": "`get_userdata( $uid )`"
+   }
+  ],
+  "assumes": [
+   "`cic_acting_admin()` reads this browser's sign-in session, so acting is counted only for the person signed in."
+  ]
+ },
+ "cic_site_tour_stops": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `site tour stops:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Only `student` has stops: `account`, `jobs`, `apps`, `events`, `advising`, `resume`, `pathways`, without `apps` unless `$can['track']` is set.",
+   "The ids match the stop table in the theme's `assets/js/tour.js`, which drops any id it doesn't know."
+  ]
+ },
+ "cic_site_tour_offer_due": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/site-tour",
+    "note": "the route's `{ offer }` answer, from the new record"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `site tour offer:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. A record that isn't an array with a string `role`, or is for another role, is due; otherwise due only while `started`, `finished` and `declined` are all 0."
+  ]
+ },
+ "cic_site_tour_apply": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/site-tour",
+    "note": "the route's closure, once per accepted step, at `time()`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `site tour apply:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. An empty record or another role's is replaced by a fresh one offered at `$now`; `offered` is an event only then; `declined`, `started` and `finished` set their time and are events; `exited` changes nothing and is an event; any other action changes nothing and is not.",
+   "The caller has already refused any action outside the five."
+  ]
+ },
+ "cic_site_tour_front": {
+  "calls": [
+   "cic_site_tour_role",
+   "cic_site_tour_stops",
+   "cic_site_tour_offer_due",
+   "careers-industry-core/inc/accounts/perms.php#cic_can"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_site_tour",
+    "note": "the tour's record, for `offer`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "CI.tour",
+    "note": "returned: `role`, `stops` and `offer`, or `null`; the theme's `ci_tour_front` adds `css`"
+   }
+  ],
+  "assumes": [
+   "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour."
+  ]
+ }
+}

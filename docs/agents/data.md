@@ -130,6 +130,26 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/snapshot.php#ci_snapshots_page`
 
+### `#ci-tour`
+
+- Written by: `careers-industry/assets/js/tour.js#drawPanel`, `careers-industry/assets/js/tour.js#place`, `careers-industry/assets/js/tour.js#removePanel`
+
+### `#ci-tour .ci-tour-acts`
+
+- Read by: `tests/e2e/specs/07-accessibility.spec.js#dur`
+
+### `#ci-tour and the target`
+
+- Read by: `tests/e2e/specs/62-site-tour.spec.js#overlaps`
+
+### `#ci-tour-n, #ci-tour-h, #ci-tour-t, .ci-tour-acts`
+
+- Written by: `careers-industry/assets/js/tour.js#fill`
+
+### `#ci-tour-n, #ci-tour-h, .ci-tour-on, #ci-tour`
+
+- Read by: `tests/e2e/specs/07-accessibility.spec.js#stop`, `tests/e2e/specs/62-site-tour.spec.js#onStop`
+
 ### `#cic-ev-date`
 
 - Read by: `tests/e2e/specs/33-site-events.spec.js#newEventEditor`, `tests/e2e/specs/34-event-sign-ups.spec.js#openDetails`, `tests/e2e/specs/35-review-events-on-events.spec.js#detailsBox`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`
@@ -612,7 +632,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `#toast`
 
 - Read by: `careers-industry/assets/js/account.js#toast`
-- Written by: `careers-industry/assets/js/account.js#toast`, `careers-industry/assets/js/site.js#window.CI_SITE.toast`
+- Written by: `careers-industry/assets/js/account.js#toast`, `careers-industry/assets/js/site.js#window.CI_SITE.toast`, `careers-industry/assets/js/tour.js#decline`
 
 ### `#toplevel_page_cic-orgs .wp-submenu a`
 
@@ -634,7 +654,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `#view`
 
-- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `tests/e2e/specs/15-convert.spec.js#layout`
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `careers-industry/assets/js/tour.js#view`, `tests/e2e/specs/15-convert.spec.js#layout`
 - Written by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/account.js#renderAccount`, `careers-industry/assets/js/account.js#renderAgree`, `careers-industry/assets/js/account.js#renderBlocked`, `careers-industry/assets/js/account.js#renderInterestsAsk`, `careers-industry/assets/js/account.js#renderJoin`, `careers-industry/assets/js/account.js#renderSetup`, `careers-industry/assets/js/account.js#renderSignin`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/site.js#window.CI_SITE.render`
 
 ### `#view .ev-list article.ev`
@@ -724,6 +744,22 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/09-editing.spec.js#field`
 
+### `.ci-tour-offer`
+
+- Written by: `careers-industry/assets/js/tour.js#dropCard`
+
+### `.ci-tour-on`
+
+- Written by: `careers-industry/assets/js/tour.js#unhighlight`
+
+### `.ci-tour-on / is-fallback`
+
+- Written by: `careers-industry/assets/js/tour.js#show`
+
+### `.ci-tour-resume`
+
+- Written by: `careers-industry/assets/js/tour.js#drawResume`
+
 ### `.cic-em-t a`
 
 - Read by: `tests/e2e/specs/10-emails.spec.js#openEmail`
@@ -811,6 +847,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `.field.bad, .ac-err and [data-err] in the form`
 
 - Written by: `careers-industry/assets/js/account.js#clearBad`
+
+### `.hdr`
+
+- Read by: `careers-industry/assets/js/tour.js#headerBottom`
 
 ### `.ind`
 
@@ -1182,7 +1222,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `focus`
 
-- Written by: `careers-industry/assets/js/sections/expo-live.js#sendPitch`, `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
+- Written by: `careers-industry/assets/js/sections/expo-live.js#sendPitch`, `careers-industry/assets/js/sections/expo-live.js#sendSurvey`, `careers-industry/assets/js/tour.js#exit`, `careers-industry/assets/js/tour.js#landed`
 
 ### `focus and caret`
 
@@ -1269,9 +1309,21 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/24-expo-registrations.spec.js#nonce`
 
+### `is-inset`
+
+- Written by: `careers-industry/assets/js/tour.js#inset`
+
+### `is-moving`
+
+- Written by: `careers-industry/assets/js/tour.js#moving`
+
 ### `lastFocus`
 
 - Written by: `careers-industry/assets/js/account.js#closeModal`
+
+### `link#ci-tour-css`
+
+- Written by: `careers-industry/assets/js/tour.js#css`
 
 ### `link[rel=canonical], link[rel=shortlink], meta[name=description], meta[name=robots]`
 
@@ -1650,6 +1702,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
 
+### `the selector given`
+
+- Read by: `careers-industry/assets/js/tour.js#waitFor`
+
 ### `the snapshot iframe`
 
 - Written by: `careers-industry/assets/js/editor.js#done`
@@ -1673,6 +1729,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the thumbnail iframe's `#tv``
 
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+
+### `the whole page`
+
+- Read by: `tests/e2e/specs/07-accessibility.spec.js#axe`
 
 ### `the width of the example's column`
 
@@ -2650,7 +2710,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.nonce`
 
-- Read by: `careers-industry/assets/js/account.js#api`, `careers-industry/assets/js/sections/expo-live.js#rest`, `careers-industry/assets/js/sections/expo-live.js#saveIcs`, `careers-industry/assets/js/sections/review-event.js#rest`, `careers-industry/assets/js/site.js#window.CI_SITE.api`, `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
+- Read by: `careers-industry/assets/js/account.js#api`, `careers-industry/assets/js/sections/expo-live.js#rest`, `careers-industry/assets/js/sections/expo-live.js#saveIcs`, `careers-industry/assets/js/sections/review-event.js#rest`, `careers-industry/assets/js/site.js#window.CI_SITE.api`, `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`, `careers-industry/assets/js/tour.js#api`
 
 ### `CI.page`
 
@@ -2708,7 +2768,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.routes`
 
-- Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`, `careers-industry/assets/js/site.js#window.CI_SITE.routeUrl`
+- Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`, `careers-industry/assets/js/site.js#window.CI_SITE.routeUrl`, `careers-industry/assets/js/tour.js#pageOf`
 
 ### `CI.routes.contact`
 
@@ -2756,7 +2816,16 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.text`
 
-- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`, `careers-industry/assets/js/tour.js#T`
+
+### `CI.tour.css`
+
+- Read by: `careers-industry/assets/js/tour.js#css`
+
+### `CI.tour.offer`
+
+- Read by: `careers-industry/assets/js/tour.js#offerCard`
+- Written by: `careers-industry/assets/js/tour.js#decline`, `careers-industry/assets/js/tour.js#start`
 
 ### `CIC_ACCT_MAJORS`
 
@@ -3306,6 +3375,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `MEET_KINDS`
 
 - Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#tabsFor2`
+
+### `MEM`
+
+- Read by: `careers-industry/assets/js/tour.js#load`
+- Written by: `careers-industry/assets/js/tour.js#clear`, `careers-industry/assets/js/tour.js#save`
 
 ### `META.keys`
 
@@ -4119,6 +4193,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#loadJobs`, `careers-industry/assets/js/account.js#loadMyExpo`, `careers-industry/assets/js/account.js#refreshTabs`, `careers-industry/assets/js/account.js#renderTab`
 - Written by: `careers-industry/assets/js/account.js#renderAccount`
 
+### `TABLE / IDS`
+
+- Read by: `careers-industry/assets/js/tour.js#stop`
+
 ### `TAGL`
 
 - Read by: `careers-industry/assets/js/account.js#tag`, `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`, `careers-industry/assets/js/site.js#window.CI_SITE.tag`
@@ -4475,6 +4553,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.plainName~2`
 
+### `problems`
+
+- Written by: `tests/e2e/specs/07-accessibility.spec.js#axe`
+
 ### `renderPG`
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG~2`
@@ -4824,7 +4906,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_e2e_ph_<i>`
 
-- Read by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list`
+- Read by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list`, `tests/e2e/specs/62-site-tour.spec.js#tourEvents`
 - Written by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_clear`
 
 ### `ci_expo_menu_seeded`
@@ -5160,6 +5242,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `stylesheet`
 
 - Read by: `careers-industry/inc/parts.php#ci_parts_save`
+
+### `the analytics Project API key`
+
+- Written by: `tests/e2e/specs/62-site-tour.spec.js#setKey`
 
 ### `theme_mods_careers-industry`
 
@@ -5711,7 +5797,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `location.hash`
 
-- Read by: `careers-industry-core/assets/relationships-knowledge.js#route`
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#route`, `careers-industry/assets/js/tour.js#tab`
+- Written by: `careers-industry/assets/js/tour.js#show`
 
 ### `location.hash #org-{id} or #contact-{id}`
 
@@ -5928,7 +6015,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `the account`
 
-- Read by: `careers-industry-core/inc/accounts/convert.php#cic_convert_to_alumni`, `careers-industry-core/inc/accounts/convert.php#cic_pemail_request`, `careers-industry-core/inc/accounts/invites.php#cic_invite_roles_for`
+- Read by: `careers-industry-core/inc/accounts/convert.php#cic_convert_to_alumni`, `careers-industry-core/inc/accounts/convert.php#cic_pemail_request`, `careers-industry-core/inc/accounts/invites.php#cic_invite_roles_for`, `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
 - Written by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 
 ### `the account in `subject_id``
@@ -8071,6 +8158,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`, `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_can`, `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_session_can`, `careers-industry-core/inc/reviews/rest.php#cic_rev_token`
 
+### `tour=menu`
+
+- Read by: `careers-industry/assets/js/tour.js#boot`
+
 ### `turnstile`
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_turnstile_check`
@@ -8244,6 +8335,16 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme.apply`
+
+### `ci-tour`
+
+- Read by: `careers-industry/assets/js/tour.js#load`
+- Written by: `careers-industry/assets/js/tour.js#clear`, `careers-industry/assets/js/tour.js#save`, `tests/e2e/specs/62-site-tour.spec.js#atStop`
+
+### `ci-tour-done`
+
+- Read by: `careers-industry/assets/js/tour.js#landed`
+- Written by: `careers-industry/assets/js/tour.js#finish`
 
 ### `ci-xyz`
 
@@ -9030,6 +9131,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/career-interests.php#cic_ci_admin_rows`, `careers-industry-core/inc/accounts/directory.php#cic_dir_card`, `careers-industry-core/inc/accounts/directory.php#cic_student_shares`, `careers-industry-core/inc/accounts/rest.php#cic_me_data`, `careers-industry-core/inc/expo/attendees.php#cic_expo_students`
 - Written by: `careers-industry-core/inc/accounts/convert.php#cic_convert_to_alumni`
+
+### `cic_site_tour`
+
+- Read by: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front`, `tests/e2e/specs/62-site-tour.spec.js#setting`
 
 ### `cic_status`
 

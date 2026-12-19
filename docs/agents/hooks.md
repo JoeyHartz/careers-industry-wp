@@ -213,6 +213,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#sender.change.busy` (before showing the server's list after a Remove)
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#toggle` (the click on `[data-ac=ci-remove]`, to remove and to put back on failure)
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/site.js#ciRestUrl` (as `window.ciRestUrl`)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/tour.js#link` (`overviewTab`, through `window.CI_TOUR.link`)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/tour.js#offerCard` (`overviewTab`, through `window.CI_TOUR.offerCard`)
 - `careers-industry/assets/js/analytics.js`: `careers-industry/assets/js/analytics.js#cleanUrl` (from `cleanProps` and `clean`, for each URL of an event)
 - `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE` (`lib()`, once per drawing in the block editor, with `editor: true`)
 - `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml` (the resume bullet example)
@@ -509,6 +511,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.rsNorm` (the two example resumes, `RGP.id` and `RGP.gd`)
 - `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved` (when `savedLoad` asks for it, on a first sign-in)
 - `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.syncThemeBtn` (on the site only)
+- `careers-industry/assets/js/tour.js`: `careers-industry/assets/js/tour.js#boot`
 - `tests/e2e/specs/18-layout.spec.js`: `tests/e2e/specs/18-layout.spec.js#group` (three times, while `CONTENT` is built)
 - `tests/e2e/specs/18-layout.spec.js`: `tests/e2e/specs/18-layout.spec.js#para` (four times, while `CONTENT` is built)
 - `tests/e2e/specs/18-layout.spec.js`: `tests/e2e/specs/18-layout.spec.js#pattern` (five times, while `CONTENT` is built)
@@ -931,6 +934,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Mark done`: `careers-industry-core/assets/relationships-tasks.js#done`
 - `Move down`: `careers-industry-core/assets/relationships-plans.js#down`
 - `Move up`: `careers-industry-core/assets/relationships-plans.js#up`
+- `MutationObserver on body`: `careers-industry/assets/js/tour.js#replace` (started by `show`, for changes outside the panel)
 - `MutationObserver on document.body`: `careers-industry/assets/js/analytics.js#checkPrivate` (any element added or removed, or a `data-ci-private` attribute changed)
 - `New template`: `careers-industry-core/assets/relationships-plans.js#new`
 - `PostHog's before_send`: `careers-industry/assets/js/analytics.js#clean` (the library calls it for every event before sending it)
@@ -1028,7 +1032,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on Delete task`: `careers-industry-core/assets/relationships-panel.js#removeTask`
 - `click on Delete under a touchpoint or note`: `careers-industry-core/assets/relationships-panel.js#remove`
 - `click on Edit ([data-kp="edit"])`: `careers-industry-core/assets/relationships-knowledge.js#edit`
+- `click on Exit tour / Escape in #ci-tour`: `careers-industry/assets/js/tour.js#exit`
 - `click on Export CSV ([data-sj-csv])`: `careers-industry-core/assets/relationships-saved.js#exportCsv`
+- `click on Finish`: `careers-industry/assets/js/tour.js#finish`
 - `click on Import N changes`: `careers-industry-core/assets/relationships-import.js#run`
 - `click on Mark done or Reopen`: `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
@@ -1118,6 +1124,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#syncHeaderAvatar` (`photo-del`, after the photo is removed)
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#toast`
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
+- `click on [data-ci-tour="decline"]`: `careers-industry/assets/js/tour.js#decline` (the click listener in this file)
+- `click on [data-ci-tour="offer"] / [data-ci-tour="overview"]`: `careers-industry/assets/js/tour.js#start` (the click listener in this file: `from` `offer` or `overview`)
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
 - `click on [data-open] in the lists`: `careers-industry-core/assets/relationships.js#R.open`
 - `click on [data-sj-toggle] anywhere in #cic-rel`: `careers-industry-core/assets/relationships-saved.js#toggle` (the tab's openers and the panel's Saved jobs fold)
@@ -1150,6 +1158,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `hashchange`: `careers-industry/assets/js/account.js#tabFromHash`
 - `hashchange`: `careers-industry/assets/js/account.js#tabsFor` (to check the tab in the address is one of the person's)
 - `hashchange`: `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+- `hashchange`: `careers-industry/assets/js/tour.js#landed` (the listener in this file, after Finish opens Overview)
+- `hashchange`: `careers-industry/assets/js/tour.js#pause` (the listener in this file, for a tab change the tour didn't make)
+- `hashchange`: `careers-industry/assets/js/tour.js#show` (the listener in this file, once the account page has drawn the tab the tour asked for)
 - `hashchange to #kn-{id}`: `careers-industry-core/assets/relationships-knowledge.js#openPage` (while the tab shows and the pages are loaded)
 - `input (student forms)`: `careers-industry/assets/js/account.js#$`
 - `input in #expo-find`: `careers-industry-core/assets/admin.js#run`
@@ -1182,6 +1193,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `keydown on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key` (added again whenever `ver`, the type, format, page or zoom changes)
 - `keydown on the editor's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.k` (while the window is open)
 - `keyup in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.up`
+- `load / error on link#ci-tour-css`: `careers-industry/assets/js/tour.js#css.l.onerror`
 - `load of the guide-editor.js script`: `careers-industry/assets/js/editor.js#loadGuideEditor.sc.onload`
 - `message on window`: `careers-industry/assets/js/editor.js#onMsg` (while a snapshot is being taken)
 - `mousedown in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dn` (only while placing a callout)
@@ -1193,6 +1205,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `mouseover on document`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl` (from the listener this file adds; `.rg-ann button` only)
 - `mouseup in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.up`
 - `pagehide`: `careers-industry/assets/js/account.js#saveNotes`
+- `pageshow`: `careers-industry/assets/js/tour.js#load` (the listener in this file, for a page brought back from the history cache)
+- `pageshow`: `careers-industry/assets/js/tour.js#pickUp` (the listener in this file, for a page brought back from the history cache)
 - `pointerdown in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.down`
 - `pointerdown on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down` (capture; added again whenever `ver`, the type, format, page or zoom changes)
 - `pointermove in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dmove`
@@ -1202,6 +1216,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `requestfinished, requestfailed`: `tests/e2e/helpers.js#watchQuiet.end` (Playwright's events on the page, for every request it made)
 - `resize`: `careers-industry/assets/js/site.js#window.CI_SITE.moveInd` (once a frame)
 - `resize`: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll` (once a frame)
+- `resize`: `careers-industry/assets/js/tour.js#replace` (the listener in this file)
 - `resize on window`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply` (at most once a frame)
 - `resize on window`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply` (at most once a frame)
 - `scroll`: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll` (passive)
@@ -1766,6 +1781,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci/v1/me/saved`: `careers-industry-core/inc/analytics.php#cic_analytics_capture` (`job_saved`, once for each key not in the old `cic_saved` list (at most 20), from the route callback in `accounts/rest.php`)
 - `POST /ci/v1/me/share`: `careers-industry-core/inc/accounts/rest.php#cic_bad`
 - `POST /ci/v1/me/share`: `careers-industry-core/inc/accounts/rest.php#cic_ok` (and code in nine other accounts files (`external.php`, `orgs.php`, `manage.php` and more) that answers with the account data)
+- `POST /ci/v1/me/site-tour`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_apply` (the route's closure, once per accepted step, at `time()`)
+- `POST /ci/v1/me/site-tour`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due` (the route's `{ offer }` answer, from the new record)
+- `POST /ci/v1/me/site-tour`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role` (the route's closure in this file, for the person signed in, before it reads the body)
 - `POST /ci/v1/rel/bulk`: `careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_route`
 - `POST /ci/v1/rel/bulk`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_read` (as its permission_callback (bulk.php))
 - `POST /ci/v1/rel/contact/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
@@ -1941,6 +1959,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/signups.php#cic_signup_promote` (reads the query: the waitlist ordered by `created`, then `id`)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/signups.php#cic_signup_reminder_wanted` (lifted and run for each case (P10, I2))
 - `dev/checks.php`: `careers-industry-core/inc/accounts/signups.php#cic_signup_when` (lifted; checked through `cic_event_signup_copy` ("Tuesday, March 16 · 6–8 pm"))
+- `dev/checks.php`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_apply` (the `site tour apply:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due` (the `site tour offer:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role` (reads its code: acting counts only when `$uid === get_current_user_id()`)
+- `dev/checks.php`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role_for` (the `site tour role:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops` (the `site tour stops:` checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_day_end` (lifted and run by the "apply by" checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_job_fields` (its source is read by the "apply by" and "pay" checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_job_status` (its source is read by an "apply by" check)
@@ -2527,8 +2550,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (opens the screen among the admin screens it checks)
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#current` (the current-item test, after each screen opens)
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#sub` (the menus test, once per menu checked)
+- `tests/e2e/specs/07-accessibility.spec.js`: `careers-industry/assets/js/tour.js#drawPanel` (the Site tour test: no `aria-modal`, the dialog's name)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet` (once per test, before the pages load)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet.quiet` (after each `goto` and after scrolling, as `quiet(1200)` and `quiet(900)`)
+- `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/specs/07-accessibility.spec.js#axe` (the Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme)
+- `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/specs/07-accessibility.spec.js#dur` (the Site tour test's reduced motion check)
+- `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/specs/07-accessibility.spec.js#stop` (the Site tour test, stops 1 and 2)
 - `tests/e2e/specs/07-admin-look.spec.js`: `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page` (both tabs, light and dark)
 - `tests/e2e/specs/07-admin-look.spec.js`: `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page` (light and dark)
 - `tests/e2e/specs/07-admin-look.spec.js`: `careers-industry-core/inc/jobs-trends.php#cic_jobs_trends_page` (light and dark)
@@ -3327,6 +3354,27 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#inquiry` (Recent inquiries)
 - `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#openTab` (every test)
 - `tests/e2e/specs/61-account-tabs.spec.js`: `tests/e2e/specs/61-account-tabs.spec.js#signups` (Event sign-ups)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role` (no tour for Faculty, the Administrator, an Administrator acting as a student or a pending student)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry/assets/js/tour.js#decline` (Not now, its toast and `site_tour_declined`)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry/assets/js/tour.js#drawPanel` (the walk checks the dialog's attributes)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry/assets/js/tour.js#exit` (Escape, and Exit tour on stop 2)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry/assets/js/tour.js#offerCard` (the offer's place, words and one `site_tour_offered`)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry/assets/js/tour.js#show` (every stop of the walk)
+- `tests/e2e/specs/62-site-tour.spec.js`: `careers-industry/assets/js/tour.js#start` (each way to start, and its `site_tour_started` event)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#atStop` (the missing-target, phone and wording tests)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#btn` (the walk)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#btn~2` (the offer tests)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#newStudent` (each offer test)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#noPostHog` (before each offer test)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#noTour` (the last test: Faculty, the Administrator, and acting as a student)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#onStop` (every stop the walk, Escape, pausing and offer tests reach)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#postStep` (the last test)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#roles` (the focus test)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#setKey` (the offer tests' `beforeAll` (`phc_e2etest`) and `afterAll` (`''`))
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#setting` (the offer tests)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#signInAs` (most tests, for a throwaway account)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#stepDone` (the offer tests)
+- `tests/e2e/specs/62-site-tour.spec.js`: `tests/e2e/specs/62-site-tour.spec.js#tourEvents` (the offer tests)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

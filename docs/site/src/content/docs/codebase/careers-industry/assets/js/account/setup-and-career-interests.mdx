@@ -18,7 +18,7 @@ import Step from '../../../../../../../components/Step.astro';
 A student's or faculty member's first NetID sign-in makes an account that waits for Industry Relations to approve it. This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws the steps of that wait:
 
 1. **Set up your account** ([`renderSetup`](#fn-renderSetup)): Student or Faculty, and a student's major and graduation year.
-2. **What are you interested in?** ([`renderInterestsAsk`](#fn-renderInterestsAsk)): a student is asked once to tick the [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry) they want to work in, their [Career Interests](/domain-words/#career-interests). They can skip it.
+2. **What are you interested in?** ([`renderInterestsAsk`](#fn-renderInterestsAsk)): a student is asked once to select the [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry) they want to work in, their [Career Interests](/domain-words/#career-interests). They can skip it.
 3. **Thanks, Ada.** ([`renderWaiting`](#fn-renderWaiting)): what they told us, and things to do while they wait.
 
 It also draws **My interests** on an approved student's Profile tab ([`ciMine`](#fn-ciMine)), and the page that asks anyone to agree to a changed privacy notice and terms of use ([`renderAgree`](#fn-renderAgree)).
@@ -136,7 +136,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Uses [`ciBoxes`](#fn-ciBoxes) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderInterestsAsk`](#fn-renderInterestsAsk).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="renderInterestsAsk" hash="20fa313a6f">
+<Function file="careers-industry/assets/js/account.js" name="renderInterestsAsk" hash="a3e1094828">
 <Summary>Draws the one-time question "What are you interested in?": the student's own major's Pathways and Industries, and the other major's one click away.</Summary>
 
 **When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), when [`ciAskNow`](#fn-ciAskNow) says to ask.
@@ -149,13 +149,13 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
   <Step lines="4-5">A comment: their own major's first, and an entry under both majors is listed once, with their own.</Step>
   <Step lines="6-7">With a major of their own: its groups, then a closed "Also see Industrial Design" section with the other major's entries that aren't under their own.</Step>
   <Step lines="8">With a major of Other: both majors open, Industrial Design first, then Graphic Design's entries that aren't under Industrial Design.</Step>
-  <Step lines="9-11">The heading, the `#ac-ci-ask` form and a line saying they can skip and change it later.</Step>
+  <Step lines="9-11">The heading, the `#ac-ci-ask` form and its first line: "Select the Pathways and Industries you’d like to work in. You can skip this, and change it at any time." (Site tour phase 1, Decision 15, changed "Tick" to "Select".)</Step>
   <Step lines="12-13">The groups, and an empty `#ac-ci-note` that the listener fills when too many are ticked.</Step>
   <Step lines="14">Save, and Skip (`data-ac="ci-skip"`).</Step>
   <Step lines="15-16">The end of the form and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Each box starts ticked when the student's list holds it already ([`ciBoxes`](#fn-ciBoxes)). Save sends the whole list, which replaces the stored one. The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", count the boxes shown.
+**If you changed this.** Each box starts ticked when the student's list holds it already ([`ciBoxes`](#fn-ciBoxes)). Save sends the whole list, which replaces the stored one. The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", count the boxes shown. The last test in [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) reads the first line, "Select the Pathways…", for a student waiting for approval.
 
 **Related.** Uses [`renderInterestsAsk.has`](#fn-renderInterestsAsk-has), [`ciGroups`](#fn-ciGroups), [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>

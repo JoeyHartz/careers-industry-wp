@@ -255,6 +255,7 @@ Says whether an account is an Administrator's: one that can change the site's se
   - `careers-industry-core/inc/accounts/perms.php#cic_can`
   - `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
   - `careers-industry-core/inc/accounts/signups.php#cic_test_event_visible`
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
 - Reads:
   - user-meta `wp_capabilities`: whether the account has `manage_options`, through `user_can`
 - Assumes:
@@ -292,6 +293,7 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
   - `careers-industry-core/inc/advising.php#cic_adv_can_book`
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/analytics.php#cic_analytics_who`
@@ -340,6 +342,7 @@ Says where an account stands: `approved`, or for an account in the Pending role,
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok`
   - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`

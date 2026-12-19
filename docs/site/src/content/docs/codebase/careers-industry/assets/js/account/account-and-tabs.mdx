@@ -172,7 +172,7 @@ Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#f
 **Related.** Uses [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$), [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and [`tabCount`](#fn-tabCount).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="renderTab" hash="7030d1dee1">
+<Function file="careers-industry/assets/js/account.js" name="renderTab" hash="697a2a42a1">
 <Summary>Draws the open tab into `#ac-body`, choosing the function that draws it from `TAB` and the kind of account.</Summary>
 
 **When it runs.** After [`renderAccount`](#fn-renderAccount) draws the frame; when the tab changes (`hashchange`); after a refresh; when the job board's roles, My Expo or the dashboard arrive; and after almost every button or form changes something.
@@ -187,13 +187,16 @@ Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#f
   <Step lines="7">Profile: [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab) for a student, [`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2) for anyone else.</Step>
   <Step lines="8-18">One line per tab: Students, Jobs, Proposals, Invite, Organization, Security, Saved jobs, Applications, Events, Portfolio reviews and Advising, each with its own function.</Step>
   <Step lines="19">Anything else is Overview: [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) for a student, [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) for anyone else.</Step>
-  <Step lines="20-21">Puts the tab on the page and updates the row with [`refreshTabs`](#fn-refreshTabs).</Step>
-  <Step lines="22">Opened from an `#app-<id>` link: finds that application, lights it up, scrolls it into the middle (smoothly, unless the person asked for less motion), and puts focus on its Stage menu.</Step>
-  <Step lines="23">On Saved jobs, Applications and Overview, loads the job board's roles once ([`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs)).</Step>
-  <Step lines="24">The end of the function.</Step>
+  <Step lines="20-21">Before the tab is replaced, it notes whether focus is on one of the Site tour's buttons inside `#ac-body` (an element with `data-ci-tour`, such as Overview's Take the tour), and which one. The comment gives the reason: the tab is drawn again when the roles arrive late, and focus would otherwise fall back to the page.</Step>
+  <Step lines="22">Puts the tab on the page.</Step>
+  <Step lines="23">When focus was on a Site tour button, it finds the same button in the new tab and puts focus back on it, without scrolling.</Step>
+  <Step lines="24">Updates the row of tabs with [`refreshTabs`](#fn-refreshTabs).</Step>
+  <Step lines="25">Opened from an `#app-<id>` link: finds that application, lights it up, scrolls it into the middle (smoothly, unless the person asked for less motion), and puts focus on its Stage menu.</Step>
+  <Step lines="26">On Saved jobs, Applications and Overview, loads the job board's roles once ([`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs)).</Step>
+  <Step lines="27">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every tab is drawn through here. Each tab's function is only ever given the whole `D`, so a tab never needs anything passed in. The function draws whatever `TAB` holds: [`renderAccount`](#fn-renderAccount) and the `hashchange` listener check it against the person's tabs first.
+**If you changed this.** Every tab is drawn through here. Each tab's function is only ever given the whole `D`, so a tab never needs anything passed in. The function draws whatever `TAB` holds: [`renderAccount`](#fn-renderAccount) and the `hashchange` listener check it against the person's tabs first. Drawing the tab again keeps focus only on a Site tour button; focus on any other control inside `#ac-body` is lost, and the test "focus stays on Overview's Take the tour when Overview is drawn again" in [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) checks the Site tour's case.
 
 **Related.** Calls each tab's function, [`refreshTabs`](#fn-refreshTabs), [`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin) and [`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs).
 </Function>

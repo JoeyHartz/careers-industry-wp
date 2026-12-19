@@ -164,6 +164,23 @@
    "The `.min` copies are made by `tools/build-assets.sh` for a release and are not in the repository (`.gitignore`), so a checkout of the repository uses the originals."
   ]
  },
+ "ci_tour_front": {
+  "calls": [
+   "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front",
+   "ci_asset"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "CI.tour",
+    "note": "returned to `ci_front_data`: `role`, `stops`, `offer` and `css`, or `null`"
+   }
+  ],
+  "assumes": [
+   "It is worked out once per request (a `static` variable), so the enqueue and `ci_front_data` see the same answer.",
+   "`null` when signed out, without the plugin, or for an account with no tour."
+  ]
+ },
  "ci_front_data": {
   "triggers": [
    {
@@ -193,6 +210,7 @@
    "careers-industry-core/inc/advising.php#cic_adv_opts",
    "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
    "careers-industry-core/inc/accounts/signin.php#cic_me_front",
+   "ci_tour_front",
    "careers-industry/inc/pages.php#ci_current_view",
    "careers-industry/inc/sections.php#ci_is_section_page",
    "careers-industry-core/inc/events.php#cic_events_for_lists",
@@ -224,7 +242,8 @@
    "`routes` has every view in `ci_page_defs()`, plus `outcomes` as another name for `pathways`.",
    "`palPages`, Quick find's list, is set only when a menu is assigned to the header's location; each address appears once, Home first.",
    "Without the Core plugin (`cic_site_data` missing) there is no `site`, `events` or account data, and `rest` is removed.",
-   "`events`, `calendar` and `revs` are added only on the views that list Events (home, events, the five Event Type pages, expo, alumni), or on a page built from blocks that holds a section block."
+   "`events`, `calendar` and `revs` are added only on the views that list Events (home, events, the five Event Type pages, expo, alumni), or on a page built from blocks that holds a section block.",
+   "`tour` is set only when `ci_tour_front()` gives an array: signed in, with the plugin, and an account the plugin gives a Site tour (an Approved student, never an Administrator or while one acts as them). `cic_soon_front_keys()` doesn't list `tour`, so Coming Soon mode would take it off for someone not let in; an Approved account is always let in, so today that never happens to a student."
   ]
  },
  "ci_meta_description": {

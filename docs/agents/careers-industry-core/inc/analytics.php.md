@@ -191,7 +191,7 @@ Draws the Analytics tab of Settings: whether analytics is on, whether Erasure ca
 - Id: `careers-industry-core/inc/analytics.php#cic_analytics_events`
 - Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_events` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
 
-The one list of server events: the seven event names, each with the details it may carry and the test each detail's value must pass.
+The one list of server events: the twelve event names, each with the details it may carry and the test each detail's value must pass.
 
 - Runs when:
   - test `dev/checks.php`: the `analytics events:` checks

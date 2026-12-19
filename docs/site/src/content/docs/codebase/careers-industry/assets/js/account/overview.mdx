@@ -22,13 +22,14 @@ This part of [`account.js`](/codebase/careers-industry/assets/js/account/) holds
 - **The account's photo** ([`avatar`](#fn-avatar), [`syncHeaderAvatar`](#fn-syncHeaderAvatar), [`photoSec`](#fn-photoSec)). Every Approved account can add one photo. It shows at the top of their own account page and on the header's account button, which only they see. An alum's is also the photo on their [Public Alumni Profile](/domain-words/#public-alumni-profile).
 - **The My Expo card** ([`myExpoCard`](#fn-myExpoCard)): a link to [My Expo](/domain-words/#my-expo) for anyone taking part in the current [Expo](/domain-words/#expo), until it ends.
 - **The Return Invitations switch** ([`expoInvitesCard`](#fn-expoInvitesCard)): "Don't invite me to future Illinois Design Expos", the one promotional email anyone can turn off. A [Return Invitation](/domain-words/#return-invitation) goes only to people who took part in the last Expo.
-- **A student's Overview** ([`overviewTab`](#fn-overviewTab)): four numbers, the two cards above, Next steps, and New roles they haven't saved.
+- **A student's Overview** ([`overviewTab`](#fn-overviewTab)): the Site tour's offer card while it is due, four numbers, the two cards above, Next steps with Take the tour, and New roles they haven't saved.
 
 ## Where it fits
 
 - `GET /jobs` is the job board's own list, from the plugin's [`jobs.php`](/codebase/careers-industry-core/inc/jobs/). A role's key is its link, title, company and location joined with `|`; the job board's Save button in `site.js` uses the same key, so a role saved there shows here.
 - `GET /expo/me` is answered in the plugin's `inc/expo/rest.php`. Only its `taking_part` is read here.
 - `POST /me/expo-invites` is the same switch as the opt-out link in a Return Invitation's email, also in `inc/expo/rest.php`.
+- The Site tour's card and Take the tour button come from [`tour.js`](/codebase/careers-industry/assets/js/tour/), through `window.CI_TOUR`, which it leaves only for an account with a tour. A click on either is handled there too.
 - Faculty, partners and alumni have their own Overview, [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2), which draws the same two cards.
 
 ## Before reading this
@@ -150,20 +151,20 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Uses [`sec`](#fn-sec) and [`avatar`](#fn-avatar).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="sec" hash="5f98ecd1fc">
+<Function file="careers-industry/assets/js/account.js" name="sec" hash="3a5f7c524b">
 <Summary>Wraps part of a tab in a section with a heading and an optional line of introduction.</Summary>
 
 **When it runs.** In nearly every tab: it is how a tab is split into its parts.
 
-**What goes in / what comes out.** The heading (as HTML, so a word can be in italics with `<i>`), the introduction (HTML, or `''`), the inside (HTML) and, optionally, whether the section is private for analytics. It hands back a `section.ac-sec`. Nothing is escaped here: callers escape anything typed by a person first.
+**What goes in / what comes out.** The heading (as HTML, so a word can be in italics with `<i>`), the introduction (HTML, or `''`), the inside (HTML) and, optionally, whether the section is private for analytics and an `id` for the section. It hands back a `section.ac-sec`. Nothing is escaped here: callers escape anything typed by a person first.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="sec">
-  <Step lines="1">The section, its `h2`, the introduction in a grey paragraph when there is one, and the inside. A caller that shows other people's Personal Data passes a last argument, `true`, and the section gets `data-ci-private` and the class `ph-no-capture`, so analytics pauses while it is on the page.</Step>
+  <Step lines="1">The section, with an `id` when one is given, its `h2`, the introduction in a grey paragraph when there is one, and the inside. A caller that shows other people's Personal Data passes a fourth argument, `true`, and the section gets `data-ci-private` and the class `ph-no-capture`, so analytics pauses while it is on the page. Without an `id` the section is drawn exactly as before the argument was added.</Step>
 </Walkthrough>
 
 **If you changed this.** Every tab's look changes. Escaping here would show the `<i>` tags as text.
 
-**Related.** Called by most tab functions. Only [`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab) passes `true` as the last argument.
+**Related.** Called by most tab functions. Only [`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab) passes `true` as the fourth argument. Only [`overviewTab`](#fn-overviewTab) passes an `id`: `ac-next` for Next steps, which the Site tour's [`landed`](/codebase/careers-industry/assets/js/tour/#fn-landed) scrolls into view after Finish.
 </Function>
 
 <Function file="careers-industry/assets/js/account.js" name="empty" hash="d33cad3ea8">
@@ -274,29 +275,30 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Uses [`sec`](#fn-sec).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="overviewTab" hash="282042a8ea">
-<Summary>Draws a student's Overview: four numbers, the My Expo and Return Invitations cards, Next steps, and New roles they haven't saved.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="overviewTab" hash="f1a07621f8">
+<Summary>Draws a student's Overview: the Site tour's offer card when it is due, four numbers, the My Expo and Return Invitations cards, Next steps with Take the tour, and New roles they haven't saved.</Summary>
 
-**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Overview tab, for a student. (An Administrator gets [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) instead, and faculty get [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).)
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Overview tab, for a student. (An Administrator gets [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) instead, and faculty get [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).) It runs again each time the tab is drawn again, for example when the job board's roles arrive.
 
-**What goes in / what comes out.** Nothing goes in. It reads `D` (sign-ups, advising, applications, profile, files, sharing, saved jobs), `JOBS` and `CI.routes`. It hands back the tab's HTML.
+**What goes in / what comes out.** Nothing goes in. It reads `D` (sign-ups, advising, applications, profile, files, sharing, saved jobs), `JOBS`, `CI.routes` and `window.CI_TOUR`, the two drawing functions [`tour.js`](/codebase/careers-industry/assets/js/tour/) leaves when the account has a Site tour. It hands back the tab's HTML.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="overviewTab">
   <Step lines="1-2">The function's name, the person and their kind.</Step>
   <Step lines="3-4">Their sign-ups not yet [Past](/domain-words/#past), and advising appointments still to come that are waiting or confirmed.</Step>
-  <Step lines="5-8">For faculty: one number, the two cards, and a "Coming next" note. This branch never runs; see the Known quirk below.</Step>
-  <Step lines="9-10">The profile and files, the applications not Closed, and how many are at Interviewing.</Step>
-  <Step lines="11-18">Next steps, each `[done?, words, button]`: a profile with a resume; something shared with partners; three saved roles; an application past Saved; any advising appointment or meeting, past or to come; an [Event](/domain-words/#event) sign-up. An Administrator gets none.</Step>
-  <Step lines="19">A student in their last year gets a first step: add a personal email, or confirm the one they added.</Step>
-  <Step lines="20">How many steps are done.</Step>
-  <Step lines="21-22">Suggested roles: for an Industrial Design or Graphic Design student, roles for their program; for anyone else, all. Only roles they haven't saved, newest first, at most three.</Step>
-  <Step lines="23">The numbers: Saved jobs (the ones still listed, once the roles have loaded), Active applications with how many are interviewing, Event sign-ups and Advising. Then the two cards.</Step>
-  <Step lines="24">Next steps, "3 of 6 done.", each done step ticked and the rest with their button. With no steps, an Administrator's tools; see the Known quirk.</Step>
-  <Step lines="25">New roles: "Loading roles…", the three roles with Save buttons ([`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow)) and a link to all, or an empty box.</Step>
-  <Step lines="26">The end of the function.</Step>
+  <Step lines="5-6">The profile and files, the applications not Closed, and how many are at Interviewing.</Step>
+  <Step lines="7-14">Next steps, each `[done?, words, button]`: a profile with a resume; something shared with partners; three saved roles; an application past Saved; any advising appointment or meeting, past or to come; an [Event](/domain-words/#event) sign-up. An Administrator gets none; see the Known quirk below.</Step>
+  <Step lines="15">A student in their last year gets a first step: add a personal email, or confirm the one they added.</Step>
+  <Step lines="16">How many steps are done.</Step>
+  <Step lines="17">The programs whose roles to suggest: for an Industrial Design or Graphic Design student, their program's; for anyone else, all (`null`).</Step>
+  <Step lines="18-19">`tour` is `window.CI_TOUR` for a student whose page loaded [`tour.js`](/codebase/careers-industry/assets/js/tour/), and `null` otherwise. `tour.js` is loaded only for an account with a Site tour, so for anyone else nothing of the tour is drawn.</Step>
+  <Step lines="20">Suggested roles: only roles in those programs they haven't saved, newest first, at most three.</Step>
+  <Step lines="21">First the Site tour's offer card ([`offerCard`](/codebase/careers-industry/assets/js/tour/#fn-offerCard), which draws nothing once the offer is over). Then the numbers: Saved jobs (the ones still listed, once the roles have loaded), Active applications with how many are interviewing, Event sign-ups and Advising. Then the two cards.</Step>
+  <Step lines="22">Next steps, with the `id` `ac-next`: "3 of 6 done." followed, for a student with a tour, by the Take the tour button ([`link`](/codebase/careers-industry/assets/js/tour/#fn-link)), then each done step ticked and the rest with their button. With no steps, an Administrator's tools; see the Known quirk.</Step>
+  <Step lines="23">New roles: "Loading roles…", the three roles with Save buttons ([`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow)) and a link to all, or an empty box.</Step>
+  <Step lines="24">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Only students see it. The steps are worked out each time from `D`, so a step ticks itself as soon as the thing is done and the tab is drawn again.
+**If you changed this.** Only students see it. The steps are worked out each time from `D`, so a step ticks itself as soon as the thing is done and the tab is drawn again. The offer card comes before everything else on the tab, under the graduating-student banner [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) puts above every tab. [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) checks the card is `#ac-body`'s first child and that Take the tour follows the count.
 
-**Related.** Uses [`stat`](#fn-stat), [`myExpoCard`](#fn-myExpoCard), [`expoInvitesCard`](#fn-expoInvitesCard), [`sec`](#fn-sec), [`empty`](#fn-empty), [`jobByKey`](#fn-jobByKey), [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+**Related.** Uses [`stat`](#fn-stat), [`myExpoCard`](#fn-myExpoCard), [`expoInvitesCard`](#fn-expoInvitesCard), [`sec`](#fn-sec), [`empty`](#fn-empty), [`jobByKey`](#fn-jobByKey), [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc), and the Site tour's [`offerCard`](/codebase/careers-industry/assets/js/tour/#fn-offerCard) and [`link`](/codebase/careers-industry/assets/js/tour/#fn-link).
 </Function>

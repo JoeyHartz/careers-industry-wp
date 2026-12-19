@@ -58,7 +58,7 @@ Most parts start with a comment that names them.
 - **`.acct-btn`** is the header's pill-shaped button: navy with light text, at least as tall as `--touch` (44 pixels, a size easy to tap). Pointing at it turns it orange. Signed out, it is a link to the Sign In page.
 - **`.acct-btn.in`** is the same button once signed in: in the card color (white in light mode), with the person's initials in a round orange badge, **`.ac-av`**, on its left. `.ac-av.lg` is a bigger badge, 56 pixels across, used at the top of the account page. There it may be the person's photo, an `img` with the same classes; `img.ac-av` crops the photo to fill the circle (`object-fit: cover`) instead of stretching it.
 - **`[aria-current="page"]`** draws an orange line under the button while the visitor is on the account, Sign In or Create an Account page. `ci_account_button` adds that <Term k="attribute">attribute</Term> on those three pages.
-- **`.nav .nav-acct`** is the account link inside the menu panel. It is hidden on wide windows. The media query at 600 pixels swaps them: on a phone the header's button and menu are hidden, and the account link (with Sign out after it, as `.nav-out`, in orange) shows in the menu panel instead, each one a 56-pixel-tall row.
+- **`.nav .nav-acct`** is the account link inside the menu panel. It is hidden on wide windows. The media query at 600 pixels swaps them: on a phone the header's button and menu are hidden, and the account link (with Take the tour after it for an account with a Site tour, then Sign out, as `.nav-out`, in orange) shows in the menu panel instead, each one a 56-pixel-tall row.
 
 ### Event sign-up buttons
 
@@ -125,7 +125,7 @@ The Your Account page, drawn by [`account.js`](/codebase/careers-industry/assets
 
 ### Account menu in the header
 
-When a person is signed in, the header's button opens a menu, **`.acct-pop`**, under it. It lists the account's tabs (the same ones the account page shows), the WordPress dashboard for an Administrator, and Sign out (`.acct-out`, in orange). **`.acct-who`** is the person's name and email at the top. The arrow (`.chev`) turns over while the menu is open (`aria-expanded="true"`). `[hidden]` keeps the menu out of sight until `site.js` opens it, and the menu drops in with the `drop` animation from `site.css`, unless the reader asks for less motion.
+When a person is signed in, the header's button opens a menu, **`.acct-pop`**, under it. It lists the account's tabs (the same ones the account page shows), the WordPress dashboard for an Administrator, Take the tour for an account with a Site tour (a plain link like the tabs), and Sign out (`.acct-out`, in orange). **`.acct-who`** is the person's name and email at the top. The arrow (`.chev`) turns over while the menu is open (`aria-expanded="true"`). `[hidden]` keeps the menu out of sight until `site.js` opens it, and the menu drops in with the `drop` animation from `site.css`, unless the reader asks for less motion.
 
 ### Partner and alumni sign-in, join and dashboards
 

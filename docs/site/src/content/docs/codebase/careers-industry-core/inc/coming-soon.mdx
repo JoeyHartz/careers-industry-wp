@@ -384,18 +384,18 @@ The developer notes, `docs/developing/coming-soon.md`, say what stays open and w
 **Related.** Calls [`cic_soon_on`](#fn-cic_soon_on) and [`cic_soon_lets_in`](#fn-cic_soon_lets_in). The oEmbed route it points at is refused by [`cic_soon_rest_gate`](#fn-cic_soon_rest_gate).
 </Function>
 
-<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_rest_routes" hash="a23a01e047">
+<Function file="careers-industry-core/inc/coming-soon.php" name="cic_soon_rest_routes" hash="a3fd931004">
 <Summary>The table that says who may use each of the plugin's REST routes while Coming Soon mode is on: anyone, any signed-in account, or only people let in.</Summary>
 
 **When it runs.** In [`cic_soon_rest_rule`](#fn-cic_soon_rest_rule), for each request the data gate decides, in the test site's `soon-routes` route and in `dev/checks.php`.
 
-**What goes in / what comes out.** Nothing goes in. It hands back an array with one row for each route and method under `ci/v1`, 131 in all. The key is the method in capitals, a space and the route's pattern exactly as the REST server holds it (`GET /ci/v1/reviews/reviewer/(?P<rid>\d+)`). The value is `open` (anyone; the route's own permission callback still applies, and each of these checks a token, a signature, a half-finished sign-in or edit rights), `self` (a signed-in account, besides everyone let in) or `closed` (only people let in). 32 rows are `open` or `self`; the rest are `closed`.
+**What goes in / what comes out.** Nothing goes in. It hands back an array with one row for each route and method under `ci/v1`, 132 in all. The key is the method in capitals, a space and the route's pattern exactly as the REST server holds it (`GET /ci/v1/reviews/reviewer/(?P<rid>\d+)`). The value is `open` (anyone; the route's own permission callback still applies, and each of these checks a token, a signature, a half-finished sign-in or edit rights), `self` (a signed-in account, besides everyone let in) or `closed` (only people let in). 33 rows are `open` or `self`; the rest are `closed`. The newest `self` row is `POST /ci/v1/me/site-tour`, the route the account page and the Site tour record the tour with.
 
 <Walkthrough file="careers-industry-core/inc/coming-soon.php" name="cic_soon_rest_routes">
   <Step lines="1">The function's name, and `: array`.</Step>
   <Step lines="2">The array starts.</Step>
-  <Step lines="3-131">One row per route and method. Each starts with the method and the route's pattern, then its decision, and a short comment where the reason isn't plain from the route. They run in the order the inventory lists them: the site's data and forms, sign-in and sign-up, an account's own tools, the student directory, Relationships, Reviews, the Expo, Guide history and snapshot capture.</Step>
-  <Step lines="132-133">The end of the array and of the function.</Step>
+  <Step lines="3-134">One row per route and method. Each starts with the method and the route's pattern, then its decision, and a short comment where the reason isn't plain from the route. They run in the order the inventory lists them: the site's data and forms, sign-in and sign-up, an account's own tools, the student directory, Relationships, Reviews, the Expo, Guide history and snapshot capture.</Step>
+  <Step lines="135-136">The end of the array and of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route with no row is closed to anyone not let in, and `GET ci-e2e/v1/soon-routes` lists it as undecided, which fails `56-coming-soon`: a new route under `ci/` needs a row here, in the route inventory in `docs/developing/coming-soon.md`, and in `dev/checks.php`'s list of rows. An `open` row opens the route to everyone, so give it only a route that checks a token, a signature or edit rights itself.

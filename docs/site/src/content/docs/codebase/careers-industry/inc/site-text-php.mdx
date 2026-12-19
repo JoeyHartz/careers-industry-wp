@@ -54,7 +54,7 @@ Then three pieces of code wait at hooks. They are <Term k="anonymous-function">a
 3. For each field [`ci_text_sitewide`](#fn-ci_text_sitewide) says belongs here, it decides the change. An empty box, or the field whose "Back to the original" button was pressed (`ci_reset`), becomes `null`, which means "use the default". For an HTML field, it first turns every `&amp;` back into `&` and then every `&` into `&amp;`, so `&` is always written one way.
 4. It hands the changes to [`ci_text_save`](#fn-ci_text_save), then <Term k="redirect">redirects</Term> back to the screen with `saved` set to the number of fields changed.
 
-Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names the two groups of wording the screen edits, each with its heading: `Not found` ("Page not found") and `Messages` ("Messages (pop-ups and status lines)").
+Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names the three groups of wording the screen edits, each with its heading: `Not found` ("Page not found"), `Messages` ("Messages (pop-ups and status lines)") and `Site tour` ("Site tour", the words of the Site tour for students).
 
 ## Functions
 
@@ -244,7 +244,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="47-48">Hands back the count.</Step>
 </Walkthrough>
 
-**If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both, and, on a copy of this function fed a fixture field list, that a heading whose default has italics, saved unchanged, isn't stored and replaces an edit with the default. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
+**If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` and `Site tour|…` wording into `window.CI.text` on every page, and `site.js` and the Site tour's `tour.js` use it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both, and, on a copy of this function fed a fixture field list, that a heading whose default has italics, saved unchanged, isn't stored and replaces an edit with the default. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
 
 **Related.** Uses [`ci_text_fields`](#fn-ci_text_fields), [`ci_text_saved`](#fn-ci_text_saved), [`ci_text_clean`](#fn-ci_text_clean) and [`ci_text_unitalic`](#fn-ci_text_unitalic). Called only by this file's `admin_init` code.
 </Function>
@@ -287,7 +287,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 </Function>
 
 <Function file="careers-industry/inc/site-text.php" name="ci_text_sitewide" hash="0d2494ebcd">
-<Summary>Says whether a piece of wording belongs to the Site messages screen: its group is `Not found` or `Messages`.</Summary>
+<Summary>Says whether a piece of wording belongs to the Site messages screen: its group is `Not found`, `Messages` or `Site tour`.</Summary>
 
 **When it runs.** This file's `admin_init` code asks it which boxes to read when the screen is saved. The block editor's code in `sections.php` asks it which fields to leave out of the editor, since they are not part of any page.
 
@@ -298,7 +298,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="2-3">`strstr( …, '|', true )` takes the part of the key before the first `|`, its group. The answer is whether that group is a key of `CI_SITEWIDE_TEXT`.</Step>
 </Walkthrough>
 
-**If you changed this.** A group added to `CI_SITEWIDE_TEXT` would get a heading and boxes on the Site messages screen (which draws its groups from the same list), and the block editor would stop offering it. Messages reach visitors only through `window.CI.text`, which `sections.php` fills with `Messages|…` keys alone, so a new group's saved wording would not reach the site unless that code changes too.
+**If you changed this.** A group added to `CI_SITEWIDE_TEXT` would get a heading and boxes on the Site messages screen (which draws its groups from the same list), and the block editor would stop offering it. Messages reach visitors only through `window.CI.text`, which `sections.php` fills with `Messages|…` and `Site tour|…` keys alone, so a new group's saved wording would not reach the site unless that code changes too, as it did for the Site tour.
 
 **Related.** Called by this file's `admin_init` code and the block editor's code in [`sections.php`](/codebase/careers-industry/inc/sections/).
 </Function>

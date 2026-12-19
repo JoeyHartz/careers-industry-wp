@@ -100,7 +100,7 @@ Known quirks:
 - Id: `careers-industry/inc/chrome.php#ci_account_button`
 - Page: `/codebase/careers-industry/inc/chrome/#fn-ci_account_button` (`docs/site/src/content/docs/codebase/careers-industry/inc/chrome.mdx`)
 
-Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts and Sign out.
+Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts, Take the tour when their account has a Site tour, and Sign out.
 
 - Calls:
   - `careers-industry/inc/parts.php#ci_part_text`
@@ -110,13 +110,15 @@ Builds the header's account button. A signed-out visitor sees Sign in. A signed-
   - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
   - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
   - `careers-industry-core/inc/accounts/alumni.php#cic_photo_url`
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role`
+  - `careers-industry/inc/site-text.php#ci_t`
 - Called by:
   - `careers-industry/inc/chrome.php#ci_render_header`
 - Reads:
   - other `the signed-in user`: `wp_get_current_user()`: `display_name`, `user_email` and `ID`
   - user-meta `first_name`: the name on the button, else the first word of the display name
 - Sends:
-  - output `a.acct-btn / div.acct-menu / a.nav-acct`: returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with their photo (or initials) and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)
+  - output `a.acct-btn / div.acct-menu / a.nav-acct`: returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with their photo (or initials) and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu the links Your account and Sign out; for an account with a Site tour, a Take the tour link (`data-ci-tour-link`, to the account page with `?tour=menu`) before Sign out in both
 - Assumes:
   - Without the Core plugin (`cic_acct_visible` missing), or with accounts not live and nobody signed in, it returns ''.
   - `$where` is `bar` for the desktop header; any other value draws the mobile menu's links.

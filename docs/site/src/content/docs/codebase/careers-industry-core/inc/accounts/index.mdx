@@ -16,7 +16,7 @@ Accounts are ordinary <Term k="wordpress">WordPress</Term> accounts. What kind e
 
 ## The files
 
-Each file has one job. The <Term k="plugin">plugin</Term>'s main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads them in this order: `core.php`, `policies.php`, `signin.php`, `files.php`, `signups.php`, `seniors.php`, `external.php`, `orgs.php`, `org-public.php`, `org-move.php`, `perms.php`, `invites.php`, `submissions.php`, `directory.php`, `career-interests.php`, `alumni.php`, `convert.php`, `actas.php`, `reports.php`, `rest.php`, `manage.php`, `admin.php` and `dashboard.php`. The table lists them in the same order. The two longest are each explained on a few pages, from an overview page you reach by the link here.
+Each file has one job. The <Term k="plugin">plugin</Term>'s main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads them in this order: `core.php`, `policies.php`, `signin.php`, `files.php`, `signups.php`, `seniors.php`, `external.php`, `orgs.php`, `org-public.php`, `org-move.php`, `perms.php`, `invites.php`, `submissions.php`, `directory.php`, `career-interests.php`, `alumni.php`, `convert.php`, `actas.php`, `reports.php`, `rest.php`, `manage.php`, `admin.php`, `dashboard.php` and `site-tour.php`. The table lists them in the same order. The two longest are each explained on a few pages, from an overview page you reach by the link here.
 
 | File | Its job |
 |---|---|
@@ -43,6 +43,7 @@ Each file has one job. The <Term k="plugin">plugin</Term>'s main file, [`careers
 | [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) | Managing what someone sent from their account page: advising appointments, inquiries, and the Events open for sign-up. |
 | [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) | The staff screens: People with its Needs review, one account's page, the Activity log, Settings › Accounts, and Events › Sign-ups and check-in. |
 | [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) | The Administrator's own account page: what waits for a decision, recent activity and the measures of success. |
+| [`site-tour.php`](/codebase/careers-industry-core/inc/accounts/site-tour/) | The Site tour, a short guided walk through the site offered on a new student's Overview: who gets it, its stops, the one record it keeps for each account, and the REST route that records each step and counts it in PostHog. |
 
 ## How they call each other
 
@@ -84,6 +85,7 @@ Every call between the files of this folder, by file. "Uses" means the file call
 | `manage.php` | `core.php`, `signups.php`, `external.php`, `rest.php` |
 | `admin.php` | `core.php`, `policies.php`, `signin.php`, `files.php`, `signups.php`, `external.php`, `orgs.php`, `org-public.php`, `org-move.php`, `perms.php`, `invites.php`, `submissions.php`, `career-interests.php`, `alumni.php`, `convert.php`, `actas.php`, `reports.php` |
 | `dashboard.php` | `core.php`, `signups.php`, `external.php`, `orgs.php`, `org-public.php`, `reports.php`, `admin.php` |
+| `site-tour.php` | `core.php`, `perms.php`, `actas.php`, `rest.php` |
 
 Three things to notice. Every other file uses `core.php`, because it answers who someone is and whether they are approved, and it holds the log. `signin.php` and `rest.php` are used widely for smaller reasons: `signin.php` gives the account page's address (`cic_account_url`), and `rest.php` gives `cic_ok` and `cic_bad`, the two helpers the folder's REST addresses answer with. And `core.php` itself uses eight later files, like `signups.php` and `orgs.php`. That works because none of the files calls another's functions while it is loading: the calls happen later, at WordPress's <Term k="hook">hooks</Term> or when a <Term k="request">request</Term> arrives, by which time every file has loaded. `core.php` also asks `function_exists` ("is this function loaded?") before most of those calls.
 

@@ -15,6 +15,7 @@ This page covers what every change needs: the layout, the design system, persona
 | [jobs.md](developing/jobs.md) | Jobs stored from the feed (Jobs › Active and Closed); Jobs › Application tracking; Jobs › Trends; pay on submitted jobs |
 | [analytics.md](developing/analytics.md) | PostHog analytics |
 | [coming-soon.md](developing/coming-soon.md) | Coming Soon mode: the setting, who is let in, the page gate and what stays open, what the open pages' `window.CI` keeps, the coming-soon page, where sign-in lands, the data gate (the REST route table, feeds, embeds, the sitemap) |
+| [site-tour.md](developing/site-tour.md) | The Site tour: who gets it and what loads, the `cic_site_tour` setting and its rules, the `me/site-tour` route and its five events, the panel's behaviour, the account menu link, the stops and their wording, adding a role's stops, tests |
 | [admin-look.md](developing/admin-look.md) | The look of the staff screens: the admin design system, light and dark mode, the admin color scheme |
 | [copy-migration.md](developing/copy-migration.md) | The copy migration |
 | [audit-fixes.md](developing/audit-fixes.md) | Behaviour the November 2026 audit fixes changed |

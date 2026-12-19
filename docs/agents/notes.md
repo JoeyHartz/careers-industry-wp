@@ -1144,11 +1144,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   This only matters if submissions.php isn't loaded while the person still has a job or proposal. That is unlikely in practice, but the two guards disagree.
 
   Evidence: careers-industry/assets/js/account.js:1215 vs 1227, and 1254. careers-industry-core/inc/accounts/rest.php:192 (`'opts' => defined( 'CIC_JOB_PROGRAMS' ) ? [...] : null`). The constant is defined in submissions.php:15.
-- `overviewTab`, **dead-code, open** (`account-overview-tab-faculty-admin-branches-unused`, found batch 6 (theme JavaScript)): overviewTab's faculty branch and its Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first.
+- `overviewTab`, **dead-code, open** (`account-overview-tab-faculty-admin-branches-unused`, found batch 6 (theme JavaScript)): overviewTab's Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first. (Its faculty branch, which never ran either, was removed in Site tour phase 1, Decision 16.)
 
-  For the same reason, expoInvitesCard's Administrator check (356) never matches from either caller (overviewTab is student-only, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.
+  Two Administrator cases are left in overviewTab: the empty list of Next steps (`steps = k === 'admin' ? [] : [...]`) and the Administrator tools section drawn when there are no steps. For the same reason, expoInvitesCard's Administrator check never matches from either caller (overviewTab is student-only in practice, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.
 
-  Evidence: careers-industry/assets/js/account.js:161-162 and 175 (`std` is student or admin; admin returns adminTab unless TAB is students), 373-376 (faculty branch), 379 (`k === 'admin' ? []`), 392 (the Administrator tools when there are no steps).
+  Evidence: renderTab in careers-industry/assets/js/account.js (`std` is student or admin; an Administrator returns adminTab unless TAB is students), overviewTab's `k === 'admin' ? []` and its `sec('Administrator <i>tools</i>', …)` when `steps` is empty. The faculty branch (`if (k === 'faculty') { … 'Coming next' … }`) is gone, and `dev/checks.php` checks it stays gone.
 - `profileTab`, **text-mismatch, open** (`account-sharing-form-says-partners-open-soon`, found batch 6 (theme JavaScript)): The sharing form always says "Partner and alumni accounts open soon. Until then, only ID and GD faculty and Industry Relations can see what you share.", whatever CI.acct.extOpen says. Invited partners and alumni with directory access can already see shared profiles.
 
   Evidence: careers-industry/assets/js/account.js:663. careers-industry-core/inc/accounts/perms.php:32 (directory is on by default for faculty, employer, community and alumni), rest.php (Students tab for any approved user with cic_directory), and renderJoin's invitation path at account.js:1005-1016.
@@ -1640,6 +1640,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `ci_plain`, **comment-mismatch, open** (`ci-plain-docblock-misplaced`, found batch 5 (theme PHP)): `ci_plain`'s doc comment ("Plain text from a WordPress title/excerpt…") sits above `ci_needs_guides`, stacked on that function's own doc comment, and `ci_plain` itself has none.
 
   Evidence: careers-industry/inc/setup.php:370-372 (two `/** … */` comments before `function ci_needs_guides()`), :400 (`function ci_plain( $s )` with no comment).
+- `ci_tour_front`, **comment-mismatch, open** (`tour-front-comment-says-enqueue-asks`, found Site tour phase 1 (docs close-out)): The docblock says ci_tour_front() is "worked out once per request: the enqueue and ci_front_data() both ask", but only ci_front_data() calls it; the enqueue reads the `tour` key of ci_front_data()'s answer instead.
+
+  The `static` cache is harmless, but it is not shared by two callers as the comment says. The enqueue's own comment gives the real design: the script is decided from the data the page gets, so a filter that takes `CI.tour` off takes the script too.
+
+  Evidence: `grep -rn ci_tour_front careers-industry careers-industry-core` finds only its definition and the call in ci_front_data(); the `wp_enqueue_scripts` closure in setup.php tests `! empty( $front['tour'] )`.
 
 ### careers-industry/inc/site-text.php
 
@@ -2202,6 +2207,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   `guide-layout.md` ('Changing the code') describes this as the design, so the note is marked intended.
 
   Evidence: careers-industry/assets/js/guides.js:816 (tx check), :817-819 (kids check); tools/guide-capture.js:21-36 (--validate checks id, h, frames, src and x/y/w/h only); .github/workflows/ci.yml:74-75 and release.yml:124-126 run only --validate; --check needs a running site and no workflow runs it.
+
+### careers-industry/assets/js/tour.js
+
+- `load`, **question, intended** (`site-tour-no-storage-ends-on-next-page`, found Site tour phase 1 (docs close-out)): When the browser refuses session storage, a tour that moves to another page shows nothing there: no panel and no Resume tour. The phase 1 plan's data shapes say it "pauses on the next" page.
+
+  `save()` keeps the place in `MEM` as well as `sessionStorage`, but `MEM` is gone once `go()` opens the next page, so `load()` there finds nothing and `pickUp()` draws nothing. The server has the `started` step but never a `finished` or `exited` one for that tour. The tour's progress log records this as a Ruling ("nothing can be remembered without storage"), rewording the plan's "pauses on the next"; the comment on `MEM` in tour.js says the tour runs on this page only.
+
+  Evidence: tour.js `load`, `save`, `go` and `pickUp`; docs/superpowers/plans/2026-12-19-site-tour-phase-1-the-site-tour-for-students.md (Data shapes, Session state); docs/superpowers/specs/2026-12-18-site-tour-progress.md (the session storage Ruling).
 
 ## Fixed
 

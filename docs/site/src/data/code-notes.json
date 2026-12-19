@@ -2962,7 +2962,7 @@
  {
   "id": "account-button-dead-fallback",
   "unit": "careers-industry/inc/chrome.php#ci_account_button",
-  "hash": "2a25b06499",
+  "hash": "619f5cd768",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",
@@ -3412,7 +3412,7 @@
  {
   "id": "account-hash-opens-tab-person-lacks",
   "unit": "careers-industry/assets/js/account.js#renderTab",
-  "hash": "7030d1dee1",
+  "hash": "697a2a42a1",
   "kind": "bug",
   "status": "fixed",
   "summary": "The hashchange listener sets TAB from the address and draws it without checking the person's tabs, so typing a hash opens a tab they don't have. #proposals for someone without any proposal kind throws a TypeError in propsTab.",
@@ -3422,7 +3422,7 @@
  {
   "id": "account-career-interests-ask-drops-earlier-ticks",
   "unit": "careers-industry/assets/js/account.js#renderInterestsAsk",
-  "hash": "20fa313a6f",
+  "hash": "a3e1094828",
   "kind": "bug",
   "status": "fixed",
   "summary": "Every box in the one-time Career Interests question starts unticked, and Save sends whole lists that the server stores as a replacement. A pending student who ticked Pathways or Industries on the Pathways page after setting up, but before answering, loses those ticks.",
@@ -3432,11 +3432,11 @@
  {
   "id": "account-overview-tab-faculty-admin-branches-unused",
   "unit": "careers-industry/assets/js/account.js#overviewTab",
-  "hash": "282042a8ea",
+  "hash": "f1a07621f8",
   "kind": "dead-code",
   "status": "open",
-  "summary": "overviewTab's faculty branch and its Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first.",
-  "detail": "For the same reason, expoInvitesCard's Administrator check (356) never matches from either caller (overviewTab is student-only, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.\n\nEvidence: careers-industry/assets/js/account.js:161-162 and 175 (`std` is student or admin; admin returns adminTab unless TAB is students), 373-376 (faculty branch), 379 (`k === 'admin' ? []`), 392 (the Administrator tools when there are no steps).",
+  "summary": "overviewTab's Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first. (Its faculty branch, which never ran either, was removed in Site tour phase 1, Decision 16.)",
+  "detail": "Two Administrator cases are left in overviewTab: the empty list of Next steps (`steps = k === 'admin' ? [] : [...]`) and the Administrator tools section drawn when there are no steps. For the same reason, expoInvitesCard's Administrator check never matches from either caller (overviewTab is student-only in practice, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.\n\nEvidence: renderTab in careers-industry/assets/js/account.js (`std` is student or admin; an Administrator returns adminTab unless TAB is students), overviewTab's `k === 'admin' ? []` and its `sec('Administrator <i>tools</i>', …)` when `steps` is empty. The faculty branch (`if (k === 'faculty') { … 'Coming next' … }`) is gone, and `dev/checks.php` checks it stays gone.",
   "found": "batch 6 (theme JavaScript)"
  },
  {
@@ -5488,5 +5488,25 @@
   "summary": "A Contact's Tags are saved by name, and WordPress finds a Tag by its slug first, so where two Tags share a slug (\"A B\" and \"A & B\", \"Cafe\" and \"Café\", \"RD\" and \"R&D\") saving can give the Contact the other one.",
   "detail": "`cic_rel_contact_save` passes the Tags' names to `wp_set_object_terms`, which looks each one up with `term_exists`: by `sanitize_title( $name )` first, and by name only when no slug matches. \"A & B\" and \"A B\" both give the slug `a-b`, so the first Tag made wins. Every save sends the Contact's whole Tag list, so a panel Save details, and a bulk Add tag or Remove tag (`cic_rel_bulk_contact`, which goes through the same function on purpose: Global constraint 1 of the bulk actions brief), can swap an untouched Tag for its slug-twin. The bulk route's exact-name check (`cic_rel_bulk_route`) only picks the Tag the person meant; the save can still write the other. Writing Tags by term ID (`wp_set_object_terms` with IDs, or `wp_add_object_terms` / `wp_remove_object_terms`) in both the panel and bulk, or refusing a new Tag whose slug another has, would avoid it. Found in bulk actions phase 2's branch review; left for the owner.\n\nEvidence: careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save (`wp_set_object_terms( $cid, $tags, 'ci_contact_tag' )` with names), careers-industry-core/inc/relationships/bulk.php#cic_rel_bulk_contact (`cic_rel_contact_save( $cid, [ 'tags' => … ], false )`).",
   "found": "bulk actions phase 2, branch review (2026-12-17)"
+ },
+ {
+  "id": "site-tour-no-storage-ends-on-next-page",
+  "unit": "careers-industry/assets/js/tour.js#load",
+  "hash": "06abf90519",
+  "kind": "question",
+  "status": "intended",
+  "summary": "When the browser refuses session storage, a tour that moves to another page shows nothing there: no panel and no Resume tour. The phase 1 plan's data shapes say it \"pauses on the next\" page.",
+  "detail": "`save()` keeps the place in `MEM` as well as `sessionStorage`, but `MEM` is gone once `go()` opens the next page, so `load()` there finds nothing and `pickUp()` draws nothing. The server has the `started` step but never a `finished` or `exited` one for that tour. The tour's progress log records this as a Ruling (\"nothing can be remembered without storage\"), rewording the plan's \"pauses on the next\"; the comment on `MEM` in tour.js says the tour runs on this page only.\n\nEvidence: tour.js `load`, `save`, `go` and `pickUp`; docs/superpowers/plans/2026-12-19-site-tour-phase-1-the-site-tour-for-students.md (Data shapes, Session state); docs/superpowers/specs/2026-12-18-site-tour-progress.md (the session storage Ruling).",
+  "found": "Site tour phase 1 (docs close-out)"
+ },
+ {
+  "id": "tour-front-comment-says-enqueue-asks",
+  "unit": "careers-industry/inc/setup.php#ci_tour_front",
+  "hash": "c19f9ac431",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The docblock says ci_tour_front() is \"worked out once per request: the enqueue and ci_front_data() both ask\", but only ci_front_data() calls it; the enqueue reads the `tour` key of ci_front_data()'s answer instead.",
+  "detail": "The `static` cache is harmless, but it is not shared by two callers as the comment says. The enqueue's own comment gives the real design: the script is decided from the data the page gets, so a filter that takes `CI.tour` off takes the script too.\n\nEvidence: `grep -rn ci_tour_front careers-industry careers-industry-core` finds only its definition and the call in ci_front_data(); the `wp_enqueue_scripts` closure in setup.php tests `! empty( $front['tour'] )`.",
+  "found": "Site tour phase 1 (docs close-out)"
  }
 ]
