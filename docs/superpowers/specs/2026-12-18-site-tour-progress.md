@@ -55,3 +55,36 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Full-width targets get the inset outline automatically (`is-inset`).
 - Specs that count PostHog events exactly must keep a background `site_tour_offered` out (see 50-analytics's TOURED/DECLINED setup); ci-person accepts `tour` to set or clear the setting.
 - `14-site-parts` fails when run twice on the same site (its own "Moved heading" edit); restart the site between full local runs.
+
+## Phase 2: Tours for faculty, partners and alumni
+
+- Date: 2026-12-19
+- Pull request: pending
+- Status: IN PROGRESS
+
+### Shipped
+
+- (in progress)
+
+### Rulings
+
+- The plan's Rulings 1–9 (docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md) stand. Added during the build:
+- Ruling: the Expo stop reads `'published' === status && ! cic_expo_is_over( $e )` instead of the plan's `end_ts` comparison — docs/review-standards.md says whether an Expo is over is read through cic_expo_is_over(); same result today — cost if wrong: none
+
+### Parked or left over
+
+- (in progress)
+
+### For the next phase
+
+- This is the last phase.
+
+### Resume
+
+- Branch: claude/site-tour-phase-2
+- Plan: docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md
+- Base: aa50598b0d3ae048ca4e62d31b70e4ff5d976eea
+- Pull request: none
+- Task 1: complete (8978b99..771861d, review clean)
+- Checked at 771861d: `php dev/checks.php` — All 4452 checks passed
+- Next: Task 2
