@@ -268,7 +268,7 @@
       : ciGroups(MAJORS.id, has('id')) + ciGroups(MAJORS.gd, function (x) { return x.majors.indexOf('id') < 0; });
     view.innerHTML = phead('One more thing', 'What are you interested in?', 'While you wait for approval, tell us what you’re interested in.') +
       '<div class="wrap ac-wrap"><form class="ac-form" id="ac-ci-ask" novalidate>' +
-      '<p class="muted" style="margin:0">Tick the Pathways and Industries you’d like to work in. You can skip this, and change it at any time.</p>' +
+      '<p class="muted" style="margin:0">Select the Pathways and Industries you’d like to work in. You can skip this, and change it at any time.</p>' +
       lists +
       '<p class="small ci-note" id="ac-ci-note" aria-live="polite"></p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn hot big" type="submit" style="min-height:60px">Save ' + ARR + '</button><button class="btn" type="button" data-ac="ci-skip">Skip</button></div>' +
@@ -350,7 +350,7 @@
       '<div class="ax-photo">' + avatar(u, 'Your photo') +
       '<div class="acts"><input type="file" id="up-photo" accept="image/jpeg,image/png,image/webp" data-ax-photo="1"><label class="btn' + (u.photo ? '' : ' solid') + '" for="up-photo">' + (u.photo ? 'Replace photo' : 'Upload photo') + '</label>' + (u.photo ? '<button class="chip" type="button" data-ax="photo-del">Remove</button>' : '') + '</div></div><span class="ac-err" id="photo-err" aria-live="polite"></span>');
   }
-  function sec(h2, intro, inner, priv) { return '<section class="ac-sec' + (priv ? ' ph-no-capture" data-ci-private>' : '">') + '<h2>' + h2 + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + inner + '</section>'; }
+  function sec(h2, intro, inner, priv, id) { return '<section' + (id ? ' id="' + id + '"' : '') + ' class="ac-sec' + (priv ? ' ph-no-capture" data-ci-private>' : '">') + '<h2>' + h2 + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + inner + '</section>'; }
   function empty(t, d, btn) { return '<div class="ac-empty"><b>' + t + '</b>' + (d ? '<p style="margin:0">' + d + '</p>' : '') + (btn ? '<div style="margin-top:12px">' + btn + '</div>' : '') + '</div>'; }
   function stat(v, label, sub, href, due) { return '<a class="ac-stat' + (due ? ' is-due' : '') + '" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
 
@@ -393,10 +393,6 @@
     var u = D.user, k = u.kind;
     var up = D.signups.filter(function (s) { return !s.past; });
     var adv = D.advising.filter(function (a) { return a.start * 1000 > Date.now() && (a.status === 'pending' || a.status === 'confirmed'); });
-    if (k === 'faculty') {
-      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + '</div>' + myExpoCard() + expoInvitesCard() +
-        sec('Coming <i>next</i>', 'Faculty tools for submitting jobs and events, inviting partners and seeing shared student profiles arrive in the next update.', '<p style="margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Browse events ' + ARR + '</a></p>');
-    }
     var p = D.profile, files = D.files || {};
     var active = D.apps.filter(function (a) { return a.stage !== 'closed'; }), ints = D.apps.filter(function (a) { return a.stage === 'interview'; }).length;
     var steps = k === 'admin' ? [] : [
@@ -410,9 +406,11 @@
     if (u.senior) steps.unshift([!!p.personal_email && p.personal_email_ok !== false, p.personal_email ? 'Confirm your personal email (we emailed it a link)' : 'Add a personal email before you graduate', '<a class="btn" href="#profile">' + (p.personal_email ? 'Check it' : 'Add it') + '</a>']);
     var done = steps.filter(function (s) { return s[0]; }).length;
     var progs = u.major === 'id' ? ['Industrial Design', 'ID + GD'] : u.major === 'gd' ? ['Graphic Design', 'ID + GD', 'UI/UX & Digital Product'] : null;
+    // the Site tour (tour.js, loaded only for an account with a tour): its offer first, and Take the tour after the count
+    var tour = k === 'student' && window.CI_TOUR ? window.CI_TOUR : null;
     var rec = (JOBS || []).filter(function (j) { return (!progs || progs.indexOf(j.program) > -1) && D.saved.indexOf(j.key) < 0; }).sort(function (a, b) { return (b.found || 0) - (a.found || 0); }).slice(0, 3);
-    return '<div class="ac-stats">' + stat(JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' + myExpoCard() + expoInvitesCard() +
-      '<div class="ac-two">' + (steps.length ? sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') : sec('Administrator <i>tools</i>', 'Approve accounts, see sign-ups and check people in from the WordPress dashboard.', '<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace('cic-accounts', 'cic-signups')) + '">Event sign-ups</a></p>')) +
+    return (tour ? tour.offerCard() : '') + '<div class="ac-stats">' + stat(JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' + myExpoCard() + expoInvitesCard() +
+      '<div class="ac-two">' + (steps.length ? sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.' + (tour ? ' ' + tour.link() : ''), '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>', false, 'ac-next') : sec('Administrator <i>tools</i>', 'Approve accounts, see sign-ups and check people in from the WordPress dashboard.', '<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace('cic-accounts', 'cic-signups')) + '">Event sign-ups</a></p>')) +
       sec('New <i>roles</i>', progs ? 'Recent roles for ' + esc(u.majorLabel) + ' students that you haven’t saved.' : 'Recent roles you haven’t saved.', !JOBS_LOADED ? '<p class="muted">Loading roles…</p>' : rec.length ? '<div class="ac-list">' + rec.map(function (j) { return jobRow(j, true); }).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="' + esc(ROUTES.jobs || '#') + '">All open roles ' + ARR + '</a></p>' : empty('Nothing new right now.', 'Check the job board for everything that’s open.', '<a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Open roles</a>')) + '</div>';
   }
   /* ---------- Administrator dashboard ---------- */

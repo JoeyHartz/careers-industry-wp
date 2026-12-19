@@ -122,8 +122,12 @@ function ci_account_button( $where, $a = [] ) {
 		$av    = $photo ? '<img class="ac-av" src="' . esc_url( $photo ) . '" alt="" width="32" height="32">' : '<span class="ac-av" aria-hidden="true">' . esc_html( $ini ) . '</span>';
 		$url   = ci_page_url( 'account' );
 		$out   = wp_logout_url( home_url( '/' ) );
+		// The Site tour, started again from any page: the account page with ?tour=menu (tour.js). Only for an account with
+		// a tour; the words are the key tour.js uses for Overview's Take the tour, with the same default.
+		$tour = function_exists( 'cic_site_tour_role' ) && '' !== cic_site_tour_role( $u->ID );
+		$take = fn( $cls ) => $tour ? '<a' . $cls . ' href="' . esc_url( add_query_arg( 'tour', 'menu', $url ) ) . '" data-ci-tour-link>' . esc_html( ci_t( 'Site tour|Link › Take the tour', 'Take the tour' ) ) . '</a>' : '';
 		if ( $where !== 'bar' ) {
-			return '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . esc_html( $t( 'account' ) ) . '</a><a class="nav-acct nav-out" href="' . esc_url( $out ) . '">' . esc_html( $t( 'signout' ) ) . '</a>';
+			return '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . esc_html( $t( 'account' ) ) . '</a>' . $take( ' class="nav-acct"' ) . '<a class="nav-acct nav-out" href="' . esc_url( $out ) . '">' . esc_html( $t( 'signout' ) ) . '</a>';
 		}
 		$kind = function_exists( 'cic_user_kind' ) ? cic_user_kind( $u ) : 'admin';
 		// Same tabs as the account page (Core plugin's cic_account_tabs), so the menu matches what they can see.
@@ -137,6 +141,7 @@ function ci_account_button( $where, $a = [] ) {
 		if ( $kind === 'admin' ) {
 			$h .= '<a href="' . esc_url( admin_url( 'admin.php?page=cic-collections' ) ) . '">WordPress dashboard</a>';
 		}
+		$h .= $take( '' );
 		$h .= '<a class="acct-out" href="' . esc_url( $out ) . '">' . esc_html( $t( 'signout' ) ) . '</a></div></div>';
 		return $h;
 	}

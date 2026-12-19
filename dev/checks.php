@@ -551,6 +551,12 @@ check( 'site tour front: it reads the one setting with get_user_meta( $uid, \'ci
 // erasure: the setting is a cic_ meta the eraser deletes (it isn't kept)
 check( 'site tour privacy: cic_site_tour starts cic_ and is not in CIC_PRIV_KEEP_META, so erasing an account deletes it', str_starts_with( 'cic_site_tour', 'cic_' ) && '' !== block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ) && false === strpos( block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ), "'cic_site_tour'" ) );
 unset( $stF, $stSrc, $stm, $stFn, $stRoute );
+// the account page (Decisions 15 and 16): "Select", not "Tick", on the Career Interests screen, and the faculty Overview's
+// "Coming next" promise, which no one reached (renderTab() sends faculty to overview2()), is gone
+$stAj = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
+check( 'site tour, account.js: the Career Interests screen says Select the Pathways and Industries (Decision 15)', str_contains( $stAj, 'Select the Pathways and Industries you’d like to work in. You can skip this, and change it at any time.' ) && false === strpos( $stAj, 'Tick the Pathways' ) );
+check( 'site tour, account.js: the unreached faculty branch of overviewTab() is gone (Decision 16)', false === strpos( $stAj, 'Faculty tools for submitting jobs' ) && false === strpos( block( $stAj, 'function overviewTab() {' ), "k === 'faculty'" ) );
+unset( $stAj );
 
 // These four WordPress stand-ins stay defined for the rest of the run (PHP can't undefine a function). Each records into, or answers from, its own
 // $GLOBALS entry (__cache_del, __posts, __post_res, __single), which nothing after this block reads, and none of them is defined by wp_shim.php or later.

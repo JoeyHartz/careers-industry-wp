@@ -3123,7 +3123,8 @@ add_action(
 		// or changes one: who (a login, or "new" for a throwaway NetID-style account, deleted by ci-reset), as (student,
 		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion),
 		// major, year, picks { pathways: [names], industries: [names] } and share [items], both written straight to the
-		// account. It answers { id, login, password } (the password only for a throwaway).
+		// account. It answers { id, login, password } (the password only for a throwaway). GET also gives the Site tour's
+		// setting, tour (cic_site_tour, or null when there is none; spec 62).
 		$ci_state = function ( WP_User $u ) {
 			$stored = (array) get_user_meta( $u->ID, 'cic_career_interests', true );
 			$share  = (array) get_user_meta( $u->ID, 'cic_share', true );
@@ -3139,6 +3140,7 @@ add_action(
 				'asked'   => (bool) get_user_meta( $u->ID, 'cic_ci_asked', true ),
 				'share'   => array_values( (array) ( $share['items'] ?? [] ) ),
 				'options' => function_exists( 'cic_ci_options' ) ? cic_ci_options() : null,
+				'tour'    => metadata_exists( 'user', $u->ID, 'cic_site_tour' ) ? get_user_meta( $u->ID, 'cic_site_tour', true ) : null, // the Site tour's setting (spec 62)
 			];
 		};
 		register_rest_route(
