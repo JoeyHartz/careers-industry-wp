@@ -1,6 +1,6 @@
 # Site tour: a guided walk through the site for each role
 
-Status: shaping
+Status: approved by the owner on 2026-12-19
 Progress log: docs/superpowers/specs/2026-12-18-site-tour-progress.md
 
 ## Goal
@@ -108,15 +108,20 @@ New students, faculty, partners and alumni land on their account page once Appro
 
 ## How to work
 
+Owner's rules for this program (2026-12-19): **chain on; each phase in its own new session, run unattended; one pull request per phase; at most 400k of context per session.**
+
 Each phase is one session and one pull request. In order:
 
-1. **Plan.** Call the Skill tool with `plan` for the phase. The plan names this brief as its Spec, copies Global constraints word for word, and reads the progress log's "For the next phase" first.
+1. **Plan.** Call the Skill tool with `plan` for the phase. The plan names this brief as its Spec, copies Global constraints word for word, and reads the progress log's "For the next phase" first. Plan review is skipped for this program (unattended, owner's rule): commit the plan to the phase branch.
 2. **Build.** Call the Skill tool with `build` with the plan. Subagents write the code; the session coordinates, reviews and verifies.
-3. **Finish.** Write the progress log entry; build calls ship, which opens the pull request, watches the checks and merges; end with build's status line, alone on the last line.
+3. **Finish.** Write the progress log entry; build calls ship, which opens the pull request, watches the checks and merges (config: Merge auto). Then, chain on: when a phase that isn't the last has merged, start the next phase in a new session (`create_session`, `source_revision` `main`) with a kickoff naming this brief and the next phase number, and end with build's status line, alone on the last line. The last phase ends with build's status line and starts nothing.
+
+- Branches: phase N works on `claude/site-tour-phase-N`, started from the latest `main` (which holds this brief and its progress log once the brief's pull request has merged; if it hasn't, start from `claude/eager-hamilton-j6xjfu`).
+- Unattended: a question only the owner can answer stops the phase with a NEEDS_OWNER progress log entry and a draft pull request, and starts no next session. A call the brief leaves to the builder is made and written under Rulings.
 
 Sizing: one task is one reviewable change (a data change, a route, a screen, an email). Each task lists the exact names, keys, routes and wording it creates, starts with a failing check, and updates the docs for what it changed.
 
-If a session runs long: past about 70% of the context before the final review, finish the task in progress, bring the progress log entry up to date (build already writes it after each task), and build hands the branch to ship, which opens the pull request as a draft, so the next session can resume.
+If a session runs long: past about 70% of the 400k context (about 280k) before the final review, finish the task in progress, bring the progress log entry up to date (build already writes it after each task, with its Resume block), push the branch, and start a new session for the same phase (`source_revision` the phase branch), so it resumes from the log. No draft pull request.
 
 ## Domain words
 
