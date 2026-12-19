@@ -135,7 +135,8 @@ test("the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both them
 // The Site tours for faculty, partners and alumni (phase 2), in both themes. axe on an employer partner's Overview with the
 // offer card and on the Community and Alumni stops with the panel; and on every stop of the four tours, the highlight's
 // outline against the background just outside it (inside it when it is drawn inside the target, is-inset) is at least 3:1
-// (WCAG 1.4.11). A stop whose target the page doesn't draw shows the fallback sheet, which has no outline to measure.
+// (WCAG 1.4.11). Every stop must have its target outlined, except the Expo's (the test site's Expo page doesn't draw Table registration); a
+// background image or gradient behind an outline can't be measured, and fails.
 const TOUR_STOPS = { // each stop id's page (a CI.routes key) and account tab, as tour.js STOPS has them
   account: ['account', 'overview'], proposals: ['account', 'proposals'], students: ['account', 'students'], invite: ['account', 'invite'],
   org: ['account', 'org'], post: ['account', 'jobs'], profile: ['account', 'profile'], meetings: ['account', 'advising'],
@@ -154,7 +155,7 @@ test("the Site tours for faculty, partners and alumni: axe, and the highlight's 
       .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')), TOUR_AXE);
     for (const x of v) problems.push(label + ' ' + x);
   };
-  /** The outline's colour against the background beside it, as the WCAG ratio; null when the stop has no outline (the fallback). */
+  /** The outline's colour against the background beside it, as the WCAG ratio; null when the stop has no outline (the fallback); image is true when a background image is in the walk. */
   const outlineRatio = () => page.evaluate(() => {
     const e = document.querySelector('.ci-tour-on');
     if (!e) return null;
@@ -164,12 +165,12 @@ test("the Site tours for faculty, partners and alumni: axe, and the highlight's 
     const cs = getComputedStyle(e), inset = e.classList.contains('is-inset');
     const out = rgba(cs.outlineColor);
     // the layers from the nearest opaque background (the target's own when inset, else its parent's) up to the element
-    let layers = [], n = inset ? e : e.parentElement;
-    for (; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c.a > 0) layers.push(c); if (c.a === 1) break; }
+    let layers = [], n = inset ? e : e.parentElement, image = false;
+    for (; n; n = n.parentElement) { const st = getComputedStyle(n), c = rgba(st.backgroundColor); if (st.backgroundImage !== 'none') image = true; if (c.a > 0) layers.push(c); if (c.a === 1) break; }
     let bg = layers.length && layers[layers.length - 1].a === 1 ? layers.pop() : rgba(getComputedStyle(document.body).colorScheme === 'dark' ? 'rgb(14,23,40)' : 'rgb(255,255,255)');
     while (layers.length) bg = over(layers.pop(), bg);
     const a = lum(out), b = lum(bg);
-    return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), outline: cs.outlineColor, bg: 'rgb(' + [bg.r, bg.g, bg.b].map(Math.round).join(',') + ')', inset, tag: e.tagName.toLowerCase() + (e.getAttribute('data-sec') ? '[' + e.getAttribute('data-sec') + ']' : '') + (e.id ? '#' + e.id : '') + (e.className ? '.' + String(e.className).split(/\s+/).filter((c) => c !== 'ci-tour-on' && c !== 'is-inset').join('.') : '') };
+    return { image, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), outline: cs.outlineColor, bg: 'rgb(' + [bg.r, bg.g, bg.b].map(Math.round).join(',') + ')', inset, tag: e.tagName.toLowerCase() + (e.getAttribute('data-sec') ? '[' + e.getAttribute('data-sec') + ']' : '') + (e.id ? '#' + e.id : '') + (e.className ? '.' + String(e.className).split(/\s+/).filter((c) => c !== 'ci-tour-on' && c !== 'is-inset').join('.') : '') };
   });
   let expoId = null;
   try {
@@ -200,6 +201,7 @@ test("the Site tours for faculty, partners and alumni: axe, and the highlight's 
         }
         const tour = await page.evaluate(() => ({ ...window.CI.tour, routes: window.CI.routes, id: window.CI.me.id }));
         expect(tour.role, label).toBe({ faculty: 'faculty', employer: 'employer', community: 'community', alumni: 'alumni' }[role]);
+        if (role === 'employer') expect(tour.stops, label + ' has the Expo stop (an Expo is published)').toContain('expo');
         for (let i = 0; i < tour.stops.length; i++) {
           const id = tour.stops[i], [view, tab] = TOUR_STOPS[id];
           const stopLabel = label + ' stop ' + (i + 1) + ' ' + id;
@@ -210,16 +212,22 @@ test("the Site tours for faculty, partners and alumni: axe, and the highlight's 
           await expect(page.locator('#ci-tour-h')).toBeFocused();
           await expect(page.locator('#ci-tour')).not.toHaveClass(/is-moving/);
           const m = await outlineRatio();
-          if (m) {
+          if (!m) {
+            ratios.push(stopLabel + ': no outline');
+            // only the Expo's Table registration may be undrawn (the test site's Expo page lacks it); every other target must be there
+            if (id !== 'expo') problems.push(stopLabel + ': no highlighted target, the panel shows the fallback');
+          } else if (m.image) {
+            ratios.push(stopLabel + ': background image, can\'t measure');
+            problems.push(stopLabel + ': background image, can\'t measure (a background-image or gradient is behind the outline: ' + m.tag + ')');
+          } else {
             ratios.push(stopLabel + ': ' + m.ratio.toFixed(2) + ':1 ' + m.outline + ' on ' + m.bg + (m.inset ? ' (inside)' : '') + ' ' + m.tag);
             if (m.ratio < 3) problems.push(stopLabel + ': the outline is ' + m.ratio.toFixed(2) + ':1 against its background (' + m.outline + ' on ' + m.bg + ', ' + m.tag + ')');
-          } else ratios.push(stopLabel + ': no outline (fallback)');
+          }
           if ((role === 'community' && id === 'community') || (role === 'alumni' && id === 'alumni')) await axe(stopLabel + ' with the panel');
         }
         await page.keyboard.press('Escape');
       }
-      await request.post(R + 'ci-reset'); // clears the throwaway accounts (and the Expo), so the other theme makes fresh ones
-      expoId = (await (await request.post(R + 'expo-seed')).json()).id;
+      await request.post(R + 'ci-reset'); // clears the throwaway accounts, so the other theme makes fresh ones (the Expo stays published)
     }
   } finally {
     if (expoId) await request.post(R + 'expo-status?id=' + expoId + '&status=draft');
