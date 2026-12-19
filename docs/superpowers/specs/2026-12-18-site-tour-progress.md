@@ -59,7 +59,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 2: Tours for faculty, partners and alumni
 
 - Date: 2026-12-19
-- Pull request: pending
+- Pull request: #120
 - Status: DONE
 
 ### Shipped
@@ -97,18 +97,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ### For the next phase
 
 - This is the last phase of the Site tour program.
-
-### Resume
-
-- Branch: claude/site-tour-phase-2
-- Plan: docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md
-- Base: aa50598b0d3ae048ca4e62d31b70e4ff5d976eea
-- Pull request: none
-- Task 1: complete (8978b99..771861d, review clean)
-- Task 2: complete (28522ec..28522ec, review clean)
-- Task 3: complete (e90eb8c..f4c07e9, review clean)
-- Task 4: complete (98c9e90..3406810, review clean)
-- Task 5: complete (2f779a3..9cf200a, review clean)
-- Task 6: complete (334a3ab..334a3ab, docs check pass)
-- Checked at 7fead29: `php dev/checks.php` — All 4471 checks passed; feature and smoke specs — 160 passed, 0 failed
-- Next: ship
