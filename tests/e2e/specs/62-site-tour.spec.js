@@ -869,11 +869,19 @@ test.describe('the tours for faculty, partners and alumni', () => {
     r = await request.post(R + 'ci-person', { data: { who: p.login, as: 'community', major: 'gd', perms: { job: 'no' } } });
     expect(r.status(), 'a value that isn’t true or false is refused').toBe(400);
     expect((await (await request.get(R + 'ci-person?who=' + p.login)).json()).kind).toBe('employer');
+    for (const bad of ['no', true, 0]) { // a perms that is neither an object nor null is refused, and writes nothing
+      r = await request.post(R + 'ci-person', { data: { who: p.login, as: 'community', perms: bad } });
+      expect(r.status(), 'perms: ' + JSON.stringify(bad)).toBe(400);
+    }
+    expect((await (await request.get(R + 'ci-person?who=' + p.login)).json()).kind).toBe('employer');
     // {} is no overrides, as Accounts › Permissions keeps it: the group's permissions again
+    const perms = async () => (await (await request.get(R + 'ci-person?who=' + p.login)).json()).perms;
     r = await request.post(R + 'ci-person', { data: { who: p.login, perms: { job: false } } });
     expect(r.ok()).toBe(true);
+    expect(await perms()).toEqual({ job: 0 });
     r = await request.post(R + 'ci-person', { data: { who: p.login, perms: {} } });
     expect(r.ok()).toBe(true);
+    expect(await perms(), 'no cic_perm_over kept, not an empty one').toBeNull();
     await page.reload();
     await expect(page.locator('.ac-tabs a[href="#jobs"]')).toHaveCount(1);
   });

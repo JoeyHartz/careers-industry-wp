@@ -3127,7 +3127,7 @@ add_action(
 		// object of feature => bool, written to cic_perm_over; null or {} removes it; spec 62), and tour (the Site tour's
 		// setting, cic_site_tour, written as it is; null removes it; spec 50). It answers
 		// { id, login, password } (the password only for a throwaway). GET also gives that setting, tour (null when there is
-		// none; specs 50 and 62).
+		// none; specs 50 and 62), and perms, cic_perm_over as stored (null when there is none; spec 62).
 		$ci_state = function ( WP_User $u ) {
 			$stored = (array) get_user_meta( $u->ID, 'cic_career_interests', true );
 			$share  = (array) get_user_meta( $u->ID, 'cic_share', true );
@@ -3144,6 +3144,7 @@ add_action(
 				'share'   => array_values( (array) ( $share['items'] ?? [] ) ),
 				'options' => function_exists( 'cic_ci_options' ) ? cic_ci_options() : null,
 				'tour'    => metadata_exists( 'user', $u->ID, 'cic_site_tour' ) ? get_user_meta( $u->ID, 'cic_site_tour', true ) : null, // the Site tour's setting (spec 62)
+				'perms'   => metadata_exists( 'user', $u->ID, 'cic_perm_over' ) ? get_user_meta( $u->ID, 'cic_perm_over', true ) : null, // their own permissions (spec 62)
 			];
 		};
 		register_rest_route(
@@ -3159,6 +3160,9 @@ add_action(
 					// stores them (1 allowed, 0 not); null or {} (no overrides) removes them, back to their group's.
 					// Only known features. Checked before anything is written, so a refused call changes nothing.
 					$over = null;
+					if ( array_key_exists( 'perms', $b ) && null !== $b['perms'] && ! is_array( $b['perms'] ) ) {
+						return new WP_Error( 'e2e_bad_perm', 'perms takes an object of known features, or null.', [ 'status' => 400 ] );
+					}
 					if ( is_array( $b['perms'] ?? null ) ) {
 						$known = cic_perm_features();
 						$over  = [];
@@ -3268,8 +3272,8 @@ add_action(
 						}
 						update_user_meta( $u->ID, 'cic_career_interests', $pick );
 					}
-					// tour: the Site tour's setting (cic_site_tour), written as it is; null removes it. Spec 50 marks its
-					// students' tour declined, so their Overview sends no site_tour_offered into its event counts.
+					// tour: the Site tour's setting (cic_site_tour), written as it is; null removes it. Spec 50 marks the
+					// tour declined for the accounts it signs in, so their Overview sends no site_tour_offered into its counts.
 					if ( array_key_exists( 'tour', $b ) ) {
 						if ( is_array( $b['tour'] ) ) {
 							update_user_meta( $u->ID, 'cic_site_tour', $b['tour'] );
