@@ -89,5 +89,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Task 2: complete (28522ec..28522ec, review clean)
 - Task 3: complete (e90eb8c..f4c07e9, review clean)
 - Task 4: complete (98c9e90..3406810, review clean)
+- Task 5: complete (2f779a3..9cf200a, review clean)
 - Checked at 28522ec: `php dev/checks.php` — All 4452 checks passed; `npx playwright test … 62-site-tour` — 24 passed
-- Next: Task 5
+- Next: Task 6
