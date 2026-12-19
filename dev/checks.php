@@ -7949,7 +7949,7 @@ $csRestOpen = [
 if ( function_exists( 'cic_soon_rest_routes' ) ) {
 	$csRows = cic_soon_rest_routes();
 	check( 'coming soon REST: the inventory has 132 rows', 132 === count( $csRestKeys ) && 132 === count( array_unique( $csRestKeys ) ) );
-	check( 'coming soon REST: cic_soon_rest_routes() holds exactly the inventory\'s 129 rows, in its order', $csRestKeys === array_keys( $csRows ) );
+	check( 'coming soon REST: cic_soon_rest_routes() holds exactly the inventory\'s 132 rows, in its order', $csRestKeys === array_keys( $csRows ) );
 	check( 'coming soon REST: every decision is open, self or closed', [] === array_diff( array_values( $csRows ), [ 'open', 'self', 'closed' ] ) );
 	check( 'coming soon REST: the open and self rows are exactly the 33 the inventory lists', 33 === count( $csRestOpen ) && $csRestOpen === array_filter( $csRows, fn( $d ) => 'closed' !== $d ) );
 	check( 'coming soon REST: every key is a capital method, a space and a /ci/v1 pattern', [] === array_filter( array_keys( $csRows ), fn( $k ) => ! preg_match( '#^(GET|POST|PATCH|DELETE) /ci/v1(/|$)#', $k ) ) );

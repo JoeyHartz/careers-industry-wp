@@ -111,6 +111,8 @@ add_action(
 	'rest_api_init',
 	function () {
 		/* The tour records a step: { action, from?, stop?, stops? }. Signed in (the REST nonce), Approved, with a tour. */
+		// The body is JSON, with stop and stops as JSON numbers. Form fields arrive as strings, so the fallback below
+		// accepts only the steps that carry no numbers: offered and declined.
 		register_rest_route(
 			'ci/v1',
 			'/me/site-tour',
