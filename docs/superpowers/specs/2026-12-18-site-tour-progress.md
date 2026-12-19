@@ -20,6 +20,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Ruling: tour.js serializes its POSTs to me/site-tour (each waits for the one before), and a page that starts or resumes a tour sets CI.tour.offer = false before account.js draws, so no `offered` POST races a `started` — the route's read-modify-write has no lock (Task 1 review) — cost if wrong: a started tour can be reset to offered and the card returns
 - Ruling: full-width targets get an inset outline (`is-inset`) so every visible side shows — the brief fixes the targets, and an outline seen on one side only reads as colour alone — cost if wrong: CSS only
 - Ruling: when session storage is refused, the tour runs on the current page and shows nothing on the next (no state to pause); the plan's "pauses on the next" is reworded — nothing can be remembered without storage — cost if wrong: such a visitor restarts from Take the tour
+- Ruling: renderTab() puts focus back on the same `[data-ci-tour]` button after it redraws Overview — the late job list (loadJobs()) replaced the button that Finish, Not now and Exit focus — cost if wrong: none
 - Ruling: Coming Soon strips CI.tour for students the gate doesn't let in, and tour.js isn't enqueued then either — they see only the Coming Soon page — cost if wrong: none
 
 ### Parked or left over
@@ -42,4 +43,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Checked at 6e1a733: `npx playwright test --config tests/e2e/playwright.config.js 62-site-tour` — 8 passed
 - Task 3: complete (ce18ee4..61fe2a4, review clean after 1 fix round)
 - Checked at 61fe2a4: `php dev/checks.php` — All 4432 checks passed
-- Next: Task 4
+- Task 3: fix round 2 (98a8939): focus kept on Take the tour when Overview redraws
+- Task 4: complete (5eea284..8701cdd, review clean after 1 fix round)
+- Next: Task 5
