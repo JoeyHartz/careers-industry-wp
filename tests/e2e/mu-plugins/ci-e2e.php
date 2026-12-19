@@ -3123,8 +3123,9 @@ add_action(
 		// or changes one: who (a login, or "new" for a throwaway NetID-style account, deleted by ci-reset), as (student,
 		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion),
 		// major, year, picks { pathways: [names], industries: [names] } and share [items], both written straight to the
-		// account. It answers { id, login, password } (the password only for a throwaway). GET also gives the Site tour's
-		// setting, tour (cic_site_tour, or null when there is none; spec 62).
+		// account, and tour (the Site tour's setting, cic_site_tour, written as it is; null removes it; spec 50). It answers
+		// { id, login, password } (the password only for a throwaway). GET also gives that setting, tour (null when there is
+		// none; specs 50 and 62).
 		$ci_state = function ( WP_User $u ) {
 			$stored = (array) get_user_meta( $u->ID, 'cic_career_interests', true );
 			$share  = (array) get_user_meta( $u->ID, 'cic_share', true );
@@ -3230,6 +3231,15 @@ add_action(
 							}
 						}
 						update_user_meta( $u->ID, 'cic_career_interests', $pick );
+					}
+					// tour: the Site tour's setting (cic_site_tour), written as it is; null removes it. Spec 50 marks its
+					// students' tour declined, so their Overview sends no site_tour_offered into its event counts.
+					if ( array_key_exists( 'tour', $b ) ) {
+						if ( is_array( $b['tour'] ) ) {
+							update_user_meta( $u->ID, 'cic_site_tour', $b['tour'] );
+						} else {
+							delete_user_meta( $u->ID, 'cic_site_tour' );
+						}
 					}
 					if ( isset( $b['share'] ) ) {
 						update_user_meta(
