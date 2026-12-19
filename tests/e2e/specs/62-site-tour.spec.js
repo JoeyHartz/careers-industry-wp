@@ -32,10 +32,20 @@ async function signInAs(page, p) {
   await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
   await expect(page.locator('#login_error')).toHaveCount(0);
 }
-/** Put this browser tab's tour state at stop i (0-based), the shape tour.js keeps in session storage, then open url. */
+/** Put this browser tab's tour state at stop i (0-based), the shape tour.js keeps in session storage (for the account
+ *  signed in on this page), then open url. */
 async function atStop(page, i, url) {
-  await page.evaluate((s) => sessionStorage.setItem('ci-tour', JSON.stringify(s)), { role: 'student', stops: STOPS, i, from: 'menu', paused: false });
+  await page.evaluate((s) => sessionStorage.setItem('ci-tour', JSON.stringify({ id: window.CI.me.id, ...s })), { role: 'student', stops: STOPS, i, paused: false });
   await page.goto(url);
+}
+/** Whether the stop's target has its top in the window and above the sheet (or the stop is the fallback, without one). */
+async function aboveSheet(page, sel) {
+  return page.evaluate((s) => {
+    const p = document.getElementById('ci-tour');
+    if (p.classList.contains('is-fallback')) return true;
+    const top = document.querySelector(s).getBoundingClientRect().top;
+    return top >= 0 && top < p.getBoundingClientRect().top;
+  }, sel);
 }
 /** The panel's box and the target's box clipped to the window, overlapping by any area? */
 async function overlaps(page, sel) {
@@ -153,12 +163,16 @@ test('leaving the stop’s page by a link of their own pauses the tour; Resume t
   await expect(resume).toHaveText('Resume tour');
   await expect(page.locator('#ci-tour')).toHaveCount(0);
   await expect(page.locator('.ci-tour-on')).toHaveCount(0);
+  // the button's height is kept clear at the bottom of the window while it shows (WCAG 2.4.11)
+  const padding = () => page.evaluate(() => parseFloat(document.documentElement.style.scrollPaddingBottom) || 0);
+  await expect.poll(padding).toBeGreaterThan(await resume.evaluate((e) => e.offsetHeight));
   await page.reload();
   await expect(resume).toHaveText('Resume tour');
   await expect(page.locator('#ci-tour')).toHaveCount(0);
   await resume.click();
   await onStop(page, 2);
   await expect(resume).toHaveCount(0);
+  expect(await padding()).toBe(0); // beside the target on a desktop: nothing fixed over the page
 });
 
 test('another account tab by their own link pauses the tour; the tour’s own tab change does not', async ({ page }) => {
@@ -218,6 +232,110 @@ test('on a phone the panel is a bottom sheet, with its target scrolled into view
       return top >= 0 && top < box.y;
     }, 'stop ' + (i + 1) + ': the target’s top is above the sheet').toBe(true);
   }
+});
+
+test('on a phone the whole walk is a bottom sheet, each target above it, and Finish ends on Next steps', async ({ page }) => {
+  const errs = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAs(page, student);
+  await page.goto('/account/?tour=menu');
+  const panel = page.locator('#ci-tour');
+  for (let n = 1; n <= 7; n++) {
+    const [h, url, sel] = WALK[n - 1];
+    if (n > 1) await page.locator('#ci-tour .ci-tour-acts button', { hasText: /^Next$/ }).click();
+    await expect(page).toHaveURL(url);
+    await expect(page.locator('#ci-tour-n')).toHaveText('Stop ' + n + ' of 7');
+    await expect(page.locator('#ci-tour-h')).toHaveText(h);
+    await expect(page.locator('#ci-tour-h')).toBeFocused();
+    await expect(panel).toHaveClass(/(^|\s)is-sheet(\s|$)/);
+    await expect(panel).not.toHaveClass(/is-moving/);
+    expect((await panel.boundingBox()).height, 'stop ' + n + ': at most 40% of the screen').toBeLessThanOrEqual(844 * 0.4 + 0.5);
+    await expect.poll(() => aboveSheet(page, sel), 'stop ' + n + ': the target’s top is above the sheet').toBe(true);
+  }
+  await page.locator('#ci-tour .ci-tour-acts button', { hasText: /^Finish$/ }).click();
+  await expect(page).toHaveURL(/\/account\/#overview$/);
+  await expect(page.locator('[data-ci-tour="overview"]')).toBeFocused();
+  await expect(page.locator('#ac-next')).toBeInViewport();
+  await expect(panel).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('on a phone, a link a keyboard user moves to near the bottom is scrolled clear of the sheet (WCAG 2.4.11)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAs(page, student);
+  await atStop(page, 1, '/jobs/');
+  await expect(page.locator('#ci-tour-n')).toHaveText('Stop 2 of 7');
+  await expect(page.locator('#ci-tour')).toHaveClass(/is-sheet/);
+  await expect.poll(() => aboveSheet(page, '[data-sec="jobs.board"]')).toBe(true);
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 600))); // the stop's own scroll has ended
+  // a control on the page whose box is wholly behind the sheet now; focus the one before it in the page's order, then Tab
+  await expect.poll(() => page.evaluate(() => {
+    const sheetTop = document.getElementById('ci-tour').getBoundingClientRect().top;
+    const all = Array.from(document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'))
+      .filter((e) => e.offsetParent && !e.disabled && e.tabIndex >= 0 && !e.closest('#ci-tour, .hdr'));
+    const k = all.findIndex((e, j) => { const r = e.getBoundingClientRect(); return j > 0 && r.height > 0 && r.top >= sheetTop && r.bottom <= innerHeight; });
+    if (k < 0) return false;
+    document.querySelectorAll('[data-e2e-behind]').forEach((e) => e.removeAttribute('data-e2e-behind'));
+    all[k].setAttribute('data-e2e-behind', '');
+    all[k - 1].focus({ preventScroll: true });
+    return true;
+  }), 'a control wholly behind the sheet to move to').toBe(true);
+  await page.keyboard.press('Tab');
+  const t = page.locator('[data-e2e-behind]');
+  await expect(t).toBeFocused();
+  await expect.poll(() => t.evaluate((e) => e.getBoundingClientRect().bottom <= document.getElementById('ci-tour').getBoundingClientRect().top), 'the focused control is clear of the sheet').toBe(true);
+  // the sheet's height is kept clear while it shows, and not after
+  expect(await page.evaluate(() => parseFloat(document.documentElement.style.scrollPaddingBottom))).toBeGreaterThan(0);
+  await page.locator('#ci-tour-h').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ci-tour')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.style.scrollPaddingBottom)).toBe('');
+});
+
+test('focus stays on Next while the next stop’s page opens', async ({ page }) => {
+  await signInAs(page, student);
+  await page.goto('/account/?tour=menu');
+  await onStop(page, 1);
+  // Jobs answers slowly, so Overview stays up, its panel moving, for a while
+  await page.route(/\/jobs\/$/, async (route) => { await new Promise((r) => setTimeout(r, 2000)); await route.continue().catch(() => {}); });
+  // Playwright waits for a navigation to finish before it reads the page, so the page notes for itself, 800 ms after
+  // Enter, what has focus; then it presses the button again, which must do nothing while moving
+  await page.evaluate(() => document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    setTimeout(() => {
+      const a = document.activeElement;
+      sessionStorage.setItem('e2e-focus', JSON.stringify({ text: a.tagName === 'BUTTON' ? a.textContent : a.tagName, aria: a.getAttribute('aria-disabled'), disabled: !!a.disabled, moving: document.getElementById('ci-tour').classList.contains('is-moving') }));
+      a.click();
+    }, 800);
+  }, true));
+  const next = page.locator('#ci-tour .ci-tour-acts button', { hasText: /^Next$/ });
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/jobs\/$/);
+  await expect(page.locator('#ci-tour-n')).toHaveText('Stop 2 of 7'); // the second press didn't move it on
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('e2e-focus')))).toEqual({ text: 'Next', aria: 'true', disabled: false, moving: true });
+  await page.locator('#ci-tour-h').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ci-tour')).toHaveCount(0);
+});
+
+test('a tour started by one account isn’t picked up by the next account signed in in the same tab', async ({ page, request }) => {
+  const other = await (await request.post(R + 'ci-person', { data: { who: 'new', as: 'student' } })).json();
+  await signInAs(page, student);
+  await page.goto('/account/?tour=menu');
+  await onStop(page, 1);
+  await page.locator('#ci-tour button', { hasText: /^Next$/ }).click();
+  await onStop(page, 2);
+  // the first student leaves this tab signed in elsewhere; the next one signs in here
+  await signInAs(page, other);
+  await page.goto('/account/');
+  await expect(page.locator('.ci-tour-offer')).toBeVisible(); // a new student is offered the tour
+  await expect(page.locator('.ci-tour-resume')).toHaveCount(0);
+  await expect(page.locator('#ci-tour')).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem('ci-tour'))).toBeNull();
+  await page.goto('/events/');
+  await expect(page.locator('#view')).toBeVisible();
+  await expect(page.locator('.ci-tour-resume, #ci-tour')).toHaveCount(0);
 });
 
 test('staff-edited stop wording is drawn as text', async ({ page, request }) => {
@@ -345,6 +463,23 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     expect((await tourEvents(request))[2].properties).toEqual({ stops: 7, ...PLAIN });
     expect((await setting(request, p.login)).finished).toBeGreaterThan(0);
     expect(errs).toEqual([]);
+  });
+
+  test('Start the tour then Next at once still records the start', async ({ page, request }) => {
+    const p = await newStudent(request);
+    await signInAs(page, p);
+    // 'offered' answers slowly, so 'started' is still waiting behind it when Next opens Jobs
+    await page.route(/\/me\/site-tour/, async (route) => {
+      if ((route.request().postData() || '').includes('"offered"')) await new Promise((r) => setTimeout(r, 800));
+      await route.continue().catch(() => {});
+    });
+    await page.goto('/account/');
+    await page.locator('.ci-tour-offer button[data-ci-tour="offer"]').click();
+    await btn(page, 'Next').click();
+    await expect(page).toHaveURL(/\/jobs\/$/);
+    await expect(page.locator('#ci-tour-n')).toHaveText('Stop 2 of 7');
+    await expect.poll(async () => (await setting(request, p.login)).started, 'the setting has started').toBeGreaterThan(0);
+    await expect.poll(async () => (await tourEvents(request)).map((e) => e.event)).toEqual(['site_tour_offered', 'site_tour_started']);
   });
 
   test('Not now ends the offer with a toast; Overview’s Take the tour starts it, and Exit tour on stop 2 is recorded', async ({ page, browser, baseURL, request }) => {

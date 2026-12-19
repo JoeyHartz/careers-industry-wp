@@ -7,8 +7,8 @@
   'use strict';
   if (!window.CI || !CI.tour) return;
 
-  var REST = CI.rest || '', ROUTES = CI.routes || {}, TOUR = CI.tour;
-  var KEY = 'ci-tour', DONE = 'ci-tour-done', WAIT = 4000, GAP = 16, PHONE = '(max-width: 600px)';
+  var REST = CI.rest || '', ROUTES = CI.routes || {}, TOUR = CI.tour, ME = (CI.me && CI.me.id) || 0;
+  var KEY = 'ci-tour', DONE = 'ci-tour-done', WAIT = 4000, SENT = 1500, GAP = 16, PHONE = '(max-width: 600px)';
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -21,12 +21,21 @@
     return fetch(window.ciRestUrl(REST, path), { method: opts.method || (body ? 'POST' : 'GET'), headers: h, body: body, cache: 'no-store', credentials: 'same-origin', keepalive: !!opts.keepalive })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || ('Something went wrong (' + r.status + ').')); e.data = d.data || {}; e.status = r.status; throw e; } return d; }); });
   }
-  // Each step waits for the one before it, so an 'offered' and the 'started' after it can't overwrite each other.
+  // Each step waits for the one before it, so an 'offered' and the 'started' after it can't overwrite each other. Every
+  // step is sent with keepalive, so one already sent still arrives when the tour opens another page straight after.
   var chain = Promise.resolve();
-  function send(body, keepalive) {
-    var p = chain.then(function () { return api('me/site-tour', { body: body, keepalive: !!keepalive }); });
+  function send(body) {
+    var p = chain.then(function () { return api('me/site-tour', { body: body, keepalive: true }); });
     chain = p.then(function () {}, function () {}); // the next one goes whether this one was saved or not
     return p.catch(function () {}); // the tour runs on without the record
+  }
+  /* Open url once the steps waiting in the chain have gone (a quick Next on stop 1 would otherwise leave the 'started'
+     behind it unsent), but not later than SENT ms: the tour doesn't wait long for a slow network. */
+  function leave(url) {
+    var go = false, t;
+    function now() { if (go) return; go = true; clearTimeout(t); location.assign(url); }
+    t = setTimeout(now, SENT);
+    chain.then(now);
   }
 
   /* ---------- The stops ---------- */
@@ -61,12 +70,13 @@
   function here(s) { return s.view === view(); } // an account tab is on the same page
   function pageOf(s) { return (ROUTES[s.view] || '/') + (s.tab ? '#' + s.tab : ''); }
 
-  /* ---------- Where they are: { role, stops, i, from, paused } in this tab ---------- */
+  /* ---------- Where they are: { id, role, stops, i, paused } in this tab ---------- */
+  /* id is the account's: on a shared computer, the next person to sign in in this tab doesn't get the last one's tour. */
   var MEM = null; // when storage is refused (private mode), the tour runs on this page only
   function load() {
     var s = MEM;
     try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
-    var ok = s && typeof s === 'object' && s.role === TOUR.role && Array.isArray(s.stops) && s.stops.join() === IDS.join() && typeof s.i === 'number' && s.i >= 0 && s.i < IDS.length && s.i === Math.floor(s.i);
+    var ok = s && typeof s === 'object' && s.id === ME && s.role === TOUR.role && Array.isArray(s.stops) && s.stops.join() === IDS.join() && typeof s.i === 'number' && s.i >= 0 && s.i < IDS.length && s.i === Math.floor(s.i);
     if (!ok && s) clear();
     return ok ? s : null;
   }
@@ -96,6 +106,7 @@
   }
 
   var S = null, panel = null, target = null, shown = -1, ownHash = null, watch = null, placeQ = 0, resumeBtn = null, token = 0;
+  function busy() { return !!panel && panel.classList.contains('is-moving'); }
 
   function drawPanel() {
     if (panel) return panel;
@@ -105,11 +116,12 @@
     panel.appendChild(el('h2', { id: 'ci-tour-h', tabindex: '-1' }));
     panel.appendChild(el('p', { id: 'ci-tour-t' }));
     panel.appendChild(el('div', { 'class': 'ci-tour-acts' }));
-    panel.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && !panel.classList.contains('is-moving')) { e.preventDefault(); exit(); } }); // not while the next page opens
+    panel.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && !busy()) { e.preventDefault(); exit(); } }); // not while the next page opens
     document.body.appendChild(panel);
     return panel;
   }
-  function button(cls, text, fn) { var b = el('button', { 'class': cls, type: 'button' }, text); b.addEventListener('click', fn); return b; }
+  // aria-disabled rather than disabled once it has been used: a disabled button loses focus to the page, and nothing is said
+  function button(cls, text, fn) { var b = el('button', { 'class': cls, type: 'button' }, text); b.addEventListener('click', function () { if (b.getAttribute('aria-disabled') !== 'true') fn(); }); return b; }
   function fill(i) {
     var s = stop(i), last = i === IDS.length - 1, acts = $('.ci-tour-acts', panel);
     $('#ci-tour-n', panel).textContent = W.count.split('{n}').join(String(i + 1)).split('{total}').join(String(IDS.length));
@@ -133,6 +145,15 @@
     if (watch) { watch.disconnect(); watch = null; }
     if (panel) { panel.remove(); panel = null; }
     shown = -1;
+    pad();
+  }
+  /* WCAG 2.4.11: the sheet and Resume tour are fixed over the bottom of the window, so the page keeps that much of it
+     clear (scroll-padding), and the browser scrolls whatever a keyboard user moves to above them. */
+  function pad() {
+    var h = 0;
+    if (panel && panel.classList.contains('is-sheet')) h = panel.offsetHeight;
+    else if (resumeBtn && resumeBtn.isConnected) h = Math.max(0, innerHeight - resumeBtn.getBoundingClientRect().top);
+    document.documentElement.style.scrollPaddingBottom = h ? Math.ceil(h + GAP) + 'px' : '';
   }
 
   /* The first element matching sel, waiting up to WAIT ms for the page to draw it (sections and the account page are
@@ -175,6 +196,7 @@
       } else sheet = true;
     }
     if (sheet) panel.classList.add('is-sheet');
+    pad();
     return sheet;
   }
   /* Bring the stop into view: the panel and the target's top beside it, or the target's top just under the header above
@@ -190,7 +212,7 @@
     if (placeQ) return;
     placeQ = requestAnimationFrame(function () {
       placeQ = 0;
-      if (shown < 0 || !panel) return;
+      if (shown < 0 || !panel) return pad(); // Resume tour's height, at the window's new size
       if (target && !target.isConnected) { // the page drew the target again: highlight the new one
         target = $(stop(shown).target);
         if (target) target.classList.add('ci-tour-on');
@@ -202,7 +224,7 @@
   /* Show stop i, on this page. */
   function show(i) {
     var s = stop(i), my = ++token;
-    if (resumeBtn) { resumeBtn.remove(); resumeBtn = null; }
+    if (resumeBtn) { resumeBtn.remove(); resumeBtn = null; pad(); }
     if (s.tab && tab() !== s.tab) { // the account page draws the tab on its own hashchange; show the stop after it has
       ownHash = s.tab;
       location.hash = s.tab;
@@ -231,26 +253,25 @@
     S.i = j; S.paused = false; save(S);
     if (here(s)) return show(j);
     moving();
-    location.assign(pageOf(s));
+    leave(pageOf(s));
   }
-  function moving() {
+  function moving() { // focus stays on the button they used
     if (!panel) return;
     panel.classList.add('is-moving');
-    Array.prototype.forEach.call(panel.querySelectorAll('button'), function (b) { b.disabled = true; });
+    Array.prototype.forEach.call(panel.querySelectorAll('button'), function (b) { b.setAttribute('aria-disabled', 'true'); });
   }
 
   function start(from) {
     TOUR.offer = false;
     dropCard();
-    S = { role: TOUR.role, stops: IDS.slice(), i: 0, from: from, paused: false };
+    S = { id: ME, role: TOUR.role, stops: IDS.slice(), i: 0, paused: false };
     save(S);
-    var away = !here(stop(0));
-    send({ action: 'started', from: from, stops: IDS.length }, away);
+    send({ action: 'started', from: from, stops: IDS.length });
     removePanel();
     go(0);
   }
   function exit() {
-    if (shown < 0 || (panel && panel.classList.contains('is-moving'))) return;
+    if (shown < 0 || busy()) return;
     send({ action: 'exited', stop: shown + 1, stops: IDS.length });
     clear(); S = null;
     removePanel();
@@ -258,12 +279,12 @@
     if (f) f.focus();
   }
   function finish() {
-    send({ action: 'finished', stops: IDS.length }, true);
+    send({ action: 'finished', stops: IDS.length });
     clear(); S = null;
     try { sessionStorage.setItem(DONE, '1'); } catch (e) {}
     moving();
     if (view() === 'account') { removePanel(); ownHash = 'overview'; if (tab() === 'overview') { ownHash = null; landed(); } else location.hash = 'overview'; return; }
-    location.assign((ROUTES.account || '/') + '#overview');
+    leave((ROUTES.account || '/') + '#overview');
   }
   /* Back on Overview after Finish: Next steps in view, focus on Take the tour. */
   function landed() {
@@ -283,13 +304,13 @@
     drawResume();
   }
   function drawResume() {
-    css();
     if (resumeBtn) return;
     resumeBtn = button('btn solid ci-tour-resume', W.resume, function () {
-      if (resumeBtn) resumeBtn.disabled = true;
+      if (resumeBtn) resumeBtn.setAttribute('aria-disabled', 'true'); // kept focused while the stop's page opens
       go(S.i);
     });
     document.body.appendChild(resumeBtn);
+    css().then(pad); // its place and height come with the stylesheet
   }
 
   /* ---------- The offer card and Overview's link (account.js draws them through CI_TOUR) ---------- */
@@ -366,8 +387,8 @@
   // back to a page kept in the browser's history cache: start again from what this tab holds now
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
-    removePanel();
     if (resumeBtn) { resumeBtn.remove(); resumeBtn = null; }
+    removePanel();
     S = load();
     if (S) TOUR.offer = false;
     pickUp();
