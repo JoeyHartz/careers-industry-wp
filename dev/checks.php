@@ -555,7 +555,7 @@ unset( $stF, $stSrc, $stm, $stFn, $stRoute );
 // "Coming next" promise, which no one reached (renderTab() sends faculty to overview2()), is gone
 $stAj = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
 check( 'site tour, account.js: the Career Interests screen says Select the Pathways and Industries (Decision 15)', str_contains( $stAj, 'Select the Pathways and Industries you’d like to work in. You can skip this, and change it at any time.' ) && false === strpos( $stAj, 'Tick the Pathways' ) );
-check( 'site tour, account.js: the unreached faculty branch of overviewTab() is gone (Decision 16)', false === strpos( $stAj, 'Faculty tools for submitting jobs' ) && false === strpos( block( $stAj, 'function overviewTab() {' ), "k === 'faculty'" ) );
+check( 'site tour, account.js: the unreached faculty branch of overviewTab() is gone (Decision 16)', false === strpos( $stAj, 'Faculty tools for submitting jobs' ) && '' !== block( $stAj, 'function overviewTab() {' ) && false === strpos( block( $stAj, 'function overviewTab() {' ), "k === 'faculty'" ) );
 unset( $stAj );
 
 // These four WordPress stand-ins stay defined for the rest of the run (PHP can't undefine a function). Each records into, or answers from, its own

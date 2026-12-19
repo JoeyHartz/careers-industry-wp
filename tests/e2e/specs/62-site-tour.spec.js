@@ -305,7 +305,9 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     await expect(card.locator('button[data-ci-tour="decline"]')).toHaveText('Not now');
     const id = await page.evaluate(() => window.CIAnalytics.id);
     for (let i = 0; i < 2; i++) {
+      const again = stepDone(page, 'offered'); // each load offers once; wait for it, so none is cancelled or counted late
       await page.reload();
+      await again;
       await expect(card).toHaveCount(1);
     }
     let events = await tourEvents(request);
@@ -393,6 +395,7 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
       await btn(other, 'Exit tour').click();
       await exited;
       await expect(other.locator('#ci-tour')).toHaveCount(0);
+      await expect(other.locator('#view')).toBeFocused(); // no Take the tour on Jobs: focus goes to the page
       events = await tourEvents(request);
       expect(events.map((e) => e.event)).toEqual(['site_tour_started', 'site_tour_exited']);
       expect(events[0].properties).toEqual({ from: 'overview', stops: 7, ...PLAIN });
@@ -428,6 +431,7 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     const events = await tourEvents(request);
     expect(events.map((e) => e.event)).toEqual(['site_tour_started']); // no offer while the tour starts
     expect(events[0].properties).toEqual({ from: 'menu', stops: 7, ...PLAIN });
+    await expect(page.locator('#ci-tour-h')).toBeFocused(); // Escape ends the tour only from inside the panel
     await page.keyboard.press('Escape');
     await expect(page.locator('#ci-tour')).toHaveCount(0);
   });
