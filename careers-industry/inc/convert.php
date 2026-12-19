@@ -31,7 +31,7 @@ function ci_b_cls( ...$c ) {
  * anything else is returned as it was.
  */
 function ci_conv_sec_attr( string $html, string $sec ): string {
-	if ( ! preg_match( '/^[a-z0-9-]+\.[a-z0-9-]+$/', $sec ) || ! preg_match( '/^(\s*)<!-- wp:group(?: (\{.*?\}))? -->/s', $html, $m ) ) {
+	if ( ! preg_match( CI_SEC_ID, $sec ) || ! preg_match( '/^(\s*)<!-- wp:group(?: (\{.*?\}))? -->/s', $html, $m ) ) {
 		return $html;
 	}
 	// the section's own live feature inside it draws the data-sec: one per section

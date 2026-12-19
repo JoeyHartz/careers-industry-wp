@@ -136,6 +136,12 @@ const CI_BLOCK_OPTIONS = [
 	'ciShowTo'   => [ 'string', '' ], // 1.43.0: "Show to" on Group blocks (CI_SHOW_TO); site.js reveals the group
 	'ciSec'      => [ 'string', '' ], // 1.43.0: the section a converted group came from; drawn as data-sec (the Site tour finds it)
 ];
+/**
+ * A section's id, as data-sec and the ciSec block attribute carry it ("community.ways"): the whole string (D, so no
+ * trailing newline). The render_block filter below and convert.php's ci_conv_sec_attr() both check it; this file loads first.
+ */
+const CI_SEC_ID = '/^[a-z0-9-]+\.[a-z0-9-]+$/D';
+
 /** "Show to" values (page tailoring, not access control): who sees the group. */
 const CI_SHOW_TO = [
 	''           => 'Everyone',
@@ -167,7 +173,7 @@ add_filter(
 	function ( $html, $block ) {
 		$a    = (array) ( $block['attrs'] ?? [] );
 		$show = ( $block['blockName'] ?? '' ) === 'core/group' && is_string( $a['ciShowTo'] ?? null ) && isset( CI_SHOW_TO[ $a['ciShowTo'] ] ) ? $a['ciShowTo'] : '';
-		$sec  = ( $block['blockName'] ?? '' ) === 'core/group' && is_string( $a['ciSec'] ?? null ) && 1 === preg_match( '/^[a-z0-9-]+\.[a-z0-9-]+$/', $a['ciSec'] ) ? $a['ciSec'] : '';
+		$sec  = ( $block['blockName'] ?? '' ) === 'core/group' && is_string( $a['ciSec'] ?? null ) && 1 === preg_match( CI_SEC_ID, $a['ciSec'] ) ? $a['ciSec'] : '';
 		if ( empty( $a['ciReveal'] ) && empty( $a['ciMagnetic'] ) && empty( $a['ciNoArrow'] ) && empty( $a['ciShapes'] ) && '' === $show && '' === $sec ) {
 			return $html;
 		}

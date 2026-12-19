@@ -130,8 +130,9 @@ function ci_account_button( $where, $a = [] ) {
 			return '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . esc_html( $t( 'account' ) ) . '</a>' . $take( ' class="nav-acct"' ) . '<a class="nav-acct nav-out" href="' . esc_url( $out ) . '">' . esc_html( $t( 'signout' ) ) . '</a>';
 		}
 		$kind = function_exists( 'cic_user_kind' ) ? cic_user_kind( $u ) : 'admin';
-		// Same tabs as the account page (Core plugin's cic_account_tabs), so the menu matches what they can see.
-		$links = function_exists( 'cic_account_tabs' ) ? cic_account_tabs( $u->ID ) : [ [ '', 'Your account' ] ];
+		// Same tabs as the account page (Core plugin's cic_account_tabs, through its per-page memo, which the Site tour
+		// shares), so the menu matches what they can see.
+		$links = function_exists( 'cic_account_tabs_page' ) ? cic_account_tabs_page( $u->ID ) : [ [ '', 'Your account' ] ];
 		$chev  = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 		$h     = '<div class="acct-menu"><button class="acct-btn in" type="button" aria-expanded="false" aria-controls="acct-pop"' . $cur . ' aria-label="Account menu: ' . esc_attr( $u->display_name ) . '">' . $av . '<span class="acct-n">' . esc_html( mb_strimwidth( $first, 0, 18, '…' ) ) . '</span>' . $chev . '</button>';
 		$h    .= '<div class="acct-pop" id="acct-pop" hidden><p class="acct-who"><b>' . esc_html( $u->display_name ) . '</b><span>' . esc_html( $u->user_email ) . '</span></p>';

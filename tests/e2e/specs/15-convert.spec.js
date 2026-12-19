@@ -220,7 +220,8 @@ test('converting every page: each looks like it did, without errors; Restore all
       }
     }
     expect(errors).toEqual([]);
-    // the block editor keeps it: open the converted Community page, write its blocks back as the editor holds them, save
+    // an editor save keeps it (the server registers ciSec on every block, so the editor reads it and writes it back):
+    // open the converted Community page, write its blocks back as the editor holds them, save
     await page.goto('/wp-admin/post.php?post=' + (await pageId(request, 'community')) + '&action=edit');
     await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId() && wp.blocks.getBlockType('core/group'));
     await page.evaluate(async () => {

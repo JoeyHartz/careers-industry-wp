@@ -1,6 +1,7 @@
 // WCAG 2 A and AA checks (axe-core, the engine behind Lighthouse's accessibility audit) on the main pages, in both
-// colour themes, after each page has drawn itself and its scroll effects have run. The last test is the Site tour's card
-// and panel (axe, keyboard, outline, reduced motion, a small window).
+// colour themes, after each page has drawn itself and its scroll effects have run. The last two tests are the Site tour's:
+// the student's card and panel (axe, keyboard, outline, reduced motion, a small window), then the tours for faculty,
+// partners and alumni (axe, and each stop's outline at least 3:1 against its background).
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const { watchQuiet, ourPhpErrors } = require('../helpers');

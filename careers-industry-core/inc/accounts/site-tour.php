@@ -2,7 +2,7 @@
 /**
  * The Site tour: a short guided walk through the site for a new account, offered once on the account page's Overview.
  * Who is offered which tour (cic_site_tour_role()), its stops (cic_site_tour_stops(), with the employer partner's Expo
- * stop only while the Expo is open, cic_site_tour_expo_open()), the one setting it keeps in user
+ * stop only while the Expo takes Table registrations, cic_site_tour_expo_open()), the one setting it keeps in user
  * meta cic_site_tour (cic_site_tour_apply(), cic_site_tour_offer_due()) and what the theme hands the page
  * (cic_site_tour_front()). The theme's assets/js/tour.js draws the tour. REST: POST ci/v1/me/site-tour records a step
  * and sends the step's PostHog event (site_tour_offered, _declined, _started, _finished, _exited).
@@ -38,10 +38,11 @@ function cic_site_tour_role( int $uid ): string {
 /**
  * The stops of $role's tour, in order, by id (tour.js knows each one's page and target). $can: 'tabs', the ids of the
  * account page's tabs for the person (cic_account_tabs(), '' for Overview), and 'expo', whether the Expo is open to
- * register for (cic_site_tour_expo_open()); a missing key reads as no tabs, no Expo. A stop that opens an account tab
- * is kept only when the person has that tab, so the tour never points at a tab the account page won't draw: Decision 10's
- * "the same permissions as their account tabs". A stop at a page every account can see has no condition. Any role
- * without a tour (an Administrator, a pending account, an unknown kind): none. Pure.
+ * register for: published, not over, and Table registration not yet closed (cic_site_tour_expo_open()); a missing key
+ * reads as no tabs, no Expo. A stop that opens an account tab is kept only when the person has that tab, so the tour
+ * never points at a tab the account page won't draw: Decision 10's "the same permissions as their account tabs". A stop
+ * at a page every account can see has no condition. Any role without a tour (an Administrator, a pending account, an
+ * unknown kind): none. Pure.
  */
 function cic_site_tour_stops( string $role, array $can ): array {
 	$t    = is_array( $can['tabs'] ?? null ) ? $can['tabs'] : [];
@@ -98,13 +99,14 @@ function cic_site_tour_stops( string $role, array $can ): array {
 }
 
 /**
- * Whether the employer partner tour has its Expo stop: the Expo the pages show now (cic_expo_current()) is published and
- * not over (cic_expo_is_over()), and the Expo page is published (cic_expo_page()). False when the Expo part of the plugin
- * isn't loaded.
+ * Whether the employer partner tour has its Expo stop, whose words ask the partner to register a table: the Expo the
+ * pages show now (cic_expo_current()) is published, not over (cic_expo_is_over()) and Table registration hasn't closed
+ * (cic_expo_close_ts()), and the Expo page is published (cic_expo_page()). False when the Expo part of the plugin isn't
+ * loaded. cic_site_tour_front() asks only for an employer partner.
  */
 function cic_site_tour_expo_open(): bool {
-	$e = function_exists( 'cic_expo_current' ) && function_exists( 'cic_expo_page' ) && function_exists( 'cic_expo_is_over' ) ? cic_expo_current() : null;
-	return null !== $e && 'published' === ( $e['status'] ?? '' ) && ! cic_expo_is_over( $e ) && null !== cic_expo_page();
+	$e = function_exists( 'cic_expo_current' ) && function_exists( 'cic_expo_page' ) && function_exists( 'cic_expo_is_over' ) && function_exists( 'cic_expo_close_ts' ) ? cic_expo_current() : null;
+	return null !== $e && 'published' === ( $e['status'] ?? '' ) && ! cic_expo_is_over( $e ) && cic_expo_close_ts( $e ) >= time() && null !== cic_expo_page();
 }
 
 /**
@@ -151,7 +153,8 @@ function cic_site_tour_apply( $setting, string $role, string $action, int $now )
 
 /**
  * What the theme puts at CI.tour for $uid: [ 'role', 'stops' => ids, 'offer' => bool ], or null when signed out or
- * the account has no tour (the theme then loads nothing of the tour).
+ * the account has no tour (the theme then loads nothing of the tour). The tabs come from cic_account_tabs_page(), the
+ * list the header's account menu already worked out for this page.
  */
 function cic_site_tour_front( int $uid ): ?array {
 	if ( $uid <= 0 ) {
@@ -166,8 +169,9 @@ function cic_site_tour_front( int $uid ): ?array {
 		'stops' => cic_site_tour_stops(
 			$role,
 			[
-				'tabs' => array_map( fn( $t ) => (string) $t[0], cic_account_tabs( $uid ) ),
-				'expo' => cic_site_tour_expo_open(),
+				'tabs' => array_map( fn( $t ) => (string) $t[0], cic_account_tabs_page( $uid ) ),
+				// only the employer partner tour has an Expo stop, so no other account pays for the Expo's queries
+				'expo' => 'employer' === $role && cic_site_tour_expo_open(),
 			]
 		),
 		'offer' => cic_site_tour_offer_due( get_user_meta( $uid, 'cic_site_tour', true ), $role ),

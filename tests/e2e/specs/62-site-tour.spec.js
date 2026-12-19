@@ -1,9 +1,11 @@
-// The Site tour (docs/superpowers/specs/2026-12-18-site-tour-design.md, phase 1): a student walks the site's pages and
-// account tabs stop by stop in a panel beside each stop's highlighted target; it pauses when they leave by a link of
+// The Site tour (docs/superpowers/specs/2026-12-18-site-tour-design.md, phases 1 and 2): a student walks the site's pages
+// and account tabs stop by stop in a panel beside each stop's highlighted target; it pauses when they leave by a link of
 // their own, falls back to a sheet when a target is missing, is a bottom sheet on a phone, and draws staff-edited wording
-// as text. It is offered once on the student Overview, and started again from Overview or the account menu; no one else
-// gets any of it. Serial: the first tests share one throwaway student, and the first reads the offer before any test
-// starts a tour; the tests of the offer each make their own.
+// as text. Each Approved account is offered its own kind's tour once on Overview, and starts it again from Overview or the
+// account menu: the last group walks the faculty, employer partner, community partner and alumni tours, with the stops
+// their account tabs and the Expo allow. Administrators, an Administrator acting as someone and pending accounts get none
+// of it. Serial: the first tests share one throwaway student, and the first reads the offer before any test starts a
+// tour; the later tests each make their own account.
 const { test, expect } = require('@playwright/test');
 const { watchErrors, login, formLogin, restNonce, phEvents, phClear } = require('../helpers');
 
@@ -799,7 +801,7 @@ test.describe('the tours for faculty, partners and alumni', () => {
       await expect(intro.locator('> :last-child')).toHaveAttribute('data-ci-tour', 'overview');
       expect(await intro.evaluate((e) => e.lastChild.nodeType === 1 && e.lastChild.matches('button[data-ci-tour="overview"]')), 'Take the tour ends the intro').toBe(true);
 
-      // the stops Task 1 gives this account: the whole table, but the Expo's only while an Expo is open to register for
+      // the stops Task 1 gives this account: the whole table, but the Expo's only while a published Expo takes Table registrations
       const tour = await page.evaluate(() => window.CI.tour);
       expect(tour.role).toBe(role);
       const all = WALKS[role].map((w) => w[0]);
@@ -931,7 +933,7 @@ test.describe('the tours for faculty, partners and alumni', () => {
     expect(errs).toEqual([]);
   });
 
-  test('an employer partner has the Expo stop only while a published Expo is coming up, and it opens the Expo page', async ({ page, request }) => {
+  test('an employer partner has the Expo stop only while a published Expo is coming up and taking Table registrations, and it opens the Expo page', async ({ page, request }) => {
     const errs = watchErrors(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     const ids = WALKS.employer.map((w) => w[0]);
@@ -945,7 +947,7 @@ test.describe('the tours for faculty, partners and alumni', () => {
       await signInAs(page, p);
       expect(await stopsNow()).toEqual(ids.filter((id) => id !== 'expo'));
 
-      // a published Expo 40 days out, its page published
+      // a published Expo 40 days out, its page published, Table registration open until 21 days before it
       seed = await (await request.post(R + 'expo-seed')).json();
       expect(await stopsNow()).toEqual(ids);
       await page.goto('/account/?tour=menu');
