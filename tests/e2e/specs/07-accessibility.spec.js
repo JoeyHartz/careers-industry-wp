@@ -1,8 +1,9 @@
 // WCAG 2 A and AA checks (axe-core, the engine behind Lighthouse's accessibility audit) on the main pages, in both
-// colour themes, after each page has drawn itself and its scroll effects have run.
+// colour themes, after each page has drawn itself and its scroll effects have run. The last test is the Site tour's card
+// and panel (axe, keyboard, outline, reduced motion, a small window).
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
-const { watchQuiet } = require('../helpers');
+const { watchQuiet, ourPhpErrors } = require('../helpers');
 
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const PAGES = ['/', '/jobs/', '/events/', '/internship-credit/', '/employers/', '/advising/', '/contact/', '/resume/', '/portfolio/', '/pathways/', '/sign-in/',
@@ -42,6 +43,8 @@ test("the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both them
   const student = await (await request.post(R + 'ci-person', { data: { who: 'new', as: 'student' } })).json();
   const problems = [];
   const axe = async (label) => {
+    // smooth scrolling has ended: the scroll position is the same on two frames in a row
+    await expect.poll(() => page.evaluate(() => new Promise((r) => { const y = scrollY; requestAnimationFrame(() => requestAnimationFrame(() => r(scrollY === y))); }))).toBe(true);
     await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime !== Infinity).map((a) => a.finished))); // the sections fade in (a loop never ends; a cancelled one is settled too)
     await page.addScriptTag({ content: AXE });
     const v = await page.evaluate(async (tags) => (await window.axe.run(document, { runOnly: tags })).violations
@@ -61,9 +64,15 @@ test("the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both them
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
       await page.context().clearCookies({ name: /^wordpress_(?!test_cookie)/ });
       await page.goto('/wp-login.php');
-      await page.fill('#user_login', student.login);
-      await page.fill('#user_pass', student.password);
+      let filled = false; // formLogin's fill-and-check, for this throwaway account
+      for (let i = 0; i < 3 && !filled; i++) {
+        await page.fill('#user_login', student.login);
+        await page.fill('#user_pass', student.password);
+        filled = (await page.inputValue('#user_login')) === student.login && (await page.inputValue('#user_pass')) === student.password;
+      }
+      expect(filled, 'the sign-in form holds the username and password').toBe(true);
       await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
+      await expect(page.locator('#login_error')).toHaveCount(0);
       await page.addInitScript((t) => { try { localStorage.setItem('ci-theme', JSON.stringify(t)); } catch (e) {} }, theme);
 
       // the Overview with the offer card
@@ -103,9 +112,13 @@ test("the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both them
       await page.setViewportSize({ width: 640, height: 450 });
       await expect.poll(() => panel.evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), theme + ' the panel is inside a 640x450 window').toBe(true);
 
-      // reduced motion: the panel has no transition (the site's own rule, site.css, sets .001ms, which computes as 1e-06s)
+      // reduced motion: the panel's buttons row is the one thing in it with a transition (tour.css); it has one with no
+      // preference (the control), and under reduce the site's own rule (site.css, .001ms, computed 1e-06s) removes it
+      const acts = page.locator('#ci-tour .ci-tour-acts');
+      const dur = () => acts.evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration));
+      expect(await dur(), theme + ' the buttons row fades with no motion preference').toBeGreaterThanOrEqual(0.2);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-      expect(await panel.evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeLessThanOrEqual(0.000001);
+      expect(await dur(), theme + ' and not under reduced motion').toBeLessThanOrEqual(0.000001);
       await page.keyboard.press('Escape'); // end the tour; the next theme starts from the card again
       await expect(page.locator('#ci-tour')).toHaveCount(0);
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -116,4 +129,5 @@ test("the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both them
     await request.post(R + 'ci-reset');
   }
   expect(problems, problems.join('\n')).toEqual([]);
+  expect(await ourPhpErrors(request)).toEqual([]);
 });
