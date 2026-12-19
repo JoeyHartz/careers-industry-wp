@@ -3121,9 +3121,11 @@ add_action(
 		);
 		// Career Interests (spec 38). ci-person: GET ?who=<login> says what the site holds for one person. POST (JSON) makes
 		// or changes one: who (a login, or "new" for a throwaway NetID-style account, deleted by ci-reset), as (student,
-		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion),
-		// major, year, picks { pathways: [names], industries: [names] } and share [items], both written straight to the
-		// account, and tour (the Site tour's setting, cic_site_tour, written as it is; null removes it; spec 50). It answers
+		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion,
+		// faculty, employer, community: Approved as that kind, signing in at wp-login.php), major, year, picks
+		// { pathways: [names], industries: [names] } and share [items], both written straight to the account, perms (an
+		// object of feature => bool, written to cic_perm_over; null removes it; spec 62), and tour (the Site tour's
+		// setting, cic_site_tour, written as it is; null removes it; spec 50). It answers
 		// { id, login, password } (the password only for a throwaway). GET also gives that setting, tour (null when there is
 		// none; specs 50 and 62).
 		$ci_state = function ( WP_User $u ) {
@@ -3216,6 +3218,36 @@ add_action(
 							update_user_meta( $u->ID, 'cic_email_ok', 1 );
 							delete_user_meta( $u->ID, 'cic_ext' ); // like the fixture alumnus: the specs sign in through wp-login.php, which turns partner and alumni sign-ins away
 							break;
+						case 'faculty':
+						case 'employer':
+						case 'community':
+							// made Approved the way setup.sh makes faculty2 and employer2, and, like the alumni case, a password
+							// account with a confirmed email and no cic_ext, so wp-login.php lets it in. The Organization tab
+							// needs no cic_org_name: with no linked organization it says Not linked yet.
+							$u->set_role( 'ci_' . $b['as'] );
+							update_user_meta( $u->ID, 'cic_onboarded', time() );
+							update_user_meta( $u->ID, 'cic_status', 'approved' );
+							update_user_meta( $u->ID, 'cic_email_ok', time() );
+							delete_user_meta( $u->ID, 'cic_ext' );
+							cic_record_agreement( $u->ID );
+							break;
+					}
+					// perms: this person's own permissions (cic_perm_over), feature => bool, as Accounts › Permissions
+					// stores them (1 allowed, 0 not); null removes them, back to their group's. Only known features.
+					if ( array_key_exists( 'perms', $b ) ) {
+						if ( is_array( $b['perms'] ) ) {
+							$known = cic_perm_features();
+							$over  = [];
+							foreach ( $b['perms'] as $f => $on ) {
+								if ( ! isset( $known[ $f ] ) || ! is_bool( $on ) ) {
+									return new WP_Error( 'e2e_bad_perm', 'perms takes known features, each true or false.', [ 'status' => 400 ] );
+								}
+								$over[ $f ] = $on ? 1 : 0;
+							}
+							update_user_meta( $u->ID, 'cic_perm_over', $over );
+						} else {
+							delete_user_meta( $u->ID, 'cic_perm_over' );
+						}
 					}
 					if ( isset( $b['picks'] ) ) {
 						$o    = cic_ci_options();

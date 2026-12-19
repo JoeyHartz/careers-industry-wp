@@ -8351,6 +8351,222 @@
    "d": "See the roles and industries graduates of your program work in. Check the ones you’re interested in right here, and change them any time."
   },
   {
+   "k": "Site tour|Faculty › 1 › Heading",
+   "d": "Your account"
+  },
+  {
+   "k": "Site tour|Faculty › 1 › Text",
+   "d": "Your event sign-ups and the events you send us are here. Use these tabs to move between them. Next steps, below, shows what to do first."
+  },
+  {
+   "k": "Site tour|Faculty › 2 › Heading",
+   "d": "Submit events"
+  },
+  {
+   "k": "Site tour|Faculty › 2 › Text",
+   "d": "Send us an upcoming event or an idea for one, such as a visiting designer for your studio. We review each one and email you."
+  },
+  {
+   "k": "Site tour|Faculty › 3 › Heading",
+   "d": "Student profiles"
+  },
+  {
+   "k": "Site tour|Faculty › 3 › Text",
+   "d": "See the profiles students chose to share, to find students for a studio, a critique or a partner’s project. You agree to the student information terms the first time."
+  },
+  {
+   "k": "Site tour|Faculty › 4 › Heading",
+   "d": "Invite people"
+  },
+  {
+   "k": "Site tour|Faculty › 4 › Text",
+   "d": "Invite someone you work with to make an account, such as a partner or an alum. We email them a link."
+  },
+  {
+   "k": "Site tour|Faculty › 5 › Heading",
+   "d": "Fairs and events"
+  },
+  {
+   "k": "Site tour|Faculty › 5 › Text",
+   "d": "Workshops, guest speakers, portfolio reviews and field trips. Sign up yourself, or send your students here."
+  },
+  {
+   "k": "Site tour|Faculty › 6 › Heading",
+   "d": "Career advising for your students"
+  },
+  {
+   "k": "Site tour|Faculty › 6 › Text",
+   "d": "Students book one-on-ones with Joey Hartz here. Send them when they ask about resumes, internships or offers."
+  },
+  {
+   "k": "Site tour|Faculty › 7 › Heading",
+   "d": "Resume and portfolio guides"
+  },
+  {
+   "k": "Site tour|Faculty › 7 › Text",
+   "d": "Guides students can work through on their own, with examples for each program. Link them from your course pages."
+  },
+  {
+   "k": "Site tour|Employer partner › 1 › Heading",
+   "d": "Your account"
+  },
+  {
+   "k": "Site tour|Employer partner › 1 › Text",
+   "d": "Your organization, your job posts and what you’ve sent us are here. Use these tabs to move between them. Next steps, below, shows what to do first."
+  },
+  {
+   "k": "Site tour|Employer partner › 2 › Heading",
+   "d": "Your organization"
+  },
+  {
+   "k": "Site tour|Employer partner › 2 › Text",
+   "d": "Your organization’s details, Members and what it has sent us. Every Member shares its job posts and proposals."
+  },
+  {
+   "k": "Site tour|Employer partner › 3 › Heading",
+   "d": "Post a job"
+  },
+  {
+   "k": "Site tour|Employer partner › 3 › Text",
+   "d": "Post an internship or entry-level role. We review each post before it goes on the Jobs & Internships page."
+  },
+  {
+   "k": "Site tour|Employer partner › 4 › Heading",
+   "d": "Student profiles"
+  },
+  {
+   "k": "Site tour|Employer partner › 4 › Text",
+   "d": "See the profiles and resumes students chose to share with partners. You agree to the student information terms the first time."
+  },
+  {
+   "k": "Site tour|Employer partner › 5 › Heading",
+   "d": "Propose a project or event"
+  },
+  {
+   "k": "Site tour|Employer partner › 5 › Text",
+   "d": "Propose a sponsored studio project or an event for students. We reply by email."
+  },
+  {
+   "k": "Site tour|Employer partner › 6 › Heading",
+   "d": "Illinois Design Expo"
+  },
+  {
+   "k": "Site tour|Employer partner › 6 › Text",
+   "d": "Meet Illinois design students in Chicago. Choose a Sponsorship Package and register your organization’s table here."
+  },
+  {
+   "k": "Site tour|Employer partner › 7 › Heading",
+   "d": "Meetings and inquiries"
+  },
+  {
+   "k": "Site tour|Employer partner › 7 › Text",
+   "d": "Book a meeting with Industry Relations, or send us a question. Your meetings and inquiries show here."
+  },
+  {
+   "k": "Site tour|Community partner › 1 › Heading",
+   "d": "Your account"
+  },
+  {
+   "k": "Site tour|Community partner › 1 › Text",
+   "d": "Your organization and what you’ve sent us are here. Use these tabs to move between them. Next steps, below, shows what to do first."
+  },
+  {
+   "k": "Site tour|Community partner › 2 › Heading",
+   "d": "Your organization"
+  },
+  {
+   "k": "Site tour|Community partner › 2 › Text",
+   "d": "Your organization’s details, Members and what it has sent us. Every Member shares its proposals."
+  },
+  {
+   "k": "Site tour|Community partner › 3 › Heading",
+   "d": "Ways to work together"
+  },
+  {
+   "k": "Site tour|Community partner › 3 › Text",
+   "d": "Host a design student as an intern, or have a class work on a local need."
+  },
+  {
+   "k": "Site tour|Community partner › 4 › Heading",
+   "d": "Suggest a project or event"
+  },
+  {
+   "k": "Site tour|Community partner › 4 › Text",
+   "d": "Tell us about a project or event you have in mind. We reply by email."
+  },
+  {
+   "k": "Site tour|Community partner › 5 › Heading",
+   "d": "Student profiles"
+  },
+  {
+   "k": "Site tour|Community partner › 5 › Text",
+   "d": "See the profiles students chose to share with partners. You agree to the student information terms the first time."
+  },
+  {
+   "k": "Site tour|Community partner › 6 › Heading",
+   "d": "Meetings and inquiries"
+  },
+  {
+   "k": "Site tour|Community partner › 6 › Text",
+   "d": "Book a meeting with Industry Relations, or send us a question. Your meetings and inquiries show here."
+  },
+  {
+   "k": "Site tour|Alumni › 1 › Heading",
+   "d": "Your account"
+  },
+  {
+   "k": "Site tour|Alumni › 1 › Text",
+   "d": "Your profile, saved jobs and events are here. Use these tabs to move between them. Next steps, below, shows what to do first."
+  },
+  {
+   "k": "Site tour|Alumni › 2 › Heading",
+   "d": "Your profile"
+  },
+  {
+   "k": "Site tour|Alumni › 2 › Text",
+   "d": "Tell us where you are now. You can choose to show your profile on the Alumni page."
+  },
+  {
+   "k": "Site tour|Alumni › 3 › Heading",
+   "d": "Ways to help"
+  },
+  {
+   "k": "Site tour|Alumni › 3 › Text",
+   "d": "Review portfolios, speak to a class or mentor a student. Each one starts here."
+  },
+  {
+   "k": "Site tour|Alumni › 4 › Heading",
+   "d": "Jobs and internships"
+  },
+  {
+   "k": "Site tour|Alumni › 4 › Text",
+   "d": "Internships and entry-level roles, updated every weekday morning. Hiring? You can ask to be an Employer Partner from your Overview."
+  },
+  {
+   "k": "Site tour|Alumni › 5 › Heading",
+   "d": "Invite a fellow alum"
+  },
+  {
+   "k": "Site tour|Alumni › 5 › Text",
+   "d": "Invite an alum you know to make an account. We email them a link."
+  },
+  {
+   "k": "Site tour|Alumni › 6 › Heading",
+   "d": "Fairs and events"
+  },
+  {
+   "k": "Site tour|Alumni › 6 › Text",
+   "d": "Talks, exhibitions and portfolio reviews you can come back for. Sign up here."
+  },
+  {
+   "k": "Site tour|Alumni › 7 › Heading",
+   "d": "Meetings and inquiries"
+  },
+  {
+   "k": "Site tour|Alumni › 7 › Text",
+   "d": "Book a meeting with Industry Relations, or send us an update. Your meetings and inquiries show here."
+  },
+  {
    "k": "Site tour|Panel › Stop count",
    "d": "Stop {n} of {total}"
   },

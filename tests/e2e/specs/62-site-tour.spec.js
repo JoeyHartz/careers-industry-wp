@@ -634,9 +634,7 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     expect((await r.json()).code, who).toBe('cic_site_tour');
   }
 
-  test('no tour for Faculty, the Administrator, an Administrator acting as a student, or a student waiting for approval', async ({ page, request }) => {
-    await login(page, 'faculty2');
-    await noTour(page, 'faculty');
+  test('no tour for the Administrator, an Administrator acting as a student, or a student waiting for approval', async ({ page, request }) => {
     await page.context().clearCookies();
     await formLogin(page, 'admin'); // a sign-in of its own: acting replaces it, and switching back ends it
     await noTour(page, 'admin');
@@ -664,7 +662,138 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     const r = await postStep(page, { action: 'offered' });
     expect(r.status()).toBe(403);
 
-    for (const login of ['faculty2', 'admin', s.login, w.login]) expect(await setting(request, login), login).toBeNull();
+    for (const login of ['admin', s.login, w.login]) expect(await setting(request, login), login).toBeNull();
     expect(await tourEvents(request)).toEqual([]);
+  });
+});
+
+// Phase 2 (docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md): faculty,
+// employer partners, community partners and alumni each get their own tour, offered on their Overview (overview2() in
+// account.js). Each test makes its own throwaway account of that kind through ci-person.
+test.describe('the tours for faculty, partners and alumni', () => {
+  const OVERVIEW = /\/account\/(#overview)?$/;
+  const tabStop = (tab) => new RegExp('/account/#' + tab + '$');
+  // Each role's stops in table order: [ id, heading, text, address, target ] (the brief's tables and stop rules). A tab
+  // stop's target is #ac-body, and its tab is the one in its address.
+  const WALKS = {
+    faculty: [
+      ['account', 'Your account', 'Your event sign-ups and the events you send us are here. Use these tabs to move between them. Next steps, below, shows what to do first.', OVERVIEW, '.ac-tabs'],
+      ['proposals', 'Submit events', 'Send us an upcoming event or an idea for one, such as a visiting designer for your studio. We review each one and email you.', tabStop('proposals'), '#ac-body'],
+      ['students', 'Student profiles', 'See the profiles students chose to share, to find students for a studio, a critique or a partner’s project. You agree to the student information terms the first time.', tabStop('students'), '#ac-body'],
+      ['invite', 'Invite people', 'Invite someone you work with to make an account, such as a partner or an alum. We email them a link.', tabStop('invite'), '#ac-body'],
+      ['events', 'Fairs and events', 'Workshops, guest speakers, portfolio reviews and field trips. Sign up yourself, or send your students here.', /\/events\/$/, '[data-sec="events.season"]'],
+      ['advising', 'Career advising for your students', 'Students book one-on-ones with Joey Hartz here. Send them when they ask about resumes, internships or offers.', /\/advising\/$/, '[data-sec="advising.times"]'],
+      ['resume', 'Resume and portfolio guides', 'Guides students can work through on their own, with examples for each program. Link them from your course pages.', /\/resume\/$/, '[data-sec="resume.guide"]'],
+    ],
+    employer: [
+      ['account', 'Your account', 'Your organization, your job posts and what you’ve sent us are here. Use these tabs to move between them. Next steps, below, shows what to do first.', OVERVIEW, '.ac-tabs'],
+      ['org', 'Your organization', 'Your organization’s details, Members and what it has sent us. Every Member shares its job posts and proposals.', tabStop('org'), '#ac-body'],
+      ['post', 'Post a job', 'Post an internship or entry-level role. We review each post before it goes on the Jobs & Internships page.', tabStop('jobs'), '#ac-body'],
+      ['students', 'Student profiles', 'See the profiles and resumes students chose to share with partners. You agree to the student information terms the first time.', tabStop('students'), '#ac-body'],
+      ['proposals', 'Propose a project or event', 'Propose a sponsored studio project or an event for students. We reply by email.', tabStop('proposals'), '#ac-body'],
+      ['expo', 'Illinois Design Expo', 'Meet Illinois design students in Chicago. Choose a Sponsorship Package and register your organization’s table here.', /\/events\/illinois-design-expo\/$/, '[data-sec="expo.register"]'],
+      ['meetings', 'Meetings and inquiries', 'Book a meeting with Industry Relations, or send us a question. Your meetings and inquiries show here.', tabStop('advising'), '#ac-body'],
+    ],
+    community: [
+      ['account', 'Your account', 'Your organization and what you’ve sent us are here. Use these tabs to move between them. Next steps, below, shows what to do first.', OVERVIEW, '.ac-tabs'],
+      ['org', 'Your organization', 'Your organization’s details, Members and what it has sent us. Every Member shares its proposals.', tabStop('org'), '#ac-body'],
+      ['community', 'Ways to work together', 'Host a design student as an intern, or have a class work on a local need.', /\/community\/$/, '[data-sec="community.ways"]'],
+      ['proposals', 'Suggest a project or event', 'Tell us about a project or event you have in mind. We reply by email.', tabStop('proposals'), '#ac-body'],
+      ['students', 'Student profiles', 'See the profiles students chose to share with partners. You agree to the student information terms the first time.', tabStop('students'), '#ac-body'],
+      ['meetings', 'Meetings and inquiries', 'Book a meeting with Industry Relations, or send us a question. Your meetings and inquiries show here.', tabStop('advising'), '#ac-body'],
+    ],
+    alumni: [
+      ['account', 'Your account', 'Your profile, saved jobs and events are here. Use these tabs to move between them. Next steps, below, shows what to do first.', OVERVIEW, '.ac-tabs'],
+      ['profile', 'Your profile', 'Tell us where you are now. You can choose to show your profile on the Alumni page.', tabStop('profile'), '#ac-body'],
+      ['alumni', 'Ways to help', 'Review portfolios, speak to a class or mentor a student. Each one starts here.', /\/alumni\/$/, '[data-sec="alumni.help"]'],
+      ['jobs', 'Jobs and internships', 'Internships and entry-level roles, updated every weekday morning. Hiring? You can ask to be an Employer Partner from your Overview.', /\/jobs\/$/, '[data-sec="jobs.board"]'],
+      ['invite', 'Invite a fellow alum', 'Invite an alum you know to make an account. We email them a link.', tabStop('invite'), '#ac-body'],
+      ['events', 'Fairs and events', 'Talks, exhibitions and portfolio reviews you can come back for. Sign up here.', /\/events\/$/, '[data-sec="events.season"]'],
+      ['meetings', 'Meetings and inquiries', 'Book a meeting with Industry Relations, or send us an update. Your meetings and inquiries show here.', tabStop('advising'), '#ac-body'],
+    ],
+  };
+  const btn = (page, name) => page.locator('#ci-tour .ci-tour-acts button', { hasText: new RegExp('^' + name + '$') });
+
+  for (const role of Object.keys(WALKS)) {
+    test(role + ': Overview offers the tour first and has Take the tour in Next steps, and the tour walks every stop to Finish', async ({ page, request }) => {
+      const errs = watchErrors(page);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const p = await (await request.post(R + 'ci-person', { data: { who: 'new', as: role } })).json();
+      expect(p.password, 'a throwaway ' + role).toBeTruthy();
+      await signInAs(page, p);
+      await page.goto('/account/');
+      await expect(page.locator('#ac-body > :first-child')).toHaveClass(/(^|\s)ci-tour-offer(\s|$)/); // before .ac-stats
+      await expect(page.locator('.ci-tour-offer h2#ci-tour-offer-h')).toHaveText('Take a short tour of the site');
+      const intro = page.locator('#ac-next > p.muted');
+      await expect(intro).toHaveText(/^\d+ of \d+ done\. Take the tour$/);
+      await expect(intro.locator('> :last-child')).toHaveAttribute('data-ci-tour', 'overview');
+      expect(await intro.evaluate((e) => e.lastChild.nodeType === 1 && e.lastChild.matches('button[data-ci-tour="overview"]')), 'Take the tour ends the intro').toBe(true);
+
+      // the stops Task 1 gives this account: the whole table, but the Expo's only while an Expo is open to register for
+      const tour = await page.evaluate(() => window.CI.tour);
+      expect(tour.role).toBe(role);
+      const all = WALKS[role].map((w) => w[0]);
+      const expo = tour.stops.includes('expo');
+      expect(tour.stops).toEqual(all.filter((id) => id !== 'expo' || expo));
+      const walk = WALKS[role].filter((w) => tour.stops.includes(w[0]));
+      const N = walk.length;
+
+      await page.locator('.ci-tour-offer button[data-ci-tour="offer"]').click();
+      for (let i = 0; i < N; i++) {
+        const [id, h, t, url, sel] = walk[i], n = i + 1, at = role + ' stop ' + n + ' (' + id + ')';
+        if (i > 0) await btn(page, 'Next').click();
+        await expect(page, at).toHaveURL(url);
+        await expect(page.locator('#ci-tour-n'), at).toHaveText('Stop ' + n + ' of ' + N);
+        await expect(page.locator('#ci-tour-h'), at).toHaveText(h);
+        await expect(page.locator('#ci-tour-t'), at).toHaveText(t);
+        await expect(page.locator('#ci-tour-h'), at).toBeFocused();
+        await expect(page.locator('#ci-tour'), at).not.toHaveClass(/is-moving/);
+        await expect(page.locator('.ci-tour-resume'), at + ': the tour never pauses').toHaveCount(0);
+        const m = String(url).match(/#([a-z]+)\$/);
+        if (m) await expect(page.locator('.ac-tabs a[aria-current="true"]'), at + ': its tab is drawn').toHaveAttribute('href', '#' + m[1]);
+        if (id === 'expo' && (await page.locator(sel).count()) === 0) { // Table registration isn't drawn: the fallback
+          await expect(page.locator('#ci-tour'), at).toHaveClass(/is-fallback/);
+          await expect(page.locator('.ci-tour-on'), at).toHaveCount(0);
+        } else {
+          await expect(page.locator(sel).first(), at).toHaveClass(/(^|\s)ci-tour-on(\s|$)/);
+          await expect(page.locator('.ci-tour-on'), at).toHaveCount(1);
+          await expect(page.locator('#ci-tour'), at).not.toHaveClass(/is-fallback/);
+        }
+      }
+      await expect(btn(page, 'Next')).toHaveCount(0);
+      await btn(page, 'Finish').click();
+      await expect(page).toHaveURL(/\/account\/#overview$/);
+      await expect(page.locator('[data-ci-tour="overview"]')).toBeFocused();
+      await expect(page.locator('[data-ci-tour="overview"]')).toHaveText('Take the tour');
+      await expect(page.locator('#ac-next')).toBeInViewport();
+      await expect(page.locator('#ci-tour, .ci-tour-resume')).toHaveCount(0);
+      expect(errs).toEqual([]);
+    });
+  }
+
+  test('ci-person makes a throwaway employer partner who signs in at wp-login.php, and perms turns a feature off and back', async ({ page, request }) => {
+    const p = await (await request.post(R + 'ci-person', { data: { who: 'new', as: 'employer' } })).json();
+    expect(p).toEqual({ id: expect.any(Number), login: expect.stringMatching(/^ci-tmp-/), password: expect.any(String) });
+    expect(p.password).not.toBe('');
+    expect((await (await request.get(R + 'ci-person?who=' + p.login)).json()).kind).toBe('employer');
+    await signInAs(page, p);
+    await page.goto('/account/');
+    await expect(page.locator('.ac-tabs a[href="#"], .ac-tabs a[href="#overview"]').first()).toHaveAttribute('aria-current', 'true');
+    expect(await page.evaluate(() => window.CI.me && window.CI.me.id)).toBe(p.id);
+    await expect(page.locator('.ac-tabs a[href="#jobs"]')).toHaveCount(1);
+
+    let r = await request.post(R + 'ci-person', { data: { who: p.login, perms: { job: false } } });
+    expect(r.ok()).toBe(true);
+    await page.reload();
+    await expect(page.locator('.ac-tabs a[href="#org"]')).toHaveCount(1); // the page drew its tabs
+    await expect(page.locator('.ac-tabs a[href="#jobs"]')).toHaveCount(0);
+
+    r = await request.post(R + 'ci-person', { data: { who: p.login, perms: null } });
+    expect(r.ok()).toBe(true);
+    await page.reload();
+    await expect(page.locator('.ac-tabs a[href="#jobs"]')).toHaveCount(1);
+
+    r = await request.post(R + 'ci-person', { data: { who: p.login, perms: { 'not-a-feature': true } } });
+    expect(r.status(), 'an unknown feature is refused').toBe(400);
   });
 });
