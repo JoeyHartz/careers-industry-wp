@@ -1,8 +1,8 @@
 # careers-industry/assets/js/tour.js
 
-The Site tour in the browser - the offer card and Take the tour button on a student's Overview, the panel that walks them through the site stop by stop, Resume tour when they wander off, and the steps it sends to the server.
+The Site tour in the browser - the offer card and Take the tour button on an account's Overview, the panel that walks them through the site stop by stop, Resume tour when they wander off, and the steps it sends to the server.
 
-The Site tour shows a new student around the site. A small panel sits beside one part of a page at a time, with that part outlined, and says what it is for: "Stop 2 of 7", a heading, a sentence, and Back, Next (Finish on the last stop) and Exit tour. Next opens the next stop's page when it is on another page, and the panel picks up there.
+The Site tour shows a new account around the site: a student, faculty member, Employer or Community Partner, or alum, each with a tour of their own. A small panel sits beside one part of a page at a time, with that part outlined, and says what it is for: "Stop 2 of 7", a heading, a sentence, and Back, Next (Finish on the last stop) and Exit tour. Next opens the next stop's page when it is on another page, and the panel picks up there.
 
 Page: `/codebase/careers-industry/assets/js/tour/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/tour.mdx`)
 
@@ -708,7 +708,8 @@ The offer card's HTML for Overview, "Take a short tour of the site", with Start 
   - `careers-industry/assets/js/tour.js#send`
   - `careers-industry/assets/js/tour.js#esc`
   - `careers-industry/assets/js/tour.js#T`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/assets/js/account.js#overview2`
 - Reads:
   - global `CI.tour.offer`
 - Sends:
@@ -726,7 +727,8 @@ Overview's Take the tour button, which starts the tour again at any time.
 - Calls:
   - `careers-industry/assets/js/tour.js#esc`
   - `careers-industry/assets/js/tour.js#T`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/assets/js/account.js#overview2`
 - Sends:
   - output `button[data-ci-tour="overview"]`: returned HTML, or '' with no stops
 

@@ -2830,7 +2830,9 @@
    "field",
    "dirCount",
    "myExpoCard",
-   "expoInvitesCard"
+   "expoInvitesCard",
+   "careers-industry/assets/js/tour.js#offerCard",
+   "careers-industry/assets/js/tour.js#link"
   ],
   "reads": [
    {
@@ -2884,6 +2886,11 @@
    {
     "kind": "global",
     "name": "CI.routes"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_TOUR",
+    "note": "left by `tour.js` only for an account with a Site tour"
    }
   ],
   "sends": [

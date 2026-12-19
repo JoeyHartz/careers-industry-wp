@@ -4,7 +4,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/07-accessibility.spec.js",
-    "note": "the Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme"
+    "note": "the student's Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme"
    }
   ],
   "reads": [
@@ -53,5 +53,59 @@
     "note": "its computed `transition-duration`"
    }
   ]
- }
+ },
+ "axe~2": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "the tours for faculty, partners and alumni test: the Employer Partner's offer card, and the Community and Alumni page stops with the panel, in each theme"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the whole page",
+    "note": "axe-core's `TOUR_AXE` rules, once scrolling and animations with an end have settled"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "problems",
+    "note": "that test's list, each problem after the label"
+   }
+  ]
+ },
+ "outlineRatio": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "every stop of the four tours, in each theme"
+   }
+  ],
+  "calls": [
+   "outlineRatio.rgba",
+   "outlineRatio.over",
+   "outlineRatio.lum"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".ci-tour-on",
+    "note": "its computed `outline-color`, `is-inset`, and the background colors and images of it or its parent and their ancestors up to the first solid one"
+   }
+  ],
+  "assumes": [
+   "With no solid background up to the root, the page is white, or `rgb(14,23,40)` when the body's `color-scheme` is `dark`."
+  ]
+ },
+ "outlineRatio.rgba": {
+  "assumes": [
+   "The text is a computed `rgb(…)` or `rgba(…)` color."
+  ]
+ },
+ "outlineRatio.over": {},
+ "outlineRatio.lum": {}
 }

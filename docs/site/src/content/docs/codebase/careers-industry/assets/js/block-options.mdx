@@ -23,7 +23,7 @@ None of the switches change the block's saved <Term k="html">HTML</Term>. They a
 
 ## Where it fits
 
-- [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds this file to the block editor, at WordPress's `enqueue_block_editor_assets` <Term k="action">action</Term>. It also gives every block the same five settings on the server, and turns them into classes and <Term k="attribute">attributes</Term> when the page is drawn. Its list `CI_SHOW_TO` holds the same nine **Show to** choices as `SHOW_TO` here.
+- [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds this file to the block editor, at WordPress's `enqueue_block_editor_assets` <Term k="action">action</Term>. It also gives every block the same six settings on the server, and turns them into classes and <Term k="attribute">attributes</Term> when the page is drawn. Its list `CI_SHOW_TO` holds the same nine **Show to** choices as `SHOW_TO` here.
 - [`parts.php`](/codebase/careers-industry/inc/parts/) writes `window.CI_PARTS` right before this file runs: the settings the site header and footer blocks show.
 - On the site, [`site.js`](/codebase/careers-industry/assets/js/site/) decides which **Show to** groups each visitor sees.
 
@@ -38,7 +38,7 @@ The file is written with WordPress's copy of <Term k="react">React</Term>, which
 The whole file is wrapped in a function that runs at once, with `window.wp` (WordPress's editor code) as `wp`. Most of the file is <Term k="anonymous-function">anonymous functions</Term> it hands to WordPress, in this order:
 
 1. **Removing styles.** When the editor page is ready (`wp.domReady`), it removes these block styles, each inside `try`, so a style that is already gone can't stop the rest: the button's `fill` and `outline`, the separator's `wide`, `dots` and `default`, the quote's `plain` and `default`, the image's `rounded` and `default`, the table's `stripes` and `regular`, and the social links' `logos-only`, `pill-shape` and `default`. The theme registers its own styles on the server.
-2. **The five settings.** At the <Term k="filter">filter</Term> `blocks.registerBlockType`, it adds five settings to every block: `ciReveal`, `ciMagnetic`, `ciNoArrow` and `ciShapes` (each true or false, false at first) and `ciShowTo` (text, empty at first).
+2. **The six settings.** At the <Term k="filter">filter</Term> `blocks.registerBlockType`, it adds six settings to every block: `ciReveal`, `ciMagnetic`, `ciNoArrow` and `ciShapes` (each true or false, false at first), and `ciShowTo` and `ciSec` (text, empty at first). `ciSec` has no control: it is the section id the page converter writes on a converted section's group, and registering it here is what keeps it when staff save the page in the editor, which drops an attribute a block doesn't list. `dev/checks.php` checks this list and `CI_BLOCK_OPTIONS` in `block-styles.php` name the same settings.
 3. **The Advanced panel.** At the filter `editor.BlockEdit`, it wraps every block's editing component. While a block is selected, it adds to the Advanced panel:
    - **Reveal on scroll**, with the help line "Fades in as it comes into view (not for people who turn motion off)."
    - On a button: **Magnetic** ("Leans toward the pointer.") and **No arrow**.

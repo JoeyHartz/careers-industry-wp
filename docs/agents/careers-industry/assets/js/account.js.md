@@ -918,7 +918,7 @@ Draws the page for an account that can't be used: suspended, removed from its or
 - Id: `careers-industry/assets/js/account.js#overview2`
 - Page: `/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/partner-overview.mdx`)
 
-Draws the Overview tab for faculty, partners and alumni: their numbers, the My Expo cards, Next steps, and Hiring at your company? for an alum or What's new for the rest.
+Draws the Overview tab for faculty, partners and alumni: the Site tour's offer card while it is due, their numbers, the My Expo cards, Next steps with Take the tour, and Hiring at your company? for an alum or What's new for the rest.
 
 - Calls:
   - `careers-industry/assets/js/account.js#stat`
@@ -928,6 +928,8 @@ Draws the Overview tab for faculty, partners and alumni: their numbers, the My E
   - `careers-industry/assets/js/account.js#dirCount`
   - `careers-industry/assets/js/account.js#myExpoCard`
   - `careers-industry/assets/js/account.js#expoInvitesCard`
+  - `careers-industry/assets/js/tour.js#offerCard`
+  - `careers-industry/assets/js/tour.js#link`
 - Called by:
   - `careers-industry/assets/js/account.js#renderTab`
 - Reads:
@@ -944,6 +946,7 @@ Draws the Overview tab for faculty, partners and alumni: their numbers, the My E
   - global `D.invites`
   - global `D.empReq`
   - global `CI.routes`
+  - global `window.CI_TOUR`: left by `tour.js` only for an account with a Site tour
 - Sends:
   - output `returned HTML`: the Overview tab
 

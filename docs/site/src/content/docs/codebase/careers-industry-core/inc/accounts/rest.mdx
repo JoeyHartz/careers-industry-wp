@@ -21,7 +21,7 @@ Three small helpers here are used by addresses all over the <Term k="plugin">plu
 ## Where it fits
 
 - The <Term k="theme">theme</Term>'s [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/) draws the account page from what these addresses send, and calls every one of them. The site's main script, [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/), calls `me/saved`, `me/apps` and `signups` from the job board and the [Events](/domain-words/#event) pages.
-- The header's account menu, `ci_account_button` in the theme's [`careers-industry/inc/chrome.php`](/codebase/careers-industry/inc/chrome/), asks [`cic_account_tabs`](#fn-cic_account_tabs) for its links, so the menu always matches the page.
+- The header's account menu, `ci_account_button` in the theme's [`careers-industry/inc/chrome.php`](/codebase/careers-industry/inc/chrome/), asks [`cic_account_tabs_page`](#fn-cic_account_tabs_page), the per-page copy of [`cic_account_tabs`](#fn-cic_account_tabs), for its links, so the menu always matches the page. The Site tour's [`cic_site_tour_front`](/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front) reads the same copy.
 - To build the account data, `cic_me_data` asks nearly every other file in the folder, through [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/), [`files.php`](/codebase/careers-industry-core/inc/accounts/files/), [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/) and more, plus the Portfolio reviews code and [`inc/advising.php`](/codebase/careers-industry-core/inc/advising/).
 - Nine other files in the folder answer their own addresses with `cic_ok` and `cic_bad`, such as [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/) and [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/). The Portfolio reviews code and the [Expo](/domain-words/#expo)'s survey use `cic_bad` too, and so do the Relationships app's routes ([`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/)).
 
@@ -71,7 +71,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/rest.php" name="cic_account_tabs" hash="e9fead0cf6">
 <Summary>Works out which tabs of the account page a person sees, in order, each with the part of the address that opens it and its label.</Summary>
 
-**When it runs.** When [`cic_me_data`](#fn-cic_me_data) builds the account data, and on every page for someone signed in, when the header's account menu is drawn by `ci_account_button` in the theme's `careers-industry/inc/chrome.php`.
+**When it runs.** When [`cic_me_data`](#fn-cic_me_data) builds the account data, and once on every page for someone signed in, through [`cic_account_tabs_page`](#fn-cic_account_tabs_page): the first to ask is the header's account menu, drawn by `ci_account_button` in the theme's `careers-industry/inc/chrome.php`, and the Site tour's [`cic_site_tour_front`](/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front) gets the same copy.
 
 **What goes in / what comes out.** The account's ID. It hands back an <Term k="array">array</Term> of tabs. Each tab is a pair: the part of the address after `#` that opens it (like `profile`, or empty for the first tab), and its label (like "Profile"). An account that doesn't exist gets an empty array.
 
@@ -95,9 +95,28 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="74-78">Security, where people change their password and two-step verification, only for partners' and alumni's own logins ([`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external)). NetID accounts sign in through the university instead. Then it hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** The account page and the header menu would both change, because they share this list. A tab you add here also needs its own drawing code in `account.js`, which looks the tab up by the part of the address. Taking a tab away hides it but doesn't stop the address behind it: each address checks who may use it on its own. Nothing stores the list, so a change shows on the next page.
+**If you changed this.** The account page and the header menu would both change, because they share this list. A tab you add here also needs its own drawing code in `account.js`, which looks the tab up by the part of the address. Taking a tab away hides it but doesn't stop the address behind it: each address checks who may use it on its own. Nothing stores the list beyond one page ([`cic_account_tabs_page`](#fn-cic_account_tabs_page) keeps it while that page is drawn), so a change shows on the next page.
 
-**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), `cic_can`, `cic_invite_roles_for`, `cic_user_org`, [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions), [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok), [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing) and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by [`cic_me_data`](#fn-cic_me_data) and the theme's `ci_account_button`.
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), `cic_can`, `cic_invite_roles_for`, `cic_user_org`, [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions), [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok), [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing) and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by [`cic_me_data`](#fn-cic_me_data) and [`cic_account_tabs_page`](#fn-cic_account_tabs_page).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_account_tabs_page" hash="1bf078f268">
+<Summary>The person's account tabs from [`cic_account_tabs`](#fn-cic_account_tabs), worked out once per account while a page is drawn, so the header's account menu and the Site tour don't each pay for it.</Summary>
+
+**When it runs.** On every page for someone signed in: first from the theme's [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button), which draws the header's account menu, then from [`cic_site_tour_front`](/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front), for the Site tour's stops. REST answers don't use it: [`cic_me_data`](#fn-cic_me_data) calls `cic_account_tabs` itself, because a REST call can change the tabs while it runs and must answer with the new ones.
+
+**What goes in / what comes out.** The account's ID. It hands back the same list of `[ hash, label ]` tabs as `cic_account_tabs`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_account_tabs_page">
+  <Step lines="1">The function's name, the account's ID as a whole number, and `: array`.</Step>
+  <Step lines="2">`$memo`, a `static` <Term k="array">array</Term>: PHP keeps it between calls for the rest of the request, keyed by account ID.</Step>
+  <Step lines="3-5">The first time an account is asked for, its tabs come from [`cic_account_tabs`](#fn-cic_account_tabs) and are kept.</Step>
+  <Step lines="6-7">It hands back the kept tabs.</Step>
+</Walkthrough>
+
+**If you changed this.** `cic_account_tabs` costs several database reads (its Portfolio review checks, [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing), among them), so without the memo every page would pay for them twice. Code that changes a person's tabs and then draws them in the same request would see the old ones here, which is why REST answers don't use it. `dev/checks.php` lifts it with a stand-in `cic_account_tabs` that counts its calls: the first call per account asks, later ones answer the same tabs without asking, and each account keeps its own. It also reads the code: next to `cic_account_tabs`, a `static $memo`, the header's guarded call in `chrome.php`, and `cic_me_data` still calling `cic_account_tabs` fresh.
+
+**Related.** Uses [`cic_account_tabs`](#fn-cic_account_tabs). Called by the theme's [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) and by [`cic_site_tour_front`](/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/rest.php" name="cic_me_data" hash="e9480ad2cc">

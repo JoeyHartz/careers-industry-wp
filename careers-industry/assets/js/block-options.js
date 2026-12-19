@@ -23,7 +23,8 @@
       ciMagnetic: { type: 'boolean', default: false },
       ciNoArrow: { type: 'boolean', default: false },
       ciShapes: { type: 'boolean', default: false },
-      ciShowTo: { type: 'string', default: '' }
+      ciShowTo: { type: 'string', default: '' },
+      ciSec: { type: 'string', default: '' }
     });
     return settings;
   });

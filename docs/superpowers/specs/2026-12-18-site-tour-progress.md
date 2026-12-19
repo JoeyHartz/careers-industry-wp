@@ -55,3 +55,45 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Full-width targets get the inset outline automatically (`is-inset`).
 - Specs that count PostHog events exactly must keep a background `site_tour_offered` out (see 50-analytics's TOURED/DECLINED setup); ci-person accepts `tour` to set or clear the setting.
 - `14-site-parts` fails when run twice on the same site (its own "Moved heading" edit); restart the site between full local runs.
+
+## Phase 2: Tours for faculty, partners and alumni
+
+- Date: 2026-12-19
+- Pull request: #120
+- Status: DONE
+
+### Shipped
+
+- An Approved faculty member, employer partner, community partner and alum each see the Site tour offer once on their Overview, with Take the tour beside Next steps, and walk only the stops they can use, written for their role (the brief's tables, word for word).
+- Each stop that opens an account tab shows only when the person has that tab (cic_account_tabs()); an employer partner without job posting has no Post a job stop.
+- The employer partner's Expo stop shows only while the current Expo is published, not over, still taking Table registrations, and its page is published.
+- A student converted to an alum (cic_convert_to_alumni()) is offered the alumni tour once; existing accounts of every role are offered it on their next Overview.
+- Convert pages keeps each section's data-sec on the group it writes (block attribute ciSec, drawn at render time), so converted Community and Alumni pages keep the tour's targets; one [data-sec] per section.
+- Staff can reword every new stop on Site messages, group "Site tour" (keys Site tour|Faculty|Employer partner|Community partner|Alumni › n › …).
+- Each signed-in page works the account tabs out once (cic_account_tabs_page()), and only employer partners pay for the Expo check.
+- Tests: spec 62 walks each role's tour, the partner without job posting, the Expo stop on and off, and the role change; 15-convert checks data-sec after conversion, an editor save and Restore; 07-accessibility adds the partner card, axe on community and alumni stops, and outline contrast on every outlined stop (4.52:1 light, 7.67:1 dark; checked at 7fead29: 07-accessibility).
+
+### Rulings
+
+- The plan's Rulings 1–9 (docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md) stand. Added during the build:
+- Ruling: the Expo stop reads `'published' === status && ! cic_expo_is_over( $e )` instead of the plan's `end_ts` comparison — docs/review-standards.md says whether an Expo is over is read through cic_expo_is_over(); same result today — cost if wrong: none
+- Ruling: the employer partner's Expo stop also needs Table Registration open (cic_expo_close_ts( $e ) >= now) — Decision 10's "a stop shows only when the person can use it"; the stop's words say "register your organization's table here", which is false once registration closes — cost if wrong: employer partners don't see the Expo stop in the weeks between registration closing and the Expo day
+- Ruling: a page remembers the account tabs once (cic_account_tabs_page( $uid ), a static memo used by the header and cic_site_tour_front()); REST answers keep calling cic_account_tabs() fresh — a page read them twice, while a REST call may change them mid-request — cost if wrong: none
+- Ruling: ciSec is mirrored in careers-industry/assets/js/block-options.js, with a check that both lists match — the editor's client list should match the server's — cost if wrong: none (the server-registered attribute alone already survives an editor save, shown by a red run)
+- Ruling: ci_conv_sec_attr() is not applied when the generator's output already holds the section's own live feature, so a converted page has one [data-sec] per section — two elements with one id would make the tour and anchors depend on order — cost if wrong: the feature, not the whole section, is outlined
+- Ruling: spec 50 declines the tour for every fixture it signs in, each for its own role (employer2, reviewer as well as the students) — a background site_tour_offered would land in its exact counts (plan Ruling 8) — cost if wrong: none (test only)
+- Ruling: ci-person (e2e) takes `as` faculty, employer and community, and `perms` (validated before any write; {} or null deletes cic_perm_over), and answers `perms` on GET — the specs need throwaway partners and permission edges — cost if wrong: none (test site only)
+
+### Parked or left over
+
+- The Expo stop's highlight isn't proven on the test site: the Expo page ci_create_pages() makes has no Table registration section, so the stop shows the fallback there (Decision 7).
+- Pages converted before this release have no ciSec: their Community and Alumni stops show the fallback until staff Restore and convert again.
+- 59-profile-photos:27 fails when it runs after 50-analytics on one site (50-analytics.spec.js:383 leaves student3's portfolio PDF); predates this branch; CI runs them on separate shards.
+- A full local run on one site also failed 15-convert:176 (Contact page 97px off after conversion) and 56-coming-soon:163 (its setup waited for an email in a full mail log); both pass alone on a fresh site (checked at 7fead29).
+- The header falls back to "Your account" alone if the theme runs with an older plugin that lacks cic_account_tabs_page(); they ship together.
+- Not run: a screen reader check of the new stops; the Table-registration-closed case is locked by a dev/checks.php source check only (the e2e seed can't set reg_close).
+- Phase 1's parked items stand (decline()'s own toast; stop 1's panel scrolling away from the sticky tabs; 62's hand-rolled signInAs).
+
+### For the next phase
+
+- This is the last phase of the Site tour program.

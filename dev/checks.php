@@ -496,8 +496,8 @@ unset( $_COOKIE['ph_phc_e2etest_posthog'], $ph_took );
 $stF = "$core/accounts/site-tour.php";
 $stSrc = is_file( $stF ) ? (string) file_get_contents( $stF ) : '';
 check( 'site tour: the plugin loads accounts/site-tour.php, after dashboard', str_contains( (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), "'dashboard', 'site-tour' ]" ) );
-check( 'site tour: CIC_SITE_TOUR_ROLES is the students alone in phase 1', (bool) preg_match( "/^const CIC_SITE_TOUR_ROLES = \[ 'student' \];$/m", $stSrc ) );
 if ( ! defined( 'CIC_SITE_TOUR_ROLES' ) && preg_match( '/^const CIC_SITE_TOUR_ROLES = (\[[^;]*\]);$/m', $stSrc, $stm ) ) define( 'CIC_SITE_TOUR_ROLES', eval( 'return ' . $stm[1] . ';' ) );
+check( 'site tour: CIC_SITE_TOUR_ROLES is students, faculty, employer, community and alumni, in that order', defined( 'CIC_SITE_TOUR_ROLES' ) && [ 'student', 'faculty', 'employer', 'community', 'alumni' ] === CIC_SITE_TOUR_ROLES && (bool) preg_match( "/^const CIC_SITE_TOUR_ROLES = \[ 'student', 'faculty', 'employer', 'community', 'alumni' \];$/m", $stSrc ) );
 foreach ( [ 'cic_site_tour_role_for', 'cic_site_tour_stops', 'cic_site_tour_offer_due', 'cic_site_tour_apply' ] as $stFn ) {
 	try { lift( $stF, $stFn ); } catch ( Throwable $e ) { check( "site tour: $stFn exists in accounts/site-tour.php (" . $e->getMessage() . ')', false ); }
 }
@@ -506,13 +506,37 @@ if ( function_exists( 'cic_site_tour_role_for' ) && defined( 'CIC_SITE_TOUR_ROLE
 	check( 'site tour role: a student waiting for approval is not', '' === cic_site_tour_role_for( 'student', 'pending', false, false ) );
 	check( 'site tour role: an Administrator is not', '' === cic_site_tour_role_for( 'admin', 'approved', true, false ) );
 	check( 'site tour role: an Administrator acting as a student is not', '' === cic_site_tour_role_for( 'student', 'approved', false, true ) );
-	check( 'site tour role: Faculty is not, in phase 1', '' === cic_site_tour_role_for( 'faculty', 'approved', false, false ) );
+	foreach ( [ 'student', 'faculty', 'employer', 'community', 'alumni' ] as $stK ) {
+		check( "site tour role: an Approved $stK has the $stK tour; pending, an Administrator or acting as one has none", $stK === cic_site_tour_role_for( $stK, 'approved', false, false ) && '' === cic_site_tour_role_for( $stK, 'pending', false, false ) && '' === cic_site_tour_role_for( $stK, 'approved', true, false ) && '' === cic_site_tour_role_for( $stK, 'approved', false, true ) );
+	}
+	check( 'site tour role: the admin and pending kinds have none, even Approved and not flagged an Administrator', '' === cic_site_tour_role_for( 'admin', 'approved', false, false ) && '' === cic_site_tour_role_for( 'pending', 'approved', false, false ) );
 	check( 'site tour role: an account waiting to choose a role is not', '' === cic_site_tour_role_for( 'pending', 'pending', false, false ) );
 }
 if ( function_exists( 'cic_site_tour_stops' ) ) {
-	check( 'site tour stops: a student who can track applications has the seven stops, in order', [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === cic_site_tour_stops( 'student', [ 'track' => true ] ) );
-	check( 'site tour stops: without tracking, the six without Applications', [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === cic_site_tour_stops( 'student', [] ) );
-	check( 'site tour stops: any other role has none', [] === cic_site_tour_stops( 'faculty', [ 'track' => true ] ) && [] === cic_site_tour_stops( '', [ 'track' => true ] ) );
+	$stAll = [ '', 'profile', 'org', 'students', 'saved', 'apps', 'jobs', 'proposals', 'events', 'invite', 'reviews', 'advising', 'security' ];
+	$stRun = [];
+	$stGo  = function ( string $role, array $can ) use ( &$stRun ) {
+		$r       = cic_site_tour_stops( $role, $can );
+		$stRun[] = $r;
+		return $r;
+	};
+	check( 'site tour stops: a student with the Applications tab has the seven stops, in order', [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [ 'tabs' => [ '', 'profile', 'saved', 'apps', 'advising' ] ] ) && [ 'account', 'jobs', 'apps', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [ 'tabs' => [ 'apps' ] ] ) );
+	check( 'site tour stops: without the Applications tab, the six without Applications', [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [ 'tabs' => [ '', 'profile', 'saved', 'advising' ] ] ) && [ 'account', 'jobs', 'events', 'advising', 'resume', 'pathways' ] === $stGo( 'student', [] ) );
+	check( 'site tour stops: faculty with Submit events, Students and Invite have the seven, in order', [ 'account', 'proposals', 'students', 'invite', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [ 'tabs' => [ '', 'students', 'proposals', 'events', 'invite', 'profile' ] ] ) );
+	check( 'site tour stops: faculty with Overview alone have the four page stops', [ 'account', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [ 'tabs' => [ '' ] ] ) );
+	check( 'site tour stops: an employer partner with every tab and an open Expo has the seven, in order', [ 'account', 'org', 'post', 'students', 'proposals', 'expo', 'meetings' ] === $stGo( 'employer', [ 'tabs' => $stAll, 'expo' => true ] ) );
+	check( 'site tour stops: an employer partner without the Jobs tab has no Post a job stop', [ 'account', 'org', 'students', 'proposals', 'expo', 'meetings' ] === $stGo( 'employer', [ 'tabs' => array_values( array_diff( $stAll, [ 'jobs' ] ) ), 'expo' => true ] ) );
+	check( 'site tour stops: an employer partner with no open Expo has no Expo stop', [ 'account', 'org', 'post', 'students', 'proposals', 'meetings' ] === $stGo( 'employer', [ 'tabs' => $stAll, 'expo' => false ] ) && [ 'account', 'org', 'post', 'students', 'proposals', 'meetings' ] === $stGo( 'employer', [ 'tabs' => $stAll ] ) );
+	check( 'site tour stops: an employer partner\'s tab stops each follow their own tab', [ 'account' ] === $stGo( 'employer', [ 'tabs' => [ '' ] ] ) && [ 'account', 'meetings' ] === $stGo( 'employer', [ 'tabs' => [ '', 'advising' ] ] ) && [ 'account', 'proposals' ] === $stGo( 'employer', [ 'tabs' => [ '', 'proposals' ] ] ) );
+	check( 'site tour stops: a community partner with every tab has the six, in order', [ 'account', 'org', 'community', 'proposals', 'students', 'meetings' ] === $stGo( 'community', [ 'tabs' => $stAll, 'expo' => true ] ) );
+	check( 'site tour stops: a community partner with Overview alone has the account and Ways to work together', [ 'account', 'community' ] === $stGo( 'community', [ 'tabs' => [ '' ] ] ) );
+	check( 'site tour stops: an alum with every tab has the seven, in order', [ 'account', 'profile', 'alumni', 'jobs', 'invite', 'events', 'meetings' ] === $stGo( 'alumni', [ 'tabs' => $stAll, 'expo' => true ] ) );
+	check( 'site tour stops: an alum with Overview and Meetings & inquiries alone has no Profile or Invite stop', [ 'account', 'alumni', 'jobs', 'events', 'meetings' ] === $stGo( 'alumni', [ 'tabs' => [ '', 'advising' ] ] ) );
+	check( 'site tour stops: an Administrator, no role or an unknown one has none, without an error', [] === $stGo( 'admin', [ 'tabs' => $stAll, 'expo' => true ] ) && [] === $stGo( '', [ 'tabs' => $stAll, 'expo' => true ] ) && [] === $stGo( 'pending', [ 'tabs' => [ '' ] ] ) && [] === $stGo( 'Faculty', [ 'tabs' => $stAll ] ) );
+	check( 'site tour stops: missing keys read as no tabs and no Expo', [ 'account', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [] ) && [ 'account', 'community' ] === $stGo( 'community', [] ) && [ 'account', 'alumni', 'jobs', 'events' ] === $stGo( 'alumni', [] ) && [ 'account' ] === $stGo( 'employer', [] ) );
+	check( 'site tour stops: the stops come from tab ids only, not other values in the list', [ 'account', 'events', 'advising', 'resume' ] === $stGo( 'faculty', [ 'tabs' => [ 'Students', 'proposal', 'invites' ] ] ) );
+	check( 'site tour stops: every result is a list of at most 7 distinct ids (the route\'s limit)', count( $stRun ) > 10 && ! in_array( false, array_map( fn( $r ) => array_values( $r ) === $r && count( $r ) <= 7 && count( array_unique( $r ) ) === count( $r ), $stRun ), true ) );
+	unset( $stAll, $stRun, $stGo, $stK );
 }
 if ( function_exists( 'cic_site_tour_offer_due' ) ) {
 	$stZero = [ 'role' => 'student', 'offered' => 0, 'started' => 0, 'finished' => 0, 'declined' => 0 ];
@@ -547,7 +571,26 @@ check( 'site tour route: it writes cic_site_tour and no other user meta, and onl
 check( 'site tour route: it answers { offer } and is never stored', str_contains( $stRoute, "'offer' => cic_site_tour_offer_due( \$r['setting'], \$role )" ) && str_contains( $stRoute, "->header( 'Cache-Control', 'no-store' )" ) );
 check( 'site tour route: an event is sent only when the rules say so', (bool) preg_match( "/if \( \\\$r\['event'\] \) \{\s*cic_analytics_capture\(\s*'site_tour_' \. \\\$action,\s*\\\$uid,/", $stRoute ) );
 check( 'site tour role: acting as someone counts only for the person signed in', str_contains( fn_body( $stF, 'cic_site_tour_role' ), '$uid === get_current_user_id() && cic_acting_admin() > 0' ) );
-check( 'site tour front: it reads the one setting with get_user_meta( $uid, \'cic_site_tour\', true ) and the track permission', str_contains( fn_body( $stF, 'cic_site_tour_front' ), "get_user_meta( \$uid, 'cic_site_tour', true )" ) && str_contains( fn_body( $stF, 'cic_site_tour_front' ), "'track' => cic_can( \$uid, 'track' )" ) );
+check( 'site tour front: it reads the one setting with get_user_meta( $uid, \'cic_site_tour\', true )', str_contains( fn_body( $stF, 'cic_site_tour_front' ), "get_user_meta( \$uid, 'cic_site_tour', true )" ) );
+check( 'site tour front: the stops get the account\'s tab ids from cic_account_tabs_page() (the header\'s memo), and the Expo from cic_site_tour_expo_open() for an employer partner only', str_contains( fn_body( $stF, 'cic_site_tour_front' ), 'cic_site_tour_stops(' ) && str_contains( fn_body( $stF, 'cic_site_tour_front' ), "'tabs' => array_map( fn( \$t ) => (string) \$t[0], cic_account_tabs_page( \$uid ) )" ) && false === strpos( fn_body( $stF, 'cic_site_tour_front' ), 'cic_account_tabs(' ) && str_contains( fn_body( $stF, 'cic_site_tour_front' ), "'expo' => 'employer' === \$role && cic_site_tour_expo_open()" ) && 1 === substr_count( fn_body( $stF, 'cic_site_tour_front' ), 'cic_site_tour_expo_open()' ) && false === strpos( fn_body( $stF, 'cic_site_tour_front' ), "'track'" ) );
+$stEx = fn_body( $stF, 'cic_site_tour_expo_open' );
+check( 'site tour expo: open only when the current Expo is published, not over and still taking Table registrations, and the Expo page is published', str_contains( $stSrc, 'function cic_site_tour_expo_open(): bool {' ) && (bool) preg_match( "/function_exists\( 'cic_expo_current' \) && function_exists\( 'cic_expo_page' \) && function_exists\( 'cic_expo_is_over' \) && function_exists\( 'cic_expo_close_ts' \)/", $stEx ) && in_order( strpos( $stEx, 'function_exists' ), strpos( $stEx, 'cic_expo_current()' ) ) && str_contains( $stEx, "'published' === ( \$e['status'] ?? '' )" ) && str_contains( $stEx, '! cic_expo_is_over( $e )' ) && str_contains( $stEx, 'cic_expo_close_ts( $e ) >= time()' ) && 1 === substr_count( $stEx, 'time()' ) && false === strpos( $stEx, 'end_ts' ) && false === strpos( $stEx, 'reg_close' ) && str_contains( $stEx, 'null !== cic_expo_page()' ) );
+// cic_account_tabs_page(): one cic_account_tabs() per account for drawing a page (the header and the tour), fresh for REST
+$atR = "$core/accounts/rest.php";
+$GLOBALS['atN'] = [];
+if ( ! function_exists( 'cic_account_tabs' ) ) {
+	function cic_account_tabs( $uid ) { $GLOBALS['atN'][ $uid ] = ( $GLOBALS['atN'][ $uid ] ?? 0 ) + 1; return [ [ '', 'Overview' ], [ 'u' . $uid . '-' . $GLOBALS['atN'][ $uid ], 'x' ] ]; }
+}
+try { lift( $atR, 'cic_account_tabs_page' ); } catch ( Throwable $e ) { check( 'account tabs page: cic_account_tabs_page exists in accounts/rest.php (' . $e->getMessage() . ')', false ); }
+if ( function_exists( 'cic_account_tabs_page' ) ) {
+	$at1 = cic_account_tabs_page( 7 );
+	$at2 = cic_account_tabs_page( 7 );
+	$at3 = cic_account_tabs_page( 8 );
+	check( 'account tabs page: the first call per account asks cic_account_tabs(), later ones answer the same tabs without asking again', [ [ '', 'Overview' ], [ 'u7-1', 'x' ] ] === $at1 && $at1 === $at2 && 1 === $GLOBALS['atN'][7] );
+	check( 'account tabs page: each account has its own', [ [ '', 'Overview' ], [ 'u8-1', 'x' ] ] === $at3 && 1 === $GLOBALS['atN'][8] && $at1 === cic_account_tabs_page( 7 ) );
+}
+check( 'account tabs page: it sits next to cic_account_tabs() and memoizes in a static per account', in_order( strpos( (string) file_get_contents( $atR ), 'function cic_account_tabs( $uid ) {' ), strpos( (string) file_get_contents( $atR ), 'function cic_account_tabs_page( int $uid ): array {' ) ) && (bool) preg_match( '/static \$memo = \[\];/', fn_body( $atR, 'cic_account_tabs_page' ) ) && str_contains( fn_body( $atR, 'cic_account_tabs_page' ), 'cic_account_tabs( $uid )' ) );
+check( 'account tabs page: REST answers ask cic_account_tabs() fresh (a REST call can change the tabs), the header uses the memo behind its function_exists guard', str_contains( fn_body( $atR, 'cic_me_data' ), 'cic_account_tabs( $uid )' ) && false === strpos( fn_body( $atR, 'cic_me_data' ), 'cic_account_tabs_page(' ) && str_contains( (string) file_get_contents( "$theme/chrome.php" ), "\$links = function_exists( 'cic_account_tabs_page' ) ? cic_account_tabs_page( \$u->ID ) : [ [ '', 'Your account' ] ];" ) && false === strpos( (string) file_get_contents( "$theme/chrome.php" ), 'cic_account_tabs(' ) );
 // erasure: the setting is a cic_ meta the eraser deletes (it isn't kept)
 check( 'site tour privacy: cic_site_tour starts cic_ and is not in CIC_PRIV_KEEP_META, so erasing an account deletes it', str_starts_with( 'cic_site_tour', 'cic_' ) && '' !== block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ) && false === strpos( block( (string) file_get_contents( "$core/privacy.php" ), 'const CIC_PRIV_KEEP_META', '[' ), "'cic_site_tour'" ) );
 unset( $stF, $stSrc, $stm, $stFn, $stRoute );
@@ -8214,6 +8257,41 @@ $bkHelp = (string) file_get_contents( "$core/admin-help.php" );
 check( 'bulk: Partners › Organizations has a help tab, Organizations, that explains Bulk actions and the Trash', false !== strpos( $bkHelp, "'cic-orgs'        => [\n\t\t\t'Organizations' => '<p>Every Organization, with a search box and filters." ) && false !== strpos( $bkHelp, '<b>Select all</b> then offers to select every one that matches.' ) && false !== strpos( $bkHelp, 'An Organization with Members can’t be moved to the Trash: move or remove its Members first.' ) && false !== strpos( $bkHelp, 'The Trash isn’t emptied on its own.</p>' ) );
 check( 'bulk: Partners has a help tab, Contacts, after Organizations, that explains Bulk actions, the account rule and the Trash', false !== strpos( $bkHelp, "The Trash isn’t emptied on its own.</p>',\n\t\t\t'Contacts'      => '<p>Every Contact, with a search box and filters." ) && false !== strpos( $bkHelp, 'a Contact connected to an account keeps the Organization its account gives it' ) && false !== strpos( $bkHelp, 'add or remove a tag, set their Organization, or move them to the Trash.' ) );
 check( 'bulk: the Help says select, never tick (docs/voice.md)', false !== strpos( $bkHelp, 'To change many at once, select their checkboxes (or <b>Select all</b>)' ) && false !== strpos( $bkHelp, 'NetID students can be approved together: select them and use <b>Approve selected</b>.' ) && ! preg_match( '/\btick/i', $bkHelp ) );
+
+// Convert pages keeps each section's data-sec (Site tour, Decision 19; phase 2 Rulings 6-7): a registered block attribute, drawn at render time
+// one section-id pattern, CI_SEC_ID in block-styles.php (loaded before convert.php), for the render_block filter and ci_conv_sec_attr()
+$bsS = (string) file_get_contents( "$theme/block-styles.php" );
+if ( ! defined( 'CI_SEC_ID' ) && preg_match( "/^const CI_SEC_ID = ('[^']*');$/m", $bsS, $sidM ) ) define( 'CI_SEC_ID', eval( 'return ' . $sidM[1] . ';' ) );
+check( 'CI_SEC_ID: one constant in block-styles.php, a whole-string match ($ with D, so a trailing newline is refused)', defined( 'CI_SEC_ID' ) && '/^[a-z0-9-]+\.[a-z0-9-]+$/D' === CI_SEC_ID && 1 === preg_match( CI_SEC_ID, 'community.ways' ) && 0 === preg_match( CI_SEC_ID, "a.b\n" ) );
+$fnOrd = (string) file_get_contents( "$ROOT/careers-industry/functions.php" );
+check( 'CI_SEC_ID: block-styles.php loads before convert.php, which uses it', in_order( strpos( $fnOrd, "'inc/block-styles.php'" ), strpos( $fnOrd, "'inc/convert.php'" ) ) );
+check( 'CI_SEC_ID: the pattern is written once; the render_block filter and ci_conv_sec_attr() both use the constant', 1 === substr_count( $bsS . (string) file_get_contents( "$theme/convert.php" ), '[a-z0-9-]+\.[a-z0-9-]+' ) && str_contains( $bsS, "1 === preg_match( CI_SEC_ID, \$a['ciSec'] )" ) && str_contains( fn_body( "$theme/convert.php", 'ci_conv_sec_attr' ), 'preg_match( CI_SEC_ID, $sec )' ) );
+lift( "$theme/convert.php", 'ci_b_attrs' );
+lift( "$theme/convert.php", 'ci_conv_sec_attr' );
+$gS = "<!-- wp:group {\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide\">x</div>\n<!-- /wp:group -->";
+check( 'ci_conv_sec_attr: a group with attributes gains ciSec after them, the rest byte for byte', ci_conv_sec_attr( $gS, 'community.ways' ) === "<!-- wp:group {\"align\":\"wide\",\"ciSec\":\"community.ways\"} -->\n<div class=\"wp-block-group alignwide\">x</div>\n<!-- /wp:group -->" );
+$gN = "<!-- wp:group -->\n<div class=\"wp-block-group\">x</div>\n<!-- /wp:group -->";
+check( 'ci_conv_sec_attr: a group comment with no JSON gains {"ciSec":…}', ci_conv_sec_attr( $gN, 'community.ways' ) === "<!-- wp:group {\"ciSec\":\"community.ways\"} -->\n<div class=\"wp-block-group\">x</div>\n<!-- /wp:group -->" );
+check( 'ci_conv_sec_attr: leading whitespace is kept', ci_conv_sec_attr( "\n  " . $gN, 'a.b' ) === "\n  <!-- wp:group {\"ciSec\":\"a.b\"} -->" . substr( $gN, strlen( '<!-- wp:group -->' ) ) );
+$pS = "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->";
+check( 'ci_conv_sec_attr: output that is not a group, an id that is not a section id, or a lookalike block is returned unchanged', ci_conv_sec_attr( $pS, 'a.b' ) === $pS && ci_conv_sec_attr( $gS, 'Bad id"' ) === $gS && ci_conv_sec_attr( $gS, 'nodot' ) === $gS && ci_conv_sec_attr( $gS, "a.b\n" ) === $gS && ci_conv_sec_attr( $gS, '' ) === $gS && ci_conv_sec_attr( '<!-- wp:group-x /-->', 'a.b' ) === '<!-- wp:group-x /-->' );
+$gNest = "<!-- wp:group {\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide\"><!-- wp:group {\"className\":\"in\"} -->\n<div class=\"wp-block-group in\">y</div>\n<!-- /wp:group --></div>\n<!-- /wp:group -->";
+$rN = ci_conv_sec_attr( $gNest, 'alumni.help' );
+check( 'ci_conv_sec_attr: only the first group changes when groups nest', 1 === substr_count( $rN, 'ciSec' ) && 0 === strpos( $rN, '<!-- wp:group {"align":"wide","ciSec":"alumni.help"} -->' ) && false !== strpos( $rN, '<!-- wp:group {"className":"in"} -->' ) );
+check( 'ci_conv_sec_attr: JSON that is not an object is left alone', ci_conv_sec_attr( "<!-- wp:group [1] -->\n<div></div>\n<!-- /wp:group -->", 'a.b' ) === "<!-- wp:group [1] -->\n<div></div>\n<!-- /wp:group -->" );
+$cvS = fn_body( "$theme/convert.php", 'ci_conv_page' );
+check( 'ciSec is a string attribute of every block, default empty (CI_BLOCK_OPTIONS)', (bool) preg_match( "/const CI_BLOCK_OPTIONS = \[.*?'ciSec'\s*=> \[ 'string', '' \],.*?\n\];/s", $bsS ) );
+$rbS = block( $bsS, "'render_block',", '{' );
+check( 'the render_block filter draws data-sec only for a core/group whose ciSec is a section id, and returns early without one', '' !== $rbS && (bool) preg_match( "/\\\$sec\s*=\s*\( \\\$block\['blockName'\] \?\? '' \) === 'core\/group' && is_string\( \\\$a\['ciSec'\] \?\? null \) && 1 === preg_match\( CI_SEC_ID, \\\$a\['ciSec'\] \) \? \\\$a\['ciSec'\] : '';/", $rbS ) && str_contains( $rbS, "'' === \$sec" ) && in_order( strpos( $rbS, "'' === \$sec" ), strpos( $rbS, 'return $html;' ), strpos( $rbS, 'new WP_HTML_Tag_Processor' ) ) && str_contains( $rbS, "\$p->set_attribute( 'data-sec', \$sec )" ) && 1 === substr_count( $bsS, "'data-sec'" ) );
+$gF = "<!-- wp:group {\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide\"><!-- wp:ci/section {\"s\":\"events.season\",\"c\":true} /--></div>\n<!-- /wp:group -->";
+$gFc = str_replace( '} /--></div>', '} --><!-- wp:ci/guide-step {"kind":"resume","step":{"h":"x"}} /--><!-- /wp:ci/section --></div>', $gF );
+check( 'ci_conv_sec_attr: a live feature written with inner blocks counts too', $gFc !== $gF && ci_conv_sec_attr( $gFc, 'events.season' ) === $gFc );
+check( 'ci_conv_sec_attr: a group around that section\'s own live feature is left alone (the feature draws the data-sec), one around another section\'s feature is marked', ci_conv_sec_attr( $gF, 'events.season' ) === $gF && false !== strpos( ci_conv_sec_attr( $gF, 'events.other' ), '"ciSec":"events.other"' ) && false !== strpos( ci_conv_sec_attr( str_replace( '{"s":"events.season","c":true}', '{"c":true,"s":"events.season"}', $gF ), 'a.b' ), '"ciSec":"a.b"' ) && ci_conv_sec_attr( str_replace( ',"c":true', '', $gF ), 'events.season' ) !== $gF );
+$boJ = (string) file_get_contents( "$ROOT/careers-industry/assets/js/block-options.js" );
+$boK = [];
+if ( preg_match( "/'ci\/options-attrs', function \( ?settings ?\) \{.*?Object\.assign\(\{\}, settings\.attributes, \{(.*?)\n\s*\}\);/s", $boJ . '', $boM ) || preg_match( "/'ci\/options-attrs', function \(settings\) \{.*?Object\.assign\(\{\}, settings\.attributes, \{(.*?)\}\);/s", $boJ, $boM ) ) preg_match_all( '/^\s*(ci[A-Za-z]+):/m', $boM[1], $boK );
+check( 'block-options.js registers every attribute of CI_BLOCK_OPTIONS, so the editor keeps what the server draws', ! empty( $boK[1] ) && preg_match_all( "/^\t'(ci[A-Za-z]+)'\s*=> \[/m", substr( $bsS, strpos( $bsS, 'const CI_BLOCK_OPTIONS' ), strpos( $bsS, '];', strpos( $bsS, 'const CI_BLOCK_OPTIONS' ) ) - strpos( $bsS, 'const CI_BLOCK_OPTIONS' ) ), $boS ) && $boS[1] && ! array_diff( $boS[1], $boK[1] ) && ! array_diff( $boK[1], $boS[1] ) );
+check( 'ci_conv_page marks each generator\'s output with its section id', false !== strpos( $cvS, '$out[]  = ci_conv_sec_attr( $html, $s );' ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

@@ -768,6 +768,7 @@ Turns an Expo's stored status into the words staff read. A Draft reads "Draft (n
 Says whether an Expo is over: marked Past, or its day has ended. An Expo that is over keeps its details and Sponsorship Packages as they are, for reports.
 
 - Called by:
+  - `careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_is_closed`
   - `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`

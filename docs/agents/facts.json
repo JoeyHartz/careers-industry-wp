@@ -18380,8 +18380,7 @@
     "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
-    "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
-    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked"
    ]
   },
   "careers-industry-core/inc/accounts/perms.php#cic_perm_defaults": {
@@ -19310,7 +19309,33 @@
     "Functions from files other than `core.php` are each asked for only when `function_exists` finds them (`cic_user_kind` and `cic_user_status` are called without that check), except `cic_rev_account_ok`, which is asked only after `cic_rev_reviewing` was found."
    ],
    "calledBy": [
-    "careers-industry-core/inc/accounts/rest.php#cic_me_data",
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page",
+    "careers-industry-core/inc/accounts/rest.php#cic_me_data"
+   ]
+  },
+  "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page": {
+   "file": "careers-industry-core/inc/accounts/rest.php",
+   "name": "cic_account_tabs_page",
+   "page": "/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs_page",
+   "pageHash": "1bf078f268",
+   "summary": "The person's account tabs from `cic_account_tabs`, worked out once per account while a page is drawn, so the header's account menu and the Site tour don't each pay for it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `account tabs page:` checks, with a stand-in `cic_account_tabs` that counts its calls"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+   ],
+   "assumes": [
+    "The tabs don't change while a page is drawn; REST answers (`cic_me_data`) call `cic_account_tabs` fresh instead.",
+    "The memo is a `static` kept per account for the rest of the request."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front",
     "careers-industry/inc/chrome.php#ci_account_button"
    ]
   },
@@ -21209,18 +21234,64 @@
     "The caller has already refused any action outside the five."
    ]
   },
+  "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open": {
+   "file": "careers-industry-core/inc/accounts/site-tour.php",
+   "name": "cic_site_tour_expo_open",
+   "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_expo_open",
+   "pageHash": "3e1b10dbcb",
+   "summary": "Whether the Employer Partner's tour has its Expo stop: the Expo the pages show now is published, not over and still taking Table registrations, and the Expo page is published.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads its code: the four `function_exists` checks, `'published'`, `! cic_expo_is_over( $e )`, `cic_expo_close_ts( $e ) >= time()` and `cic_expo_page()`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the employer's Expo stop with a draft Expo, a published one, and a draft again"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_is_over",
+    "careers-industry-core/inc/expo/expos.php#cic_expo_close_ts",
+    "careers-industry-core/inc/expo/notify.php#cic_expo_page"
+   ],
+   "reads": [
+    {
+     "kind": "table",
+     "name": "wp_cic_expo_expos",
+     "note": "through `cic_expo_current()`, remembered for the request"
+    },
+    {
+     "kind": "option",
+     "name": "ci_pages",
+     "note": "through `cic_expo_page()`, for the Expo page"
+    }
+   ],
+   "assumes": [
+    "`false` when the Expo part of the plugin isn't loaded.",
+    "`false` once Table registration has closed (`cic_expo_close_ts()`), though the Expo isn't over yet."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
+   ]
+  },
   "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front": {
    "file": "careers-industry-core/inc/accounts/site-tour.php",
    "name": "cic_site_tour_front",
    "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_front",
-   "pageHash": "7e3abf78e9",
+   "pageHash": "9fb7112ff9",
    "summary": "What the theme puts on the page as `CI.tour` for one account: the role, the stop ids and whether the offer is due, or `null` when there is no tour.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_stops",
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_offer_due",
-    "careers-industry-core/inc/accounts/perms.php#cic_can"
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page"
    ],
    "reads": [
     {
@@ -21237,7 +21308,8 @@
     }
    ],
    "assumes": [
-    "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour."
+    "`null` for `$uid` 0 or an account with no tour, so the theme loads nothing of the tour.",
+    "`expo` is worked out only for an Employer Partner (`'employer' === $role && cic_site_tour_expo_open()`); every other role passes `false` without reading the Expos."
    ],
    "calledBy": [
     "careers-industry/inc/setup.php#ci_tour_front"
@@ -21290,7 +21362,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/62-site-tour.spec.js",
-     "note": "no tour for Faculty, the Administrator, an Administrator acting as a student or a pending student"
+     "note": "no tour for the Administrator, an Administrator acting as a student or a pending student; each other kind is offered its own"
     }
    ],
    "calls": [
@@ -21330,7 +21402,7 @@
     }
    ],
    "assumes": [
-    "PURE. Hands back `$kind` only when the account isn't an Administrator, nobody is acting as it, its status is `approved` and its kind is in `CIC_SITE_TOUR_ROLES` (`student` in phase 1); else `''`."
+    "PURE. Hands back `$kind` only when the account isn't an Administrator, nobody is acting as it, its status is `approved` and its kind is in `CIC_SITE_TOUR_ROLES` (`student`, `faculty`, `employer`, `community`, `alumni`); else `''`."
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role"
@@ -21340,7 +21412,7 @@
    "file": "careers-industry-core/inc/accounts/site-tour.php",
    "name": "cic_site_tour_stops",
    "page": "/codebase/careers-industry-core/inc/accounts/site-tour/#fn-cic_site_tour_stops",
-   "pageHash": "cfb42d0a3b",
+   "pageHash": "6b3ea1b82f",
    "summary": "The stops of a role's tour, in order, by id. `tour.js` knows each stop's page, what to highlight and its words; this decides which stops a person gets.",
    "hasFacts": true,
    "triggers": [
@@ -21351,8 +21423,9 @@
     }
    ],
    "assumes": [
-    "PURE. Only `student` has stops: `account`, `jobs`, `apps`, `events`, `advising`, `resume`, `pathways`, without `apps` unless `$can['track']` is set.",
-    "The ids match the stop table in the theme's `assets/js/tour.js`, which drops any id it doesn't know."
+    "PURE. Each role's stops in the design's table order; a stop that opens an account tab is kept only when `$can['tabs']` holds that tab's id (`post` needs `jobs`, `meetings` needs `advising`), and the employer's `expo` only when `$can['expo']` is exactly `true`. A missing key counts as no tabs and no Expo; a role not in the table gets `[]`.",
+    "The ids match the stop table in the theme's `assets/js/tour.js`, which drops any id it doesn't know.",
+    "No role has more than 7 stops, the most the route's `stops` accepts."
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_front"
@@ -34652,6 +34725,7 @@
     "`$e` has `status` and `end_ts`; the day counts as ended once `end_ts` (the doors closing) is before now."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/expo/admin.php#cic_expo_is_closed",
     "careers-industry-core/inc/expo/day.php#cic_expo_cancel",
     "careers-industry-core/inc/expo/program.php#cic_expo_invite_apply",
@@ -36149,6 +36223,7 @@
     "`settings.reg_close` is a timestamp staff set; 0 or missing means the default, 23:59 Chicago 21 days before the Expo starts. A new Expo stores the default when `cic_expo_save` makes it."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo",
     "careers-industry-core/inc/expo/admin.php#cic_expo_details_rows",
     "careers-industry-core/inc/expo/admin.php#cic_expo_do_save",
@@ -36295,6 +36370,7 @@
     "The time now is `time()`, read once when the Expo is picked."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events.php#cic_events_for_lists",
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_expo",
@@ -39000,6 +39076,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
     "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/expo/notify.php#cic_expo_page_url"
    ]
@@ -76644,8 +76721,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "overview2",
    "page": "/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2",
-   "pageHash": "47d05bd753",
-   "summary": "Draws the Overview tab for faculty, partners and alumni: their numbers, the My Expo cards, Next steps, and Hiring at your company? for an alum or What's new for the rest.",
+   "pageHash": "4142e68257",
+   "summary": "Draws the Overview tab for faculty, partners and alumni: the Site tour's offer card while it is due, their numbers, the My Expo cards, Next steps with Take the tour, and Hiring at your company? for an alum or What's new for the rest.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/account.js#stat",
@@ -76654,7 +76731,9 @@
     "careers-industry/assets/js/account.js#field",
     "careers-industry/assets/js/account.js#dirCount",
     "careers-industry/assets/js/account.js#myExpoCard",
-    "careers-industry/assets/js/account.js#expoInvitesCard"
+    "careers-industry/assets/js/account.js#expoInvitesCard",
+    "careers-industry/assets/js/tour.js#offerCard",
+    "careers-industry/assets/js/tour.js#link"
    ],
    "reads": [
     {
@@ -76708,6 +76787,11 @@
     {
      "kind": "global",
      "name": "CI.routes"
+    },
+    {
+     "kind": "global",
+     "name": "window.CI_TOUR",
+     "note": "left by `tour.js` only for an account with a Site tour"
     }
    ],
    "sends": [
@@ -103588,6 +103672,9 @@
      "name": "button[data-ci-tour=\"overview\"]",
      "note": "returned HTML, or '' with no stops"
     }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#overview2"
    ]
   },
   "careers-industry/assets/js/tour.js#load": {
@@ -103687,6 +103774,9 @@
      "name": "section.ac-sec.ci-tour-offer",
      "note": "returned HTML, or ''"
     }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#overview2"
    ]
   },
   "careers-industry/assets/js/tour.js#pad": {
@@ -104326,7 +104416,7 @@
    "file": "careers-industry/inc/chrome.php",
    "name": "ci_account_button",
    "page": "/codebase/careers-industry/inc/chrome/#fn-ci_account_button",
-   "pageHash": "619f5cd768",
+   "pageHash": "a3872088df",
    "summary": "Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their photo, or their initials when they have none, and their first name, which open a list of their account page's parts, Take the tour when their account has a Site tour, and Sign out.",
    "hasFacts": true,
    "calls": [
@@ -104335,7 +104425,7 @@
     "careers-industry/inc/pages.php#ci_current_view",
     "careers-industry/inc/pages.php#ci_page_url",
     "careers-industry-core/inc/accounts/core.php#cic_user_kind",
-    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs",
+    "careers-industry-core/inc/accounts/rest.php#cic_account_tabs_page",
     "careers-industry-core/inc/accounts/alumni.php#cic_photo_url",
     "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_role",
     "careers-industry/inc/site-text.php#ci_t"
@@ -105505,7 +105595,8 @@
     "careers-industry/inc/convert.php#ci_b_h",
     "careers-industry/inc/convert.php#ci_b_list",
     "careers-industry/inc/convert.php#ci_b_p",
-    "careers-industry/inc/convert.php#ci_b_pc"
+    "careers-industry/inc/convert.php#ci_b_pc",
+    "careers-industry/inc/convert.php#ci_conv_sec_attr"
    ]
   },
   "careers-industry/inc/convert.php#ci_b_btn": {
@@ -105896,7 +105987,7 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_page",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_page",
-   "pageHash": "173383d17d",
+   "pageHash": "3cfa0ed048",
    "summary": "Writes a whole page as blocks: each section with a generator becomes ordinary blocks, and the rest stay section blocks. It saves nothing.",
    "hasFacts": true,
    "triggers": [
@@ -105923,6 +106014,7 @@
     "careers-industry/inc/sections.php#ci_clean_t",
     "careers-industry/inc/convert.php#ci_conv_kses",
     "careers-industry/inc/convert.php#ci_conv_e",
+    "careers-industry/inc/convert.php#ci_conv_sec_attr",
     "careers-industry/inc/expo-pages.php#ci_conv_expo_landing"
    ],
    "reads": [
@@ -105959,6 +106051,36 @@
     "careers-industry/inc/convert-admin.php#ci_conv_apply",
     "careers-industry/inc/convert-admin.php#ci_conv_can",
     "careers-industry/inc/convert-admin.php#ci_conv_screen"
+   ]
+  },
+  "careers-industry/inc/convert.php#ci_conv_sec_attr": {
+   "file": "careers-industry/inc/convert.php",
+   "name": "ci_conv_sec_attr",
+   "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_sec_attr",
+   "pageHash": "d695e217f7",
+   "summary": "Marks a converted section with the id of the section it came from, so the page still has the section's `data-sec` once it is ordinary blocks and the Site tour can find it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `ci_conv_sec_attr:` checks"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/15-convert.spec.js",
+     "note": "through `ci_conv_page`: `ciSec` on the converted Community and Alumni pages, and each tour target's `data-sec` once"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/convert.php#ci_b_attrs"
+   ],
+   "assumes": [
+    "`$html` is block markup a generator wrote; only its first block's opening comment is read and changed.",
+    "A feature for the same section (`s` equal to `$sec`, `c` exactly `true`) draws the section's `data-sec` itself, so the group is left unmarked."
+   ],
+   "calledBy": [
+    "careers-industry/inc/convert.php#ci_conv_page"
    ]
   },
   "careers-industry/inc/convert.php#ci_conv_url": {
@@ -111570,6 +111692,31 @@
     "Only `<h2>` headings are compared; eyebrows and paragraphs aren't."
    ]
   },
+  "dev/checks.php#cic_account_tabs": {
+   "file": "dev/checks.php",
+   "name": "cic_account_tabs",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-cic_account_tabs",
+   "pageHash": "c402d1edf7",
+   "summary": "A stand-in for the plugin's `cic_account_tabs`: it counts how often each account is asked for and hands back two tabs that show which call made them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for the plugin's `cic_account_tabs` (in `inc/accounts/rest.php`), called by `cic_account_tabs_page` lifted for the `account tabs page:` checks"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['atN']",
+     "note": "how many times each account was asked for"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `cic_account_tabs` exists; the checks never load `rest.php` whole."
+   ]
+  },
   "dev/checks.php#cic_acct_tables": {
    "file": "dev/checks.php",
    "name": "cic_acct_tables",
@@ -115572,7 +115719,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/07-accessibility.spec.js",
-     "note": "the Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme"
+     "note": "the student's Site tour test: the offer card, stops 1 and 2, and stop 2 as the phone's sheet, in each theme"
     }
    ],
    "reads": [
@@ -115587,6 +115734,35 @@
      "kind": "global",
      "name": "problems",
      "note": "the test's list, each problem after the label"
+    }
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#axe~2": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "axe~2",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-axe~2",
+   "pageHash": "e59c5d0cab",
+   "summary": "The fourth test's own copy of `axe`: runs axe-core on the page once it has settled, and adds each problem to that test's `problems` under a label.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-accessibility.spec.js",
+     "note": "the tours for faculty, partners and alumni test: the Employer Partner's offer card, and the Community and Alumni page stops with the panel, in each theme"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "the whole page",
+     "note": "axe-core's `TOUR_AXE` rules, once scrolling and animations with an end have settled"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "problems",
+     "note": "that test's list, each problem after the label"
     }
    ]
   },
@@ -115610,6 +115786,72 @@
      "name": "#ci-tour .ci-tour-acts",
      "note": "its computed `transition-duration`"
     }
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#outlineRatio": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "outlineRatio",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-outlineRatio",
+   "pageHash": "55909f8f8c",
+   "summary": "Measures, in the page, the contrast between the tour's outline and the color right outside it (or right inside, when the outline is drawn inside the target), as WCAG's ratio.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-accessibility.spec.js",
+     "note": "every stop of the four tours, in each theme"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/07-accessibility.spec.js#outlineRatio.rgba",
+    "tests/e2e/specs/07-accessibility.spec.js#outlineRatio.over",
+    "tests/e2e/specs/07-accessibility.spec.js#outlineRatio.lum"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".ci-tour-on",
+     "note": "its computed `outline-color`, `is-inset`, and the background colors and images of it or its parent and their ancestors up to the first solid one"
+    }
+   ],
+   "assumes": [
+    "With no solid background up to the root, the page is white, or `rgb(14,23,40)` when the body's `color-scheme` is `dark`."
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#outlineRatio.lum": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "outlineRatio.lum",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-outlineRatio-lum",
+   "pageHash": "02976440c3",
+   "summary": "How light a color is, as WCAG's relative luminance, from 0 for black to 1 for white.",
+   "hasFacts": true,
+   "calledBy": [
+    "tests/e2e/specs/07-accessibility.spec.js#outlineRatio"
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#outlineRatio.over": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "outlineRatio.over",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-outlineRatio-over",
+   "pageHash": "bafd81b5cd",
+   "summary": "Lays a see-through color over another and hands back the solid color you would see.",
+   "hasFacts": true,
+   "calledBy": [
+    "tests/e2e/specs/07-accessibility.spec.js#outlineRatio"
+   ]
+  },
+  "tests/e2e/specs/07-accessibility.spec.js#outlineRatio.rgba": {
+   "file": "tests/e2e/specs/07-accessibility.spec.js",
+   "name": "outlineRatio.rgba",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/#fn-outlineRatio-rgba",
+   "pageHash": "fce270a6ce",
+   "summary": "Turns a computed CSS color like `rgba(0, 0, 0, 0.5)` into its red, green, blue and alpha numbers.",
+   "hasFacts": true,
+   "assumes": [
+    "The text is a computed `rgb(…)` or `rgba(…)` color."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/07-accessibility.spec.js#outlineRatio"
    ]
   },
   "tests/e2e/specs/07-accessibility.spec.js#stop": {
@@ -129208,6 +129450,21 @@
    "summary": "Counts how many times one action is in a list of activity log actions.",
    "hasFacts": false
   },
+  "tests/e2e/specs/50-analytics.spec.js#declined": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "declined",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-declined",
+   "pageHash": "ef0ff932b1",
+   "summary": "A Site tour record for a role's tour that was offered and turned down, so Overview draws no offer card and sends nothing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the file's `beforeAll`, for each account in `TOURED`"
+    }
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#delBody": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "delBody",
@@ -131170,6 +131427,24 @@
     }
    ]
   },
+  "tests/e2e/specs/62-site-tour.spec.js#btn~3": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "btn~3",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-btn~3",
+   "pageHash": "0adc825ac3",
+   "summary": "Finds one of the panel's buttons by its exact words, on a page given, for the other kinds' tours.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the tours for faculty, partners and alumni"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/62-site-tour.spec.js#walkAll"
+   ]
+  },
   "tests/e2e/specs/62-site-tour.spec.js#newStudent": {
    "file": "tests/e2e/specs/62-site-tour.spec.js",
    "name": "newStudent",
@@ -131218,7 +131493,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/62-site-tour.spec.js",
-     "note": "the last test: Faculty, the Administrator, and acting as a student"
+     "note": "the no-tour test: the Administrator, and acting as a student"
     }
    ],
    "calls": [
@@ -131286,6 +131561,28 @@
     {
      "kind": "dom",
      "name": "document.documentElement.style.scrollPaddingBottom"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#perms": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "perms",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-perms",
+   "pageHash": "70497c3794",
+   "summary": "The throwaway Employer Partner's own permissions as the site stores them, or `null` when it has none.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the `ci-person` and `perms` test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/ci-person",
+     "note": "`perms`, the stored `cic_perm_over` or `null`"
     }
    ]
   },
@@ -131410,6 +131707,43 @@
     }
    ]
   },
+  "tests/e2e/specs/62-site-tour.spec.js#stopsNow": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "stopsNow",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-stopsNow",
+   "pageHash": "45827e5aa6",
+   "summary": "Opens the account page and hands back the stop ids the server gives this account now.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the Expo stop test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.tour.stops",
+     "note": "on a fresh load of `/account/`"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#tabStop": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "tabStop",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-tabStop",
+   "pageHash": "0481e7b796",
+   "summary": "The address of an account tab, as a pattern a test can match the page's address against.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "`WALKS`, for each account tab stop"
+    }
+   ]
+  },
   "tests/e2e/specs/62-site-tour.spec.js#tourEvents": {
    "file": "tests/e2e/specs/62-site-tour.spec.js",
    "name": "tourEvents",
@@ -131429,6 +131763,31 @@
      "kind": "option",
      "name": "ci_e2e_ph_<i>",
      "note": "through `phEvents`, only `site_tour_` events"
+    }
+   ]
+  },
+  "tests/e2e/specs/62-site-tour.spec.js#walkAll": {
+   "file": "tests/e2e/specs/62-site-tour.spec.js",
+   "name": "walkAll",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-walkAll",
+   "pageHash": "24e7812209",
+   "summary": "Walks an account's tour from the account menu's start to Finish, checking each stop, and hands back every address the page went through.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/62-site-tour.spec.js",
+     "note": "the Employer Partner who may not post jobs"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/62-site-tour.spec.js#btn~3"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#ci-tour-n, #ci-tour-h, #ci-tour-t, #ci-tour",
+     "note": "each stop against the rows given"
     }
    ]
   },
@@ -132964,6 +133323,16 @@
  },
  "notes": [
   {
+   "id": "a11y-spec-header-last-test",
+   "unit": "tests/e2e/specs/07-accessibility.spec.js#axe",
+   "hash": "d60c9f0f59",
+   "kind": "comment-mismatch",
+   "status": "fixed",
+   "summary": "The comment at the top of `07-accessibility.spec.js` says \"The last test is the Site tour's card and panel\", but the last test is now the one for the tours of faculty, partners and alumni (axe and the outline's contrast).",
+   "detail": "The header has no named unit, so the note sits on `axe`, the first function the Site tour tests name.\n\nEvidence: the file's first comment; the test \"the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background\" comes after \"the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in both themes\".",
+   "found": "Site tour phase 2 (docs close-out)"
+  },
+  {
    "id": "account-activity-capped-at-50",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
    "hash": "58db1d2de2",
@@ -133006,7 +133375,7 @@
   {
    "id": "account-button-dead-fallback",
    "unit": "careers-industry/inc/chrome.php#ci_account_button",
-   "hash": "619f5cd768",
+   "hash": "a3872088df",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",
@@ -133676,7 +134045,7 @@
   {
    "id": "conv-comment-live-sections-kept",
    "unit": "careers-industry/inc/convert.php#ci_conv_page",
-   "hash": "173383d17d",
+   "hash": "3cfa0ed048",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The file's top comment says a section with live data \"stays a Careers & Industry section block … keeps its wording in its side panel, and keeps its number\", but since 1.29.0 such a section becomes blocks around a feature whose `num` is removed.",
@@ -133696,7 +134065,7 @@
   {
    "id": "conv-nested-sections-left-whole",
    "unit": "careers-industry/inc/convert.php#ci_conv_page",
-   "hash": "173383d17d",
+   "hash": "3cfa0ed048",
    "kind": "question",
    "status": "open",
    "summary": "Only top-level blocks are converted: a section block inside a group or columns is copied whole, and is listed in neither `converted` nor `kept`, so the screen's \"Stays a section\" column doesn't mention it.",
@@ -133726,7 +134095,7 @@
   {
    "id": "conv-section-numbers-ignore-existing",
    "unit": "careers-industry/inc/convert.php#ci_conv_page",
-   "hash": "173383d17d",
+   "hash": "3cfa0ed048",
    "kind": "bug",
    "status": "fixed",
    "summary": "Section numbers count only top-level `ci/section` blocks that are still whole sections, and a block's existing `num` is ignored, so converting again a page whose earlier numbered sections are already blocks can give a kept section a wrong, repeated number.",
@@ -137604,6 +137973,16 @@
    "found": "batch 5 (theme PHP)"
   },
   {
+   "id": "site-tour-expo-stop-ignores-registration-close",
+   "unit": "careers-industry-core/inc/accounts/site-tour.php#cic_site_tour_expo_open",
+   "hash": "3e1b10dbcb",
+   "kind": "question",
+   "status": "fixed",
+   "summary": "The Employer Partner's Expo stop stays until the Expo is over, even after Table Registration has closed, while its words say \"register your organization's table here\" and the comment on `cic_site_tour_stops` calls it \"whether the Expo is open to register for\".",
+   "detail": "`cic_site_tour_expo_open()` checks only that the current Expo is `published`, not over (`cic_expo_is_over()`), and that the Expo page is published; it never reads the registration deadline (`cic_expo_close_ts()`). Between the deadline and the Expo's end, an Employer Partner's tour still sends them to Table registration. The phase 2 plan's Ruling 3 defines the stop's condition as published and not ended, so the code follows the plan; the comment and the stop's sentence say more than that. A comment in `62-site-tour.spec.js` also says \"only while an Expo is open to register for\".\n\nEvidence: site-tour.php `cic_site_tour_expo_open` and the docblock of `cic_site_tour_stops`; tour.js `STOPS.employer.expo` (`Site tour|Employer partner › 6 › Text`); expos.php `cic_expo_close_ts`; docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md, Ruling 3.",
+   "found": "Site tour phase 2 (docs close-out)"
+  },
+  {
    "id": "site-tour-no-storage-ends-on-next-page",
    "unit": "careers-industry/assets/js/tour.js#load",
    "hash": "4c96ea4bc6",
@@ -137612,6 +137991,16 @@
    "summary": "When the browser refuses session storage, a tour that moves to another page shows nothing there: no panel and no Resume tour. The phase 1 plan's data shapes say it \"pauses on the next\" page.",
    "detail": "`save()` keeps the place in `MEM` as well as `sessionStorage`, but `MEM` is gone once `go()` opens the next page, so `load()` there finds nothing and `pickUp()` draws nothing. The server has the `started` step but never a `finished` or `exited` one for that tour. The tour's progress log records this as a Ruling (\"nothing can be remembered without storage\"), rewording the plan's \"pauses on the next\"; the comment on `MEM` in tour.js says the tour runs on this page only.\n\nEvidence: tour.js `load`, `save`, `go` and `pickUp`; docs/superpowers/plans/2026-12-19-site-tour-phase-1-the-site-tour-for-students.md (Data shapes, Session state); docs/superpowers/specs/2026-12-18-site-tour-progress.md (the session storage Ruling).",
    "found": "Site tour phase 1 (docs close-out)"
+  },
+  {
+   "id": "site-tour-spec-header-phase-1",
+   "unit": "tests/e2e/specs/62-site-tour.spec.js#signInAs",
+   "hash": "48b1878f84",
+   "kind": "comment-mismatch",
+   "status": "fixed",
+   "summary": "The comment at the top of `62-site-tour.spec.js` still describes phase 1: a student's tour, offered on the student Overview, with \"no one else gets any of it\", while the file now also tests the tours for faculty, Employer and Community Partners and alumni.",
+   "detail": "The header has no named unit, so the note sits on `signInAs`, the file's first function.\n\nEvidence: the file's first comment (\"The Site tour (… phase 1): a student walks …\", \"It is offered once on the student Overview … no one else gets any of it\"); the tests \"faculty: two Overview loads send one site_tour_offered\" and the group \"the tours for faculty, partners and alumni\".",
+   "found": "Site tour phase 2 (docs close-out)"
   },
   {
    "id": "site-track-job-already-there-leaves-button-off",

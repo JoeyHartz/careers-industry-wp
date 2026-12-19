@@ -28,6 +28,22 @@
    "Functions from files other than `core.php` are each asked for only when `function_exists` finds them (`cic_user_kind` and `cic_user_status` are called without that check), except `cic_rev_account_ok`, which is asked only after `cic_rev_reviewing` was found."
   ]
  },
+ "cic_account_tabs_page": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `account tabs page:` checks, with a stand-in `cic_account_tabs` that counts its calls"
+   }
+  ],
+  "calls": [
+   "cic_account_tabs"
+  ],
+  "assumes": [
+   "The tabs don't change while a page is drawn; REST answers (`cic_me_data`) call `cic_account_tabs` fresh instead.",
+   "The memo is a `static` kept per account for the rest of the request."
+  ]
+ },
  "cic_me_data": {
   "triggers": [
    {

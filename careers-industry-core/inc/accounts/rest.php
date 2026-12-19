@@ -89,6 +89,19 @@ function cic_account_tabs( $uid ) {
 	return $t;
 }
 
+/**
+ * cic_account_tabs( $uid ), worked out once per account while a page is drawn: the header's account menu and the Site
+ * tour (cic_site_tour_front()) both need it, and it costs several queries. REST answers (cic_me_data()) call
+ * cic_account_tabs() itself, since a REST call can change the tabs mid-request.
+ */
+function cic_account_tabs_page( int $uid ): array {
+	static $memo = [];
+	if ( ! array_key_exists( $uid, $memo ) ) {
+		$memo[ $uid ] = cic_account_tabs( $uid );
+	}
+	return $memo[ $uid ];
+}
+
 function cic_me_data( $uid ) {
 	$u      = get_userdata( $uid );
 	$kind   = cic_user_kind( $u );

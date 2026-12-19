@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 53. With facts: 49.
+Documented: 54. With facts: 50.
 
 ## `fn_body`
 
@@ -482,6 +482,21 @@ A stand-in for WordPress's `wp_generate_uuid4`: it hands back `u-1`, `u-2` and s
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - Declared only when no `wp_generate_uuid4` exists; hands back `u-1`, `u-2`… from a `static` count.
+
+## `cic_account_tabs`
+
+- Id: `dev/checks.php#cic_account_tabs`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-cic_account_tabs` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for the plugin's `cic_account_tabs`: it counts how often each account is asked for and hands back two tabs that show which call made them.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for the plugin's `cic_account_tabs` (in `inc/accounts/rest.php`), called by `cic_account_tabs_page` lifted for the `account tabs page:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['atN']`: how many times each account was asked for
+- Assumes:
+  - Declared only when no `cic_account_tabs` exists; the checks never load `rest.php` whole.
 
 ## `maybe_unserialize`
 

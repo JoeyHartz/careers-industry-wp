@@ -41,7 +41,8 @@
   /* ---------- The stops ---------- */
   /* Each role's stops by id: the page (a CI.routes view, and the tab on the account page), what to highlight, and the
      words. Which stops a person gets is decided in PHP (cic_site_tour_stops()); <n> in a key is the row in the design's
-     table, so it stays the same when a stop is left out. */
+     table, so it stays the same when a stop is left out. An account tab stop highlights the tab's content (#ac-body);
+     the employer partner's post opens their Jobs tab, and meetings opens the Meetings & inquiries tab (#advising). */
   var STOPS = {
     student: {
       account: { view: 'account', tab: 'overview', target: '.ac-tabs', h: T('Site tour|Student › 1 › Heading', 'Your account'), t: T('Site tour|Student › 1 › Text', 'Your profile, saved jobs, applications, events and advising are all here. Use these tabs to move between them. Next steps, below, shows what to do first.') },
@@ -51,6 +52,41 @@
       advising: { view: 'advising', target: '[data-sec="advising.times"]', h: T('Site tour|Student › 5 › Heading', 'Career advising'), t: T('Site tour|Student › 5 › Text', 'Book a one-on-one with Joey Hartz to talk about your resume, portfolio, internship credit, job search or an offer. Start by picking an open time.') },
       resume: { view: 'resume', target: '[data-sec="resume.guide"]', h: T('Site tour|Student › 6 › Heading', 'Resume and portfolio guides'), t: T('Site tour|Student › 6 › Text', 'Build your resume one section at a time, with examples for your program. The Portfolio page has a guide like this one.') },
       pathways: { view: 'pathways', target: '[data-sec="pathways.programs"]', h: T('Site tour|Student › 7 › Heading', 'Pathways'), t: T('Site tour|Student › 7 › Text', 'See the roles and industries graduates of your program work in. Check the ones you’re interested in right here, and change them any time.') }
+    },
+    faculty: {
+      account: { view: 'account', tab: 'overview', target: '.ac-tabs', h: T('Site tour|Faculty › 1 › Heading', 'Your account'), t: T('Site tour|Faculty › 1 › Text', 'Your event sign-ups and the events you send us are here. Use these tabs to move between them. Next steps, below, shows what to do first.') },
+      proposals: { view: 'account', tab: 'proposals', target: '#ac-body', h: T('Site tour|Faculty › 2 › Heading', 'Submit events'), t: T('Site tour|Faculty › 2 › Text', 'Send us an upcoming event or an idea for one, such as a visiting designer for your studio. We review each one and email you.') },
+      students: { view: 'account', tab: 'students', target: '#ac-body', h: T('Site tour|Faculty › 3 › Heading', 'Student profiles'), t: T('Site tour|Faculty › 3 › Text', 'See the profiles students chose to share, to find students for a studio, a critique or a partner’s project. You agree to the student information terms the first time.') },
+      invite: { view: 'account', tab: 'invite', target: '#ac-body', h: T('Site tour|Faculty › 4 › Heading', 'Invite people'), t: T('Site tour|Faculty › 4 › Text', 'Invite someone you work with to make an account, such as a partner or an alum. We email them a link.') },
+      events: { view: 'events', target: '[data-sec="events.season"]', h: T('Site tour|Faculty › 5 › Heading', 'Fairs and events'), t: T('Site tour|Faculty › 5 › Text', 'Workshops, guest speakers, portfolio reviews and field trips. Sign up yourself, or send your students here.') },
+      advising: { view: 'advising', target: '[data-sec="advising.times"]', h: T('Site tour|Faculty › 6 › Heading', 'Career advising for your students'), t: T('Site tour|Faculty › 6 › Text', 'Students book one-on-ones with Joey Hartz here. Send them when they ask about resumes, internships or offers.') },
+      resume: { view: 'resume', target: '[data-sec="resume.guide"]', h: T('Site tour|Faculty › 7 › Heading', 'Resume and portfolio guides'), t: T('Site tour|Faculty › 7 › Text', 'Guides students can work through on their own, with examples for each program. Link them from your course pages.') }
+    },
+    employer: {
+      account: { view: 'account', tab: 'overview', target: '.ac-tabs', h: T('Site tour|Employer partner › 1 › Heading', 'Your account'), t: T('Site tour|Employer partner › 1 › Text', 'Your organization, your job posts and what you’ve sent us are here. Use these tabs to move between them. Next steps, below, shows what to do first.') },
+      org: { view: 'account', tab: 'org', target: '#ac-body', h: T('Site tour|Employer partner › 2 › Heading', 'Your organization'), t: T('Site tour|Employer partner › 2 › Text', 'Your organization’s details, Members and what it has sent us. Every Member shares its job posts and proposals.') },
+      post: { view: 'account', tab: 'jobs', target: '#ac-body', h: T('Site tour|Employer partner › 3 › Heading', 'Post a job'), t: T('Site tour|Employer partner › 3 › Text', 'Post an internship or entry-level role. We review each post before it goes on the Jobs & Internships page.') },
+      students: { view: 'account', tab: 'students', target: '#ac-body', h: T('Site tour|Employer partner › 4 › Heading', 'Student profiles'), t: T('Site tour|Employer partner › 4 › Text', 'See the profiles and resumes students chose to share with partners. You agree to the student information terms the first time.') },
+      proposals: { view: 'account', tab: 'proposals', target: '#ac-body', h: T('Site tour|Employer partner › 5 › Heading', 'Propose a project or event'), t: T('Site tour|Employer partner › 5 › Text', 'Propose a sponsored studio project or an event for students. We reply by email.') },
+      expo: { view: 'expo', target: '[data-sec="expo.register"]', h: T('Site tour|Employer partner › 6 › Heading', 'Illinois Design Expo'), t: T('Site tour|Employer partner › 6 › Text', 'Meet Illinois design students in Chicago. Choose a Sponsorship Package and register your organization’s table here.') },
+      meetings: { view: 'account', tab: 'advising', target: '#ac-body', h: T('Site tour|Employer partner › 7 › Heading', 'Meetings and inquiries'), t: T('Site tour|Employer partner › 7 › Text', 'Book a meeting with Industry Relations, or send us a question. Your meetings and inquiries show here.') }
+    },
+    community: {
+      account: { view: 'account', tab: 'overview', target: '.ac-tabs', h: T('Site tour|Community partner › 1 › Heading', 'Your account'), t: T('Site tour|Community partner › 1 › Text', 'Your organization and what you’ve sent us are here. Use these tabs to move between them. Next steps, below, shows what to do first.') },
+      org: { view: 'account', tab: 'org', target: '#ac-body', h: T('Site tour|Community partner › 2 › Heading', 'Your organization'), t: T('Site tour|Community partner › 2 › Text', 'Your organization’s details, Members and what it has sent us. Every Member shares its proposals.') },
+      community: { view: 'community', target: '[data-sec="community.ways"]', h: T('Site tour|Community partner › 3 › Heading', 'Ways to work together'), t: T('Site tour|Community partner › 3 › Text', 'Host a design student as an intern, or have a class work on a local need.') },
+      proposals: { view: 'account', tab: 'proposals', target: '#ac-body', h: T('Site tour|Community partner › 4 › Heading', 'Suggest a project or event'), t: T('Site tour|Community partner › 4 › Text', 'Tell us about a project or event you have in mind. We reply by email.') },
+      students: { view: 'account', tab: 'students', target: '#ac-body', h: T('Site tour|Community partner › 5 › Heading', 'Student profiles'), t: T('Site tour|Community partner › 5 › Text', 'See the profiles students chose to share with partners. You agree to the student information terms the first time.') },
+      meetings: { view: 'account', tab: 'advising', target: '#ac-body', h: T('Site tour|Community partner › 6 › Heading', 'Meetings and inquiries'), t: T('Site tour|Community partner › 6 › Text', 'Book a meeting with Industry Relations, or send us a question. Your meetings and inquiries show here.') }
+    },
+    alumni: {
+      account: { view: 'account', tab: 'overview', target: '.ac-tabs', h: T('Site tour|Alumni › 1 › Heading', 'Your account'), t: T('Site tour|Alumni › 1 › Text', 'Your profile, saved jobs and events are here. Use these tabs to move between them. Next steps, below, shows what to do first.') },
+      profile: { view: 'account', tab: 'profile', target: '#ac-body', h: T('Site tour|Alumni › 2 › Heading', 'Your profile'), t: T('Site tour|Alumni › 2 › Text', 'Tell us where you are now. You can choose to show your profile on the Alumni page.') },
+      alumni: { view: 'alumni', target: '[data-sec="alumni.help"]', h: T('Site tour|Alumni › 3 › Heading', 'Ways to help'), t: T('Site tour|Alumni › 3 › Text', 'Review portfolios, speak to a class or mentor a student. Each one starts here.') },
+      jobs: { view: 'jobs', target: '[data-sec="jobs.board"]', h: T('Site tour|Alumni › 4 › Heading', 'Jobs and internships'), t: T('Site tour|Alumni › 4 › Text', 'Internships and entry-level roles, updated every weekday morning. Hiring? You can ask to be an Employer Partner from your Overview.') },
+      invite: { view: 'account', tab: 'invite', target: '#ac-body', h: T('Site tour|Alumni › 5 › Heading', 'Invite a fellow alum'), t: T('Site tour|Alumni › 5 › Text', 'Invite an alum you know to make an account. We email them a link.') },
+      events: { view: 'events', target: '[data-sec="events.season"]', h: T('Site tour|Alumni › 6 › Heading', 'Fairs and events'), t: T('Site tour|Alumni › 6 › Text', 'Talks, exhibitions and portfolio reviews you can come back for. Sign up here.') },
+      meetings: { view: 'account', tab: 'advising', target: '#ac-body', h: T('Site tour|Alumni › 7 › Heading', 'Meetings and inquiries'), t: T('Site tour|Alumni › 7 › Text', 'Book a meeting with Industry Relations, or send us an update. Your meetings and inquiries show here.') }
     }
   };
   var W = {

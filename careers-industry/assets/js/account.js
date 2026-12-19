@@ -1174,7 +1174,9 @@
         '<form class="ac-form ax-tight" id="ax-emp" novalidate><div class="form-grid">' + field('emp-company', 'Company', { req: 1, value: u.company }) + field('emp-title', 'Your job title', { req: 1, value: u.title }) + '</div>' + field('emp-email', 'Work email', { req: 1, type: 'email', ph: 'you@company.com' }) + '<button class="btn" type="submit">Ask to be an Employer Partner</button></form>');
     }
     setTimeout(dirCount, 0);
-    return '<div class="ac-stats">' + stats + '</div>' + myExpoCard() + expoInvitesCard() + '<div class="ac-two">' + sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') +
+    // the Site tour (tour.js, loaded only for an account with a tour): its offer first, and Take the tour after the count
+    var tour = window.CI_TOUR || null;
+    return (tour ? tour.offerCard() : '') + '<div class="ac-stats">' + stats + '</div>' + myExpoCard() + expoInvitesCard() + '<div class="ac-two">' + sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.' + (tour ? ' ' + tour.link() : ''), '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>', false, 'ac-next') +
       (emp || sec('What’s <i>new</i>', '', '<p class="muted" style="margin:0 0 12px">See what’s coming up and who’s hiring.</p><p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Events ' + ARR + '</a><a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Job board ' + ARR + '</a></p>')) + '</div>';
   }
 

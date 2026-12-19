@@ -1,12 +1,12 @@
 # tests/e2e/specs/62-site-tour.spec.js
 
-The end-to-end tests of the Site tour for students. Nothing of it loads for anyone else; the panel walks all seven stops, pauses when a student wanders off and picks up again; the offer card, Not now, Overview's Take the tour and the account menu each start or end it; and each step reaches PostHog as its event.
+The end-to-end tests of the Site tour. For students, the panel walks all seven stops, pauses when a student wanders off and picks up again; the offer card, Not now, Overview's Take the tour and the account menu each start or end it; and each step reaches PostHog as its event. Faculty, Employer Partners, Community Partners and alumni each walk their own tour, with stops that follow their permissions and the Expo; nothing loads for an Administrator or an account waiting for approval.
 
-The Site tour shows a new student around the site, one stop at a time, in a panel beside the part of the page each stop is about. This file's end-to-end tests check it in a real WordPress site: that only an Approved student gets it, that the panel walks every stop and puts each one in view, that it pauses and resumes, that it works on a phone and with staff's own wording, and that the offer on Overview, Not now and the two Take the tour links do what they say and are counted in PostHog.
+The Site tour shows a new student around the site, one stop at a time, in a panel beside the part of the page each stop is about. This file's end-to-end tests check it in a real WordPress site: that an Approved account gets its own kind's tour and an Administrator or an account waiting for approval none, that the panel walks every stop and puts each one in view, that it pauses and resumes, that it works on a phone and with staff's own wording, and that the offer on Overview, Not now and the two Take the tour links do what they say and are counted in PostHog. The last group walks the tours of faculty, Employer Partners, Community Partners and alumni, and checks a stop goes when the person lacks its permission, and the Expo stop comes and goes with the Expo.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
 
-Documented: 17. With facts: 17.
+Documented: 22. With facts: 22.
 
 ## `signInAs`
 
@@ -218,7 +218,71 @@ How much of the bottom of the window the page keeps clear: the root's `scroll-pa
 Checks nothing of the tour is on the account page or Jobs for whoever is signed in, and that the route refuses them.
 
 - Runs when:
-  - test `tests/e2e/specs/62-site-tour.spec.js`: the last test: Faculty, the Administrator, and acting as a student
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the no-tour test: the Administrator, and acting as a student
 - Calls:
   - `tests/e2e/specs/62-site-tour.spec.js#postStep`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `tabStop`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#tabStop`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-tabStop` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+The address of an account tab, as a pattern a test can match the page's address against.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: `WALKS`, for each account tab stop
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `btn~3`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#btn~3`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-btn~3` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+Finds one of the panel's buttons by its exact words, on a page given, for the other kinds' tours.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the tours for faculty, partners and alumni
+- Called by:
+  - `tests/e2e/specs/62-site-tour.spec.js#walkAll`
+
+## `perms`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#perms`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-perms` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+The throwaway Employer Partner's own permissions as the site stores them, or `null` when it has none.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the `ci-person` and `perms` test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/ci-person`: `perms`, the stored `cic_perm_over` or `null`
+
+## `walkAll`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#walkAll`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-walkAll` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+Walks an account's tour from the account menu's start to Finish, checking each stop, and hands back every address the page went through.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the Employer Partner who may not post jobs
+- Calls:
+  - `tests/e2e/specs/62-site-tour.spec.js#btn~3`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#ci-tour-n, #ci-tour-h, #ci-tour-t, #ci-tour`: each stop against the rows given
+
+## `stopsNow`
+
+- Id: `tests/e2e/specs/62-site-tour.spec.js#stopsNow`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/#fn-stopsNow` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/62-site-tour.spec.mdx`)
+
+Opens the account page and hands back the stop ids the server gives this account now.
+
+- Runs when:
+  - test `tests/e2e/specs/62-site-tour.spec.js`: the Expo stop test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `CI.tour.stops`: on a fresh load of `/account/`

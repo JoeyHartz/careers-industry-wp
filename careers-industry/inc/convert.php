@@ -24,6 +24,32 @@ function ci_b_attrs( $a ) {
 function ci_b_cls( ...$c ) {
 	return implode( ' ', array_filter( $c ) );
 }
+/**
+ * A section's id kept on the group a generator wrote, as the block attribute ciSec (1.43.0, Site tour): the theme draws
+ * it as data-sec when the page is shown, so the tour finds the section as it did before Convert pages. Only output that
+ * starts with a group block takes it, and not one that holds that section's own live feature (which draws it);
+ * anything else is returned as it was.
+ */
+function ci_conv_sec_attr( string $html, string $sec ): string {
+	if ( ! preg_match( CI_SEC_ID, $sec ) || ! preg_match( '/^(\s*)<!-- wp:group(?: (\{.*?\}))? -->/s', $html, $m ) ) {
+		return $html;
+	}
+	// the section's own live feature inside it draws the data-sec: one per section
+	if ( preg_match_all( '/<!-- wp:ci\/section (\{.*?\}) (?:\/)?-->/s', $html, $f ) ) {
+		foreach ( $f[1] as $j ) {
+			$b = json_decode( $j, true );
+			if ( is_array( $b ) && ( $b['s'] ?? null ) === $sec && true === ( $b['c'] ?? null ) ) {
+				return $html;
+			}
+		}
+	}
+	$a = '' === ( $m[2] ?? '' ) ? [] : json_decode( $m[2], true );
+	if ( ! is_array( $a ) ) {
+		return $html;
+	}
+	$a['ciSec'] = $sec;
+	return $m[1] . '<!-- wp:group' . ci_b_attrs( $a ) . ' -->' . substr( $html, strlen( $m[0] ) );
+}
 /** A paragraph. $text is HTML. $extra: block attributes (align → text alignment). */
 function ci_b_p( $text, $style = '', $extra = [] ) {
 	$a = $style ? [ 'className' => 'is-style-' . $style ] : [];
@@ -264,7 +290,7 @@ function ci_conv_page( $post ) {
 		$html   = isset( $gens[ $s ] ) && empty( $b['attrs']['h'] ) ? call_user_func( $gens[ $s ], $wb, $num, $post, $b ) : null;
 		$from[] = $s;
 		if ( is_string( $html ) && '' !== $html ) {
-			$out[]  = $html;
+			$out[]  = ci_conv_sec_attr( $html, $s );
 			$done[] = $s;
 		} else {
 			if ( $num !== '' ) {

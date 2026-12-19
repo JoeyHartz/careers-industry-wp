@@ -10,6 +10,27 @@
    "PURE. Empty strings (and anything else `array_filter` takes as empty, like `'0'`) are dropped."
   ]
  },
+ "ci_conv_sec_attr": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `ci_conv_sec_attr:` checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/15-convert.spec.js",
+    "note": "through `ci_conv_page`: `ciSec` on the converted Community and Alumni pages, and each tour target's `data-sec` once"
+   }
+  ],
+  "calls": [
+   "ci_b_attrs"
+  ],
+  "assumes": [
+   "`$html` is block markup a generator wrote; only its first block's opening comment is read and changed.",
+   "A feature for the same section (`s` equal to `$sec`, `c` exactly `true`) draws the section's `data-sec` itself, so the group is left unmarked."
+  ]
+ },
  "ci_b_p": {
   "calls": [
    "ci_b_attrs",
@@ -225,6 +246,7 @@
    "careers-industry/inc/sections.php#ci_clean_t",
    "ci_conv_kses",
    "ci_conv_e",
+   "ci_conv_sec_attr",
    "careers-industry/inc/expo-pages.php#ci_conv_expo_landing"
   ],
   "reads": [

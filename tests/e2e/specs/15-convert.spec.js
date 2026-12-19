@@ -36,6 +36,8 @@ async function adminForm(page, label) {
 
 test.describe.configure({ mode: 'serial' }); // converting changes the pages the other tests read
 
+// the sections the Site tour points at (data-sec), by page: each is a group block that keeps its id (ciSec) or a live feature
+const TOUR_SECS = { community: 'community.ways', alumni: 'alumni.help', jobs: 'jobs.board', events: 'events.season', advising: 'advising.times', resume: 'resume.guide', pathways: 'pathways.programs' };
 // pages with a section that was animated or drawn (1.30.0: static blocks now, so they're laid out differently)
 const DRAWN = ['home', 'events', 'partners', 'expo', 'community', 'exhibitions', 'reviews'];
 
@@ -54,6 +56,12 @@ test('every page converts to valid blocks, with its live parts as features', asy
   expect(all.credit.content).toContain('<!-- wp:ci/section {"s":"credit.apply","c":true} /-->');
   expect(all.jobs.content).toContain('"s":"jobs.board","c":true');
   expect(all.contact.content).toContain('"s":"contact.form","c":true');
+  // Site tour targets (Decision 19): a section written as a group keeps its id as ciSec; a live part keeps its section block
+  expect(all.community.content).toContain('"ciSec":"community.ways"');
+  expect(all.alumni.content).toContain('"ciSec":"alumni.help"');
+  for (const [view, id] of [['jobs', 'jobs.board'], ['events', 'events.season'], ['advising', 'advising.times'], ['resume', 'resume.guide'], ['pathways', 'pathways.programs'], ['expo', 'expo.register']]) {
+    expect(all[view].content, view + ': ' + id).toContain('"s":"' + id + '","c":true');
+  }
   // the feature's number is its heading's eyebrow, a block (2.2 between 2.1 and 2.3)
   expect(all.credit.content).toMatch(/is-style-eyebrow">2\.2<\/p>[\s\S]*?Can I apply\?<[\s\S]*?"s":"credit\.apply","c":true/);
   // headings from wording have no italics, even where the original has them (only the hero's third line is <em>, which
@@ -201,8 +209,28 @@ test('converting every page: each looks like it did, without errors; Restore all
         expect(Math.abs(now.end - before[view].end), view + ' length').toBeLessThanOrEqual(16);
       }
       expect(await axe(v), view + ' (light)').toEqual([]);
+      // the Site tour's target is still there once (Decision 19): a group block carrying its id, or the section's own live part
+      if (TOUR_SECS[view]) {
+        const t = v.locator('[data-sec="' + TOUR_SECS[view] + '"]');
+        await expect(t, view + ': ' + TOUR_SECS[view]).toHaveCount(1);
+        if (['community', 'alumni'].includes(view)) {
+          await expect(t, view).toHaveClass(/wp-block-group/);
+          await expect(v.locator('[data-ci-sec="' + TOUR_SECS[view] + '"]'), view).toHaveCount(0);
+        }
+      }
     }
     expect(errors).toEqual([]);
+    // an editor save keeps it (the server registers ciSec on every block, so the editor reads it and writes it back):
+    // open the converted Community page, write its blocks back as the editor holds them, save
+    await page.goto('/wp-admin/post.php?post=' + (await pageId(request, 'community')) + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId() && wp.blocks.getBlockType('core/group'));
+    await page.evaluate(async () => {
+      wp.data.dispatch('core/editor').editPost({ content: wp.blocks.serialize(wp.data.select('core/block-editor').getBlocks()) });
+      await wp.data.dispatch('core/editor').savePost();
+    });
+    await v.goto(paths.community);
+    await v.waitForTimeout(500);
+    await expect(v.locator('[data-sec="community.ways"]'), 'community.ways after an editor save').toHaveCount(1);
     // and in dark mode
     const dark = await browser.newContext({ baseURL, reducedMotion: 'reduce', colorScheme: 'dark' });
     const d = await dark.newPage();
@@ -218,4 +246,17 @@ test('converting every page: each looks like it did, without errors; Restore all
   }
   await page.goto('/wp-admin/admin.php?page=ci-convert');
   await expect(page.locator('h2', { hasText: 'Converted' })).toHaveCount(0);
+  // after Restore the theme draws each section again, with its data-sec
+  const back = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
+  const b = await back.newPage();
+  try {
+    for (const view of Object.keys(TOUR_SECS)) {
+      await b.goto(paths[view]);
+      await b.waitForTimeout(500);
+      await expect(b.locator('#view.ci-native'), view).toHaveCount(0);
+      await expect(b.locator('[data-sec="' + TOUR_SECS[view] + '"]'), view + ': ' + TOUR_SECS[view]).toHaveCount(1);
+    }
+  } finally {
+    await back.close();
+  }
 });

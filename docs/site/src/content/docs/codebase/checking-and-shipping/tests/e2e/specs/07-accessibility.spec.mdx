@@ -1,6 +1,6 @@
 ---
 title: 07-accessibility.spec.js
-description: The accessibility spec. Sixteen of the site's main pages are checked against the WCAG 2 A and AA rules with axe-core, in the light theme and in the dark one, after each page has drawn itself and run its scroll effects; and the Site tour's card and panel are checked against WCAG 2.2 AA and by keyboard.
+description: The accessibility spec. Sixteen of the site's main pages are checked against the WCAG 2 A and AA rules with axe-core, in the light theme and in the dark one, after each page has drawn itself and run its scroll effects; the student's Site tour card and panel are checked against WCAG 2.2 AA and by keyboard; and the tours for faculty, partners and alumni are checked with axe-core and for the contrast of each stop's outline.
 source: tests/e2e/specs/07-accessibility.spec.js
 ---
 
@@ -15,16 +15,16 @@ import Step from '../../../../../../../components/Step.astro';
 
 Some visitors use a <Term k="screen-reader">screen reader</Term>, a keyboard instead of a mouse, or need strong contrast to read text. WCAG, the Web Content Accessibility Guidelines, is the published list of rules that keep a page usable for them, in levels A, AA and AAA. axe-core is a <Term k="library">library</Term> that checks a page against those rules; it is the engine behind the accessibility score in Lighthouse, Chrome's page checker.
 
-This <Term k="file">file</Term> makes three <Term k="end-to-end-test">end-to-end tests</Term>. The first two, one for each color theme, open the main pages, let them settle, run axe-core on each, and fail with the list of every problem found. The third checks the Site tour, which a student starts from their account page: its offer card and its panel, in both themes, with axe-core, by keyboard alone, at a small window size and with reduced motion.
+This <Term k="file">file</Term> makes four <Term k="end-to-end-test">end-to-end tests</Term>. The first two, one for each color theme, open the main pages, let them settle, run axe-core on each, and fail with the list of every problem found. The third checks the Site tour, which a student starts from their account page: its offer card and its panel, in both themes, with axe-core, by keyboard alone, at a small window size and with reduced motion. The fourth checks the tours of the other four kinds of account (faculty, Employer Partners, Community Partners and alumni), in both themes: axe-core on an Employer Partner's offer card and on two stops, and, on every stop, that the outline around the highlighted part stands out at least 3 to 1 against what is behind it.
 
-The first two come from a <Term k="loop">loop</Term> that calls `test` twice, and each test is a <Term k="function">function</Term> with no name. The third test names three small functions of its own, [`axe`](#fn-axe), [`stop`](#fn-stop) and [`dur`](#fn-dur), which have entries at the end of this page.
+The first two come from a <Term k="loop">loop</Term> that calls `test` twice, and each test is a <Term k="function">function</Term> with no name. The third test names three small functions of its own, [`axe`](#fn-axe), [`stop`](#fn-stop) and [`dur`](#fn-dur), which have entries at the end of this page. The fourth names its own [`axe~2`](#fn-axe~2) and [`outlineRatio`](#fn-outlineRatio), with three small functions inside `outlineRatio`.
 
 <Code file="tests/e2e/specs/07-accessibility.spec.js" />
 
 ## Where it fits
 
 - It loads `watchQuiet` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchQuiet), which waits until a page has stopped changing, and `ourPhpErrors`, which reads any PHP error the theme or plugin logged.
-- The Site tour test makes a throwaway student with the test site's `ci-person` route and removes it with `ci-reset` ([routes for accounts](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)). What it checks is drawn by [`tour.js`](/codebase/careers-industry/assets/js/tour/) and styled by [`tour.css`](/codebase/careers-industry/assets/css/tour/). [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) tests the tour's behavior.
+- The Site tour tests make throwaway accounts with the test site's `ci-person` route (a student, then one of each of the other four kinds), the fourth seeds a published Expo with `expo-seed` and turns it back to a draft with `expo-status`, and remove them with `ci-reset` ([routes for accounts](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)). What it checks is drawn by [`tour.js`](/codebase/careers-industry/assets/js/tour/) and styled by [`tour.css`](/codebase/careers-industry/assets/css/tour/). [`62-site-tour.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/62-site-tourspec/) tests the tour's behavior.
 - It reads axe-core from the repository's own copy, installed by `npm` from [`package.json`](/codebase/checking-and-shipping/package/), which names it as a development tool.
 - The theme choice it sets is read by `site.js`, in [its theme and router part](/codebase/careers-industry/assets/js/site/theme-and-router/).
 - [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 3. It is one of the slower specs.
@@ -40,6 +40,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 3. The loop makes one test for `light` and one for `dark`.
 4. `TOUR_AXE` lists the rule sets the Site tour test runs: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, so WCAG 2.1's and 2.2's newer rules are checked too.
 5. The third test is made.
+6. `TOUR_STOPS` gives, for each stop id of the four other tours, its page (a name in `CI.routes`) and, for a stop on the account page, its tab, as `tour.js`'s stop table has them. Then the fourth test is made.
 
 ## Each main pages test
 
@@ -68,6 +69,20 @@ Its name is "the Site tour's card and panel meet WCAG 2.2 AA, by keyboard, in bo
 
 Whatever happened, it runs `ci-reset` at the end. Then `problems` must be empty and no PHP error may have been logged.
 
+## The tours for faculty, partners and alumni test
+
+Its name is "the Site tours for faculty, partners and alumni: axe, and the highlight's outline is 3:1 against its background". It gives itself 900 seconds (15 minutes). It runs `ci-reset`, sets a 1280 by 900 window and seeds a published Expo, so the Employer Partner's tour has its Expo stop. Then for `light` and then `dark`, with no motion preference, and for `faculty`, `employer`, `community` and `alumni` in turn:
+
+1. It makes a new account of that kind with `ci-person` and signs it in through WordPress's sign-in form, filling it again (up to three times) until both boxes hold what was typed, and saves the theme in local storage.
+2. It opens the account page. For the Employer Partner it waits for the offer card and runs [`axe~2`](#fn-axe~2) on it.
+3. It reads `CI.tour`, `CI.routes` and the account's id. The role must be the kind, and the Employer Partner's stops must include `expo`.
+4. For each stop it writes the place into session storage, the way [`tour.js`](/codebase/careers-industry/assets/js/tour/) keeps it, opens a blank page and then the stop's page (from `TOUR_STOPS`), so each stop is a fresh page load. The count must read "Stop n of N", focus must be on the heading, and the panel must have settled.
+5. [`outlineRatio`](#fn-outlineRatio) measures the outline. No outline is a problem, except on the Expo stop (the test site's Expo page doesn't draw Table registration, so that stop shows its fallback). A background image or gradient behind the outline can't be measured, and is a problem too. Otherwise a ratio below 3 to 1 is a problem (WCAG 1.4.11, Non-text Contrast). Every stop's result goes into `ratios`.
+6. On the Community Partner's Ways to work together and the alum's Ways to help, it runs `axe~2` with the panel showing.
+7. Escape ends the tour. After the four kinds it runs `ci-reset`, so the other theme makes fresh accounts; the Expo stays published.
+
+Whatever happened, it turns the Expo back to a draft and runs `ci-reset`. It adds `ratios` to the test's report as an annotation and writes them to `outline-contrast.txt` in the test's output folder. Then `problems` must be empty and no PHP error may have been logged.
+
 ## What it proves
 
 It runs on the pages as they really draw: after `site.js` has drawn each one, in each theme, after the scroll effects. So it catches a dark theme color with too little contrast, a button with no name a screen reader can say, or a missing label on a form box, anywhere on those sixteen pages. Rules axe-core files under its own best practices, not under WCAG A or AA, are left out: a heading out of order is one of them, so this test doesn't catch it.
@@ -79,6 +94,7 @@ It can only find what axe-core checks by itself. Whether the keyboard reaches ev
 - **A new main page.** Add its address to `PAGES`. A page not listed is never checked here; spec 12 checks a page built from patterns the same way.
 - **A color in the theme.** If it fails contrast in one theme, the test for that theme fails, naming the rule `color-contrast` and where.
 - **The waits.** Checking before a page settles could judge a block mid-fade, whose color is still changing, and fail for no real problem.
+- **A stop's target, or the tour's outline color.** The fourth test fails when a stop's outline is below 3 to 1 against the color behind it, naming the stop, both colors and the element; the list in `outline-contrast.txt` shows every stop's ratio. A new stop id needs a row in `TOUR_STOPS`.
 - **The Site tour's panel or card.** Its axe checks, keyboard order and sizes are here; its behavior is in `62-site-tour.spec.js`. Exit tour must stay after Next in the panel's Tab order, or step 4 fails.
 
 ## Functions
@@ -86,7 +102,7 @@ It can only find what axe-core checks by itself. Whether the keyboard reaches ev
 <Function file="tests/e2e/specs/07-accessibility.spec.js" name="axe" hash="d60c9f0f59">
 <Summary>Runs axe-core on the page as it is now, once it has stopped scrolling and fading, and adds each problem it finds to `problems` under a label.</Summary>
 
-**When it runs.** Four times for each theme in the Site tour test: on the offer card, on stops 1 and 2, and on stop 2 as the phone's sheet.
+**When it runs.** Four times for each theme in the student's Site tour test: on the offer card, on stops 1 and 2, and on stop 2 as the phone's sheet.
 
 **What goes in / what comes out.** A label, such as `dark stop 2`. It hands back nothing; problems go into the test's `problems` list.
 
@@ -100,7 +116,7 @@ It can only find what axe-core checks by itself. Whether the keyboard reaches ev
 
 **If you changed this.** Checking mid-scroll or mid-fade could judge a color that is still changing, and fail for no real problem.
 
-**Related.** Used by the Site tour test only.
+**Related.** Used by the student's Site tour test only. [`axe~2`](#fn-axe~2) is the same for the fourth test.
 </Function>
 
 <Function file="tests/e2e/specs/07-accessibility.spec.js" name="stop" hash="244b34d308">
@@ -138,3 +154,93 @@ It can only find what axe-core checks by itself. Whether the keyboard reaches ev
 **Related.** Used by the Site tour test only.
 </Function>
 
+<Function file="tests/e2e/specs/07-accessibility.spec.js" name="axe~2" hash="e59c5d0cab">
+<Summary>The fourth test's own copy of [`axe`](#fn-axe): runs axe-core on the page once it has settled, and adds each problem to that test's `problems` under a label.</Summary>
+
+**When it runs.** In each theme: on the Employer Partner's offer card, and on the Community Partner's and the alum's page stop with the panel showing.
+
+**What goes in / what comes out.** A label, such as `dark community stop 3 community with the panel`. It hands back nothing; problems go into the test's `problems` list.
+
+<Walkthrough file="tests/e2e/specs/07-accessibility.spec.js" name="axe~2">
+  <Step lines="1-2">The function's name. It waits until the scroll position is the same on two frames in a row.</Step>
+  <Step lines="3">It waits for every animation that has an end to finish or be cancelled.</Step>
+  <Step lines="4">It adds axe-core to the page.</Step>
+  <Step lines="5-6">It runs axe-core with `TOUR_AXE`'s rules, and keeps each problem's rule and up to three places with axe's message, cut to 110 characters.</Step>
+  <Step lines="7-8">Each one goes into `problems` after the label. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is written the same as `axe`, line for line, because each test has its own `page` and `problems`; a change to one should go into the other.
+
+**Related.** The same as [`axe`](#fn-axe). Used by the fourth test only.
+</Function>
+
+<Function file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio" hash="55909f8f8c">
+<Summary>Measures, in the page, the contrast between the tour's outline and the color right outside it (or right inside, when the outline is drawn inside the target), as WCAG's ratio.</Summary>
+
+**When it runs.** On every stop of the four tours, in each theme, in the fourth test.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `null` when nothing is outlined (the stop's fallback), and otherwise `{ image, ratio, outline, bg, inset, tag }`: whether a background image or gradient was found on the way, the ratio, the outline's color, the background's, whether the outline is inside (`is-inset`), and a short name for the element: its tag, then its `data-sec` in brackets, its id and its classes.
+
+<Walkthrough file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio">
+  <Step lines="1-3">The function's name. In the page it finds the outlined element, `.ci-tour-on`; with none it hands back `null`.</Step>
+  <Step lines="4-6">Three small helpers: [`rgba`](#fn-outlineRatio-rgba) reads a color, [`over`](#fn-outlineRatio-over) lays a see-through color over another, and [`lum`](#fn-outlineRatio-lum) works out how light a color is.</Step>
+  <Step lines="7-8">The element's computed style, whether its outline is inside, and the outline's color.</Step>
+  <Step lines="9-11">From the element itself (inside) or its parent (outside), up the page, it collects each background color that isn't fully see-through, until one is solid. It notes any background image on the way.</Step>
+  <Step lines="12">The solid color at the bottom, or, when there is none, white, or the dark theme's `rgb(14,23,40)` when the body's computed `color-scheme` is `dark`.</Step>
+  <Step lines="13">The see-through layers laid over it in order, from the bottom up.</Step>
+  <Step lines="14-15">How light each color is, and WCAG's ratio: the lighter plus 0.05 over the darker plus 0.05. It hands back the result with the colors and the element's name.</Step>
+  <Step lines="16">The end of the measuring and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads only background colors, so a background image or gradient is reported, not measured, and the test counts it as a problem rather than a pass. The fallback colors are written here, not read from the theme, so a change to the dark theme's page color would need this changed too, but only for a page where no element up to the root has a solid background.
+
+**Related.** Uses [`outlineRatio.rgba`](#fn-outlineRatio-rgba), [`outlineRatio.over`](#fn-outlineRatio-over) and [`outlineRatio.lum`](#fn-outlineRatio-lum). Used by the fourth test only.
+</Function>
+
+<Function file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio.rgba" hash="fce270a6ce">
+<Summary>Turns a computed CSS color like `rgba(0, 0, 0, 0.5)` into its red, green, blue and alpha numbers.</Summary>
+
+**When it runs.** From [`outlineRatio`](#fn-outlineRatio), for the outline's color, each background color on the way up, and the fallback.
+
+**What goes in / what comes out.** A color as the browser writes it, `rgb(…)` or `rgba(…)`. It hands back `{ r, g, b, a }`, with `a` 1 when there is no fourth number.
+
+<Walkthrough file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio.rgba">
+  <Step lines="1">It takes every number in the text, in order, as red, green, blue and, when there is one, alpha.</Step>
+</Walkthrough>
+
+**If you changed this.** It expects the browser's computed form; a color written another way, like `transparent` or a name, isn't what `getComputedStyle` hands back.
+
+**Related.** Part of [`outlineRatio`](#fn-outlineRatio).
+</Function>
+
+<Function file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio.over" hash="bafd81b5cd">
+<Summary>Lays a see-through color over another and hands back the solid color you would see.</Summary>
+
+**When it runs.** From [`outlineRatio`](#fn-outlineRatio), once for each see-through background layer.
+
+**What goes in / what comes out.** The color on top and the one below. It hands back the mixed color, solid (`a: 1`).
+
+<Walkthrough file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio.over">
+  <Step lines="1">Each of red, green and blue is the top color's share (its alpha) plus the rest from the color below.</Step>
+</Walkthrough>
+
+**If you changed this.** The outline's own alpha isn't mixed in: its color is measured as if solid.
+
+**Related.** Part of [`outlineRatio`](#fn-outlineRatio).
+</Function>
+
+<Function file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio.lum" hash="02976440c3">
+<Summary>How light a color is, as WCAG's relative luminance, from 0 for black to 1 for white.</Summary>
+
+**When it runs.** From [`outlineRatio`](#fn-outlineRatio), for the outline and the background.
+
+**What goes in / what comes out.** A color `{ r, g, b }`. It hands back a number from 0 to 1.
+
+<Walkthrough file="tests/e2e/specs/07-accessibility.spec.js" name="outlineRatio.lum">
+  <Step lines="1">Each of red, green and blue is turned from 0–255 into WCAG's linear value, then weighted (0.2126, 0.7152 and 0.0722, as the eye sees green as lightest) and added up.</Step>
+</Walkthrough>
+
+**If you changed this.** These are WCAG 2's own numbers, so the ratio matches what a contrast checker gives.
+
+**Related.** Part of [`outlineRatio`](#fn-outlineRatio).
+</Function>
