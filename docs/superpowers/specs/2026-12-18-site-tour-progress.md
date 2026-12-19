@@ -7,7 +7,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 1: The Site tour, for students
 
 - Date: 2026-12-19
-- Pull request: pending
+- Pull request: #119
 - Status: DONE
 
 ### Shipped
@@ -55,17 +55,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Full-width targets get the inset outline automatically (`is-inset`).
 - Specs that count PostHog events exactly must keep a background `site_tour_offered` out (see 50-analytics's TOURED/DECLINED setup); ci-person accepts `tour` to set or clear the setting.
 - `14-site-parts` fails when run twice on the same site (its own "Moved heading" edit); restart the site between full local runs.
-
-### Resume
-
-- Branch: claude/site-tour-phase-1
-- Plan: docs/superpowers/plans/2026-12-19-site-tour-phase-1-the-site-tour-for-students.md
-- Base: 55b48cc92a87306399f6b55e32db77cb684aadee
-- Pull request: none
-- Task 1: complete (55b48cc..7d358e0, review clean)
-- Task 2: complete (8d1b47c..6e1a733, review clean after 1 fix round)
-- Task 3: complete (ce18ee4..98a8939, review clean after 2 fix rounds)
-- Task 4: complete (5eea284..8701cdd, review clean after 1 fix round)
-- Task 5: complete (4836c77..668e81a)
-- Checked at 86c017e: `php dev/checks.php` — All 4432 checks passed (checked at 86c017e: php dev/checks.php)
-- Next: ship
