@@ -665,6 +665,76 @@ test.describe('the offer, Overview’s Take the tour and the account menu', () =
     for (const login of ['admin', s.login, w.login]) expect(await setting(request, login), login).toBeNull();
     expect(await tourEvents(request)).toEqual([]);
   });
+
+  // Phase 2: a student who declined their tour and then became an alum is offered the alumni tour once (Decision 13:
+  // a setting for another role's tour is replaced by a fresh one), and every other kind is offered theirs once.
+  test('a student who declined the tour and became an alum is offered the alumni tour, once, and Not now ends it', async ({ page, request }) => {
+    const errs = watchErrors(page);
+    const p = await newStudent(request);
+    let landed = stepDone(page, 'offered'); // signing in lands on the account page, which offers the tour
+    await signInAs(page, p);
+    await landed;
+    const card = page.locator('.ci-tour-offer');
+    let declined = stepDone(page, 'declined');
+    await card.locator('button[data-ci-tour="decline"]').click();
+    await declined;
+    await expect(card).toHaveCount(0);
+    expect(await setting(request, p.login)).toEqual({ role: 'student', offered: expect.any(Number), started: 0, finished: 0, declined: expect.any(Number) });
+
+    // the real conversion (cic_convert_to_alumni()), which gives the account a password of its own
+    const alum = await (await request.post(R + 'ci-person', { data: { who: p.login, as: 'alumni' } })).json();
+    expect(alum.password, 'the alumni case sets a new password').toBeTruthy();
+    expect((await (await request.get(R + 'ci-person?who=' + p.login)).json()).kind).toBe('alumni');
+    await phClear(request);
+
+    landed = stepDone(page, 'offered');
+    await signInAs(page, { login: p.login, password: alum.password });
+    await landed;
+    await expect(page).toHaveURL(/\/account\/(#overview)?$/);
+    await expect(page.locator('#ac-body > :first-child')).toHaveClass(/(^|\s)ci-tour-offer(\s|$)/);
+    expect(await page.evaluate(() => [window.CI.tour.role, window.CI.tour.offer])).toEqual(['alumni', true]);
+    const again = stepDone(page, 'offered');
+    await page.reload();
+    await again;
+    await expect(card).toHaveCount(1); // still offered: nothing was started, finished or declined in the alumni tour
+
+    declined = stepDone(page, 'declined');
+    await card.locator('button[data-ci-tour="decline"]').click();
+    await declined;
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.ac-tabs')).toBeVisible();
+    await expect(card).toHaveCount(0);
+    expect(await page.evaluate(() => window.CI.tour.offer)).toBe(false);
+
+    const events = await tourEvents(request);
+    expect(events.map((e) => e.event)).toEqual(['site_tour_offered', 'site_tour_declined']);
+    expect(events[0].properties).toEqual({ ...PLAIN, role: 'alumni' });
+    const s = await setting(request, p.login);
+    expect(s).toEqual({ role: 'alumni', offered: expect.any(Number), started: 0, finished: 0, declined: expect.any(Number) });
+    expect(s.declined).toBeGreaterThan(0);
+    expect(errs).toEqual([]);
+  });
+
+  // the analytics role each kind's events carry (cic_analytics_role())
+  for (const [kind, role] of [['faculty', 'faculty'], ['employer', 'partner'], ['community', 'partner'], ['alumni', 'alumni']]) {
+    test(kind + ': two Overview loads send one site_tour_offered', async ({ page, request }) => {
+      const p = await (await request.post(R + 'ci-person', { data: { who: 'new', as: kind } })).json();
+      await phClear(request); // the account was just made: nothing of it yet
+      const landed = stepDone(page, 'offered');
+      await signInAs(page, p);
+      await landed;
+      await expect(page.locator('.ci-tour-offer')).toHaveCount(1);
+      const again = stepDone(page, 'offered');
+      await page.reload();
+      await again;
+      await expect(page.locator('.ci-tour-offer')).toHaveCount(1);
+      const events = await tourEvents(request);
+      expect(events.map((e) => e.event)).toEqual(['site_tour_offered']);
+      expect(events[0].properties).toEqual({ ...PLAIN, role });
+      expect(await setting(request, p.login)).toEqual({ role: kind, offered: expect.any(Number), started: 0, finished: 0, declined: 0 });
+    });
+  }
 });
 
 // Phase 2 (docs/superpowers/plans/2026-12-19-site-tour-phase-2-tours-for-faculty-partners-and-alumni.md): faculty,
@@ -795,5 +865,112 @@ test.describe('the tours for faculty, partners and alumni', () => {
 
     r = await request.post(R + 'ci-person', { data: { who: p.login, perms: { 'not-a-feature': true } } });
     expect(r.status(), 'an unknown feature is refused').toBe(400);
+    // a refused perms writes nothing else the call asked for
+    r = await request.post(R + 'ci-person', { data: { who: p.login, as: 'community', major: 'gd', perms: { job: 'no' } } });
+    expect(r.status(), 'a value that isn’t true or false is refused').toBe(400);
+    expect((await (await request.get(R + 'ci-person?who=' + p.login)).json()).kind).toBe('employer');
+    // {} is no overrides, as Accounts › Permissions keeps it: the group's permissions again
+    r = await request.post(R + 'ci-person', { data: { who: p.login, perms: { job: false } } });
+    expect(r.ok()).toBe(true);
+    r = await request.post(R + 'ci-person', { data: { who: p.login, perms: {} } });
+    expect(r.ok()).toBe(true);
+    await page.reload();
+    await expect(page.locator('.ac-tabs a[href="#jobs"]')).toHaveCount(1);
+  });
+
+  /** Walk an account's tour from the account menu's start, checking each stop's place, number and words; the addresses
+   *  the page went through on the way (hash changes too). Ends the tour with Finish. */
+  async function walkAll(page, walk) {
+    const N = walk.length, seen = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) seen.push(f.url()); });
+    await page.goto('/account/?tour=menu');
+    for (let i = 0; i < N; i++) {
+      const [id, h, t, url] = walk[i], n = i + 1, at = 'stop ' + n + ' (' + id + ')';
+      if (i > 0) await btn(page, 'Next').click();
+      await expect(page, at).toHaveURL(url);
+      await expect(page.locator('#ci-tour-n'), at).toHaveText('Stop ' + n + ' of ' + N);
+      await expect(page.locator('#ci-tour-h'), at).toHaveText(h);
+      await expect(page.locator('#ci-tour-t'), at).toHaveText(t);
+      await expect(page.locator('#ci-tour'), at).not.toHaveClass(/is-moving/);
+    }
+    await expect(btn(page, 'Next')).toHaveCount(0);
+    await btn(page, 'Finish').click();
+    await expect(page).toHaveURL(/\/account\/#overview$/);
+    return seen;
+  }
+
+  test('an employer partner who may not post jobs has no Post a job stop: one stop fewer, and no stop opens the Jobs tab', async ({ page, request }) => {
+    const errs = watchErrors(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const full = await (await request.post(R + 'ci-person', { data: { who: 'new', as: 'employer' } })).json();
+    const p = await (await request.post(R + 'ci-person', { data: { who: 'new', as: 'employer', perms: { job: false } } })).json();
+    await signInAs(page, full);
+    await page.goto('/account/');
+    const fullStops = await page.evaluate(() => window.CI.tour.stops);
+    expect(fullStops).toContain('post');
+
+    await signInAs(page, p);
+    await page.goto('/account/');
+    await expect(page.locator('.ac-tabs a[href="#org"]')).toHaveCount(1); // the page drew its tabs
+    await expect(page.locator('.ac-tabs a[href="#jobs"]')).toHaveCount(0);
+    const stops = await page.evaluate(() => window.CI.tour.stops);
+    expect(stops).toEqual(fullStops.filter((id) => id !== 'post'));
+    const walk = WALKS.employer.filter((w) => stops.includes(w[0]));
+    expect(walk).toHaveLength(fullStops.length - 1);
+    const seen = await walkAll(page, walk);
+    expect(seen.length, 'the walk was watched').toBeGreaterThan(walk.length - 2);
+    expect(seen.filter((u) => /\/account\/#jobs$/.test(u)), 'no stop opens the Jobs tab').toEqual([]);
+    expect(errs).toEqual([]);
+  });
+
+  test('an employer partner has the Expo stop only while a published Expo is coming up, and it opens the Expo page', async ({ page, request }) => {
+    const errs = watchErrors(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const ids = WALKS.employer.map((w) => w[0]);
+    const p = await (await request.post(R + 'ci-person', { data: { who: 'new', as: 'employer' } })).json();
+    const stopsNow = async () => { await page.goto('/account/'); return page.evaluate(() => window.CI.tour.stops); };
+    let seed = await (await request.post(R + 'expo-seed')).json(); // deletes every earlier Expo
+    try {
+      // the only Expo is a draft: no current published Expo
+      let r = await request.post(R + 'expo-status?id=' + seed.id + '&status=draft');
+      expect((await r.json()).status).toBe('draft');
+      await signInAs(page, p);
+      expect(await stopsNow()).toEqual(ids.filter((id) => id !== 'expo'));
+
+      // a published Expo 40 days out, its page published
+      seed = await (await request.post(R + 'expo-seed')).json();
+      expect(await stopsNow()).toEqual(ids);
+      await page.goto('/account/?tour=menu');
+      for (let n = 2; n <= 6; n++) {
+        await btn(page, 'Next').click();
+        await expect(page.locator('#ci-tour-n')).toHaveText('Stop ' + n + ' of 7');
+      }
+      const [, h, t, url, sel] = WALKS.employer[5];
+      await expect(page).toHaveURL(url);
+      await expect(page.locator('#ci-tour-h')).toHaveText(h);
+      await expect(page.locator('#ci-tour-t')).toHaveText(t);
+      await expect(page.locator('#ci-tour-h')).toBeFocused();
+      await expect(page.locator('#ci-tour')).not.toHaveClass(/is-moving/);
+      if ((await page.locator(sel).count()) === 0) { // Table registration isn't drawn for this partner: the fallback
+        await expect(page.locator('#ci-tour')).toHaveClass(/is-fallback/);
+        await expect(page.locator('.ci-tour-on')).toHaveCount(0);
+      } else {
+        await expect(page.locator(sel).first()).toHaveClass(/(^|\s)ci-tour-on(\s|$)/);
+        await expect(page.locator('.ci-tour-on')).toHaveCount(1);
+        await expect(page.locator('#ci-tour')).not.toHaveClass(/is-fallback/);
+      }
+      test.info().annotations.push({ type: 'expo stop', description: (await page.locator(sel).count()) ? 'target highlighted' : 'fallback' });
+      await btn(page, 'Next').click();
+      await expect(page).toHaveURL(/\/account\/#advising$/);
+      await expect(page.locator('#ci-tour-n')).toHaveText('Stop 7 of 7');
+      await page.locator('#ci-tour-h').focus();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#ci-tour')).toHaveCount(0);
+    } finally {
+      // leave no published Expo behind: back to a draft, which no page shows (the next expo-seed deletes it)
+      await request.post(R + 'expo-status?id=' + seed.id + '&status=draft');
+    }
+    expect(await stopsNow()).toEqual(ids.filter((id) => id !== 'expo'));
+    expect(errs).toEqual([]);
   });
 });

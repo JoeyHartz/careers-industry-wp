@@ -3124,7 +3124,7 @@ add_action(
 		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion,
 		// faculty, employer, community: Approved as that kind, signing in at wp-login.php), major, year, picks
 		// { pathways: [names], industries: [names] } and share [items], both written straight to the account, perms (an
-		// object of feature => bool, written to cic_perm_over; null removes it; spec 62), and tour (the Site tour's
+		// object of feature => bool, written to cic_perm_over; null or {} removes it; spec 62), and tour (the Site tour's
 		// setting, cic_site_tour, written as it is; null removes it; spec 50). It answers
 		// { id, login, password } (the password only for a throwaway). GET also gives that setting, tour (null when there is
 		// none; specs 50 and 62).
@@ -3155,6 +3155,20 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) use ( $ci_state ) {
 					$b    = 'POST' === $r->get_method() ? (array) $r->get_json_params() : [ 'who' => (string) $r['who'] ];
 					$pass = '';
+					// perms: this person's own permissions (cic_perm_over), feature => bool, as Accounts › Permissions
+					// stores them (1 allowed, 0 not); null or {} (no overrides) removes them, back to their group's.
+					// Only known features. Checked before anything is written, so a refused call changes nothing.
+					$over = null;
+					if ( is_array( $b['perms'] ?? null ) ) {
+						$known = cic_perm_features();
+						$over  = [];
+						foreach ( $b['perms'] as $f => $on ) {
+							if ( ! isset( $known[ $f ] ) || ! is_bool( $on ) ) {
+								return new WP_Error( 'e2e_bad_perm', 'perms takes known features, each true or false.', [ 'status' => 400 ] );
+							}
+							$over[ $f ] = $on ? 1 : 0;
+						}
+					}
 					if ( 'new' === ( $b['who'] ?? '' ) ) {
 						$login = 'ci-tmp-' . strtolower( wp_generate_password( 8, false ) );
 						$pass  = 'Tmp-' . wp_generate_password( 12, false ) . '-1!';
@@ -3232,18 +3246,8 @@ add_action(
 							cic_record_agreement( $u->ID );
 							break;
 					}
-					// perms: this person's own permissions (cic_perm_over), feature => bool, as Accounts › Permissions
-					// stores them (1 allowed, 0 not); null removes them, back to their group's. Only known features.
-					if ( array_key_exists( 'perms', $b ) ) {
-						if ( is_array( $b['perms'] ) ) {
-							$known = cic_perm_features();
-							$over  = [];
-							foreach ( $b['perms'] as $f => $on ) {
-								if ( ! isset( $known[ $f ] ) || ! is_bool( $on ) ) {
-									return new WP_Error( 'e2e_bad_perm', 'perms takes known features, each true or false.', [ 'status' => 400 ] );
-								}
-								$over[ $f ] = $on ? 1 : 0;
-							}
+					if ( array_key_exists( 'perms', $b ) ) { // checked above; like Accounts › Permissions, no overrides deletes the meta
+						if ( $over ) {
 							update_user_meta( $u->ID, 'cic_perm_over', $over );
 						} else {
 							delete_user_meta( $u->ID, 'cic_perm_over' );
