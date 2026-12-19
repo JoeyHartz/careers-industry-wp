@@ -1,7 +1,8 @@
 <?php
 /**
  * The Site tour: a short guided walk through the site for a new account, offered once on the account page's Overview.
- * Who is offered which tour (cic_site_tour_role()), its stops (cic_site_tour_stops()), the one setting it keeps in user
+ * Who is offered which tour (cic_site_tour_role()), its stops (cic_site_tour_stops(), with the employer partner's Expo
+ * stop only while the Expo is open, cic_site_tour_expo_open()), the one setting it keeps in user
  * meta cic_site_tour (cic_site_tour_apply(), cic_site_tour_offer_due()) and what the theme hands the page
  * (cic_site_tour_front()). The theme's assets/js/tour.js draws the tour. REST: POST ci/v1/me/site-tour records a step
  * and sends the step's PostHog event (site_tour_offered, _declined, _started, _finished, _exited).
@@ -98,11 +99,12 @@ function cic_site_tour_stops( string $role, array $can ): array {
 
 /**
  * Whether the employer partner tour has its Expo stop: the Expo the pages show now (cic_expo_current()) is published and
- * not yet over, and the Expo page is published (cic_expo_page()). False when the Expo part of the plugin isn't loaded.
+ * not over (cic_expo_is_over()), and the Expo page is published (cic_expo_page()). False when the Expo part of the plugin
+ * isn't loaded.
  */
 function cic_site_tour_expo_open(): bool {
-	$e = function_exists( 'cic_expo_current' ) && function_exists( 'cic_expo_page' ) ? cic_expo_current() : null;
-	return null !== $e && 'published' === ( $e['status'] ?? '' ) && (int) ( $e['end_ts'] ?? 0 ) >= time() && null !== cic_expo_page();
+	$e = function_exists( 'cic_expo_current' ) && function_exists( 'cic_expo_page' ) && function_exists( 'cic_expo_is_over' ) ? cic_expo_current() : null;
+	return null !== $e && 'published' === ( $e['status'] ?? '' ) && ! cic_expo_is_over( $e ) && null !== cic_expo_page();
 }
 
 /**
